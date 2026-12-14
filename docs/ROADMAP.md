@@ -1,0 +1,100 @@
+# Roadmap
+
+Approved on 2026-12-14. The milestones are those of the spec, §14, with changes from what Phase 0 found.
+
+**About the estimates.** They are weeks of focused work for one developer, and they are judgement, not measurement.
+Expect them to be off by half in either direction until M1 and M2 give us a real pace. Re-estimate after M2.
+The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so expect the upper end there.
+
+## Suggested changes to the spec's plan
+
+1. **Add M0.5, a one-week toolchain test.** Rust 1.100 for the 6502 exists, and so does a Windows compiler. Both affect M1, the installer
+   and inline assembly. Better to know before building on 1.87.
+2. **Move DWARF work forward.** Line tables and raster breakpoints already work in a prototype, so they go into M2. M8 gets smaller.
+3. **Cycle counter for `.s` files**, not for assembly inside Rust. That does not exist with the current compiler.
+4. **M10 overlaps with the SDK.** It plans its own effects, loader and packer. Before M10 we check what exists by then and write only the rest.
+
+## Milestones
+
+| # | Milestone | Weeks | SDK gaps we close ourselves | Main risk |
+|---|---|---|---|---|
+| M0 | Discovery and architecture | done | – | – |
+| M0.5 | Toolchain test ([result](TOOLCHAIN-TEST.md)) | done in a day | G-01 | newer compiler breaks the SDK's timing or size |
+| M1 | Skeleton IDE | 3–4 | G-02, G-03, G-04 | WSL setup on other PCs |
+| M2 | Debugger v1 | 3–4 | G-05 | stepping through optimised code feels jumpy |
+| M3 | Asset pipeline, sprites, memory planner | 5–6 | G-06, G-07, G-11 | WebAssembly editor design, see below |
+| M4 | Map and charset editor | 4–5 | G-08 | fast scrolling for our own tile format |
+| M5 | Image editor v1 | 6–8 | G-09 (PETSCII) | quality of photo conversion |
+| M6 | SID engine, tracker, effects | 8–10 | G-10 | the 6502 player; nobody but you can judge the sound |
+| M7 | Tracker formats, presets | 5–7 | – | undocumented formats, see below |
+| M8 | Debugger v2 | 3–4 | – | call stack without frame information |
+| M9 | Image editor v2 | 6–8 | G-09 (FLI) | cycle-exact FLI display code |
+| M10 | Docs, gallery, demo effects | 8–12 | effects the SDK lacks | overlap with the SDK's own planned effects |
+| M11 | Learning module, MCP | 6–8 | – | amount of content to write |
+| M12 | Installer, polish, release | 4–6 | G-03 | WSL2 on a clean PC |
+| | **Total** | **61–82** | | |
+
+## What each milestone delivers
+
+**M0.5 Toolchain test.** Build the SDK and its examples with `rust-mos-sync` 1.100. Compare size, the SDK's own test suite, and
+debug information. Test Kassane's compiler in a sandbox. The SDK itself stays unchanged; everything runs on a copy. *Done when* there is a recommendation with numbers.
+
+**M1 Skeleton.** Workspace, CI, `CLAUDE.md`. Project wizard, Monaco with rust-analyzer, problems panel, size view, Build & Run.
+A first-start check for WSL2, the compiler and VICE 3.10, with help for what is missing. *Done when* "Hello C64" builds and runs with one click.
+
+**M2 Debugger v1.** Breakpoints on lines, addresses, conditions, hit counts, memory and **raster lines**. Stepping by line and instruction,
+over interrupts. Registers, memory with banks, mixed disassembly, `static` variables, and locals where they exist. Usable from VS Code.
+*Done when* you can step through Hello C64 at both levels, also in VS Code.
+
+**M3 Assets and sprites.** First a three-day test of the editor design (WebAssembly in the webview, document in the backend). Then
+commands, undo, autosave and recovery, as the base for all editors. Sprite editor with SPD import and export, generated handles,
+memory planner that shows and checks. *Done when* a sprite drawn in the IDE moves on the screen.
+
+**M4 Maps.** Charset, tile and map editors, flags, entities, CTM. *Done when* a scrolling level made in the IDE runs in VICE.
+
+**M5 Image editor v1.** Deluxe Pixel's engine moved into `cc-paint`, cell rules, hires, multicolour, PETSCII, photo import, Koala and
+Art Studio. *Done when* an imported photo, cleaned up, shows in a running program.
+
+**M6 Music.** CPU and SID core, the 6502 player, tracker with MIDI, instrument tables, effects designer, raster-time display.
+Plan listening sessions with you every two weeks. *Done when* a tune and effects from the IDE play in a game example.
+
+**M7 Formats and presets.** `.sng` first, since its format is documented. Then SWM, CT and SF2 by importance. PSID, PRG and WAV export.
+Register-log analysis of HVSC tunes on your PC, and an original preset library. *Done when* the compatibility matrix is filled and tested.
+
+**M8 Debugger v2.** Structs, enums and slices shown as Rust values, call stack, chip views, sprite and charset viewers, CPU history,
+hardware targets. *Done when* a local variable of a running Rust function can be inspected, with gaps clearly marked.
+
+**M9 Image editor v2.** FLI, AFLI, all dithers and gradients, the remaining formats. *Done when* every format passes its round trip.
+
+**M10 Docs and gallery.** Nine basic examples, the demo effects in three difficulty groups, manual, hardware reference.
+Write the basic examples along the way from M3 on. *Done when* all examples pass in VICE.
+
+**M11 Learning and MCP.** Course player, automatic checks, five courses, drift check. A read-only MCP server (inventory, build, run,
+screenshot) is small and useful to us earlier, so it can come with M2. *Done when* an exercise is checked automatically and Claude can update a lesson.
+
+**M12 Release.** Signed installer, performance, accessibility, German. *Done when* it installs and works on a clean Windows PC.
+
+## Risks
+
+| Risk | Likelihood | Effect | What we do |
+|---|---|---|---|
+| The SDK changes under us | certain | medium | only its public API, generators per SDK version, everything compiled in CI |
+| WSL2 scares beginners away | high | high | guided setup in M1, a native compiler if one passes the SDK's tests |
+| The compiler stays frozen at 1.87 | medium | high | 1.100 builds the SDK but fails 8 of 125 test runs. Repeat the test with each release |
+| Too many locals are optimised out | high | medium | say so in the UI, show statics and registers, keep `println!` easy |
+| Music is correct but sounds bad | medium | high | your ears, early and often |
+| CharPad, SID Factory II and CheeseCutter formats unclear | medium | medium | real files as tests; honest compatibility matrix |
+| Scope: more than a year of work | high | high | each milestone is usable alone. M0.5 to M5 already make a game IDE |
+
+## If time gets short
+
+Cut in this order: dual SID, IFLI, SWM/CT/SF2 import, Ultimate 64, the harder half of the demo effects, courses four and five.
+Don't cut undo and recovery, the compatibility reports, or tests in VICE.
+
+## Decisions (2026-12-14)
+
+1. Toolchain test M0.5: yes, including the unofficial compiler in a sandbox.
+2. The IDE is GPL-3.0-or-later. Our C64-side crates are MIT or Apache-2.0.
+3. Cycle-exact code lives in `.s` files until a compiler supports inline assembly.
+4. VICE 3.10 is the minimum.
+5. **Nothing in the SDK will be changed.** Gaps are closed on our side.

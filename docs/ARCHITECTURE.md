@@ -1,0 +1,267 @@
+# Architecture
+
+Approved on 2026-12-14. The SDK is used unchanged (spec, rule 9). Evidence for the SDK and debugger statements is in [SDK-INVENTORY.md](SDK-INVENTORY.md).
+
+## 1. Decisions in short
+
+| Topic | Decision | Why |
+|---|---|---|
+| Core | Rust workspace, no UI code in it | testable without a window; the CLI, DAP and MCP servers reuse it |
+| Shell | Tauri 2 with TypeScript | the spec's default, and I found no reason to change it |
+| Code editor | Monaco | inlay hints, peek and a **diff view** are built in. We need the diff view to review Claude's edits |
+| Compiler | behind a *toolchain host* interface: WSL2 now, native later | the compiler is Linux-only today |
+| Emulator | VICE 3.10 or newer, as its own process | CPU history is new in 3.10; its GPL code stays separate |
+| SID sound | `resid-rs` first, `libresidfp` as the alternative | pure Rust, 6581 and 8580, simple build |
+| Licence | **IDE: GPL-3.0-or-later.** C64-side player: MIT or Apache-2.0 | both SID engines are GPL, see §9 |
+| Build tool | use `cargo-c64` as a library, don't replace it | one way to build, the same as on the command line |
+
+## 2. Processes
+
+```mermaid
+flowchart LR
+  subgraph Windows
+    UI["Webview<br/>Monaco, canvas editors"]
+    APP["IDE backend (Rust)<br/>project, assets, audio, debugger"]
+    VICE["VICE x64sc 3.10+"]
+    DAP["cc-dap<br/>for VS Code"]
+    MCP["cc-mcp<br/>for Claude"]
+  end
+  subgraph WSL2
+    HOST["cc-toolhost<br/>wraps cargo-c64"]
+    RA["rust-analyzer"]
+    MOS["rust-mos + llvm-mos"]
+  end
+  UI <-->|"Tauri IPC"| APP
+  APP <-->|"JSON lines over stdio"| HOST
+  APP <-->|"LSP over stdio"| RA
+  HOST --> MOS
+  APP <-->|"binary monitor, TCP 127.0.0.1"| VICE
+  DAP -->|"same crates"| VICE
+  MCP <-->|"local connection"| APP
+```
+
+- **Webview:** display and input only. It never touches files or processes.
+- **Backend:** owns all state. Long work runs as *jobs* with progress and cancel.
+- **`cc-toolhost`:** a small Linux program started through `wsl.exe`. It calls the `cargo-c64` library and reports diagnostics,
+  sizes and the ELF path as JSON. On Linux it runs directly. If a Windows compiler becomes usable, it runs there natively
+  and nothing else changes.
+- **VICE** runs on Windows, in its own window. The IDE binds the monitor to 127.0.0.1 on a free port, because the protocol has no password.
+
+**Files.** Projects live on the Windows drive, build output in WSL. An edit-and-build cycle took 0.9 s that way, as fast as inside WSL.
+Paths in diagnostics and DWARF arrive as `/mnt/c/…` and are translated in one place (`cc-toolhost`'s client).
+
+## 3. Crates
+
+```mermaid
+flowchart TD
+  app["cc-app (Tauri)"] --> project & build & dbg & assets & audio & learn
+  cli["cc-cli"] --> build & assets
+  dap["cc-dap"] --> dbg
+  mcp["cc-mcp"] --> project & build & dbg & learn
+  build["cc-build"] --> project["cc-project"]
+  build --> assets["cc-assets"]
+  assets --> formats["cc-formats"]
+  assets --> vic["cc-vic"]
+  paint["cc-paint"] --> vic
+  app --> paint
+  dbg["cc-debug"] --> elf["cc-dwarf"]
+  dbg --> vice["cc-vice"]
+  audio["cc-audio"] --> sid["cc-sid"]
+  sid --> cpu["cc-6502"]
+  learn["cc-learn"] --> build
+```
+
+| Crate | Contents |
+|---|---|
+| `cc-project` | project file, memory planner, jobs, autosave and recovery |
+| `cc-build` | tool host client, incremental asset build, size report |
+| `cc-assets` | source formats, conversion, generation of Rust modules |
+| `cc-formats` | Koala, SPD, CTM, SNG, SID and the others. No dependencies on our other crates |
+| `cc-vic` | VIC-II modes, palettes, cell rules. The one place that knows what is legal |
+| `cc-paint` | drawing engine, also compiled to WebAssembly |
+| `cc-6502`, `cc-sid`, `cc-audio` | CPU core, SID with register log, output through `cpal` |
+| `cc-dwarf`, `cc-vice`, `cc-debug` | DWARF reader (`gimli`), monitor client, debugger logic |
+| `cc-dap`, `cc-mcp`, `cc-cli` | thin programs around the core |
+| `cc-learn` | courses, checks, progress |
+
+**C64-side crates.** What the SDK does not offer, and we may not add there, lives in `c64/` in this repository: sprite sets and multiplexer,
+richer tiles, extra picture formats, the music player. These crates use only the SDK's public API and are MIT or Apache-2.0, because they
+end up in users' programs. Names start with `cc64-`, so they can't be confused with SDK crates.
+
+**The SDK folder is read-only for us.** Builds use it as a path dependency and write all output elsewhere. A CI check compares the SDK's
+`git status` before and after a build.
+
+**Parallel work** (for subagents) is safe in `cc-formats`, `cc-6502`/`cc-sid` and `cc-vic`: they have small interfaces and no shared state.
+
+## 4. Editors and IPC
+
+Drawing must feel instant, so a brush stroke cannot wait for a round trip to the backend. `cc-paint` and `cc-vic` therefore run **in the
+webview as WebAssembly**, and the finished stroke is sent as a command. The backend applies it with the same code and
+owns the document. If the two ever differ, the backend wins and the editor reloads.
+
+- Every edit is a **command** with an inverse. That gives undo, autosave and crash recovery one mechanism: a journal next to
+  the project, replayed after a crash.
+- Types cross the border through generated TypeScript definitions. Pixel and audio data go as binary.
+
+This is the least proven part of the design. M3 starts with a small test of it.
+
+## 5. Project format
+
+```text
+my-game/
+  Cargo.toml          as cargo-c64 makes it; still builds without the IDE
+  project.toml        IDE settings
+  src/main.rs
+  src/assets.rs       generated, "do not edit", checked in
+  assets/
+    player.sprites.ron
+    title.picture/    picture.ron + one PNG per layer
+    level1.map.ron
+    theme.song.ron
+  .clockcycle/        cache, journal (not in git)
+```
+
+```toml
+format = 1
+
+[sdk]
+version = "0.1.0"
+path = "F:/src/c64power/c64-rs"   # until the SDK has releases
+
+[target]
+output = ["prg", "d64"]
+
+[memory]
+config = "io-kernal"
+layout = "text"
+
+[[asset]]
+file = "assets/player.sprites.ron"
+name = "PLAYER_RUN"
+
+[vice]
+model = "pal"
+```
+
+- **No setting exists twice.** `Cargo.toml` keeps what `cargo-c64` reads (disk name, disk files). It rejects unknown keys, so
+  everything else goes into `project.toml`.
+- **The generated module is checked in.** The project then builds with plain `cargo c64 build`, for example in CI or for a friend
+  without the IDE. `cc-cli assets --check` reports if it is out of date.
+- Source files carry a format version, and each version has a migration test. RON with one item per line keeps diffs readable.
+
+## 6. Asset pipeline
+
+```mermaid
+flowchart LR
+  SRC["source file"] --> CHK["rules check<br/>cc-vic"]
+  CHK --> CONV["C64 bytes"]
+  CONV --> GEN["src/assets.rs"]
+  PLAN["memory plan"] --> GEN
+  GEN --> CARGO["cargo-c64"]
+  CARGO --> ELF["ELF + PRG"]
+  ELF --> REP["sizes back into<br/>the memory plan"]
+```
+
+Generated code uses the SDK's own types, so a wrong asset is a compile error. A sketch, to be tested against the SDK in M3:
+
+```text
+pub static PLAYER_RUN: [[u8; 63]; 8] = …;      // Shapes::load(&PLAYER_RUN)
+pub static TITLE: Picture = Picture::new(…);   // TITLE.show()
+pub static LEVEL_1: Map = Map::new(…);
+```
+
+The generator is one module per SDK version range. Its output is compiled and run in CI, so an SDK change shows up there.
+The cache key is the hash of source file, generator version and memory plan.
+
+**Memory planner.** Version 1 *shows and checks*: the linker's result plus the addresses the SDK uses at run time.
+Dragging blocks works for what the SDK lets us choose (`VideoLayout`, tune address, `Config`). Free placement of any
+asset would need support in the SDK's linking, so it is out of scope for now.
+
+**Hot reload.** Sprites, charsets, colours and maps can be patched in VICE when their size is unchanged. The SDK copies shapes and
+characters to other addresses, so both copies must be patched. Code, music and anything that changes size needs a restart.
+
+## 7. Debugger
+
+```mermaid
+flowchart TD
+  IDE["IDE"] --> D["cc-debug<br/>breakpoints, stepping, variables"]
+  VSC["VS Code"] --> P["cc-dap"] --> D
+  D --> W["cc-dwarf<br/>lines, types, locations"]
+  D --> T{"Target"}
+  T --> V["VICE"]
+  T --> B["VICEBOOT<br/>(VICE over the network)"]
+  T --> U["Ultimate 64<br/>limited"]
+```
+
+- **One debug core** behind the IDE and DAP. `Target` states its abilities, and the UI hides what a target cannot do.
+- **Stepping** by source line uses the line table, with temporary checkpoints. Interrupts are recognised by the stack depth and the
+  SDK's entry symbols, and skipped unless the user wants to enter them.
+- **Variables** have three honest states: a value, "not available here", "optimised out". Register numbers are decoded by producer, because
+  two numberings exist.
+- **Call stack:** there is no frame information, so it is rebuilt from return addresses on the 6502 stack and checked against `JSR`
+  instructions. Uncertain frames are marked.
+- **Raster breakpoints:** a checkpoint with a condition on line and cycle, reduced to one stop per frame.
+
+**Ultimate 64 / 1541 Ultimate.** The REST API (firmware 3.11 and later) can load and run programs, mount disks, pause, and read and write memory.
+It has **no breakpoints, no single steps and no register access.** So real hardware gets "run, look, patch", not full debugging.
+A stub in the C64's memory could do more later. VICEBOOT speaks VICE's protocol, so it gets everything.
+
+## 8. Music engine
+
+The editor never synthesises a note itself. It writes song data, and the **real 6502 player** runs in `cc-6502` with `cc-sid`
+behind it, on the audio thread. Cycles per frame are counted there, which gives the raster-time display for free.
+
+- The player is our own crate (`c64/cc64-player`), assembled by the SDK's toolchain. The IDE loads the resulting binary.
+- `cc-6502` is checked with public 6502 test suites and against register logs from VICE.
+- First export path: a `.prg` or `.sid` at $A000, which the SDK's `SidTune` can play today. A native crate with step-table effects follows.
+- The audio thread never allocates or waits. Edits reach it through a lock-free queue.
+
+## 9. Licences
+
+`resid-rs` is GPL-3.0 and `libresidfp` is GPL-2.0. Linking either makes the whole IDE GPL. Options:
+
+- **IDE under GPL-3.0-or-later (recommended).** Simple, and usual in this community.
+- **SID engine as a separate program.** Keeps another licence possible, costs latency and complexity.
+- **Own SID engine.** Reaching reSID quality would take months.
+
+The user's programs stay free of this: the SDK, the generated code and the 6502 player remain MIT or Apache-2.0.
+VICE is a separate process. Its ROMs are Commodore's copyright, so the installer should ask for an existing VICE or
+download it from its official site. It should not contain the ROMs.
+
+## 10. Reusing Deluxe Pixel
+
+Version 1.0.0, MIT, about 21,000 lines, `egui` interface. I read the engine; I did not run it or its 80 tests.
+
+| Part | Verdict |
+|---|---|
+| `pix.rs`: lines, curves, ellipses, polygons, flood fill, brush rotate, shear, bend, outline | **Take it.** Indexed pixels, no UI code |
+| `paint.rs`: strokes, spray, symmetry, stencil, gradient fills | **Take the core.** It needs `Document`; put a small trait between them |
+| `palette.rs`, `convert.rs` | **Partly.** Useful structure. Colour matching is in RGB, we need OKLab; one function uses `egui` |
+| `doc.rs`: undo | **Replace.** It keeps 40 copies of the whole picture. We need commands, unlimited undo and layers |
+| Dithering | **Extend.** It has random, smooth and pattern. Bayer choices, checker, Floyd–Steinberg and Atkinson are missing |
+| `app.rs`, `v52.rs`, dialogs, Amiga formats | **Leave.** Tied to `egui` or to the Amiga |
+
+What it does not know at all: colour limits per cell, and pixels that are twice as wide as high. Cell rules belong around the engine:
+paint first, then let `cc-vic` check the touched cells and either repair or mark them.
+
+**Estimate:** roughly 2,000 lines carry over, about a fifth of the image editor's engine work. Worth doing.
+
+## 11. Testing and CI
+
+| Level | What |
+|---|---|
+| Unit, property | formats round-trip; `cc-vic` rules; the 6502 core |
+| SDK | generated modules, doc snippets and examples compile with the current SDK |
+| VICE | headless, `-debugcart` and `-limitcycles`; pictures compared on a fixed frame, as the SDK does |
+| Debugger | a fixed program: stop on a line, check known variable values |
+| UI | a few end-to-end paths; screenshots for the manual |
+
+The SDK's repository is public, so CI can fetch a pinned commit of it. One open point: VICE needs ROMs, which must not be in our
+repository. A self-hosted runner on your PC solves that at first.
+
+**Signing.** Tauri's `signCommand` can call `signtool` with the certificate on the USB token. CI builds unsigned files; a script on your PC signs.
+
+## 12. Plugin boundaries
+
+No public plugin system in version 1. The internal seams are traits: `Target` (debug targets), `ToolHost` (compilers), `Importer`/`Exporter`
+(formats) and `Generator` (SDK versions). DAP and MCP are the public interfaces.
