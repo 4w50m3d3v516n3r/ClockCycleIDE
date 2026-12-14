@@ -74,7 +74,9 @@ fn with_lines(t: Toolchain) -> R<Toolchain> {
         // Not in one piece, another build could be starting it: under another name first.
         let new = tools.join(format!("bin/new-{}", std::process::id()));
         write(&new, &text)?;
-        std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).and_then(|()| std::fs::rename(&new, &file)).map_err(|e| format!("{}: {e}", file.display()))?;
+        std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755))
+            .and_then(|()| std::fs::rename(&new, &file))
+            .map_err(|e| format!("{}: {e}", file.display()))?;
     }
     // The SDK's other tools come behind it.
     let mut path = t.sdk.join("bin").into_os_string();
