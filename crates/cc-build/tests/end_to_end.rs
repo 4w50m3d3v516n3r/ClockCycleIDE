@@ -77,7 +77,7 @@ fn hello_c64_builds_and_runs() {
     assert_eq!(std::fs::read(&prg).unwrap()[..2], [1, 8]);
     let vice = cc_vice::find(std::env::var_os("CC_VICE").map(PathBuf::from).as_deref()).expect("a VICE");
     assert!(vice.is_new_enough(), "{vice:?}");
-    let mut v = Guard(Vice::start(&vice.path, &prg, Model::Pal, &dir.path().join("vicerc"), &["-minimized", "-sounddev", "dummy"]).unwrap());
+    let mut v = Guard(Vice::start(&vice.path, Some(&prg), Model::Pal, &dir.path().join("vicerc"), &["-minimized", "-sounddev", "dummy"]).unwrap());
     let v = &mut v.0;
     assert_eq!(v.monitor().unwrap().version().unwrap(), vice.version);
     wait_for(v, |s| s.contains("What is your name"));

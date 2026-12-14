@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 cc-build.workspace = true
+cc-debug.workspace = true
 cc-project.workspace = true
 cc-proto.workspace = true
 cc-vice.workspace = true

@@ -2,26 +2,72 @@
 //!
 //! Every command stops the C64 until [`Monitor::resume`].
 
-use std::io::{ErrorKind, Read, Write};
-use std::net::{SocketAddr, TcpStream};
+use std::io::{Read, Write};
+use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::path::Path;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
 use crate::{Error, Result};
 
 const STX: u8 = 2;
 const API: u8 = 2;
+/// What VICE tells on its own has this number instead of a command's.
+const EVENT: u32 = u32::MAX;
 
 mod cmd {
     pub const MEM_GET: u8 = 0x01;
+    pub const MEM_SET: u8 = 0x02;
     pub const CHECKPOINT_INFO: u8 = 0x11;
+    pub const CHECKPOINT_SET: u8 = 0x12;
     pub const CHECKPOINT_DELETE: u8 = 0x13;
     pub const CHECKPOINT_LIST: u8 = 0x14;
+    pub const CONDITION_SET: u8 = 0x22;
+    pub const REGISTERS_GET: u8 = 0x31;
+    pub const REGISTERS_SET: u8 = 0x32;
+    pub const RESOURCE_GET: u8 = 0x51;
+    pub const RESOURCE_SET: u8 = 0x52;
+    pub const STOPPED: u8 = 0x62;
+    pub const RESUMED: u8 = 0x63;
+    pub const ADVANCE: u8 = 0x71;
     pub const KEYBOARD_FEED: u8 = 0x72;
+    pub const PING: u8 = 0x81;
+    pub const REGISTERS_AVAILABLE: u8 = 0x83;
     pub const VICE_INFO: u8 = 0x85;
+    pub const CPU_HISTORY: u8 = 0x86;
     pub const EXIT: u8 = 0xAA;
     pub const QUIT: u8 = 0xBB;
     pub const AUTOSTART: u8 = 0xDD;
+}
+
+/// What happens in VICE while nobody asks.
+#[derive(Debug)]
+pub enum Event {
+    /// The C64 stands still, also because of a question. `hits`: the checkpoints that stopped it.
+    Stopped {
+        pc: u16,
+        registers: Vec<(u8, u16)>,
+        hits: Vec<u32>,
+    },
+    Resumed,
+    /// VICE has ended, or the connection has.
+    Lost,
+}
+
+/// What a checkpoint waits for.
+pub mod on {
+    pub const READ: u8 = 1;
+    pub const WRITE: u8 = 2;
+    pub const EXECUTE: u8 = 4;
+}
+
+/// Banks of the memory, by VICE's numbers.
+pub mod bank {
+    /// As the processor sees it at the moment.
+    pub const CPU: u16 = 0;
+    pub const RAM: u16 = 1;
+    pub const ROM: u16 = 2;
+    pub const IO: u16 = 3;
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -36,7 +82,7 @@ pub struct Monitor {
     stream: TcpStream,
     timeout: Duration,
     next_id: u32,
-    received: Vec<u8>,
+    answers: Receiver<Message>,
 }
 
 /// The first message in `b` and its length. None: there must come more.
@@ -59,56 +105,207 @@ fn request(id: u32, command: u8, body: &[u8]) -> Vec<u8> {
     m
 }
 
-impl Monitor {
-    pub fn connect(port: u16, timeout: Duration) -> Result<Monitor> {
-        let stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), timeout).map_err(Error::Lost)?;
-        stream.set_nodelay(true).and_then(|()| stream.set_write_timeout(Some(timeout))).map_err(Error::Lost)?;
-        Ok(Monitor { stream, timeout, next_id: 1, received: Vec::new() })
-    }
-
-    fn receive(&mut self, until: Instant) -> Result<Message> {
-        loop {
-            if let Some((m, n)) = parse(&self.received)? {
-                self.received.drain(..n);
-                return Ok(m);
-            }
-            let left = until.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                return Err(Error::Silent);
-            }
-            self.stream.set_read_timeout(Some(left)).map_err(Error::Lost)?;
-            let mut part = [0; 4096];
-            match self.stream.read(&mut part) {
-                Ok(0) => return Err(Error::Lost(ErrorKind::UnexpectedEof.into())),
-                Ok(n) => self.received.extend_from_slice(&part[..n]),
-                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {}
-                Err(e) => return Err(Error::Lost(e)),
-            }
+/// Reads everything that VICE sends, until the connection ends.
+fn listen(mut stream: TcpStream, answers: Sender<Message>, mut on: impl FnMut(Event)) {
+    let mut received = Vec::new();
+    let mut part = [0; 16384];
+    let (mut hits, mut registers) = (Vec::new(), Vec::new());
+    loop {
+        match stream.read(&mut part) {
+            Ok(0) => break,
+            Ok(n) => received.extend_from_slice(&part[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
         }
-    }
-
-    /// Sends a command and gives all messages that answer it; the last has the command's number.
-    fn ask(&mut self, command: u8, body: &[u8]) -> Result<Vec<Message>> {
-        let id = self.next_id;
-        self.next_id += 1;
-        self.stream.write_all(&request(id, command, body)).map_err(Error::Lost)?;
-        let until = Instant::now() + self.timeout;
-        let mut v = Vec::new();
-        loop {
-            let m = self.receive(until)?;
-            // Others are what VICE reports on its own.
-            if m.id != id {
+        let mut done = 0;
+        while let Ok(Some((m, n))) = parse(&received[done..]) {
+            done += n;
+            if m.id != EVENT {
+                if answers.send(m).is_err() {
+                    return;
+                }
                 continue;
             }
-            if m.error != 0 {
-                return Err(Error::Refused { command, error: m.error });
-            }
-            let last = m.kind == command;
-            v.push(m);
-            if last {
-                return Ok(v);
+            match (m.kind, &m.body[..]) {
+                (cmd::CHECKPOINT_INFO, [a, b, c, d, 1, ..]) => hits.push(u32::from_le_bytes([*a, *b, *c, *d])),
+                (cmd::REGISTERS_GET, body) => registers = register_values(body),
+                (cmd::STOPPED, [a, b, ..]) => {
+                    let (hits, registers) = (std::mem::take(&mut hits), std::mem::take(&mut registers));
+                    on(Event::Stopped { pc: u16::from_le_bytes([*a, *b]), registers, hits });
+                }
+                (cmd::RESUMED, _) => on(Event::Resumed),
+                _ => {}
             }
         }
+        if parse(&received[done..]).is_err() {
+            break;
+        }
+        received.drain(..done);
+    }
+    on(Event::Lost);
+}
+
+/// Lists in VICE's messages: a number of items, each with its length.
+fn items(body: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let mut rest = body.get(2..).unwrap_or(&[]);
+    std::iter::from_fn(move || {
+        let (n, r) = rest.split_first()?;
+        let item = r.get(..*n as usize)?;
+        rest = &r[*n as usize..];
+        Some(item)
+    })
+}
+
+fn register_values(body: &[u8]) -> Vec<(u8, u16)> {
+    items(body).filter_map(|i| if let [id, a, b, ..] = i { Some((*id, u16::from_le_bytes([*a, *b]))) } else { None }).collect()
+}
+
+impl Drop for Monitor {
+    fn drop(&mut self) {
+        let _ = self.stream.shutdown(Shutdown::Both);
+    }
+}
+
+impl Monitor {
+    pub fn connect(port: u16, timeout: Duration) -> Result<Monitor> {
+        Monitor::connect_with(port, timeout, |_| {})
+    }
+
+    /// `on` hears what happens, on a thread of its own.
+    pub fn connect_with(port: u16, timeout: Duration, on: impl FnMut(Event) + Send + 'static) -> Result<Monitor> {
+        let stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), timeout).map_err(Error::Lost)?;
+        stream.set_nodelay(true).and_then(|()| stream.set_write_timeout(Some(timeout))).map_err(Error::Lost)?;
+        let reader = stream.try_clone().map_err(Error::Lost)?;
+        let (send, answers) = channel();
+        std::thread::spawn(move || listen(reader, send, on));
+        Ok(Monitor { stream, timeout, next_id: 1, answers })
+    }
+
+    /// Sends a command and gives all messages that answer it.
+    fn ask(&mut self, command: u8, body: &[u8]) -> Result<Vec<Message>> {
+        self.ask_all(&[(command, body.to_vec())]).map(|mut v| v.remove(0))
+    }
+
+    /// Sends several commands at once, which saves the ways there and back.
+    fn ask_all(&mut self, commands: &[(u8, Vec<u8>)]) -> Result<Vec<Vec<Message>>> {
+        let first = self.next_id;
+        self.next_id += commands.len() as u32;
+        let all: Vec<u8> = commands.iter().zip(first..).flat_map(|((c, body), id)| request(id, *c, body)).collect();
+        self.stream.write_all(&all).map_err(Error::Lost)?;
+        let until = Instant::now() + self.timeout;
+        let mut problem = None;
+        let mut v = Vec::new();
+        for ((command, _), id) in commands.iter().zip(first..) {
+            let mut answer = Vec::new();
+            loop {
+                let m = match self.answers.recv_timeout(until.saturating_duration_since(Instant::now())) {
+                    Ok(m) => m,
+                    Err(RecvTimeoutError::Timeout) => return Err(Error::Silent),
+                    Err(RecvTimeoutError::Disconnected) => return Err(Error::Lost(std::io::ErrorKind::UnexpectedEof.into())),
+                };
+                // Late answers to a question that was given up.
+                if m.id != id {
+                    continue;
+                }
+                let failed = m.error != 0;
+                if failed {
+                    problem = problem.or(Some(Error::Refused { command: *command, error: m.error }));
+                }
+                // Only this one has several messages; its last has the command's own kind.
+                let last = failed || *command != cmd::CHECKPOINT_LIST || m.kind == *command;
+                answer.push(m);
+                if last {
+                    break;
+                }
+            }
+            v.push(answer);
+        }
+        problem.map_or(Ok(v), Err)
+    }
+
+    /// The last message of the answer.
+    fn one(&mut self, command: u8, body: &[u8]) -> Result<Vec<u8>> {
+        Ok(self.ask(command, body)?.pop().ok_or(Error::Silent)?.body)
+    }
+
+    /// Stops the C64, as every command does.
+    pub fn ping(&mut self) -> Result<()> {
+        self.ask(cmd::PING, &[]).map(|_| ())
+    }
+
+    /// Runs this many instructions and stops again; interrupts come in between.
+    pub fn advance(&mut self, count: u16) -> Result<()> {
+        self.ask(cmd::ADVANCE, &[&[0][..], &count.to_le_bytes()].concat()).map(|_| ())
+    }
+
+    /// Numbers, names of the registers.
+    pub fn register_names(&mut self) -> Result<Vec<(u8, String)>> {
+        let b = self.one(cmd::REGISTERS_AVAILABLE, &[0])?;
+        Ok(items(&b).filter_map(|i| Some((*i.first()?, String::from_utf8_lossy(i.get(3..)?).into_owned()))).collect())
+    }
+
+    pub fn registers(&mut self) -> Result<Vec<(u8, u16)>> {
+        self.one(cmd::REGISTERS_GET, &[0]).map(|b| register_values(&b))
+    }
+
+    pub fn set_register(&mut self, number: u8, value: u16) -> Result<()> {
+        let v = value.to_le_bytes();
+        self.ask(cmd::REGISTERS_SET, &[0, 1, 0, 3, number, v[0], v[1]]).map(|_| ())
+    }
+
+    /// Sets checkpoints: first and last address, what they wait for (see [`on`]), and a condition
+    /// in VICE's words. Gives their numbers.
+    pub fn add_stops(&mut self, stops: &[(u16, u16, u8, Option<String>)]) -> Result<Vec<u32>> {
+        let commands: Vec<_> = stops
+            .iter()
+            .map(|(first, last, what, _)| {
+                let (f, l) = (first.to_le_bytes(), last.to_le_bytes());
+                (cmd::CHECKPOINT_SET, vec![f[0], f[1], l[0], l[1], 1, 1, *what, 0])
+            })
+            .collect();
+        let mut numbers = Vec::new();
+        for a in self.ask_all(&commands)? {
+            let b = a.last().and_then(|m| m.body.first_chunk::<4>()).ok_or(Error::Silent)?;
+            numbers.push(u32::from_le_bytes(*b));
+        }
+        let conditions: Vec<_> = stops
+            .iter()
+            .zip(&numbers)
+            .filter_map(|((.., c), n)| {
+                let c = c.as_ref()?;
+                Some((cmd::CONDITION_SET, [&n.to_le_bytes()[..], &[c.len() as u8], c.as_bytes()].concat()))
+            })
+            .collect();
+        if let Err(e) = self.ask_all(&conditions) {
+            let _ = self.remove_stops(&numbers);
+            return Err(e);
+        }
+        Ok(numbers)
+    }
+
+    pub fn remove_stops(&mut self, numbers: &[u32]) -> Result<()> {
+        self.ask_all(&numbers.iter().map(|n| (cmd::CHECKPOINT_DELETE, n.to_le_bytes().to_vec())).collect::<Vec<_>>()).map(|_| ())
+    }
+
+    /// The time in clock cycles since the C64 was switched on.
+    pub fn clock(&mut self) -> Result<u64> {
+        let b = self.one(cmd::CPU_HISTORY, &[0, 1, 0, 0, 0])?;
+        // The entry ends with the clock, the length and four bytes of the instruction.
+        let at = b.len().checked_sub(13).ok_or_else(|| Error::Vice("VICE has no history of the processor".into()))?;
+        Ok(u64::from_le_bytes(b[at..at + 8].try_into().expect("8 bytes")))
+    }
+
+    /// One of VICE's own settings that is a number.
+    pub fn setting(&mut self, name: &str) -> Result<i32> {
+        let b = self.one(cmd::RESOURCE_GET, &[&[name.len() as u8], name.as_bytes()].concat())?;
+        match b[..] {
+            [1, 4, a, b, c, d] => Ok(i32::from_le_bytes([a, b, c, d])),
+            _ => Err(Error::Vice(format!("VICE's setting {name} is no number"))),
+        }
+    }
+
+    pub fn set_setting(&mut self, name: &str, value: i32) -> Result<()> {
+        self.ask(cmd::RESOURCE_SET, &[&[1, name.len() as u8], name.as_bytes(), &[4], &value.to_le_bytes()].concat()).map(|_| ())
     }
 
     pub fn resume(&mut self) -> Result<()> {
@@ -121,8 +318,7 @@ impl Monitor {
 
     /// For example (3, 10).
     pub fn version(&mut self) -> Result<(u32, u32)> {
-        let m = self.ask(cmd::VICE_INFO, &[])?.pop().ok_or(Error::Silent)?;
-        match m.body[..] {
+        match self.one(cmd::VICE_INFO, &[])?[..] {
             [n, major, minor, ..] if n >= 2 => Ok((major as u32, minor as u32)),
             _ => Err(Error::Vice("VICE didn't tell its version".into())),
         }
@@ -130,9 +326,30 @@ impl Monitor {
 
     /// Reads RAM from `first` to `last`, both included, also under ROMs and chips.
     pub fn read_ram(&mut self, first: u16, last: u16) -> Result<Vec<u8>> {
-        let body = [&[0], &first.to_le_bytes()[..], &last.to_le_bytes(), &[0, 1, 0]].concat();
-        let m = self.ask(cmd::MEM_GET, &body)?.pop().ok_or(Error::Silent)?;
-        m.body.get(2..).map(<[u8]>::to_vec).ok_or_else(|| Error::Vice("VICE sent no memory".into()))
+        self.read(bank::RAM, first, last)
+    }
+
+    /// Reads without side effects: chips don't notice it.
+    pub fn read(&mut self, bank: u16, first: u16, last: u16) -> Result<Vec<u8>> {
+        // The length of an answer has only 16 bits.
+        if first == 0 && last == u16::MAX {
+            let mut v = self.read(bank, 0, 0x7FFF)?;
+            v.extend(self.read(bank, 0x8000, last)?);
+            return Ok(v);
+        }
+        let body = [&[0], &first.to_le_bytes()[..], &last.to_le_bytes(), &[0], &bank.to_le_bytes()].concat();
+        let b = self.one(cmd::MEM_GET, &body)?;
+        b.get(2..).map(<[u8]>::to_vec).ok_or_else(|| Error::Vice("VICE sent no memory".into()))
+    }
+
+    /// Writes as the processor would: a chip notices it.
+    pub fn write(&mut self, bank: u16, first: u16, data: &[u8]) -> Result<()> {
+        if data.is_empty() {
+            return Ok(());
+        }
+        let last = first.saturating_add((data.len() - 1) as u16);
+        let body = [&[1], &first.to_le_bytes()[..], &last.to_le_bytes(), &[0], &bank.to_le_bytes(), data].concat();
+        self.ask(cmd::MEM_SET, &body).map(|_| ())
     }
 
     /// Types on the C64's keyboard, in its own character set: `b"BOB\r"` types `bob` and RETURN.
@@ -141,7 +358,8 @@ impl Monitor {
         self.ask(cmd::KEYBOARD_FEED, &[&[len], petscii].concat()).map(|_| ())
     }
 
-    /// Resets the C64, then loads and starts a program or the first one of a disk.
+    /// Resets the C64, then loads and starts a program or the first one of a disk. The C64 runs
+    /// after this command. A `resume` would stop it once more and let it go again.
     pub fn autostart(&mut self, file: &Path) -> Result<()> {
         let name = file.display().to_string().into_bytes();
         let len = u8::try_from(name.len()).map_err(|_| Error::Vice(format!("VICE can't start {}: the path is too long", file.display())))?;
@@ -195,15 +413,21 @@ mod tests {
             let mut b = [0; 11];
             s.read_exact(&mut b).unwrap();
             assert_eq!(b[..], request(1, cmd::VICE_INFO, &[])[..]);
-            s.write_all(&answer(0x62, 0, u32::MAX, &[0, 0])).unwrap();
+            s.write_all(&answer(cmd::CHECKPOINT_INFO, 0, EVENT, &[9, 0, 0, 0, 1, 0, 8])).unwrap();
+            s.write_all(&answer(cmd::REGISTERS_GET, 0, EVENT, &[2, 0, 3, 3, 0x0D, 8, 3, 0, 7, 0])).unwrap();
+            s.write_all(&answer(cmd::STOPPED, 0, EVENT, &[0x0D, 8])).unwrap();
             s.write_all(&answer(cmd::VICE_INFO, 0, 1, &[4, 3, 10, 0, 0])).unwrap();
             s.read_exact(&mut b).unwrap();
             s.write_all(&answer(cmd::EXIT, 0x8F, 2, &[])).unwrap();
         });
-        let mut m = Monitor::connect(port, Duration::from_secs(5)).unwrap();
+        let (send, events) = channel();
+        let mut m = Monitor::connect_with(port, Duration::from_secs(5), move |e| _ = send.send(e)).unwrap();
         assert_eq!(m.version().unwrap(), (3, 10));
         assert!(matches!(m.resume(), Err(Error::Refused { command: cmd::EXIT, error: 0x8F })));
         assert!(matches!(m.resume(), Err(Error::Lost(_))));
         server.join().unwrap();
+        let Event::Stopped { pc, registers, hits } = events.recv().unwrap() else { panic!() };
+        assert_eq!((pc, registers, hits), (0x080D, vec![(3, 0x080D), (0, 7)], vec![9]));
+        assert!(matches!(events.recv().unwrap(), Event::Lost));
     }
 }

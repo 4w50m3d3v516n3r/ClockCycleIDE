@@ -97,6 +97,80 @@ export interface Built {
 
 export type BuildEvent = { event: "log"; text: string } | ({ event: "diagnostic" } & Diagnostic);
 
+/** The same as `Kind` in crates/cc-debug/src/types.rs, and so on. */
+export type Access = "execute" | "read" | "write" | "both";
+export type BreakKind =
+  | { kind: "line"; file: string; line: number }
+  | { kind: "address"; address: number }
+  | { kind: "memory"; what: string; access: Access }
+  | { kind: "raster"; line: number };
+export type Hits = { rule: "always" } | { rule: "equal" | "from" | "every"; n: number };
+export type Breakpoint = BreakKind & { id: number; enabled: boolean; condition: string; hits: Hits };
+
+export interface Bound {
+  id: number;
+  line: number | null;
+  addresses: number[];
+  problem: string | null;
+  count: number;
+}
+
+export interface Registers {
+  pc: number;
+  a: number;
+  x: number;
+  y: number;
+  sp: number;
+  flags: number;
+  line: number;
+  cycle: number;
+}
+
+export interface StackFrame {
+  name: string;
+  address: number;
+  file: string | null;
+  line: number;
+  ours: boolean;
+  guess: boolean;
+}
+
+export interface Stopped {
+  reason: "step" | "breakpoint" | "pause" | "crash";
+  breakpoints: number[];
+  text: string;
+  registers: Registers;
+  frames: StackFrame[];
+  frame: number;
+}
+
+export type Notice = { event: "running" } | ({ event: "stopped" } & Stopped) | { event: "breakpoints"; all: Bound[] } | { event: "ended"; text: string };
+
+export interface Shown {
+  name: string;
+  path: string;
+  kind: string;
+  value: string;
+  expandable: boolean;
+  address: number | null;
+  missing: boolean;
+}
+
+export interface CodeLine {
+  address: number;
+  bytes: number[];
+  text: string;
+  label: string | null;
+  file: string | null;
+  line: number;
+}
+
+export type Bank = "cpu" | "ram" | "rom" | "io";
+export type Step = "into" | "over" | "out";
+export type RegisterName = "pc" | "a" | "x" | "y" | "sp" | "flags";
+/** Only the person's own code; into interrupts. */
+export type DebugOptions = [boolean, boolean];
+
 function channel<T>(on: (message: T) => void): Channel<T> {
   const c = new Channel<T>();
   c.onmessage = on;
@@ -128,4 +202,29 @@ export const api = {
   startLanguage: (on: (message: string | null) => void) => invoke<{ cargoConfig: string }>("language_start", { on: channel(on) }),
   sendLanguage: (message: string) => invoke<void>("language_send", { message }),
   stopLanguage: () => invoke<void>("language_stop"),
+  debug: {
+    load: () => invoke<unknown>("debug_settings_load"),
+    save: (value: unknown) => invoke<void>("debug_settings_save", { value }),
+    start: (built: Built, stop: boolean, breakpoints: Breakpoint[], options: DebugOptions, on: (n: Notice) => void) =>
+      invoke<Bound[]>("debug_start", { built, stop, breakpoints, options, on: channel(on) }),
+    attach: (built: Built, breakpoints: Breakpoint[], options: DebugOptions, on: (n: Notice) => void) =>
+      invoke<Bound[]>("debug_attach", { built, breakpoints, options, on: channel(on) }),
+    end: (close: boolean) => invoke<void>("debug_end", { close }),
+    breakpoints: (breakpoints: Breakpoint[]) => invoke<Bound[]>("debug_breakpoints", { breakpoints }),
+    options: (options: DebugOptions) => invoke<void>("debug_options", { options }),
+    resume: () => invoke<void>("debug_resume"),
+    pause: () => invoke<void>("debug_pause"),
+    step: (step: Step, instruction: boolean) => invoke<void>("debug_step", { step, instruction }),
+    runTo: (place: BreakKind) => invoke<void>("debug_run_to", { place }),
+    /** The function's variables, why there are none, and the static ones. */
+    variables: (frame: number) => invoke<[Shown[], string | null, Shown[]]>("debug_variables", { frame }),
+    children: (path: string, frame: number) => invoke<Shown[]>("debug_children", { path, frame }),
+    evaluate: (text: string, frame: number) => invoke<Shown>("debug_evaluate", { text, frame }),
+    assign: (path: string, value: string, frame: number) => invoke<Shown>("debug_assign", { path, value, frame }),
+    register: (register: RegisterName, value: string) => invoke<void>("debug_register", { register, value }),
+    read: (bank: Bank, first: number, count: number) => invoke<number[]>("debug_read", { bank, first, count }),
+    write: (bank: Bank, first: number, data: number[]) => invoke<void>("debug_write", { bank, first, data }),
+    address: (text: string, frame: number) => invoke<number>("debug_address", { text, frame }),
+    code: (around: number, before: number, count: number) => invoke<CodeLine[]>("debug_code", { around, before, count }),
+  },
 };

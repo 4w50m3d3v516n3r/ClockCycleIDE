@@ -13,7 +13,7 @@ use cargo_c64::report::STACK;
 use cargo_c64::toolchain::Toolchain;
 use cc_proto::{Built, Event, Level, Memory, Part, Symbol};
 
-use crate::{R, cargo_config, compiler, messages, send, write};
+use crate::{R, cargo_config, messages, send, write};
 
 /// Behind it are the chips (as in `cargo_c64::report`).
 const TOP: u32 = 0xD000;
@@ -21,9 +21,8 @@ const TOP: u32 = 0xD000;
 const ZERO_PAGE: u32 = 0x90 - 0x22;
 const SYMBOLS: usize = 200;
 
-pub fn build(dir: &Path, sdk: &Path, d64: bool) -> R<Built> {
+pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool) -> R<Built> {
     let began = Instant::now();
-    let t = compiler()?;
     let project = Project::open(&t, dir, None)?;
 
     // The same place and contents that `cargo-c64` uses: cargo would otherwise build anew.

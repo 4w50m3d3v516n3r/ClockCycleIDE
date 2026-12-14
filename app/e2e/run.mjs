@@ -139,7 +139,7 @@ try {
   step("one click: it is built and runs in VICE");
   const main = join(projects, "hello-c64/src/main.rs");
   await page.getByText("What is your name").waitFor();
-  await page.getByRole("toolbar").getByRole("button", { name: "Run in VICE" }).click();
+  await page.getByRole("toolbar").getByRole("button", { name: "Start Without Debugging" }).click();
   await status(page, "Running in VICE", 120_000);
   assert(existsSync(join(projects, "hello-c64/build/hello-c64.prg")));
   await page.getByRole("tab", { name: "Size" }).click();
@@ -169,7 +169,7 @@ try {
   await page.getByRole("tab", { name: /Error List/ }).click();
   const problem = page.locator(".all button", { hasText: /mismatched types|expected u8/ }).first();
   await problem.waitFor();
-  await page.keyboard.press("F5");
+  await page.keyboard.press("Control+F5");
   await status(page, "Not built");
   await shot(page, "5-problem");
   assert.equal(await page.locator(".all button", { hasText: "mismatched types" }).count(), 1, "each problem once");
@@ -183,7 +183,7 @@ try {
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+Shift+k");
   await page.locator(".view-line", { hasText: '"no"' }).waitFor({ state: "detached" });
-  await page.keyboard.press("F5");
+  await page.keyboard.press("Control+F5");
   await status(page, "Running in VICE", 120_000);
   assert.equal(readFileSync(main, "utf8"), good);
 
@@ -203,6 +203,17 @@ try {
     once(await letters(open), name);
     keys.push(...(await open.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸"));
     if (name === "Edit") await shot(page, "9-menu");
+    if (name === "Debug") {
+      // The first entry is a submenu.
+      await page.keyboard.press("ArrowRight");
+      const windows = page.getByRole("menu", { name: "Windows" });
+      await windows.waitFor();
+      once(await letters(windows), "Windows");
+      keys.push(...(await windows.locator(".keys").allInnerTexts()).filter(Boolean));
+      await page.keyboard.press("ArrowLeft");
+      await windows.waitFor({ state: "detached" });
+      await page.keyboard.press("End");
+    }
     await page.keyboard.press("ArrowRight");
   }
   once(keys, "shortcuts");
@@ -228,7 +239,7 @@ try {
 
   step("menus with the keyboard alone: go to a line, comment it, take it back");
   await editor().focus();
-  await page.keyboard.press("F10");
+  await page.keyboard.press("Alt");
   await page.keyboard.press("e");
   await page.keyboard.press("g");
   await page.locator("dialog input").fill(String(line));
@@ -261,6 +272,136 @@ try {
   await menu(page, "View", "Program Size");
   await page.getByText("What takes the space").waitFor();
   await page.getByRole("tab", { name: /Error List/ }).click();
+
+  step("the debugger: a breakpoint, steps, and values");
+  const tools = page.getByRole("toolbar");
+  const current = () => page.locator(".debug-line").first();
+  const stopped = async (text) => {
+    await status(page, text, 120_000);
+    await current().waitFor();
+  };
+  /** The line with the yellow mark. Monaco draws marks and text in different layers, at the same height. */
+  const currentText = async () => {
+    const at = await current().boundingBox();
+    for (const l of await page.locator(".view-line").all()) {
+      const b = await l.boundingBox();
+      if (b && at && Math.abs(b.y - at.y) < 4) return (await l.innerText()).replaceAll("\u00a0", " ").trim();
+    }
+    return "";
+  };
+  const waitForLine = async (want) => {
+    for (let i = 0; ; i++) {
+      const text = (await current().count()) ? await currentText() : "";
+      if (text.includes(want)) return;
+      assert(i < 100, `the program is at "${text}", not at "${want}"`);
+      await page.waitForTimeout(100);
+    }
+  };
+  const goTo = async (n) => {
+    await editor().focus();
+    await page.keyboard.press("Control+g");
+    await page.locator("dialog input").fill(String(n));
+    await page.keyboard.press("Enter");
+    await page.locator("dialog").waitFor({ state: "detached" });
+  };
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  const lineOf = (text) => good.split("\n").findIndex((l) => l.includes(text)) + 1;
+  // The first step starts the program and stops at its first line.
+  await page.keyboard.press("F10");
+  await stopped("Stopped");
+  await waitForLine("vic::BORDER.write(Color::Blue)");
+  await shot(page, "11-debugger");
+  const first = await currentText();
+  await page.keyboard.press("F10");
+  for (let i = 0; (await currentText()) === first; i++) {
+    assert(i < 100, "the step went nowhere");
+    await page.waitForTimeout(100);
+  }
+  // A breakpoint further on, with the mouse beside the line number.
+  const target = lineOf("clear");
+  assert(target > 0);
+  await goTo(target);
+  await page.keyboard.press("F9");
+  await page.locator(".breakpoint").first().waitFor();
+  await page.getByRole("tab", { name: "Breakpoints (1)" }).click();
+  await page.getByText(`src/main.rs:${target}`).waitFor();
+  await page.getByRole("tab", { name: "Call Stack" }).click();
+  await page.locator('[aria-labelledby="tab-stack"] button', { hasText: "start" }).first().waitFor();
+  await page.keyboard.press("F11");
+
+  step("the debugger: registers, memory, disassembly");
+  await page.getByRole("tab", { name: "Registers" }).click();
+  await page.getByRole("button", { name: /^PC \$[0-9A-F]{4}/ }).waitFor();
+  await page.getByRole("button", { name: /^X / }).click();
+  await page.getByRole("textbox", { name: "X", exact: true }).fill("$2A");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "X $2A" }).waitFor();
+  await page.getByRole("tab", { name: "Memory" }).click();
+  const cell = (at) => page.locator(`[data-at="${at}"]`);
+  await cell(0x0400).click();
+  await page.keyboard.type("08");
+  await page.getByRole("button", { name: "$0400: $08" }).waitFor();
+  await page.getByRole("tab", { name: "Watch" }).click();
+  await page.getByPlaceholder("Add a variable or an expression").fill("[$0400] + X");
+  await page.keyboard.press("Enter");
+  await page.getByRole("treeitem").filter({ hasText: "50 ($32)" }).waitFor();
+  await menu(page, "Debug", "Windows");
+  await page.getByRole("menuitem", { name: "Disassembly" }).click();
+  await page.locator(".row.current").waitFor();
+  const address = async () => Number(await page.locator(".row.current").getAttribute("data-at"));
+  const before = await address();
+  await page.keyboard.press("F10");
+  for (let i = 0; (await address().catch(() => before)) === before; i++) {
+    assert(i < 100, "the step went nowhere");
+    await page.waitForTimeout(100);
+  }
+  await shot(page, "12-disassembly");
+  await page.getByRole("button", { name: "Close Disassembly" }).click();
+
+  step("the debugger: it runs, pauses, and stops where the person wants");
+  await page.keyboard.press("F5");
+  await page.waitForTimeout(500);
+  if (!(await tools.getByRole("button", { name: "Continue" }).isEnabled())) await tools.getByRole("button", { name: "Break All" }).click();
+  await status(page, "Stopped");
+  await menu(page, "Debug", "New Breakpoint");
+  const form = page.locator("dialog");
+  await form.getByLabel("Stop", { exact: true }).selectOption("raster");
+  await form.getByLabel("Line of the picture").fill("120");
+  await shot(page, "13-breakpoint");
+  await form.getByRole("button", { name: "OK" }).click();
+  await form.waitFor({ state: "detached" });
+  await page.keyboard.press("F5");
+  await status(page, "line 120 of the picture");
+  await page.getByRole("tab", { name: "Registers" }).click();
+  await page.getByText("Line of the picture").waitFor();
+  await menu(page, "Debug", "Delete All Breakpoints");
+  await page.locator("dialog").getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("tab", { name: "Breakpoints", exact: true }).waitFor();
+  await page.keyboard.press("Shift+F5");
+  await page.getByRole("tab", { name: "Registers" }).waitFor({ state: "detached" });
+  await tools.getByRole("button", { name: "Start Debugging" }).waitFor();
+
+  step("the debugger: what was typed since the build moves the marks");
+  await goTo(target);
+  await page.keyboard.press("Control+F10");
+  await stopped("Stopped");
+  const there = await currentText();
+  await goTo(1);
+  await page.keyboard.press("Home");
+  await page.keyboard.type("// one more line\n");
+  await waitForLine(there);
+  await goTo(1);
+  await page.keyboard.press("Control+Shift+k");
+  await page.locator(".view-line", { hasText: "one more line" }).waitFor({ state: "detached" });
+  await page.keyboard.press("Control+s");
+  await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
+  assert.equal(readFileSync(main, "utf8"), good);
+  await menu(page, "Debug", "Detach");
+  await status(page, "Running in VICE");
+  await menu(page, "Debug", "Attach to VICE");
+  await status(page, "The program runs");
+  await page.keyboard.press("Shift+F5");
+  await tools.getByRole("button", { name: "Start Debugging" }).waitFor();
 
   step("undo and redo");
   await type(line, '\nlet x: u8 = "no";');
@@ -357,7 +498,7 @@ try {
   await editor().focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.type("// more");
-  await page.keyboard.press("F5");
+  await page.keyboard.press("Control+F5");
   await page.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
   await status(page, "Stopped");
 

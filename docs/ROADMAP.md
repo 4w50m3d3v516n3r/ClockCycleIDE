@@ -21,7 +21,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M0 | Discovery and architecture | done | – | – |
 | M0.5 | Toolchain test ([result](TOOLCHAIN-TEST.md)) | done in a day | G-01 | newer compiler breaks the SDK's timing or size |
 | M1 | Skeleton IDE ([manual](manual/README.md)) | done, approved 2026-12-14 | G-02, G-03, G-04 | WSL setup on other PCs |
-| M2 | Debugger v1 | 3–4 | G-05 | stepping through optimised code feels jumpy |
+| M2 | Debugger v1 ([manual](manual/README.md#the-debugger)) | done, approved 2026-12-14 | G-05 | stepping through optimised code feels jumpy |
 | M3 | Asset pipeline, sprites, memory planner | 5–6 | G-06, G-07, G-11 | WebAssembly editor design, see below |
 | M4 | Map and charset editor | 4–5 | G-08 | fast scrolling for our own tile format |
 | M5 | Image editor v1 | 6–8 | G-09 (PETSCII) | quality of photo conversion |
@@ -41,12 +41,12 @@ debug information. Test Kassane's compiler in a sandbox. The SDK itself stays un
 
 **M1 Skeleton.** Workspace, CI, `CLAUDE.md`. Project wizard, Monaco with rust-analyzer, problems panel, size view, Build & Run.
 Menus and a toolbar as in Visual Studio. A first-start check for WSL2, the compiler and VICE 3.10, with help for what is missing. *Done when* "Hello C64" builds and runs with one click.
-Open after M1: build output of deleted projects stays in Linux (`~/.cache/clockcycle/target`, some hundred megabytes for each project);
-the IDE should remove what hasn't been used for a while.
+Build output of deleted projects (`~/.cache/clockcycle/target` in Linux, some hundred megabytes for each) is removed since M2: a day
+after the project is gone, or when nothing was built for 60 days.
 
 **M2 Debugger v1.** Breakpoints on lines, addresses, conditions, hit counts, memory and **raster lines**. Stepping by line and instruction,
-over interrupts. Registers, memory with banks, mixed disassembly, `static` variables, and locals where they exist. Usable from VS Code.
-*Done when* you can step through Hello C64 at both levels, also in VS Code.
+over interrupts. Registers, memory with banks, mixed disassembly, `static` variables, and locals where they exist. A debug adapter (DAP) offers the same
+to other editors; there is no extension for VS Code. *Done when* you can step through Hello C64 at both levels.
 
 **M3 Assets and sprites.** First a three-day test of the editor design (WebAssembly in the webview, document in the backend). Then
 commands, undo, autosave and recovery, as the base for all editors. Sprite editor with SPD import and export, generated handles,

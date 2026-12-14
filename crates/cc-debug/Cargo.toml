@@ -1,0 +1,22 @@
+[package]
+name = "cc-debug"
+description = "The debugger: breakpoints, stepping, variables. For the IDE and other editors"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cc-6502.workspace = true
+cc-dwarf.workspace = true
+cc-vice.workspace = true
+rustc-demangle = "0.1"
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+cc-build.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

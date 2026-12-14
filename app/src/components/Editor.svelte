@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
-  import { editorMenu } from "../lib/commands";
+  import { editorMenu, marginMenu } from "../lib/commands";
+  import { debug } from "../lib/debug.svelte";
   import { ide, type Doc } from "../lib/ide.svelte";
   import type { Command } from "../lib/menu";
   import { monaco } from "../lib/monaco";
@@ -9,7 +10,8 @@
 
   let box: HTMLDivElement;
   let shown: Doc | null = null;
-  let menu = $state.raw<{ x: number; y: number; first: boolean } | null>(null);
+  let menu = $state.raw<{ x: number; y: number; first: boolean; margin: boolean } | null>(null);
+  let marks: ReturnType<NonNullable<typeof ide.editor>["createDecorationsCollection"]> | undefined;
 
   onMount(() => {
     const editor = monaco.editor.create(box, {
@@ -23,6 +25,13 @@
       scrollBeyondLastLine: false,
       fixedOverflowWidgets: true,
       contextmenu: false,
+      glyphMargin: true,
+    });
+    marks = editor.createDecorationsCollection();
+    const click = editor.onMouseDown((e) => {
+      const line = e.target.position?.lineNumber;
+      if (e.target.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN || !line || !e.event.leftButton || !shown) return;
+      void debug.toggle({ kind: "line", file: shown.model.uri.path, line });
     });
     ide.editor = editor;
     // Jumps to other files, also from lists of references.
@@ -38,6 +47,7 @@
       remember();
       ide.editor = null;
       opener.dispose();
+      click.dispose();
       editor.dispose();
     };
   });
@@ -62,10 +72,12 @@
   function context(e: MouseEvent) {
     e.preventDefault();
     const editor = ide.editor;
-    const at = editor?.getTargetAtClientPoint(e.clientX, e.clientY)?.position;
+    const target = editor?.getTargetAtClientPoint(e.clientX, e.clientY);
+    const at = target?.position;
     if (!editor || !at) return;
-    if (!editor.getSelections()?.some((s) => s.containsPosition(at))) editor.setPosition(at);
-    menu = { x: e.clientX, y: e.clientY, first: false };
+    const margin = target.type === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN;
+    if (margin || !editor.getSelections()?.some((s) => s.containsPosition(at))) editor.setPosition(at);
+    menu = { x: e.clientX, y: e.clientY, first: false, margin };
   }
 
   function key(e: KeyboardEvent) {
@@ -75,7 +87,7 @@
     const cursor = ide.editor?.getPosition();
     const at = cursor && ide.editor?.getScrolledVisiblePosition(cursor);
     const r = box.getBoundingClientRect();
-    if (at) menu = { x: r.left + at.left, y: r.top + at.top + at.height, first: true };
+    if (at) menu = { x: r.left + at.left, y: r.top + at.top + at.height, first: true, margin: false };
   }
 
   function close(chosen: Command | null) {
@@ -88,12 +100,68 @@
     const doc = ide.active;
     untrack(() => show(doc));
   });
+
+  // Breakpoints, and the line that comes next.
+  $effect(() => {
+    const doc = ide.active;
+    if (!doc) return;
+    const file = doc.model.uri.path;
+    const line = (n: number) => ({ startLineNumber: n, startColumn: 1, endLineNumber: n, endColumn: 1 });
+    const now = debug.marked(file);
+    const arrow = now && (now.caller ? "debug-caller" : "debug-line");
+    const all: Parameters<NonNullable<typeof marks>["set"]>[0][number][] = debug.inFile(file).map((b) => {
+      const problem = debug.bound(b)?.problem;
+      const classes = ["breakpoint", !b.enabled && "off", problem && "problem", (b.condition || b.hits.rule !== "always") && "conditional"];
+      // One picture for both.
+      if (now?.line === debug.lineOf(b)) classes.push(`${arrow}-arrow`);
+      return {
+        range: line(debug.lineOf(b)),
+        options: {
+          glyphMarginClassName: classes.filter(Boolean).join(" "),
+          glyphMarginHoverMessage: { value: problem ? `⚠ ${problem}` : b.condition ? `${t.when} ${b.condition}` : t.breakpoint },
+          stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
+        },
+      };
+    });
+    if (now && arrow) {
+      const glyph = debug.inFile(file).some((b) => debug.lineOf(b) === now.line) ? {} : { glyphMarginClassName: `${arrow}-arrow` };
+      all.push({ range: line(now.line), options: { isWholeLine: true, className: arrow, marginClassName: arrow, ...glyph, zIndex: 10 } });
+    }
+    untrack(() => marks?.set(all));
+  });
+
+  // The value of what is under the mouse.
+  onMount(() => {
+    const hover = monaco.languages.registerHoverProvider(["rust", "mos-asm"], {
+      provideHover: async (model, at) => {
+        const word = model.getWordAtPosition(at);
+        if (!debug.isStopped || !word) return null;
+        // `player.x` as a whole, if the mouse is on `x`.
+        const before = /(?:[A-Za-z_]\w*\.)*$/.exec(model.getLineContent(at.lineNumber).slice(0, word.startColumn - 1))![0];
+        const v = await debug.evaluate(before + word.word).catch(() => null);
+        if (!v) return null;
+        const range = { startLineNumber: at.lineNumber, endLineNumber: at.lineNumber, startColumn: word.startColumn - before.length, endColumn: word.endColumn };
+        return { range, contents: [{ value: "```rust\n" + `${v.name} = ${v.value}` + "\n```" }] };
+      },
+    });
+    return () => hover.dispose();
+  });
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={box} class="editor" style:visibility={ide.active ? "visible" : "hidden"} oncontextmenu={context} onkeydowncapture={key}></div>
-{#if menu}<ContextMenu items={editorMenu} label={t.editor} at={menu} first={menu.first} onclose={close} />{/if}
+<div bind:this={box} class="editor" style:visibility={ide.active && ide.code !== "front" ? "visible" : "hidden"} oncontextmenu={context} onkeydowncapture={key}></div>
+{#if menu}<ContextMenu items={menu.margin ? marginMenu : editorMenu} label={t.editor} at={menu} first={menu.first} onclose={close} />{/if}
 
 <style>
   .editor { flex: 1; min-height: 0; }
+  .editor :global(.breakpoint) { cursor: pointer; display: grid; place-items: center; }
+  .editor :global(.breakpoint::before) { content: ""; width: 12px; height: 12px; border-radius: 50%; background: #e0485a; box-sizing: border-box; }
+  .editor :global(.breakpoint.conditional::after) { content: "+"; position: absolute; color: #fff; font: 700 11px/12px "Segoe UI", sans-serif; }
+  .editor :global(.breakpoint.off::before), .editor :global(.breakpoint.problem::before) { background: none; border: 2px solid #e0485a; }
+  .editor :global(.breakpoint.problem::after) { content: "!"; position: absolute; color: var(--warning); font: 700 10px/12px "Segoe UI", sans-serif; }
+  .editor :global(.debug-line) { background: #6b591d80; }
+  .editor :global(.debug-caller) { background: #2c5a3280; }
+  .editor :global(.debug-line-arrow), .editor :global(.debug-caller-arrow) { display: grid; place-items: center; }
+  .editor :global(.debug-line-arrow::after) { content: ""; position: absolute; border: 5px solid transparent; border-left: 8px solid #f5cf45; translate: 3px 0; }
+  .editor :global(.debug-caller-arrow::after) { content: ""; position: absolute; border: 5px solid transparent; border-left: 8px solid #6fcf7c; translate: 3px 0; }
 </style>

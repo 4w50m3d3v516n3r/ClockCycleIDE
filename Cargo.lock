@@ -259,6 +259,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "cc-6502"
+version = "0.1.0"
+
+[[package]]
 name = "cc-build"
 version = "0.1.0"
 dependencies = [
@@ -266,6 +270,44 @@ dependencies = [
  "cc-vice",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cc-dap"
+version = "0.1.0"
+dependencies = [
+ "cc-build",
+ "cc-debug",
+ "cc-project",
+ "cc-proto",
+ "cc-vice",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "cc-debug"
+version = "0.1.0"
+dependencies = [
+ "cc-6502",
+ "cc-build",
+ "cc-dwarf",
+ "cc-vice",
+ "rustc-demangle",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "cc-dwarf"
+version = "0.1.0"
+dependencies = [
+ "cc-6502",
+ "gimli",
+ "object",
  "thiserror 2.0.21",
 ]
 
@@ -336,6 +378,7 @@ name = "clockcycle-ide"
 version = "0.1.0"
 dependencies = [
  "cc-build",
+ "cc-debug",
  "cc-project",
  "cc-proto",
  "cc-vice",
@@ -765,6 +808,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "fallible-iterator"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2acce4a10f12dc2fb14a218589d4f1f62ef011b2d0cc4b3cb1bba8e94da14649"
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1045,6 +1094,16 @@ dependencies = [
  "cfg-if",
  "libc",
  "r-efi 7.2.0",
+]
+
+[[package]]
+name = "gimli"
+version = "0.31.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "07e28edb80900c19c28f1072f2e8aeca7fa06b23cd4169cefe1af5aa3260783f"
+dependencies = [
+ "fallible-iterator",
+ "stable_deref_trait",
 ]
 
 [[package]]
@@ -2063,6 +2122,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "object"
+version = "0.36.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62948e14d923ea95ea2c7c86c71013138b66525b86bdc08d2dcc262bdb497b87"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2421,6 +2489,12 @@ dependencies = [
  "web-sys",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "rustc-demangle"
+version = "0.1.28"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
 
 [[package]]
 name = "rustc-hash"

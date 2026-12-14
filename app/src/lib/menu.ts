@@ -44,12 +44,14 @@ export const keyText = (keys: string): string =>
     )
     .join(", ");
 
-type Stroke = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "shiftKey">;
+type Stroke = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "shiftKey"> & { code?: string };
 
 /** The keys as they are written in a command. "": only Ctrl, Shift or Alt so far. */
 export function strokeOf(e: Stroke): string {
   if (["Control", "Shift", "Alt", "AltGraph", "Meta"].includes(e.key)) return "";
-  return `${e.ctrlKey ? "ctrl+" : ""}${e.altKey ? "alt+" : ""}${e.shiftKey ? "shift+" : ""}${e.key.toLowerCase()}`;
+  // With Ctrl and Alt some keyboards write a third letter: the key itself counts.
+  const letter = e.ctrlKey && e.altKey && !/^[a-z]$/i.test(e.key) ? /^Key([A-Z])$/.exec(e.code ?? "")?.[1] : undefined;
+  return `${e.ctrlKey ? "ctrl+" : ""}${e.altKey ? "alt+" : ""}${e.shiftKey ? "shift+" : ""}${(letter ?? e.key).toLowerCase()}`;
 }
 
 /** Finds the command for keys, also for two strokes one after the other. */
@@ -68,8 +70,9 @@ export class Shortcuts {
     const second = !!this.#first;
     this.#first = "";
     const mine = this.#all().filter((c) => !c.ownKeys);
-    const found = mine.find((c) => c.keys?.includes(keys));
-    if (found) return found;
+    // One key can mean two things, for example start and continue. Only one of them is possible at a time.
+    const found = mine.filter((c) => c.keys?.includes(keys));
+    if (found.length) return found.find((c) => c.enabled?.() ?? true) ?? found[0]!;
     if (second) return "waiting";
     if (!mine.some((c) => c.keys?.some((k) => k.startsWith(`${keys} `)))) return null;
     this.#first = keys;

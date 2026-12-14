@@ -17,13 +17,13 @@ use tauri::{AppHandle, Manager};
 use crate::State;
 use crate::config::{Config, sdk_folder};
 
-type R<T> = Result<T, String>;
+pub(crate) type R<T> = Result<T, String>;
 
-fn text(e: impl std::fmt::Display) -> String {
+pub(crate) fn text(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
-type S<'a> = tauri::State<'a, State>;
+pub(crate) type S<'a> = tauri::State<'a, State>;
 
 /// What a person needs besides the IDE, and what is missing.
 #[derive(Serialize)]
@@ -70,12 +70,12 @@ fn tool_host(app: &AppHandle) -> R<PathBuf> {
     if dev.exists() { Ok(dev) } else { Err(format!("{} is missing: install the IDE again", p.display())) }
 }
 
-fn host(app: &AppHandle, s: &State) -> R<Host> {
+pub(crate) fn host(app: &AppHandle, s: &State) -> R<Host> {
     let sdk = s.config.get().sdk.ok_or("the IDE doesn't know yet where the SDK is")?;
     Ok(Host { place: place(s)?, program: tool_host(app)?, sdk })
 }
 
-fn project(s: &State) -> R<PathBuf> {
+pub(crate) fn project(s: &State) -> R<PathBuf> {
     s.project.lock().unwrap().clone().ok_or_else(|| "no project is open".into())
 }
 
@@ -321,56 +321,53 @@ pub fn build(app: AppHandle, s: S, on: Channel<Event>) -> R<Built> {
     host.build(&dir, settings.wants_disk(), &job, &|e| _ = on.send(e)).map_err(text)
 }
 
+/// VICE, its model for this project, and the options to start it with.
+pub(crate) struct Emulator {
+    pub found: cc_vice::Found,
+    model: cc_vice::Model,
+    settings: PathBuf,
+}
+
+impl Emulator {
+    pub fn new(s: &State, dir: &Path) -> R<Emulator> {
+        let model = match Settings::load(dir).map_err(text)?.vice.model {
+            Model::Pal => cc_vice::Model::Pal,
+            Model::Ntsc => cc_vice::Model::Ntsc,
+        };
+        let found = cc_vice::find_usable(s.config.get().vice.as_deref()).map_err(text)?;
+        Ok(Emulator { found, model, settings: cc_vice::settings_in(&s.config.dir).map_err(text)? })
+    }
+
+    pub fn fits(&self, v: &mut Vice) -> bool {
+        v.fits(&self.found.path, self.model)
+    }
+
+    pub fn start(&self, file: Option<&Path>) -> R<Vice> {
+        // For tests, which run beside other work.
+        let more = std::env::var("CLOCKCYCLE_VICE_OPTIONS").unwrap_or_default();
+        let more: Vec<&str> = more.split_whitespace().collect();
+        Vice::start(&self.found.path, file, self.model, &self.settings, &more).map_err(text)
+    }
+}
+
 /// Starts what [`build`] made, in the VICE that is open already if there is one.
 #[tauri::command(async)]
 pub fn run(app: AppHandle, s: S, built: Built) -> R<()> {
     let (host, dir) = (host(&app, &s)?, project(&s)?);
-    let c = s.config.get();
-    let found = cc_vice::find(c.vice.as_deref()).ok_or("VICE wasn't found. The setup page helps with that")?;
-    if !found.is_new_enough() {
-        let (a, b) = found.version;
-        return Err(format!("{} is VICE {a}.{b}, but the IDE needs {}.{} or newer", found.path.display(), cc_vice::NEEDED.0, cc_vice::NEEDED.1));
-    }
-    let model = match Settings::load(&dir).map_err(text)?.vice.model {
-        Model::Pal => cc_vice::Model::Pal,
-        Model::Ntsc => cc_vice::Model::Ntsc,
-    };
+    let emulator = Emulator::new(&s, &dir)?;
     let file = host.to_local(built.d64.as_ref().unwrap_or(&built.prg));
     let mut vice = s.vice.lock().unwrap();
-    if let Some(v) = &mut *vice {
-        if v.fits(&found.path, model) {
-            match v.restart(&file) {
-                Ok(()) => {
-                    v.show();
-                    return Ok(());
-                }
-                // It hangs or is at its end: a new one.
-                Err(_) => v.stop(),
-            }
-        } else {
-            v.stop();
+    if let Some(mut v) = vice.take() {
+        // Else it hangs, is at its end, or another C64 is needed: a new one.
+        if emulator.fits(&mut v) && v.restart(&file).is_ok() {
+            v.show();
+            *vice = Some(v);
+            return Ok(());
         }
+        v.stop();
     }
-    // For tests, which run beside other work.
-    let more = std::env::var("CLOCKCYCLE_VICE_OPTIONS").unwrap_or_default();
-    let more: Vec<&str> = more.split_whitespace().collect();
-    *vice = Some(Vice::start(&found.path, &file, model, &vice_settings(&s.config.dir)?, &more).map_err(text)?);
+    *vice = Some(emulator.start(Some(&file))?);
     Ok(())
-}
-
-/// VICE's settings for programs that we start. They begin as a copy of the person's own.
-fn vice_settings(dir: &Path) -> R<PathBuf> {
-    let ours = dir.join("vice.ini");
-    if !ours.exists() {
-        let theirs = if cfg!(windows) {
-            std::env::var_os("APPDATA").map(|d| Path::new(&d).join("vice/vice.ini"))
-        } else {
-            std::env::var_os("HOME").map(|d| Path::new(&d).join(".config/vice/vicerc"))
-        };
-        let b = theirs.and_then(|t| std::fs::read(t).ok()).unwrap_or_default();
-        write_safely(&ours, &b).map_err(text)?;
-    }
-    Ok(ours)
 }
 
 #[tauri::command(async)]

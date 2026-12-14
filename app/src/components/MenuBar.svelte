@@ -53,17 +53,13 @@
     return i >= 0;
   }
 
-  /** Alt+F opens a menu; Alt alone and F10 go to the bar, and back again. */
+  /** Alt+F opens a menu; Alt alone goes to the bar, and back again. */
   function down(e: KeyboardEvent) {
     alone = e.key === "Alt" && !e.ctrlKey && !e.shiftKey && !e.repeat;
     if (dialogs.waiting.length) return;
     if (e.altKey && !e.ctrlKey && !e.shiftKey && e.key.length === 1 && letter(e.key)) {
       e.preventDefault();
       e.stopPropagation();
-    } else if (e.key === "F10" && !e.shiftKey && !e.ctrlKey) {
-      e.preventDefault();
-      e.stopPropagation();
-      toggle();
     }
   }
 

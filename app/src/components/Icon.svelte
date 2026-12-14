@@ -13,6 +13,13 @@
     uncomment: { line: "M7 4.5h7 M7 8h7 M2 11.5h12 M2 3.5l4 5 M6 3.5l-4 5" },
     run: { fill: "M4 2l9.5 6L4 14z", color: "var(--good)" },
     build: { line: "M8 2v7 M5 6.5l3 3l3-3 M2.5 9v4.5h11v-4.5" },
+    runOnly: { line: "M4.5 2.5l8.5 5.5L4.5 13.5z", color: "var(--good)" },
+    cancel: { line: "M3.5 3.5l9 9 M12.5 3.5l-9 9", color: "var(--bad)" },
+    pause: { fill: "M4 3h3v10H4z M9 3h3v10H9z", color: "var(--note)" },
+    restart: { line: "M13 8a5 5 0 1 1-1.6-3.7 M13 1.8v3.4h-3.4", color: "var(--good)" },
+    stepInto: { line: "M8 1.5v7 M5 6l3 3l3-3", fill: "M6.2 12.6a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0z", color: "var(--note)" },
+    stepOver: { line: "M2 9a6 6 0 0 1 11-2 M13.4 3v4.2h-4.2", fill: "M6.2 12.6a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0z", color: "var(--note)" },
+    stepOut: { line: "M8 9V2 M5 4.5l3-3l3 3", fill: "M6.2 12.6a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0z", color: "var(--note)" },
     stop: { fill: "M3.5 3.5h9v9h-9z", color: "var(--bad)" },
   };
   let { name }: { name: string } = $props();

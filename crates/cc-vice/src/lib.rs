@@ -53,6 +53,32 @@ pub fn find(chosen: Option<&Path>) -> Option<Found> {
     newest(std::env::split_paths(&path).map(|d| d.join(PROGRAM)).filter_map(|p| look(&p)))
 }
 
+/// The same, or the reason why there is none that we can use.
+pub fn find_usable(chosen: Option<&Path>) -> Result<Found> {
+    let f = find(chosen).ok_or_else(|| Error::Vice("VICE wasn't found. The setup page of ClockCycleIDE helps with that".into()))?;
+    if f.is_new_enough() {
+        return Ok(f);
+    }
+    let (a, b) = f.version;
+    Err(Error::Vice(format!("{} is VICE {a}.{b}, but {}.{} or newer is needed", f.path.display(), NEEDED.0, NEEDED.1)))
+}
+
+/// The file with VICE's settings for programs that we start. It begins as a copy of the
+/// person's own, which stay as they are.
+pub fn settings_in(dir: &Path) -> Result<PathBuf> {
+    let ours = dir.join("vice.ini");
+    if !ours.exists() {
+        let theirs = if cfg!(windows) {
+            std::env::var_os("APPDATA").map(|d| Path::new(&d).join("vice/vice.ini"))
+        } else {
+            std::env::var_os("HOME").map(|d| Path::new(&d).join(".config/vice/vicerc"))
+        };
+        let b = theirs.and_then(|t| std::fs::read(t).ok()).unwrap_or_default();
+        std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&ours, b)).map_err(|e| Error::Vice(format!("{}: {e}", ours.display())))?;
+    }
+    Ok(ours)
+}
+
 fn candidates(p: &Path) -> Vec<PathBuf> {
     if p.is_dir() { vec![p.join(PROGRAM), p.join("bin").join(PROGRAM)] } else { vec![p.to_path_buf()] }
 }
@@ -108,9 +134,9 @@ pub struct Vice {
 }
 
 impl Vice {
-    /// Starts VICE with a `.prg` or `.d64` file. `settings`: the file for VICE's own settings;
+    /// Starts VICE with a `.prg` or `.d64` file, or with nothing. `settings`: the file for VICE's own settings;
     /// ours, so that the person's VICE stays as it is. `more`: options for VICE as they are.
-    pub fn start(program: &Path, file: &Path, model: Model, settings: &Path, more: &[&str]) -> Result<Vice> {
+    pub fn start(program: &Path, file: Option<&Path>, model: Model, settings: &Path, more: &[&str]) -> Result<Vice> {
         let port = free_port()?;
         let mut c = Command::new(program);
         c.arg("-config").arg(settings);
@@ -119,7 +145,10 @@ impl Vice {
             Model::Ntsc => "-ntsc",
         });
         c.args(["-binarymonitor", "-binarymonitoraddress", &format!("ip4://127.0.0.1:{port}")]);
-        c.args(more).arg("-autostart").arg(file);
+        c.args(more);
+        if let Some(f) = file {
+            c.arg("-autostart").arg(f);
+        }
         c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         no_console(&mut c);
         let child = c.spawn().map_err(|e| Error::Vice(format!("cannot start {}: {e}", program.display())))?;
@@ -146,6 +175,11 @@ impl Vice {
         Monitor::connect(self.port, Duration::from_secs(5))
     }
 
+    /// The same, and `on` hears what happens.
+    pub fn monitor_with(&self, on: impl FnMut(monitor::Event) + Send + 'static) -> Result<Monitor> {
+        Monitor::connect_with(self.port, Duration::from_secs(5), on)
+    }
+
     pub fn is_running(&mut self) -> bool {
         matches!(self.child.try_wait(), Ok(None))
     }
@@ -159,8 +193,7 @@ impl Vice {
     pub fn restart(&self, file: &Path) -> Result<()> {
         let mut m = self.monitor()?;
         m.clear_stops()?;
-        m.autostart(file)?;
-        m.resume()
+        m.autostart(file)
     }
 
     /// Brings the window to the front.

@@ -15,12 +15,13 @@
     all[(all.indexOf(document.activeElement as HTMLButtonElement) + step + all.length) % all.length]?.focus();
     e.preventDefault();
   }
-  const usable = $derived(toolbar.map((c) => c !== "-" && (c.enabled?.() ?? true)));
+  const all = $derived(toolbar());
+  const usable = $derived(all.map((c) => c !== "-" && (c.enabled?.() ?? true)));
   const stop = $derived(usable[current] ? current : usable.indexOf(true));
 </script>
 
 <div bind:this={bar} class="bar" role="toolbar" aria-label={t.toolbar} tabindex="-1" onkeydown={key}>
-  {#each toolbar as c, i (i)}
+  {#each all as c, i (i)}
     {#if c === "-"}
       <span class="gap"></span>
     {:else}

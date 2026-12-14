@@ -16,6 +16,9 @@ cc-proto = { path = "crates/cc-proto" }
 cc-project = { path = "crates/cc-project" }
 cc-build = { path = "crates/cc-build" }
 cc-vice = { path = "crates/cc-vice" }
+cc-6502 = { path = "crates/cc-6502" }
+cc-dwarf = { path = "crates/cc-dwarf" }
+cc-debug = { path = "crates/cc-debug" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"

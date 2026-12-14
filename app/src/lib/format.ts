@@ -39,3 +39,16 @@ export function aboutPart(part: string, program: string): string {
   if (part === program.replaceAll("-", "_")) return "your code, with the small functions it uses";
   return CRATES[part] ?? "";
 }
+
+/** A byte as the C64 would show it, as far as the PC's letters have it. */
+export function character(b: number, screen: boolean): string {
+  if (screen) {
+    const c = b & 0x7f;
+    if (c >= 1 && c <= 26) return String.fromCharCode(0x60 + c);
+    if (c >= 0x41 && c <= 0x5a) return String.fromCharCode(c);
+    return c >= 0x20 && c <= 0x3f ? String.fromCharCode(c) : "·";
+  }
+  if (b >= 0x41 && b <= 0x5a) return String.fromCharCode(b + 0x20);
+  if ((b >= 0xc1 && b <= 0xda) || (b >= 0x61 && b <= 0x7a)) return String.fromCharCode(b >= 0xc1 ? b - 0x80 : b - 0x20);
+  return b >= 0x20 && b <= 0x40 ? String.fromCharCode(b) : "·";
+}

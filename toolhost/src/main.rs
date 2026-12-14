@@ -5,6 +5,7 @@
 //! cancelled. `ra` becomes rust-analyzer, which speaks for itself.
 
 mod build;
+mod cache;
 mod messages;
 
 use std::collections::HashMap;
@@ -52,21 +53,36 @@ pub fn compiler() -> R<Toolchain> {
     installed().ok_or_else(|| "the compiler for the C64 isn't installed yet".into())
 }
 
-/// Compiled programs and everything between: outside of the project, on Linux's own disk,
-/// where it is much faster than on a Windows drive.
-fn target_dir(project: &Path) -> R<PathBuf> {
-    let home = std::env::var_os("HOME").ok_or("the environment variable HOME isn't set")?;
-    let name = project.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    // FNV-1a: stays the same with every version of Rust, unlike std's hasher.
-    let hash = project.to_string_lossy().bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ b as u64).wrapping_mul(0x0100_0000_01b3));
-    Ok(Path::new(&home).join(".cache/clockcycle/target").join(format!("{name}-{hash:016x}")))
-}
+/// The assembler leaves line numbers out unless it is told to write them; the SDK doesn't tell
+/// it. So a little program with the same name stands before it and adds `-g`. The machine code
+/// stays the same.
+const ASSEMBLER: &str = "#!/bin/sh
+for a in \"$@\"; do
+    case \"$a\" in *.s | *.S) exec COMPILER -g \"$@\" ;; esac
+done
+exec COMPILER \"$@\"
+";
 
-fn set_target_dir(project: &Path, sub: &str) -> R<()> {
-    let dir = target_dir(project)?.join(sub);
-    // SAFETY: the program has only this thread yet.
-    unsafe { std::env::set_var("CARGO_TARGET_DIR", dir) };
-    Ok(())
+/// The compiler for programs that the debugger can read.
+fn with_lines(t: Toolchain) -> R<Toolchain> {
+    use std::os::unix::fs::PermissionsExt;
+    let tools = cache::folder()?.join("tools");
+    let file = tools.join("bin/mos-c64-clang");
+    let text = ASSEMBLER.replace("COMPILER", &format!("'{}'", t.sdk.join("bin/mos-c64-clang").display()));
+    if std::fs::read_to_string(&file).ok().as_deref() != Some(text.as_str()) {
+        std::fs::create_dir_all(tools.join("bin")).map_err(|e| format!("cannot make the folder {}: {e}", tools.display()))?;
+        // Not in one piece, another build could be starting it: under another name first.
+        let new = tools.join(format!("bin/new-{}", std::process::id()));
+        write(&new, &text)?;
+        std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755)).and_then(|()| std::fs::rename(&new, &file)).map_err(|e| format!("{}: {e}", file.display()))?;
+    }
+    // The SDK's other tools come behind it.
+    let mut path = t.sdk.join("bin").into_os_string();
+    path.push(":");
+    path.push(std::env::var_os("PATH").unwrap_or_default());
+    // SAFETY: called before anything else starts.
+    unsafe { std::env::set_var("PATH", path) };
+    Ok(Toolchain { rust: t.rust, sdk: tools })
 }
 
 fn cargo_config(sdk: &Path) -> PathBuf {
@@ -142,7 +158,7 @@ fn with_profiles(manifest: &str) -> R<String> {
 fn ra(o: &Options) -> R<Outcome> {
     use std::os::unix::process::CommandExt;
     let dir = o.path("dir")?;
-    set_target_dir(&dir, "editor")?;
+    cache::use_for(&dir, "editor")?;
     let t = compiler()?;
     let program = t.rust.join("bin/rust-analyzer");
     // As for cargo: the settings of another Rust on this PC must not get in.
@@ -169,8 +185,12 @@ fn run(args: &[String]) -> R<Outcome> {
         "new" => new(&o),
         "build" => {
             let dir = o.path("dir")?;
-            set_target_dir(&dir, "build")?;
-            build::build(&dir, &o.path("sdk")?, o.get("d64").is_ok_and(|v| v == "yes")).map(|b| Outcome::Built(Box::new(b)))
+            cache::use_for(&dir, "program")?;
+            let t = with_lines(compiler()?)?;
+            let cleaning = std::thread::spawn(cache::clean);
+            let built = build::build(t, &dir, &o.path("sdk")?, o.get("d64").is_ok_and(|v| v == "yes"));
+            let _ = cleaning.join();
+            built.map(|b| Outcome::Built(Box::new(b)))
         }
         "ra" => ra(&o),
         _ => Err(format!("unknown command {command}")),
@@ -234,13 +254,5 @@ mod tests {
         assert!(m.contains("\n[workspace]\n"), "{m}");
         assert!(std::fs::read_to_string(Path::new(&dir).join(".gitignore")).unwrap().contains("/build\n"));
         std::fs::remove_dir_all(&tmp).unwrap();
-    }
-
-    #[test]
-    fn every_project_has_its_own_target_folder() {
-        let t = |p: &str| target_dir(Path::new(p)).unwrap();
-        assert_ne!(t("/a/game"), t("/b/game"));
-        assert_eq!(t("/a/game"), t("/a/game"));
-        assert!(t("/a/game").file_name().unwrap().to_str().unwrap().starts_with("game-"));
     }
 }

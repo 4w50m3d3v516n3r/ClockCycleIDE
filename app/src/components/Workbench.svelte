@@ -1,30 +1,49 @@
 <script lang="ts">
+  import { debug } from "../lib/debug.svelte";
   import { ide } from "../lib/ide.svelte";
   import { language } from "../lib/language.svelte";
   import { count } from "../lib/problems";
   import { t } from "../lib/strings";
+  import Breakpoints from "./Breakpoints.svelte";
+  import CallStack from "./CallStack.svelte";
+  import Disassembly from "./Disassembly.svelte";
   import Editor from "./Editor.svelte";
   import FileTree from "./FileTree.svelte";
+  import Locals from "./Locals.svelte";
+  import Memory from "./Memory.svelte";
   import Output from "./Output.svelte";
   import Problems from "./Problems.svelte";
+  import Registers from "./Registers.svelte";
   import Size from "./Size.svelte";
   import Splitter from "./Splitter.svelte";
+  import Watch from "./Watch.svelte";
 
   let side = $state(230);
   let bottom = $state(230);
   const errors = $derived(count(ide.problems, "error"));
   const warnings = $derived(count(ide.problems, "warning"));
+  const data = [
+    { id: "locals", label: t.locals },
+    { id: "watch", label: t.watch },
+    { id: "registers", label: t.registers },
+    { id: "memory", label: t.memoryWindow },
+  ] as const;
   const panels = $derived([
+    ...(debug.on ? ([{ id: "stack", label: t.stack }] as const) : []),
+    { id: "breakpoints", label: debug.breakpoints.length ? `${t.breakpoints} (${debug.breakpoints.length})` : t.breakpoints },
     { id: "problems", label: ide.problems.length ? `${t.problems} (${ide.problems.length})` : t.problems },
     { id: "output", label: t.output },
     { id: "size", label: t.size },
   ] as const);
 
-  function panelKeys(e: KeyboardEvent) {
+  const panel = $derived(panels.some((p) => p.id === ide.panel) ? ide.panel : "problems");
+
+  /** The arrows go from tab to tab. */
+  function arrows<T extends string>(e: KeyboardEvent, all: readonly { id: T }[], now: T): T {
     const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    ide.panel = panels[(panels.findIndex((p) => p.id === ide.panel) + step + panels.length) % panels.length]!.id;
-    document.getElementById(`tab-${ide.panel}`)?.focus();
+    const next = all[(all.findIndex((p) => p.id === now) + step + all.length) % all.length]!.id;
+    if (step) document.getElementById(`tab-${next}`)?.focus();
+    return next;
   }
 </script>
 
@@ -37,37 +56,60 @@
   <div class="middle">
     <div class="tabs">
       {#each ide.tabs as d (d)}
-        <div class={["tab", ide.active === d && "active"]}>
+        <div class={["tab", ide.active === d && ide.code !== "front" && "active"]}>
           <button
-            aria-current={ide.active === d}
+            aria-current={ide.active === d && ide.code !== "front"}
             title={d.path ?? d.model.uri.path}
-            onclick={() => (ide.active = d)}
+            onclick={() => ide.choose(d)}
             onauxclick={(e) => e.button === 1 && ide.closeTab(d)}
           >{d.name}{#if d.path === null}<span class="quiet">&nbsp;({t.readOnly})</span>{/if}</button>
           <button class="close" aria-label="{t.close} {d.name}" onclick={() => ide.closeTab(d)}>{d.dirty ? "●" : "×"}</button>
         </div>
       {/each}
+      {#if ide.code !== "closed"}
+        <div class={["tab", ide.code === "front" && "active"]}>
+          <button aria-current={ide.code === "front"} onclick={() => ide.showCode()}>{t.disassembly}</button>
+          <button class="close" aria-label="{t.close} {t.disassembly}" onclick={() => ide.closeCode()}>×</button>
+        </div>
+      {/if}
     </div>
-    <Editor />
-    {#if !ide.active}<p class="empty quiet">{t.noFile}</p>{/if}
+    <div class="documents">
+      <Editor />
+      {#if ide.code === "front"}<Disassembly />{/if}
+    </div>
+    {#if !ide.active && ide.code !== "front"}<p class="empty quiet">{t.noFile}</p>{/if}
   </div>
 
   {#if ide.view.panels}
     <div class="split-bottom"><Splitter bind:size={bottom} min={90} max={700} label={t.output} /></div>
-    <section class="bottom">
-      <div class="panels" role="tablist" tabindex="-1" onkeydown={panelKeys}>
-        {#each panels as p (p.id)}
-          <button role="tab" id="tab-{p.id}" aria-selected={ide.panel === p.id} tabindex={ide.panel === p.id ? 0 : -1} class="plain" onclick={() => (ide.panel = p.id)}>{p.label}</button>
-        {/each}
-        <button class="plain close" title={t.close} aria-label="{t.close} {t.panels}" onclick={() => ide.changeView({ panels: false })}>×</button>
-      </div>
-      <div class="content" role="tabpanel" aria-labelledby="tab-{ide.panel}">
-        {#if ide.panel === "problems"}<Problems />{:else if ide.panel === "output"}<Output />{:else}<Size />{/if}
+    <section class="lower">
+      {#if debug.on}
+        <div class="bottom data">
+          <div class="panels" role="tablist" tabindex="-1" aria-label={t.data} onkeydown={(e) => (ide.data = arrows(e, data, ide.data))}>
+            {#each data as p (p.id)}
+              <button role="tab" id="tab-{p.id}" aria-selected={ide.data === p.id} tabindex={ide.data === p.id ? 0 : -1} class="plain" onclick={() => (ide.data = p.id)}>{p.label}</button>
+            {/each}
+          </div>
+          <div class="content" role="tabpanel" aria-labelledby="tab-{ide.data}">
+            {#if ide.data === "locals"}<Locals />{:else if ide.data === "watch"}<Watch />{:else if ide.data === "registers"}<Registers />{:else}<Memory />{/if}
+          </div>
+        </div>
+      {/if}
+      <div class="bottom">
+        <div class="panels" role="tablist" tabindex="-1" onkeydown={(e) => (ide.panel = arrows(e, panels, panel))}>
+          {#each panels as p (p.id)}
+            <button role="tab" id="tab-{p.id}" aria-selected={panel === p.id} tabindex={panel === p.id ? 0 : -1} class="plain" onclick={() => (ide.panel = p.id)}>{p.label}</button>
+          {/each}
+          <button class="plain close" title={t.close} aria-label="{t.close} {t.panels}" onclick={() => ide.changeView({ panels: false })}>×</button>
+        </div>
+        <div class="content" role="tabpanel" aria-labelledby="tab-{panel}">
+          {#if panel === "problems"}<Problems />{:else if panel === "output"}<Output />{:else if panel === "stack"}<CallStack />{:else if panel === "breakpoints"}<Breakpoints />{:else}<Size />{/if}
+        </div>
       </div>
     </section>
   {/if}
 
-  <footer>
+  <footer class={[debug.on && "debugging"]}>
     <span role="status" id="status">{ide.status}</span>
     <button class="plain" id="rust" title={language.message || t.rustTip} onclick={() => language.restart()}>{language.label}</button>
     <button class="plain" onclick={() => ide.showPanel("problems")}>✕ {errors}&ensp;⚠ {warnings}</button>
@@ -80,8 +122,12 @@
   .split-side { grid-row: 1 / 4; grid-column: 2; }
   .middle { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
   .split-bottom { grid-column: 3; grid-row: 2; }
-  .bottom { grid-column: 3; grid-row: 3; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .documents { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
+  .lower { grid-column: 3; grid-row: 3; display: flex; min-height: 0; min-width: 0; }
+  .bottom { flex: 1 1 0; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .data { border-right: 1px solid var(--line); }
   footer { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 4px; padding: 0 10px; background: var(--raised); border-top: 1px solid var(--line); font-size: 12px; }
+  footer.debugging { background: #8a4a12; border-color: #a65c1c; }
   footer span { margin-right: auto; }
   footer button { padding: 1px 8px; }
   .tabs { display: flex; background: var(--raised); overflow-x: auto; flex: none; scrollbar-width: none; min-height: 32px; }
@@ -93,7 +139,7 @@
   .tab .close:hover { color: #fff; }
   .empty { position: absolute; inset: 40% 0 auto; text-align: center; }
   .panels { display: flex; flex: none; gap: 2px; padding: 3px 8px; }
-  .panels button { padding: 2px 10px; color: var(--quiet); }
+  .panels button { padding: 2px 8px; white-space: nowrap; color: var(--quiet); }
   .panels .close { margin-left: auto; }
   .panels button[aria-selected="true"] { color: var(--text); background: var(--hover); }
   .content { flex: 1; min-height: 0; }

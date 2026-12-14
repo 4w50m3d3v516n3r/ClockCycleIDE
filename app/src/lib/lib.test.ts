@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Diagnostic, Entry } from "./api";
 import { completionKind, editsOf, fromLspRange, toLocations, toLspRange, toMarkdown } from "./convert";
 import { aboutPart, baseName, folderOf, hex, isProjectName, join, thousands } from "./format";
+import { LineMap, moved, type Change } from "./lines";
 import { keyText, parts, plain, Shortcuts, strokeOf, type Command } from "./menu";
 import { fromBuild, fromServer, merge, treeChanges } from "./problems";
 
@@ -98,5 +99,33 @@ describe("menus and shortcuts", () => {
     expect([s.press("ctrl+k"), s.press(""), s.press("ctrl+d")]).toEqual(["waiting", null, format]);
     // A wrong second stroke does nothing, and then all is as before.
     expect([s.press("ctrl+k"), s.press("ctrl+s"), s.press("ctrl+s")]).toEqual(["waiting", "waiting", save]);
+  });
+});
+
+describe("lines", () => {
+  const change = (l1: number, c1: number, l2: number, c2: number, text: string): Change => ({ range: { startLineNumber: l1, startColumn: c1, endLineNumber: l2, endColumn: c2 }, text });
+  /** Does the same with a real text, whose lines say where they come from. */
+  const same = (c: Change) => {
+    const map = new LineMap(5);
+    map.change(c);
+    return [1, 2, 3, 4, 5].map((l) => map.toEditor(l));
+  };
+  it("follow what somebody types", () => {
+    expect(same(change(2, 3, 2, 3, "x"))).toEqual([1, 2, 3, 4, 5]);
+    expect(same(change(2, 9, 2, 9, "\n    "))).toEqual([1, 2, 4, 5, 6]);
+    expect(same(change(2, 1, 2, 1, "new\n"))).toEqual([1, 3, 4, 5, 6]);
+    expect(same(change(2, 1, 4, 1, ""))).toEqual([1, 0, 0, 2, 3]);
+    expect(same(change(2, 5, 4, 2, "x"))).toEqual([1, 2, 0, 0, 3]);
+    expect(same(change(1, 1, 1, 1, "a\nb\n"))).toEqual([3, 4, 5, 6, 7]);
+  });
+  it("know what is new", () => {
+    const map = new LineMap(3);
+    map.change(change(1, 5, 1, 5, "\nnew"));
+    expect([1, 2, 3, 4, 5].map((l) => map.toBuilt(l))).toEqual([1, 0, 2, 3, 0]);
+  });
+  it("carry breakpoints along", () => {
+    expect([1, 2, 3].map((l) => moved(l, change(2, 1, 2, 1, "new\n")))).toEqual([1, 3, 4]);
+    expect([1, 2, 3, 4, 5].map((l) => moved(l, change(2, 5, 4, 2, "")))).toEqual([1, 2, 2, 2, 3]);
+    expect([1, 2].map((l) => moved(l, change(1, 1, 2, 1, "")))).toEqual([1, 1]);
   });
 });

@@ -30,6 +30,8 @@ Invoke-Step "Rust: lint" "." { cargo clippy --workspace --all-targets -- -D warn
 Invoke-Step "Rust: tests" "." { cargo test --workspace }
 if ($All) {
     Invoke-Step "Compiler and VICE" "." { cargo test -p cc-build --test end_to_end -- --ignored --test-threads 1 }
+    Invoke-Step "Debugger, compiler and VICE" "." { cargo test -p cc-debug --test with_vice -- --ignored }
+    Invoke-Step "Debug adapter, compiler and VICE" "." { cargo test -p cc-dap --test with_vice -- --ignored }
     Invoke-Step "The IDE itself: build" "app" { npx tauri build --no-bundle }
     Invoke-Step "The IDE itself: everything a user does" "app" { npm run e2e }
 }

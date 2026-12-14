@@ -3,6 +3,7 @@
 
 mod commands;
 mod config;
+mod debugger;
 mod language_server;
 
 use std::sync::Mutex;
@@ -17,6 +18,7 @@ pub struct State {
     /// The build or installation that runs. There is one at a time.
     pub job: Mutex<Option<cc_build::Job>>,
     pub vice: Mutex<Option<cc_vice::Vice>>,
+    pub debugger: Mutex<Option<std::sync::Arc<cc_debug::Session>>>,
     /// The standard one of the Linux systems in WSL, once it is known.
     pub standard_linux: Mutex<Option<String>>,
     pub language: language_server::Server,
@@ -37,6 +39,7 @@ fn main() {
                 project: Mutex::default(),
                 job: Mutex::default(),
                 vice: Mutex::default(),
+                debugger: Mutex::default(),
                 standard_linux: Mutex::default(),
                 language: language_server::Server::default(),
             });
@@ -70,6 +73,26 @@ fn main() {
             commands::build,
             commands::run,
             commands::cancel,
+            debugger::debug_settings_load,
+            debugger::debug_settings_save,
+            debugger::debug_start,
+            debugger::debug_attach,
+            debugger::debug_end,
+            debugger::debug_breakpoints,
+            debugger::debug_options,
+            debugger::debug_resume,
+            debugger::debug_pause,
+            debugger::debug_step,
+            debugger::debug_run_to,
+            debugger::debug_variables,
+            debugger::debug_children,
+            debugger::debug_evaluate,
+            debugger::debug_assign,
+            debugger::debug_register,
+            debugger::debug_read,
+            debugger::debug_write,
+            debugger::debug_address,
+            debugger::debug_code,
             commands::language_start,
             commands::language_send,
             commands::language_stop,
@@ -81,6 +104,8 @@ fn main() {
                 // VICE stays open: somebody may still be playing.
                 let s = app.state::<State>();
                 s.language.stop();
+                // The C64 runs on without the debugger.
+                *s.debugger.lock().unwrap() = None;
                 if let Some(j) = s.job.lock().unwrap().take() {
                     j.cancel();
                 }

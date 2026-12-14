@@ -24,7 +24,7 @@ flowchart LR
     UI["Webview<br/>Monaco, canvas editors"]
     APP["IDE backend (Rust)<br/>project, assets, audio, debugger"]
     VICE["VICE x64sc 3.10+"]
-    DAP["cc-dap<br/>for VS Code"]
+    DAP["cc-dap<br/>for other editors"]
     MCP["cc-mcp<br/>for Claude"]
   end
   subgraph WSL2
@@ -192,7 +192,7 @@ characters to other addresses, so both copies must be patched. Code, music and a
 ```mermaid
 flowchart TD
   IDE["IDE"] --> D["cc-debug<br/>breakpoints, stepping, variables"]
-  VSC["VS Code"] --> P["cc-dap"] --> D
+  VSC["Other editors"] --> P["cc-dap"] --> D
   D --> W["cc-dwarf<br/>lines, types, locations"]
   D --> T{"Target"}
   T --> V["VICE"]

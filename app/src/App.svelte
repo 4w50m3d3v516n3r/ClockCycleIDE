@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
+  import BreakpointDialog from "./components/BreakpointDialog.svelte";
   import Dialog from "./components/Dialog.svelte";
   import MenuBar from "./components/MenuBar.svelte";
   import NewProject from "./components/NewProject.svelte";
@@ -9,6 +10,7 @@
   import Welcome from "./components/Welcome.svelte";
   import Workbench from "./components/Workbench.svelte";
   import { everything } from "./lib/commands";
+  import { debug } from "./lib/debug.svelte";
   import { dialogs } from "./lib/dialog.svelte";
   import { ide } from "./lib/ide.svelte";
   import { Shortcuts, strokeOf } from "./lib/menu";
@@ -35,7 +37,7 @@
     if (found || BROWSER.includes(stroke)) e.preventDefault();
     if (!found) return;
     e.stopPropagation();
-    if (found !== "waiting" && !dialogs.waiting.length && (found.enabled?.() ?? true)) void found.run();
+    if (found !== "waiting" && !dialogs.waiting.length && !debug.editing && (found.enabled?.() ?? true)) void found.run();
   }
 </script>
 
@@ -57,6 +59,9 @@
     {/if}
   </div>
 </div>
+{#each debug.editing ? [debug.editing] : [] as breakpoint (breakpoint)}
+  <BreakpointDialog {breakpoint} />
+{/each}
 {#each dialogs.waiting.slice(0, 1) as question (question)}
   <Dialog {question} />
 {/each}

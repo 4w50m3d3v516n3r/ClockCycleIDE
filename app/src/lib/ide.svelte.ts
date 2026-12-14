@@ -4,8 +4,9 @@ import { tick } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as choose } from "@tauri-apps/plugin-dialog";
-import { api, type Built, type BuildEvent, type Config, type Entry, type Environment, type Opened } from "./api";
+import { api, type BreakKind, type Built, type BuildEvent, type Config, type Entry, type Environment, type Opened } from "./api";
 import { fromLspRange, type LspTextEdit } from "./convert";
+import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
 import { baseName, folderOf, join, thousands } from "./format";
 import { language, pathOf } from "./language.svelte";
@@ -38,7 +39,12 @@ export class Doc {
   }
 }
 
-type Panel = "problems" | "output" | "size";
+/** The lower windows on the right. */
+type Panel = "problems" | "output" | "size" | "stack" | "breakpoints";
+/** Beside them, while a program is being debugged. */
+type DataPanel = "locals" | "watch" | "registers" | "memory";
+/** What becomes of a program after it was built. */
+type Then = "nothing" | "run" | "debug" | "step" | BreakKind;
 /** Which parts of the window are there. */
 interface View {
   toolbar: boolean;
@@ -61,6 +67,11 @@ class Ide {
   active = $state<Doc | null>(null);
   page = $state<"main" | "setup" | "new">("main");
   panel = $state<Panel>("problems");
+  data = $state<DataPanel>("locals");
+  /** The disassembly is a tab beside the files. */
+  code = $state<"closed" | "behind" | "front">("closed");
+  /** The instruction that is chosen there. */
+  address = $state<number | null>(null);
   view = $state.raw<View>({ toolbar: true, files: true, panels: true, ...JSON.parse(localStorage.getItem("view") ?? "{}") });
   /** What is chosen in the project explorer, and which folders are open there. */
   selected = $state<string | null>(null);
@@ -122,6 +133,20 @@ class Ide {
     this.changeView({ panels: true });
   }
 
+  showData(panel: DataPanel): void {
+    this.data = panel;
+    this.changeView({ panels: true });
+  }
+
+  showCode(): void {
+    this.code = "front";
+  }
+
+  closeCode(): void {
+    this.code = "closed";
+    this.address = null;
+  }
+
   showFiles(): void {
     this.changeView({ files: true });
     setTimeout(() => document.querySelector<HTMLElement>('[role="tree"] [tabindex="0"]')?.focus());
@@ -164,6 +189,14 @@ class Ide {
     this.tree = p.tree;
     this.page = "main";
     this.config = await api.config();
+    await debug.open({
+      show: (file, line) => this.showLine(file, line),
+      showCode: () => this.showCode(),
+      codeInFront: () => this.code === "front",
+      status: (text) => (this.status = text),
+      inProject: (file) => this.inProject(file),
+      onLinux: (path) => (path.startsWith("/") ? path : `${p.hostDir}/${path}`),
+    });
     void getCurrentWindow().setTitle(`${p.name} – ${t.app}`);
     void language.start(p.hostDir, {
       ensureModels: async (uris) => void (await Promise.all(uris.map((u) => this.#load(u).catch(() => null)))),
@@ -196,9 +229,12 @@ class Ide {
   /** false: the person wants to stay. */
   async closeProject(): Promise<boolean> {
     if (!this.project) return true;
+    if (debug.on && (await dialogs.ask(t.debugger, t.stopDebuggingAsk, [{ id: "yes", label: t.yes }])) !== "yes") return false;
     if (!(await this.#settle(this.tabs))) return false;
     if (this.busy) await api.cancel();
+    await debug.close();
     await language.stop();
+    this.closeCode();
     this.tabs = [];
     this.active = null;
     for (const d of [...this.#docs.values()]) this.#forget(d);
@@ -230,7 +266,11 @@ class Ide {
     const model = monaco.editor.createModel(text, undefined, monaco.Uri.parse(uri));
     const doc = new Doc(path, model, base);
     this.#docs.set(model.uri.path, doc);
-    model.onDidChangeContent(() => this.#changed(doc));
+    model.onDidChangeContent((e) => {
+      debug.typed(model.uri.path, e.changes);
+      this.#changed(doc);
+    });
+    debug.opened(model);
     language.open(model);
     return doc;
   }
@@ -266,6 +306,7 @@ class Ide {
 
   #forget(doc: Doc): void {
     clearTimeout(doc.timer);
+    if (doc.dirty) debug.forgotten(doc.model.uri.path);
     language.close(doc.model);
     this.#docs.delete(doc.model.uri.path);
     // The editor lets go of it a moment later.
@@ -275,6 +316,7 @@ class Ide {
   #show(doc: Doc, at?: IRange): void {
     if (!this.tabs.includes(doc)) this.tabs.push(doc);
     this.active = doc;
+    if (this.code === "front") this.code = "behind";
     // The editor follows `active` a moment later.
     if (at) {
       setTimeout(() => {
@@ -295,6 +337,36 @@ class Ide {
     } catch (e) {
       await dialogs.tell(baseName(pathOf(uri)), e);
     }
+  }
+
+  /** The cursor goes to a line of a file, by its path on Linux. false: the file can't be shown. */
+  async showLine(file: string, line: number): Promise<boolean> {
+    try {
+      const doc = await this.#load(monaco.Uri.file(file).toString());
+      const at = { startLineNumber: line, startColumn: 1, endLineNumber: line, endColumn: 1 };
+      this.#show(doc, line > 0 && line <= doc.model.getLineCount() ? at : undefined);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** A line of the program that was built, if its file is open. */
+  sourceLine(file: string, built: number): string {
+    const model = this.#docs.get(file)?.model;
+    const line = debug.toEditor(file, built);
+    return model && line > 0 && line <= model.getLineCount() ? model.getLineContent(line).trim() : "";
+  }
+
+  /** Where the cursor is: for breakpoints and for running until there. */
+  here(): BreakKind | null {
+    if (this.code === "front") return this.address === null ? null : { kind: "address", address: this.address };
+    const line = this.editor?.getPosition()?.lineNumber;
+    return this.active && line ? { kind: "line", file: this.active.model.uri.path, line } : null;
+  }
+
+  newBreakpoint(): void {
+    debug.editing = { id: 0, enabled: true, condition: "", hits: { rule: "always" }, kind: "memory", what: "", access: "write" };
   }
 
   async openProblem(p: Problem): Promise<void> {
@@ -324,8 +396,15 @@ class Ide {
   }
 
   nextTab(step: number): void {
-    const n = this.tabs.length;
-    if (n && this.active) this.active = this.tabs[(this.tabs.indexOf(this.active) + step + n) % n]!;
+    const all = [...this.tabs, ...(this.code === "closed" ? [] : [null])];
+    const now = this.code === "front" ? all.length - 1 : all.indexOf(this.active);
+    const next = all[(now + step + all.length) % all.length];
+    if (next === null) this.showCode();
+    else if (next) this.#show(next);
+  }
+
+  choose(doc: Doc): void {
+    this.#show(doc);
   }
 
   /** Asks what to do with changes. false: the person wants to stay. */
@@ -508,8 +587,8 @@ class Ide {
     this.output = [...before, ...text.replace(/^\r\s*/, "").split("\n")].slice(-LINES);
   }
 
-  async build(run: boolean): Promise<void> {
-    if (!this.project || this.busy) return;
+  async build(then: Then): Promise<void> {
+    if (!this.project || this.busy || (debug.on && then === "nothing")) return;
     this.busy = "building";
     this.status = t.building;
     this.#stop = false;
@@ -519,6 +598,10 @@ class Ide {
         return;
       }
       if (this.#stop) throw STOPPED;
+      if (debug.on) await debug.end(false);
+      this.status = t.building;
+      // From here on the lines in the editor and those of the program can differ.
+      debug.building([...this.#docs.values()].map((d) => d.model));
       this.output = [];
       this.#progress = false;
       this.#fromBuild = [];
@@ -527,12 +610,17 @@ class Ide {
       this.built = b;
       const built = t.built((b.milliseconds / 1000).toFixed(1), thousands(b.memory.limit - b.memory.end));
       this.status = built;
-      if (run) {
-        this.busy = "starting";
-        this.status = t.starting;
+      if (then === "nothing") return;
+      this.busy = "starting";
+      this.status = t.starting;
+      if (then === "run") {
         await api.run(b);
         this.status = `${t.running}. ${built}`;
+        return;
       }
+      this.panel = "stack";
+      await debug.start(b, then === "step" ? "step" : "run", typeof then === "string" ? undefined : then);
+      if (debug.state === "running") this.status = `${t.debugRunning}. ${built}`;
     } catch (e) {
       if (e === STOPPED) {
         this.status = t.stopped;
@@ -544,6 +632,21 @@ class Ide {
       // An error with a place is in the list; everything else must be read in full.
       this.showPanel(building && this.#fromBuild.some((p) => p.level === "error") ? "problems" : "output");
       if (!building) await dialogs.tell(t.vice, e);
+    } finally {
+      this.busy = null;
+    }
+  }
+
+  /** Debugs the program that runs in VICE already. */
+  async attach(): Promise<void> {
+    if (!this.built || debug.on || this.busy) return;
+    this.busy = "starting";
+    try {
+      await debug.start(this.built, "attach");
+      this.status = t.debugRunning;
+      this.panel = "stack";
+    } catch (e) {
+      await dialogs.tell(t.debugger, e);
     } finally {
       this.busy = null;
     }

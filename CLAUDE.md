@@ -9,6 +9,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 - Stop for approval after every milestone.
 - **The IDE is like Visual Studio, not like VS Code: no command palette, but real menus and toolbars.** Everything the IDE can do
   is in a menu, with Visual Studio's names, order and shortcuts where it has them. The editors to come get their own toolbars.
+- No extension for VS Code: the user doesn't want one (2026-12-14).
 - No copyrighted tunes, pictures or ROMs in the repository.
 - Cycle-exact code lives in `.s` files: the SDK's compiler has no inline assembly.
 - VICE 3.10 or newer.
@@ -28,9 +29,13 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-project` | `project.toml`, files, recovery of unsaved work |
 | `crates/cc-build` | runs the tool host through WSL, translates paths |
 | `crates/cc-vice` | finds, starts and controls VICE (binary monitor) |
+| `crates/cc-6502` | the processor's instructions: lengths, names, disassembly |
+| `crates/cc-dwarf` | reads a program's debug information: lines, functions, variables, types |
+| `crates/cc-debug` | the debugger: breakpoints, steps, values. A `Session` is its own thread. `testdata/` is the program its tests debug |
+| `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
 | `toolhost/` | `cc-toolhost`: the Linux side, around the SDK's `cargo-c64`. Its own workspace |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
-| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
+| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
 | `app/e2e/run.mjs` | drives the real window, compiler and VICE |
 
 ## Commands
@@ -50,7 +55,14 @@ started, and nothing else.
 
 - VICE 3.10 for Windows prints nothing, not even its version, unless `MSYSTEM` is set. Git Bash sets it, so a test started there
   can pass while the IDE fails for the user. `run.mjs` starts the IDE with Windows' own variables for this reason.
-- Every command to VICE's monitor, also a question, stops the C64 until `EXIT`.
+- Every command to VICE's monitor, also a question, stops the C64 until `EXIT`. After `AUTOSTART` it runs by itself: an `EXIT` too
+  many makes it stop once more for no reason.
+- VICE 3.10 has no setting `WarpMode` any more. Conditions of its checkpoints need brackets around each comparison.
+- A raster breakpoint is a checkpoint on all addresses with `RL == $78`, and `RL != $78` after a stop, or it stops in each instruction
+  of that line.
+- The compiler turns a call at the end of a function into `JMP`, and calls through pointers go over `JMP (…)`: a step must know both.
+- The SDK doesn't tell the assembler to write line numbers for `.s` files. The tool host puts a small program before it that does.
+- PowerShell doesn't tell `$Code` from `$code`.
 - rust-analyzer needs `--release`, as the compiler does. It can't see changes on a Windows drive: the IDE tells it.
 - Monaco 0.58 has its own old copy of DOMPurify inside. `vite.config.ts` puts the fixed version in its place; look at it
   when Monaco is updated.
@@ -69,4 +81,5 @@ the program doesn't compile at `opt-level = 0`.
 - M0 discovery and architecture: done, approved 2026-12-14
 - M0.5 toolchain test: done 2026-12-14. Stay on the SDK's Rust 1.87 (`docs/TOOLCHAIN-TEST.md`)
 - M1 skeleton IDE: done, approved 2026-12-14. Released as v0.1.0
-- M2 debugger v1: approved to start 2026-12-14
+- M2 debugger v1: done, approved 2026-12-14
+- M3 asset pipeline, sprites, memory planner: approved to start 2026-12-14

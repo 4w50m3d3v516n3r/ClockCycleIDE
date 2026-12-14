@@ -67,7 +67,7 @@ monaco.editor.defineTheme("clockcycle", {
   colors: {
     "editor.background": "#1b1a24",
     "editorGutter.background": "#1b1a24",
-    "editor.lineHighlightBackground": "#23222f",
+    "editor.lineHighlightBackground": "#ffffff08",
     "editorLineNumber.foreground": "#6b6785",
     "editorLineNumber.activeForeground": "#c9c5de",
     "editorWidget.background": "#262433",

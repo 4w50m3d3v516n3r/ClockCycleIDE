@@ -1,6 +1,7 @@
 // Everything the IDE can do, once: the menus, the toolbar and the shortcuts are made from this.
 // The order of the menus and the keys are those of Visual Studio.
 import { getVersion } from "@tauri-apps/api/app";
+import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
 import { baseName } from "./format";
 import { ide } from "./ide.svelte";
@@ -10,9 +11,32 @@ import { t } from "./strings";
 
 const m = t.menu;
 const open = () => !!ide.project && ide.page === "main";
-const file = () => open() && !!ide.active;
+const file = () => open() && !!ide.active && ide.code !== "front";
 const own = () => file() && ide.active!.path !== null;
 const idle = () => open() && !ide.busy;
+const still = () => idle() && !debug.on;
+const debugging = () => open() && debug.on;
+const stopped = () => open() && debug.isStopped;
+/** Where a breakpoint can be. */
+const place = () => open() && (ide.code === "front" ? ide.address !== null : !!ide.active);
+const moreTabs = () => open() && ide.tabs.length + (ide.code === "closed" ? 0 : 1) > 1;
+
+function step(how: "into" | "over" | "out"): void {
+  // Like Visual Studio: the first step starts the program.
+  if (debug.on) void debug.step(how);
+  else void ide.build("step");
+}
+
+async function toggleBreakpoint(): Promise<void> {
+  const here = ide.here();
+  if (here) await debug.toggle(here);
+}
+
+function breakpointHere() {
+  const here = ide.here();
+  if (here?.kind === "line") return debug.at(here.file, here.line);
+  return here?.kind === "address" ? debug.atAddress(here.address) : undefined;
+}
 
 /** Something that Monaco does. */
 function inEditor(label: string, action: string, more: Partial<Command> = {}): Command {
@@ -30,7 +54,7 @@ function inEditor(label: string, action: string, more: Partial<Command> = {}): C
 const c = {
   newProject: { label: m.newProject, keys: ["ctrl+shift+n"], icon: "newProject", enabled: () => ide.ready && !ide.busy, run: () => (ide.page = "new") },
   openProject: { label: m.openProject, keys: ["ctrl+shift+o"], icon: "open", enabled: () => ide.ready && !ide.busy, run: () => ide.chooseProject() },
-  close: { label: m.close, keys: ["ctrl+f4", "ctrl+w"], enabled: file, run: () => ide.closeTab(ide.active!) },
+  close: { label: m.close, keys: ["ctrl+f4", "ctrl+w"], enabled: () => file() || (open() && ide.code === "front"), run: () => (ide.code === "front" ? ide.closeCode() : ide.closeTab(ide.active!)) },
   closeProject: { label: m.closeProject, enabled: open, run: () => ide.closeProject() },
   save: { label: m.save, keys: ["ctrl+s"], icon: "save", enabled: () => own() && ide.active!.dirty, run: () => ide.save() },
   saveAll: { label: m.saveAll, keys: ["ctrl+shift+s"], icon: "saveAll", enabled: () => open() && ide.tabs.some((d) => d.dirty), run: () => ide.saveAll() },
@@ -67,15 +91,57 @@ const c = {
   settings: { label: m.settings, enabled: open, run: () => ide.open("project.toml") },
   cargo: { label: m.cargo, enabled: open, run: () => ide.open("Cargo.toml") },
 
-  build: { label: m.build, keys: ["ctrl+shift+b"], icon: "build", enabled: idle, run: () => ide.build(false) },
-  stop: { label: m.stop, keys: ["ctrl+cancel", "shift+f5"], icon: "stop", enabled: () => open() && ide.busy === "building", run: () => ide.cancel() },
-  run: { label: m.run, keys: ["f5", "ctrl+f5"], icon: "run", enabled: idle, run: () => ide.build(true) },
+  build: { label: m.build, keys: ["ctrl+shift+b"], icon: "build", enabled: still, run: () => ide.build("nothing") },
+  stop: { label: m.stop, keys: ["ctrl+cancel"], icon: "cancel", enabled: () => open() && ide.busy === "building", run: () => ide.cancel() },
+
+  start: { label: m.start, keys: ["f5"], icon: "run", enabled: still, run: () => ide.build("debug") },
+  resume: { label: m.resume, keys: ["f5"], icon: "run", enabled: stopped, run: () => debug.resume() },
+  run: { label: m.run, keys: ["ctrl+f5"], icon: "runOnly", enabled: still, run: () => ide.build("run") },
+  attach: { label: m.attach, keys: ["ctrl+alt+p"], enabled: () => still() && !!ide.built, run: () => ide.attach() },
+  pause: { label: m.pause, keys: ["ctrl+alt+cancel", "ctrl+alt+pause"], icon: "pause", enabled: () => open() && debug.state === "running", run: () => debug.pause() },
+  stopDebugging: { label: m.stopDebugging, keys: ["shift+f5"], icon: "stop", enabled: debugging, run: () => debug.end(true) },
+  detach: { label: m.detach, enabled: debugging, run: () => debug.end(false) },
+  restart: { label: m.restart, keys: ["ctrl+shift+f5"], icon: "restart", enabled: () => idle() && debug.on, run: () => ide.build("debug") },
+  stepInto: { label: m.stepInto, keys: ["f11"], icon: "stepInto", enabled: () => stopped() || still(), run: () => step("into") },
+  stepOver: { label: m.stepOver, keys: ["f10"], icon: "stepOver", enabled: () => stopped() || still(), run: () => step("over") },
+  stepOut: { label: m.stepOut, keys: ["shift+f11"], icon: "stepOut", enabled: stopped, run: () => debug.step("out") },
+  runToCursor: {
+    label: m.runToCursor,
+    keys: ["ctrl+f10"],
+    enabled: () => place() && (stopped() || (still() && ide.code !== "front")),
+    run: () => {
+      const here = ide.here();
+      if (here) void (debug.on ? debug.runTo(here) : ide.build(here));
+    },
+  },
+  toggleBreakpoint: { label: m.toggleBreakpoint, keys: ["f9"], enabled: place, run: toggleBreakpoint },
+  newBreakpoint: { label: m.newBreakpoint, enabled: open, run: () => ide.newBreakpoint() },
+  switchBreakpoint: {
+    label: m.switchBreakpoint,
+    keys: ["ctrl+f9"],
+    enabled: () => place() && !!breakpointHere(),
+    run: () => {
+      const b = breakpointHere();
+      if (b) void debug.set({ ...b, enabled: !b.enabled });
+    },
+  },
+  editBreakpoint: { label: m.editBreakpoint, enabled: () => place() && !!breakpointHere(), run: () => (debug.editing = breakpointHere() ?? null) },
+  deleteBreakpoints: { label: m.deleteBreakpoints, keys: ["ctrl+shift+f9"], enabled: () => open() && !!debug.breakpoints.length, run: () => debug.removeAll() },
+  onlyOurs: { label: m.onlyOurs, checked: () => debug.options.onlyOurs, run: () => debug.change({ onlyOurs: !debug.options.onlyOurs }) },
+  interrupts: { label: m.interrupts, checked: () => debug.options.interrupts, run: () => debug.change({ interrupts: !debug.options.interrupts }) },
+  breakpoints: { label: m.breakpoints, keys: ["ctrl+alt+b"], enabled: open, run: () => ide.showPanel("breakpoints") },
+  stack: { label: m.stack, keys: ["ctrl+alt+c"], enabled: debugging, run: () => ide.showPanel("stack") },
+  locals: { label: m.locals, keys: ["ctrl+alt+v l"], enabled: debugging, run: () => ide.showData("locals") },
+  watch: { label: m.watch, keys: ["ctrl+alt+w 1"], enabled: debugging, run: () => ide.showData("watch") },
+  registers: { label: m.registers, keys: ["ctrl+alt+g"], enabled: debugging, run: () => ide.showData("registers") },
+  memory: { label: m.memory, keys: ["ctrl+alt+m 1"], enabled: debugging, run: () => ide.showData("memory") },
+  disassembly: { label: m.disassembly, keys: ["ctrl+alt+d"], enabled: debugging, run: () => ide.showCode() },
 
   setup: { label: m.setup, enabled: () => ide.page !== "setup", run: () => (ide.page = "setup") },
   restartRust: { label: m.restartRust, enabled: open, run: () => language.restart() },
 
-  nextTab: { label: m.nextTab, keys: ["ctrl+tab"], enabled: () => open() && ide.tabs.length > 1, run: () => ide.nextTab(1) },
-  previousTab: { label: m.previousTab, keys: ["ctrl+shift+tab"], enabled: () => open() && ide.tabs.length > 1, run: () => ide.nextTab(-1) },
+  nextTab: { label: m.nextTab, keys: ["ctrl+tab"], enabled: moreTabs, run: () => ide.nextTab(1) },
+  previousTab: { label: m.previousTab, keys: ["ctrl+shift+tab"], enabled: moreTabs, run: () => ide.nextTab(-1) },
   closeAll: { label: m.closeAll, enabled: file, run: () => ide.closeAll() },
 
   about: { label: m.about, run: async () => dialogs.tell(t.app, t.aboutText(await getVersion())) },
@@ -96,7 +162,9 @@ const recent: Submenu = {
 };
 
 const openFiles = (): Item[] =>
-  open() && ide.tabs.length ? ["-", ...ide.tabs.map((d, i): Item => ({ label: numbered(i, d.name), checked: () => ide.active === d, run: () => (ide.active = d) }))] : [];
+  open() && ide.tabs.length ? ["-", ...ide.tabs.map((d, i): Item => ({ label: numbered(i, d.name), checked: () => ide.active === d && ide.code !== "front", run: () => ide.choose(d) }))] : [];
+
+const debugWindows: Submenu = { label: m.windows, items: () => [c.breakpoints, "-", c.locals, c.watch, c.stack, "-", c.memory, c.registers, c.disassembly] };
 
 export const menus: Submenu[] = [
   { label: m.fileMenu, items: () => [c.newProject, c.openProject, recent, "-", c.close, c.closeProject, "-", c.save, c.saveAll, "-", c.exit] },
@@ -110,7 +178,15 @@ export const menus: Submenu[] = [
   { label: m.viewMenu, items: () => [c.files, c.problems, c.output, c.size, "-", c.nextProblem, c.previousProblem, "-", c.toolbar] },
   { label: m.projectMenu, items: () => [c.newFile, c.newFolder, "-", c.settings, c.cargo] },
   { label: m.buildMenu, items: () => [c.build, c.stop] },
-  { label: m.debugMenu, items: () => [c.run] },
+  {
+    label: m.debugMenu,
+    items: () => [
+      ...[debugWindows, "-"] as const,
+      ...(debug.on ? [c.resume, c.pause, c.stopDebugging, c.detach, c.restart] : [c.start, c.run, c.attach]),
+      ...["-", c.stepInto, c.stepOver, c.stepOut, c.runToCursor, "-"] as const,
+      ...[c.toggleBreakpoint, c.switchBreakpoint, c.editBreakpoint, c.newBreakpoint, c.deleteBreakpoints, "-", c.onlyOurs, c.interrupts] as const,
+    ],
+  },
   { label: m.toolsMenu, items: () => [c.setup, c.restartRust] },
   { label: m.windowMenu, items: () => [c.nextTab, c.previousTab, c.closeAll, ...openFiles()] },
   { label: m.helpMenu, items: () => [c.about] },
@@ -119,12 +195,17 @@ export const menus: Submenu[] = [
 /** For a click with the right button in the editor. */
 export const editorMenu: Item[] = [
   ...[c.quickActions, c.rename, "-", c.goToDefinition, c.findReferences, "-"] as const,
+  ...[c.toggleBreakpoint, c.runToCursor, "-"] as const,
   ...[c.cut, c.copy, c.paste, "-", c.comment, c.uncomment, c.format] as const,
 ];
 
-export const toolbar: (Command | "-")[] = [
+/** For a click with the right button beside the line numbers. */
+export const marginMenu: Item[] = [c.toggleBreakpoint, c.switchBreakpoint, c.editBreakpoint];
+
+export const toolbar = (): (Command | "-")[] => [
   ...[c.newProject, c.openProject, c.save, c.saveAll, "-", c.undo, c.redo, "-", c.newFile, c.find, "-"] as const,
-  ...[c.comment, c.uncomment, "-", c.run, c.build, c.stop] as const,
+  ...[c.comment, c.uncomment, "-"] as const,
+  ...(debug.on ? ([c.resume, c.pause, c.stopDebugging, c.restart, "-", c.stepInto, c.stepOver, c.stepOut] as const) : ([c.start, c.run, c.build, c.stop] as const)),
 ];
 
 export const everything = (): Command[] => Object.values(c);

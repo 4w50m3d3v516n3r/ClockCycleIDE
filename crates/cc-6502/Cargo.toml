@@ -1,0 +1,10 @@
+[package]
+name = "cc-6502"
+description = "The C64's processor: its instructions as text, and where they lead"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
