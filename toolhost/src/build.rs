@@ -10,6 +10,7 @@ use std::time::Instant;
 use cargo_c64::elf::Elf;
 use cargo_c64::project::{Program, Project, What};
 use cargo_c64::report::STACK;
+use cargo_c64::toolchain::Toolchain;
 use cc_proto::{Built, Event, Level, Memory, Part, Symbol};
 
 use crate::{R, cargo_config, compiler, messages, send, write};
@@ -76,7 +77,7 @@ pub fn build(dir: &Path, sdk: &Path, d64: bool) -> R<Built> {
             n => format!("the program wasn't built: there are {n} errors in it"),
         });
     }
-    let programs = project.build(&t, &What::Programs)?;
+    let programs = Project::build.programs(&project, &t)?;
     // With several programs: the one with the project's name.
     let p = programs.iter().find(|p| p.name == project.name).or(programs.first()).ok_or("nothing was built")?;
     let memory = memory(p)?;
@@ -100,6 +101,24 @@ pub fn build(dir: &Path, sdk: &Path, d64: bool) -> R<Built> {
         memory,
         milliseconds: began.elapsed().as_millis() as u64,
     })
+}
+
+/// `Project::build` of the SDKs up to ac7f060, and of those since 6afea99, which can also leave
+/// out the texts of errors. The compiler finds out which one is there.
+trait Build<Arguments> {
+    fn programs(&self, p: &Project, t: &Toolchain) -> R<Vec<Program>>;
+}
+
+impl<F: Fn(&Project, &Toolchain, &What) -> R<Vec<Program>>> Build<()> for F {
+    fn programs(&self, p: &Project, t: &Toolchain) -> R<Vec<Program>> {
+        self(p, t, &What::Programs)
+    }
+}
+
+impl<F: Fn(&Project, &Toolchain, &What, bool) -> R<Vec<Program>>> Build<bool> for F {
+    fn programs(&self, p: &Project, t: &Toolchain) -> R<Vec<Program>> {
+        self(p, t, &What::Programs, false)
+    }
 }
 
 fn memory(p: &Program) -> R<Memory> {

@@ -67,7 +67,8 @@ fn look(p: &Path) -> Option<Found> {
         return None;
     }
     let mut c = Command::new(p);
-    c.arg("--version").stdin(Stdio::null());
+    // Without this variable, which Git Bash and MSYS2 set, VICE 3.10 for Windows answers nothing.
+    c.arg("--version").env("MSYSTEM", "MINGW64").stdin(Stdio::null());
     no_console(&mut c);
     let out = c.output().ok()?;
     let version = version(&String::from_utf8_lossy(&out.stdout)).or_else(|| version(&String::from_utf8_lossy(&out.stderr)))?;

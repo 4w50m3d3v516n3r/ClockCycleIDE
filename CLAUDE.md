@@ -46,6 +46,8 @@ started, and nothing else.
 
 ## Things that cost time to find out
 
+- VICE 3.10 for Windows prints nothing, not even its version, unless `MSYSTEM` is set. Git Bash sets it, so a test started there
+  can pass while the IDE fails for the user. `run.mjs` starts the IDE with Windows' own variables for this reason.
 - Every command to VICE's monitor, also a question, stops the C64 until `EXIT`.
 - rust-analyzer needs `--release`, as the compiler does. It can't see changes on a Windows drive: the IDE tells it.
 - Monaco 0.58 has its own old copy of DOMPurify inside. `vite.config.ts` puts the fixed version in its place; look at it

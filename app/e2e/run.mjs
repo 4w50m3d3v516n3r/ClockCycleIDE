@@ -7,13 +7,14 @@ import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
 const root = resolve(import.meta.dirname, "../..");
 const APP = process.env.CC_APP ?? join(root, "target/release/clockcycle-ide.exe");
 const SDK = process.env.CC_SDK ?? resolve(root, "../c64power/c64-rs");
-const VICE = process.env.CC_VICE;
+// People choose the whole folder of VICE, not `bin` in it.
+const VICE = process.env.CC_VICE && (basename(process.env.CC_VICE) === "bin" ? dirname(process.env.CC_VICE) : process.env.CC_VICE);
 const SHOTS = process.env.CC_SHOTS;
 const dir = mkdtempSync(join(tmpdir(), "ccide-"));
 const config = join(dir, "config");
@@ -28,10 +29,21 @@ const port = await new Promise((done) => {
   });
 });
 
+/** The variables that a program gets from Windows when a person starts it. Those of the shell that
+ *  runs this test once hid that VICE 3.10 wasn't found. */
+function variables() {
+  if (process.platform !== "win32") return process.env;
+  const session = /^(appdata|localappdata|userprofile|username|userdomain|homedrive|homepath|computername|systemroot|systemdrive|programdata|programfiles.*|commonprogram.*|public|allusersprofile)$/i;
+  const script = `$v = @{}; foreach ($s in 'Machine', 'User') { $e = [Environment]::GetEnvironmentVariables($s); foreach ($k in $e.Keys) { if ($k -eq 'Path' -and $v.Path) { $v.Path += ';' + $e[$k] } else { $v[[string]$k] = [string]$e[$k] } } }; $v | ConvertTo-Json -Compress`;
+  const own = JSON.parse(execFileSync("powershell.exe", ["-NoProfile", "-Command", script], { encoding: "utf8" }));
+  return { ...own, ...Object.fromEntries(Object.entries(process.env).filter(([k]) => session.test(k))) };
+}
+const environment = variables();
+
 async function start() {
   const app = spawn(APP, [], {
     env: {
-      ...process.env,
+      ...environment,
       CLOCKCYCLE_TEST: config,
       CLOCKCYCLE_VICE_OPTIONS: "-minimized -sounddev dummy",
       WEBVIEW2_USER_DATA_FOLDER: join(dir, "webview"),
@@ -98,6 +110,9 @@ try {
   writeFileSync(join(config, "settings.json"), JSON.stringify({ sdk: SDK, vice: VICE ?? null, projects }));
   now = await start();
   page = now.page;
+  if (!(await page.getByRole("heading", { name: "Setup" }).isVisible())) await page.getByRole("button", { name: "Setup" }).click();
+  await page.getByText(/^VICE \d+\.\d+ in /).waitFor({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "New project" }).click();
   await page.locator("label:has(input[value=hello]) img").waitFor();
   await shot(page, "2-new");
