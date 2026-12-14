@@ -2,60 +2,66 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
   import Dialog from "./components/Dialog.svelte";
+  import MenuBar from "./components/MenuBar.svelte";
   import NewProject from "./components/NewProject.svelte";
   import Setup from "./components/Setup.svelte";
+  import Toolbar from "./components/Toolbar.svelte";
   import Welcome from "./components/Welcome.svelte";
   import Workbench from "./components/Workbench.svelte";
+  import { everything } from "./lib/commands";
   import { dialogs } from "./lib/dialog.svelte";
   import { ide } from "./lib/ide.svelte";
+  import { Shortcuts, strokeOf } from "./lib/menu";
 
   onMount(() => {
     void ide.begin();
     const window = getCurrentWindow();
-    void window.onCloseRequested(async (e) => {
+    void window.onCloseRequested((e) => {
       e.preventDefault();
-      if (dialogs.waiting.length) return;
-      if (await ide.closeProject()) await window.destroy();
+      void ide.exit();
     });
     void window.onFocusChanged((e) => e.payload && void ide.look());
   });
 
-  const KEYS: Record<string, (() => unknown) | undefined> = {
-    f5: () => ide.build(true),
-    "shift+f5": () => ide.cancel(),
-    "ctrl+shift+b": () => ide.build(false),
-    "ctrl+s": () => ide.save(),
-    "ctrl+shift+s": () => ide.saveAll(),
-    "ctrl+w": () => ide.active && ide.closeTab(ide.active),
-    "ctrl+tab": () => ide.nextTab(1),
-    "ctrl+shift+tab": () => ide.nextTab(-1),
-    // The browser inside would load the page anew or print it.
-    "ctrl+r": () => {},
-    "ctrl+shift+r": () => {},
-    "ctrl+f5": () => {},
-    "ctrl+p": () => {},
-  };
+  const shortcuts = new Shortcuts(everything);
+  // The browser inside would load the page anew, print it, or search in it. The editor may still have them.
+  const BROWSER = ["ctrl+shift+r", "ctrl+p", "ctrl+j", "ctrl+u", "f1", "f3", "f7"];
 
   function key(e: KeyboardEvent) {
-    const f = KEYS[`${e.ctrlKey || e.metaKey ? "ctrl+" : ""}${e.shiftKey ? "shift+" : ""}${e.key.toLowerCase()}`];
-    if (!f || e.altKey) return;
-    e.preventDefault();
+    // AltGr writes letters, though it looks like Ctrl and Alt.
+    if (e.getModifierState("AltGraph")) return;
+    const stroke = strokeOf(e);
+    const found = shortcuts.press(stroke);
+    if (found || BROWSER.includes(stroke)) e.preventDefault();
+    if (!found) return;
     e.stopPropagation();
-    if (!dialogs.waiting.length && ide.page === "main") void f();
+    if (found !== "waiting" && !dialogs.waiting.length && (found.enabled?.() ?? true)) void found.run();
   }
 </script>
 
-<svelte:window onkeydowncapture={key} />
+<!-- The browser's own menu offers to load the page anew. Text fields keep it. -->
+<svelte:window onkeydowncapture={key} oncontextmenu={(e) => !(e.target as HTMLElement).closest("input") && e.preventDefault()} />
 
-{#if ide.page === "setup"}
-  <Setup />
-{:else if ide.page === "new"}
-  <NewProject />
-{:else if ide.project}
-  <Workbench />
-{:else}
-  <Welcome />
-{/if}
+<div class="frame">
+  <MenuBar />
+  {#if ide.view.toolbar}<Toolbar />{/if}
+  <div class="page">
+    {#if ide.page === "setup"}
+      <Setup />
+    {:else if ide.page === "new"}
+      <NewProject />
+    {:else if ide.project}
+      <Workbench />
+    {:else}
+      <Welcome />
+    {/if}
+  </div>
+</div>
 {#each dialogs.waiting.slice(0, 1) as question (question)}
   <Dialog {question} />
 {/each}
+
+<style>
+  .frame { height: 100%; display: flex; flex-direction: column; }
+  .page { flex: 1; min-height: 0; }
+</style>

@@ -17,6 +17,7 @@ This is a large, multi-month project. Work in phases and milestones, keep every 
 7. **Keep a living `CLAUDE.md`** in the repo with the architecture, conventions, build commands and current milestone status, so later sessions pick up cleanly.
 8. Use subagents for parallel, well-separated work (for example, file-format parsers and the 6502/SID core), but keep the architecture decisions in one place.
 9. **Nothing in the SDK will be changed.** It is being developed currently. This overrides rule 3 for as long as it stands.
+10. **The IDE is like Visual Studio, not like VS Code.** No command palette, but real menus and toolbars.
 
 ---
 

@@ -7,6 +7,8 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 - **Nothing in the SDK (`F:\src\c64power`) will be changed.** It is under active development. Read it, build against it or
   copy it, but never write there, not even build output. Close gaps on our side (`docs/SDK-INVENTORY.md` §9).
 - Stop for approval after every milestone.
+- **The IDE is like Visual Studio, not like VS Code: no command palette, but real menus and toolbars.** Everything the IDE can do
+  is in a menu, with Visual Studio's names, order and shortcuts where it has them. The editors to come get their own toolbars.
 - No copyrighted tunes, pictures or ROMs in the repository.
 - Cycle-exact code lives in `.s` files: the SDK's compiler has no inline assembly.
 - VICE 3.10 or newer.
@@ -28,7 +30,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-vice` | finds, starts and controls VICE (binary monitor) |
 | `toolhost/` | `cc-toolhost`: the Linux side, around the SDK's `cargo-c64`. Its own workspace |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
-| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/language.svelte.ts` speaks with rust-analyzer |
+| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
 | `app/e2e/run.mjs` | drives the real window, compiler and VICE |
 
 ## Commands
@@ -52,6 +54,9 @@ started, and nothing else.
 - rust-analyzer needs `--release`, as the compiler does. It can't see changes on a Windows drive: the IDE tells it.
 - Monaco 0.58 has its own old copy of DOMPurify inside. `vite.config.ts` puts the fixed version in its place; look at it
   when Monaco is updated.
+- Monaco brings a command palette. `vite.config.ts` leaves it out, and the editor's context menu is ours, too.
+- WebView2 asks the person before a page reads the clipboard. `enable_clipboard_access()` in `main.rs` prevents that. In a test
+  nobody answers, and `page.evaluate` has no time limit: `run.mjs` ends a step after 6 minutes.
 - The tool host and the compiler need glibc 2.39 (Ubuntu 24.04).
 
 ## Building C64 programs
@@ -63,5 +68,5 @@ the program doesn't compile at `opt-level = 0`.
 
 - M0 discovery and architecture: done, approved 2026-12-14
 - M0.5 toolchain test: done 2026-12-14. Stay on the SDK's Rust 1.87 (`docs/TOOLCHAIN-TEST.md`)
-- M1 skeleton IDE: built 2026-12-14, waiting for approval
-- M2 debugger v1: not started
+- M1 skeleton IDE: done, approved 2026-12-14. Released as v0.1.0
+- M2 debugger v1: approved to start 2026-12-14

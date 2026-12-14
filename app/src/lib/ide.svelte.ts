@@ -1,5 +1,7 @@
 // What is open and what happens: the window's parts show this and call it.
 import type { editor, IRange } from "monaco-editor";
+import { tick } from "svelte";
+import { SvelteSet } from "svelte/reactivity";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as choose } from "@tauri-apps/plugin-dialog";
 import { api, type Built, type BuildEvent, type Config, type Entry, type Environment, type Opened } from "./api";
@@ -36,6 +38,13 @@ export class Doc {
   }
 }
 
+type Panel = "problems" | "output" | "size";
+/** Which parts of the window are there. */
+interface View {
+  toolbar: boolean;
+  files: boolean;
+  panels: boolean;
+}
 type Busy = null | "building" | "starting" | "installing";
 const LINES = 5000;
 /** What the Rust side answers when a job was stopped. */
@@ -51,7 +60,11 @@ class Ide {
   tabs = $state<Doc[]>([]);
   active = $state<Doc | null>(null);
   page = $state<"main" | "setup" | "new">("main");
-  panel = $state<"problems" | "output" | "size">("problems");
+  panel = $state<Panel>("problems");
+  view = $state.raw<View>({ toolbar: true, files: true, panels: true, ...JSON.parse(localStorage.getItem("view") ?? "{}") });
+  /** What is chosen in the project explorer, and which folders are open there. */
+  selected = $state<string | null>(null);
+  readonly folders = new SvelteSet(["src"]);
   busy = $state<Busy>(null);
   status = $state("");
   output = $state.raw<string[]>([]);
@@ -95,6 +108,40 @@ class Ide {
     }
     this.busy = null;
     await this.check();
+  }
+
+  // --- the window
+
+  changeView(change: Partial<View>): void {
+    this.view = { ...this.view, ...change };
+    localStorage.setItem("view", JSON.stringify(this.view));
+  }
+
+  showPanel(panel: Panel): void {
+    this.panel = panel;
+    this.changeView({ panels: true });
+  }
+
+  showFiles(): void {
+    this.changeView({ files: true });
+    setTimeout(() => document.querySelector<HTMLElement>('[role="tree"] [tabindex="0"]')?.focus());
+  }
+
+  async exit(): Promise<void> {
+    if (!dialogs.waiting.length && (await this.closeProject())) await getCurrentWindow().destroy();
+  }
+
+  async goToLine(): Promise<void> {
+    const last = this.active!.model.getLineCount();
+    const answer = await dialogs.prompt(t.goToLine(last), String(this.editor?.getPosition()?.lineNumber ?? 1));
+    const line = Number(answer);
+    if (!answer || !Number.isInteger(line)) return;
+    const at = { lineNumber: Math.max(1, Math.min(last, line)), column: 1 };
+    // The dialog must be gone, but no key may come in between.
+    await tick();
+    this.editor?.setPosition(at);
+    this.editor?.revealPositionInCenterIfOutsideViewport(at);
+    this.editor?.focus();
   }
 
   // --- projects
@@ -157,6 +204,9 @@ class Ide {
     for (const d of [...this.#docs.values()]) this.#forget(d);
     this.project = null;
     this.tree = [];
+    this.selected = null;
+    this.folders.clear();
+    this.folders.add("src");
     this.output = [];
     this.built = null;
     this.status = "";
@@ -249,7 +299,7 @@ class Ide {
 
   async openProblem(p: Problem): Promise<void> {
     if (!p.file) {
-      this.panel = "output";
+      this.showPanel("output");
       return;
     }
     const at = { startLineNumber: p.line, startColumn: p.column, endLineNumber: p.endLine, endColumn: p.endColumn };
@@ -263,6 +313,14 @@ class Ide {
     this.tabs.splice(i, 1);
     if (this.active === doc) this.active = this.tabs[i] ?? this.tabs[i - 1] ?? null;
     this.#forget(doc);
+  }
+
+  async closeAll(): Promise<void> {
+    if (!(await this.#settle(this.tabs))) return;
+    const all = this.tabs;
+    this.tabs = [];
+    this.active = null;
+    for (const d of all) this.#forget(d);
   }
 
   nextTab(step: number): void {
@@ -383,7 +441,11 @@ class Ide {
     }
   }
 
-  async create(folder: string, isFolder: boolean): Promise<void> {
+  /** Into the chosen folder, or beside the chosen file. */
+  async add(isFolder: boolean): Promise<void> {
+    const e = this.selected === null ? undefined : entries(this.tree).find((x) => x.path === this.selected);
+    const folder = !e ? "" : e.children ? e.path : folderOf(e.path);
+    if (folder) this.folders.add(folder);
     const name = await dialogs.prompt(isFolder ? t.nameOfFolder : t.nameOfFile);
     if (!name) return;
     const path = join(folder, name);
@@ -480,7 +542,7 @@ class Ide {
       this.status = building ? t.failed : "";
       this.output = [...this.output, "", String(e)];
       // An error with a place is in the list; everything else must be read in full.
-      this.panel = building && this.#fromBuild.some((p) => p.level === "error") ? "problems" : "output";
+      this.showPanel(building && this.#fromBuild.some((p) => p.level === "error") ? "problems" : "output");
       if (!building) await dialogs.tell(t.vice, e);
     } finally {
       this.busy = null;
@@ -500,6 +562,8 @@ class Ide {
 
 /** The file itself, or one in that folder. */
 const isIn = (d: Doc, path: string): boolean => d.path === path || !!d.path?.startsWith(`${path}/`);
+
+const entries = (tree: Entry[]): Entry[] => tree.flatMap((e) => [e, ...entries(e.children ?? [])]);
 
 const flat = (tree: Entry[]): string[] => tree.flatMap((e) => (e.children ? flat(e.children) : [e.path]));
 

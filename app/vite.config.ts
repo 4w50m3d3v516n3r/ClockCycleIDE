@@ -13,6 +13,13 @@ export default defineConfig({
       enforce: "pre",
       resolveId: (id, from) => (id.endsWith("dompurify/dompurify.js") && from?.includes("monaco-editor") ? purify : null),
     },
+    {
+      // The IDE has menus, no command palette: F1 and the context menu of Monaco would open one.
+      name: "no-palette",
+      enforce: "pre",
+      resolveId: (id, from) => (/\/quickAccess\/standalone\w+QuickAccess\.js$/.test(id) && from?.includes("register.all") ? "\0nothing" : null),
+      load: (id) => (id === "\0nothing" ? "export {}" : null),
+    },
   ],
   clearScreen: false,
   server: { port: 5173, strictPort: true },

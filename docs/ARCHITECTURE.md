@@ -8,6 +8,7 @@ Approved on 2026-12-14. The SDK is used unchanged (spec, rule 9). Evidence for t
 |---|---|---|
 | Core | Rust workspace, no UI code in it | testable without a window; the CLI, DAP and MCP servers reuse it |
 | Shell | Tauri 2 with TypeScript | the spec's default, and I found no reason to change it |
+| Window | menu bar, toolbars and tool windows as in Visual Studio; no command palette | the user's rule. One list of commands (`app/src/lib/commands.ts`) feeds menus, toolbars and shortcuts |
 | Code editor | Monaco | inlay hints, peek and a **diff view** are built in. We need the diff view to review Claude's edits |
 | Compiler | behind a *toolchain host* interface: WSL2 now, native later | the compiler is Linux-only today |
 | Emulator | VICE 3.10 or newer, as its own process | CPU history is new in 3.10; its GPL code stays separate |

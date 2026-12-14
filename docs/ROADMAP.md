@@ -20,7 +20,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 |---|---|---|---|---|
 | M0 | Discovery and architecture | done | – | – |
 | M0.5 | Toolchain test ([result](TOOLCHAIN-TEST.md)) | done in a day | G-01 | newer compiler breaks the SDK's timing or size |
-| M1 | Skeleton IDE ([manual](manual/README.md)) | built, waiting for approval | G-02, G-03, G-04 | WSL setup on other PCs |
+| M1 | Skeleton IDE ([manual](manual/README.md)) | done, approved 2026-12-14 | G-02, G-03, G-04 | WSL setup on other PCs |
 | M2 | Debugger v1 | 3–4 | G-05 | stepping through optimised code feels jumpy |
 | M3 | Asset pipeline, sprites, memory planner | 5–6 | G-06, G-07, G-11 | WebAssembly editor design, see below |
 | M4 | Map and charset editor | 4–5 | G-08 | fast scrolling for our own tile format |
@@ -40,9 +40,9 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 debug information. Test Kassane's compiler in a sandbox. The SDK itself stays unchanged; everything runs on a copy. *Done when* there is a recommendation with numbers.
 
 **M1 Skeleton.** Workspace, CI, `CLAUDE.md`. Project wizard, Monaco with rust-analyzer, problems panel, size view, Build & Run.
-A first-start check for WSL2, the compiler and VICE 3.10, with help for what is missing. *Done when* "Hello C64" builds and runs with one click.
+Menus and a toolbar as in Visual Studio. A first-start check for WSL2, the compiler and VICE 3.10, with help for what is missing. *Done when* "Hello C64" builds and runs with one click.
 Open after M1: build output of deleted projects stays in Linux (`~/.cache/clockcycle/target`, some hundred megabytes for each project);
-the IDE should remove what hasn't been used for a while. CI hasn't run on a server yet, because the repository has none.
+the IDE should remove what hasn't been used for a while.
 
 **M2 Debugger v1.** Breakpoints on lines, addresses, conditions, hit counts, memory and **raster lines**. Stepping by line and instruction,
 over interrupts. Registers, memory with banks, mixed disassembly, `static` variables, and locals where they exist. Usable from VS Code.

@@ -93,7 +93,22 @@ async function crash() {
 }
 
 const shot = async (page, name) => SHOTS && page.screenshot({ path: join(SHOTS, `${name}.png`) });
-const step = (text) => console.log(`- ${text}`);
+/** Not every call to the page has a time limit of its own. A step that hangs must fail, not wait forever. */
+const STEP_MINUTES = 6;
+let watchdog;
+const step = (text) => {
+  console.log(`- ${text}`);
+  clearTimeout(watchdog);
+  watchdog = setTimeout(async () => {
+    console.log(`this step took longer than ${STEP_MINUTES} minutes: ${text}`);
+    await now?.page.screenshot({ path: join(SHOTS ?? dir, "hangs.png"), timeout: 10_000 }).catch(() => {});
+    // Whatever waits for the page fails now, and the test ends what it started.
+    await now?.browser.close().catch(() => {});
+  }, STEP_MINUTES * 60_000);
+};
+const menu = async (page, ...names) => {
+  for (const n of names) await page.getByRole("menubar").getByRole("menuitem", { name: n }).first().click();
+};
 const status = (page, text, timeout = 60_000) => page.locator("#status").filter({ hasText: text }).waitFor({ timeout });
 
 let now;
@@ -113,7 +128,7 @@ try {
   if (!(await page.getByRole("heading", { name: "Setup" }).isVisible())) await page.getByRole("button", { name: "Setup" }).click();
   await page.getByText(/^VICE \d+\.\d+ in /).waitFor({ timeout: 20_000 });
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await page.getByRole("button", { name: "New project" }).click();
+  await menu(page, "File", "New Project");
   await page.locator("label:has(input[value=hello]) img").waitFor();
   await shot(page, "2-new");
   await page.locator("#project-name").fill("Bad Name");
@@ -124,7 +139,7 @@ try {
   step("one click: it is built and runs in VICE");
   const main = join(projects, "hello-c64/src/main.rs");
   await page.getByText("What is your name").waitFor();
-  await page.getByRole("button", { name: "▶ Run" }).click();
+  await page.getByRole("toolbar").getByRole("button", { name: "Run in VICE" }).click();
   await status(page, "Running in VICE", 120_000);
   assert(existsSync(join(projects, "hello-c64/build/hello-c64.prg")));
   await page.getByRole("tab", { name: "Size" }).click();
@@ -151,7 +166,7 @@ try {
   await type(line, '\nlet x: u8 = "no";');
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+s");
-  await page.getByRole("tab", { name: /Problems/ }).click();
+  await page.getByRole("tab", { name: /Error List/ }).click();
   const problem = page.locator(".all button", { hasText: /mismatched types|expected u8/ }).first();
   await problem.waitFor();
   await page.keyboard.press("F5");
@@ -172,7 +187,88 @@ try {
   await status(page, "Running in VICE", 120_000);
   assert.equal(readFileSync(main, "utf8"), good);
 
+  step("menus: every letter and every shortcut once, and no command palette");
+  const bar = page.getByRole("menubar");
+  const letters = async (box) => (await box.locator("u").allInnerTexts()).map((x) => x.toLowerCase());
+  const once = (all, what) => assert.deepEqual(all.filter((x, i) => all.indexOf(x) !== i), [], `${what}: twice`);
+  once(await letters(bar), "menu bar");
+  const keys = [];
+  await editor().focus();
+  await page.keyboard.press("Alt+f");
+  for (const name of ["File", "Edit", "View", "Project", "Build", "Debug", "Tools", "Window", "Help"]) {
+    const open = page.getByRole("menu", { name, exact: true });
+    await open.waitFor();
+    assert.equal(await page.getByRole("menu").count(), 1);
+    assert.equal(await page.evaluate(() => document.activeElement.closest("[role=menu]")?.getAttribute("aria-label")), name);
+    once(await letters(open), name);
+    keys.push(...(await open.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸"));
+    if (name === "Edit") await shot(page, "9-menu");
+    await page.keyboard.press("ArrowRight");
+  }
+  once(keys, "shortcuts");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.getByRole("menu").count(), 0);
+  assert(await page.evaluate(() => !!document.activeElement.closest(".monaco-editor")), "the editor gets the focus back");
+  await page.keyboard.press("F1");
+  await page.keyboard.press("Control+Shift+p");
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator(".quick-input-widget:visible").count(), 0);
+  await page.locator(".view-line").first().click({ button: "right" });
+  const context = page.getByRole("menu", { name: "Editor" });
+  await context.getByRole("menuitem", { name: "Go to Definition" }).waitFor();
+  once(await letters(context), "context menu");
+  await shot(page, "10-context");
+  await page.locator("#status").click();
+  await context.waitFor({ state: "detached" });
+  await editor().focus();
+  await page.keyboard.press("Shift+F10");
+  await context.waitFor();
+  await page.keyboard.press("Escape");
+  await context.waitFor({ state: "detached" });
+
+  step("menus with the keyboard alone: go to a line, comment it, take it back");
+  await editor().focus();
+  await page.keyboard.press("F10");
+  await page.keyboard.press("e");
+  await page.keyboard.press("g");
+  await page.locator("dialog input").fill(String(line));
+  await page.keyboard.press("Enter");
+  await page.locator("dialog").waitFor({ state: "detached" });
+  await page.keyboard.press("Control+k");
+  await page.keyboard.press("Control+c");
+  await page.locator(".view-line", { hasText: /^\/\/\sfn\sstart/ }).waitFor();
+  // Somebody works on this PC: their clipboard is only read, and what is in it isn't shown.
+  const clipboard = await page.evaluate(() =>
+    Promise.race([
+      navigator.clipboard.readText().then(() => "ok", (e) => e.name),
+      new Promise((done) => setTimeout(() => done("the person is asked for permission"), 5000)),
+    ]),
+  );
+  assert.equal(clipboard, "ok", "Paste in the menu needs the clipboard");
+  await menu(page, "Edit", "Uncomment Selection");
+  await page.locator(".view-line", { hasText: /^fn\sstart/ }).waitFor();
+  await page.keyboard.press("Control+s");
+  await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
+  assert.equal(readFileSync(main, "utf8"), good);
+
+  step("windows can be closed and come back from the menu");
+  await page.getByRole("button", { name: "Close Project Explorer" }).click();
+  await page.getByRole("tree").waitFor({ state: "detached" });
+  await menu(page, "View", "Project Explorer");
+  await page.getByRole("tree").waitFor();
+  await page.getByRole("button", { name: "Close the lower windows" }).click();
+  await page.getByRole("tab", { name: "Output" }).waitFor({ state: "detached" });
+  await menu(page, "View", "Program Size");
+  await page.getByText("What takes the space").waitFor();
+  await page.getByRole("tab", { name: /Error List/ }).click();
+
   step("undo and redo");
+  await type(line, '\nlet x: u8 = "no";');
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+Shift+k");
+  await page.locator(".view-line", { hasText: '"no"' }).waitFor({ state: "detached" });
+  await page.keyboard.press("Control+s");
+  await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
   await editor().focus();
   await page.keyboard.press("Control+z");
   await page.locator(".view-line", { hasText: '"no"' }).waitFor();
@@ -213,7 +309,7 @@ try {
 
   step("files: new, rename");
   await page.getByRole("treeitem", { name: "main.rs" }).click();
-  await page.getByRole("button", { name: "New file" }).click();
+  await menu(page, "Project", "Add New File");
   await page.locator("dialog input").fill("irq.s");
   await page.keyboard.press("Enter");
   await page.locator(".tab.active", { hasText: "irq.s" }).waitFor();
@@ -241,11 +337,11 @@ try {
   await page.keyboard.press("Enter");
   await page.locator(".view-line", { hasText: "pears" }).waitFor();
   await page.keyboard.press("Control+Shift+s");
-  for (let i = 0; !readFileSync(main, "utf8").includes("level::pears()"); i++) {
-    assert(i < 50, "main.rs doesn't have the new name");
-    await page.waitForTimeout(100);
-  }
-  assert.equal(readFileSync(join(projects, "hello-c64/src/level.rs"), "utf8"), "pub fn pears() -> u8 {\n    3\n}\n");
+  // The files are written one after the other.
+  const level = () => readFileSync(join(projects, "hello-c64/src/level.rs"), "utf8");
+  for (let i = 0; i < 50 && !(readFileSync(main, "utf8").includes("level::pears()") && level().includes("pears")); i++) await page.waitForTimeout(100);
+  assert(readFileSync(main, "utf8").includes("level::pears()"), "main.rs doesn't have the new name");
+  assert.equal(level(), "pub fn pears() -> u8 {\n    3\n}\n");
 
   step("a jump into the SDK: to look at only");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
@@ -262,18 +358,14 @@ try {
   await page.keyboard.press("Control+End");
   await page.keyboard.type("// more");
   await page.keyboard.press("F5");
-  await page.getByRole("button", { name: "Stop" }).click();
+  await page.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
   await status(page, "Stopped");
 
   step("closing asks about unsaved work");
   await editor().focus();
   await page.keyboard.type("// and more");
-  await page.evaluate(() => void window.__TAURI_INTERNALS__.invoke("plugin:window|close", { label: "main" }).catch(() => {}));
-  // Without the right to close from here, the button does the same question.
-  if (!(await page.getByRole("heading", { name: "Save your changes?" }).waitFor({ timeout: 2000 }).then(() => true, () => false))) {
-    await page.getByRole("button", { name: "Close project" }).click();
-  }
-  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await menu(page, "File", "Exit");
+  await page.locator("dialog").getByRole("button", { name: "Save", exact: true }).click();
   for (let i = 0; !readFileSync(main, "utf8").includes("// and more"); i++) {
     assert(i < 50, "it wasn't saved");
     await new Promise((r) => setTimeout(r, 100));
@@ -289,6 +381,7 @@ try {
   console.error(e);
   process.exitCode = 1;
 } finally {
+  clearTimeout(watchdog);
   await now?.browser.close().catch(() => {});
   now?.app.kill();
   await now?.ended;

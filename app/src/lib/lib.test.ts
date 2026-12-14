@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Diagnostic, Entry } from "./api";
 import { completionKind, editsOf, fromLspRange, toLocations, toLspRange, toMarkdown } from "./convert";
 import { aboutPart, baseName, folderOf, hex, isProjectName, join, thousands } from "./format";
+import { keyText, parts, plain, Shortcuts, strokeOf, type Command } from "./menu";
 import { fromBuild, fromServer, merge, treeChanges } from "./problems";
 
 describe("format", () => {
@@ -73,5 +74,29 @@ describe("problems", () => {
       { path: "src/c", kind: "created" },
       { path: "src/a", kind: "deleted" },
     ]);
+  });
+});
+
+describe("menus and shortcuts", () => {
+  it("takes labels apart", () => {
+    expect(parts("Save A&ll")).toEqual(["Save A", "l", "l"]);
+    expect(parts("None")).toEqual(["None", "", ""]);
+    expect(plain("&New Project…")).toBe("New Project");
+  });
+  it("writes keys as people know them", () => {
+    expect(["ctrl+k ctrl+d", "f5", "ctrl+cancel", "ctrl+."].map(keyText)).toEqual(["Ctrl+K, Ctrl+D", "F5", "Ctrl+Break", "Ctrl+."]);
+  });
+  it("reads keys", () => {
+    const e = { key: "S", ctrlKey: true, altKey: false, shiftKey: true };
+    expect([strokeOf(e), strokeOf({ ...e, key: "Control" })]).toEqual(["ctrl+shift+s", ""]);
+  });
+  it("finds commands, also for two strokes", () => {
+    const c = (...keys: string[]): Command => ({ label: "", keys, run: () => {} });
+    const [format, save, copy] = [c("ctrl+k ctrl+d"), c("ctrl+s", "f2"), { ...c("ctrl+c"), ownKeys: true }];
+    const s = new Shortcuts(() => [format, save, copy]);
+    expect([s.press("f2"), s.press("ctrl+c"), s.press("ctrl+d")]).toEqual([save, null, null]);
+    expect([s.press("ctrl+k"), s.press(""), s.press("ctrl+d")]).toEqual(["waiting", null, format]);
+    // A wrong second stroke does nothing, and then all is as before.
+    expect([s.press("ctrl+k"), s.press("ctrl+s"), s.press("ctrl+s")]).toEqual(["waiting", "waiting", save]);
   });
 });

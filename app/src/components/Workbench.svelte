@@ -28,21 +28,11 @@
   }
 </script>
 
-<div class="window" style:--side="{side}px" style:--bottom="{bottom}px">
-  <header>
-    {#if ide.busy === "building"}
-      <button class="run" title={t.stopTip} onclick={() => ide.cancel()}>■ {t.stop}</button>
-    {:else}
-      <button class="primary run" title={t.runTip} disabled={!!ide.busy} onclick={() => ide.build(true)}>▶ {t.run}</button>
-    {/if}
-    <button class="plain" title={t.buildTip} disabled={!!ide.busy} onclick={() => ide.build(false)}>{t.build}</button>
-    <strong class="name">{ide.project!.name}</strong>
-    <button class="plain" onclick={() => (ide.page = "setup")}>{t.setup}</button>
-    <button class="plain" onclick={() => ide.closeProject()}>{t.closeProject}</button>
-  </header>
-
-  <aside><FileTree /></aside>
-  <div class="split-side"><Splitter bind:size={side} min={140} max={500} vertical label={t.files} /></div>
+<div class="window" style:--side={ide.view.files ? `${side}px 5px` : "0 0"} style:--bottom={ide.view.panels ? `5px minmax(0, ${bottom}px)` : "0 0"}>
+  {#if ide.view.files}
+    <aside><FileTree /></aside>
+    <div class="split-side"><Splitter bind:size={side} min={140} max={500} vertical label={t.files} /></div>
+  {/if}
 
   <div class="middle">
     <div class="tabs">
@@ -62,36 +52,36 @@
     {#if !ide.active}<p class="empty quiet">{t.noFile}</p>{/if}
   </div>
 
-  <div class="split-bottom"><Splitter bind:size={bottom} min={90} max={700} label={t.output} /></div>
-  <section class="bottom">
-    <div class="panels" role="tablist" tabindex="-1" onkeydown={panelKeys}>
-      {#each panels as p (p.id)}
-        <button role="tab" id="tab-{p.id}" aria-selected={ide.panel === p.id} tabindex={ide.panel === p.id ? 0 : -1} class="plain" onclick={() => (ide.panel = p.id)}>{p.label}</button>
-      {/each}
-    </div>
-    <div class="content" role="tabpanel" aria-labelledby="tab-{ide.panel}">
-      {#if ide.panel === "problems"}<Problems />{:else if ide.panel === "output"}<Output />{:else}<Size />{/if}
-    </div>
-  </section>
+  {#if ide.view.panels}
+    <div class="split-bottom"><Splitter bind:size={bottom} min={90} max={700} label={t.output} /></div>
+    <section class="bottom">
+      <div class="panels" role="tablist" tabindex="-1" onkeydown={panelKeys}>
+        {#each panels as p (p.id)}
+          <button role="tab" id="tab-{p.id}" aria-selected={ide.panel === p.id} tabindex={ide.panel === p.id ? 0 : -1} class="plain" onclick={() => (ide.panel = p.id)}>{p.label}</button>
+        {/each}
+        <button class="plain close" title={t.close} aria-label="{t.close} {t.panels}" onclick={() => ide.changeView({ panels: false })}>×</button>
+      </div>
+      <div class="content" role="tabpanel" aria-labelledby="tab-{ide.panel}">
+        {#if ide.panel === "problems"}<Problems />{:else if ide.panel === "output"}<Output />{:else}<Size />{/if}
+      </div>
+    </section>
+  {/if}
 
   <footer>
     <span role="status" id="status">{ide.status}</span>
     <button class="plain" id="rust" title={language.message || t.rustTip} onclick={() => language.restart()}>{language.label}</button>
-    <button class="plain" onclick={() => (ide.panel = "problems")}>✕ {errors}&ensp;⚠ {warnings}</button>
+    <button class="plain" onclick={() => ide.showPanel("problems")}>✕ {errors}&ensp;⚠ {warnings}</button>
   </footer>
 </div>
 
 <style>
-  .window { height: 100%; display: grid; grid-template: 42px minmax(0, 1fr) 5px minmax(0, var(--bottom)) 26px / var(--side) 5px minmax(0, 1fr); }
-  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding: 0 10px; background: var(--raised); border-bottom: 1px solid var(--line); }
-  .run { min-width: 84px; }
-  .name { margin: 0 auto; font-weight: 600; }
-  aside { grid-row: 2 / 5; grid-column: 1; min-height: 0; min-width: 0; }
-  .split-side { grid-row: 2 / 5; grid-column: 2; }
-  .middle { grid-column: 3; grid-row: 2; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
-  .split-bottom { grid-column: 3; grid-row: 3; }
-  .bottom { grid-column: 3; grid-row: 4; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-  footer { grid-column: 1 / -1; grid-row: 5; display: flex; align-items: center; gap: 4px; padding: 0 10px; background: var(--raised); border-top: 1px solid var(--line); font-size: 12px; }
+  .window { height: 100%; display: grid; grid-template: minmax(0, 1fr) var(--bottom) 26px / var(--side) minmax(0, 1fr); }
+  aside { grid-row: 1 / 4; grid-column: 1; min-height: 0; min-width: 0; }
+  .split-side { grid-row: 1 / 4; grid-column: 2; }
+  .middle { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+  .split-bottom { grid-column: 3; grid-row: 2; }
+  .bottom { grid-column: 3; grid-row: 3; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  footer { grid-column: 1 / -1; grid-row: 4; display: flex; align-items: center; gap: 4px; padding: 0 10px; background: var(--raised); border-top: 1px solid var(--line); font-size: 12px; }
   footer span { margin-right: auto; }
   footer button { padding: 1px 8px; }
   .tabs { display: flex; background: var(--raised); overflow-x: auto; flex: none; scrollbar-width: none; min-height: 32px; }
@@ -104,6 +94,7 @@
   .empty { position: absolute; inset: 40% 0 auto; text-align: center; }
   .panels { display: flex; flex: none; gap: 2px; padding: 3px 8px; }
   .panels button { padding: 2px 10px; color: var(--quiet); }
+  .panels .close { margin-left: auto; }
   .panels button[aria-selected="true"] { color: var(--text); background: var(--hover); }
   .content { flex: 1; min-height: 0; }
 </style>

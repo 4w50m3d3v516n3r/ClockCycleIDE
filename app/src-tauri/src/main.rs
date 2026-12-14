@@ -40,7 +40,8 @@ fn main() {
                 standard_linux: Mutex::default(),
                 language: language_server::Server::default(),
             });
-            let mut window = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?;
+            // Without clipboard access, WebView2 asks the person for permission when they choose Paste in a menu.
+            let mut window = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?.enable_clipboard_access();
             if test.is_some() {
                 window = window.position(-4000.0, 0.0).focused(false).skip_taskbar(true);
             }
