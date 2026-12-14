@@ -1,0 +1,72 @@
+name: CI
+on:
+  push:
+  pull_request:
+  # The SDK changes every day: does it still fit?
+  schedule:
+    - cron: "17 4 * * *"
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux side, with the real compiler
+    runs-on: ubuntu-24.04
+    env:
+      CC_SDK: ${{ github.workspace }}/c64power/c64-rs
+    defaults:
+      run:
+        working-directory: ide
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: ide }
+      - uses: actions/checkout@v7
+        with: { repository: 4w50m3d3v516n3r/VICEBOOT, path: c64power }
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/viceboot/mos
+          key: mos-${{ hashFiles('c64power/cargo-c64/src/toolchain.rs') }}
+      - name: Tool host
+        working-directory: ide/toolhost
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+          cargo build --release
+          mkdir -p ../app/src-tauri/resources
+          cp target/release/cc-toolhost ../app/src-tauri/resources/
+      - name: Compiler for the C64
+        # It stops when its standard input ends, so that stays open.
+        run: |
+          mkfifo open && sleep 1800 > open &
+          until [ -p open ]; do sleep 0.1; done
+          app/src-tauri/resources/cc-toolhost install < open
+      - name: Templates, errors, cancelling
+        run: |
+          cp toolhost/rust-toolchain.toml .
+          cargo test -p cc-build --test end_to_end -- --ignored --skip hello_c64
+      - name: The SDK is as it was
+        working-directory: c64power
+        run: git status --porcelain --ignored && test -z "$(git status --porcelain --ignored)"
+      - uses: actions/upload-artifact@v7
+        with: { name: cc-toolhost, path: ide/app/src-tauri/resources/cc-toolhost, if-no-files-found: error }
+
+  # VICE isn't tested here: the C64's ROMs in it can't be part of this repository.
+  # scripts/check.ps1 -All does that on a PC with VICE.
+  windows:
+    name: The IDE
+    needs: linux
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: cc-toolhost, path: app/src-tauri/resources }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: ./scripts/check.ps1
+        shell: pwsh
+      - name: Installer
+        working-directory: app
+        run: npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v7
+        with: { name: installer, path: target/release/bundle/nsis/*.exe, if-no-files-found: error }

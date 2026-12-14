@@ -1,0 +1,19 @@
+[package]
+name = "cc-build"
+description = "Runs the tool host and translates paths between Windows and Linux"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cc-proto.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+cc-vice.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,36 @@
+# All checks, as CI does them. With -All also those that need WSL, the SDK in ..\c64power and
+# VICE 3.10 (set CC_VICE to its folder if it isn't in the PATH).
+param([switch]$All)
+$ErrorActionPreference = "Stop"
+$root = Split-Path $PSScriptRoot
+
+function Invoke-Step([string]$Name, [string]$Folder, [scriptblock]$Do) {
+    Write-Host "== $Name"
+    Push-Location (Join-Path $root $Folder)
+    try {
+        & $Do
+        if ($LASTEXITCODE -ne 0) { Write-Host "FAILED: $Name"; exit 1 }
+    } finally { Pop-Location }
+}
+
+if ($All) {
+    Invoke-Step "Linux side: tests" "." { & "$PSScriptRoot\build-toolhost.ps1" -Test }
+    Invoke-Step "Linux side: build" "." { & "$PSScriptRoot\build-toolhost.ps1" }
+} elseif (-not (Test-Path "$root\app\src-tauri\resources\cc-toolhost")) {
+    Write-Host "The Linux side is missing: run scripts\build-toolhost.ps1 first"
+    exit 1
+}
+if (-not (Test-Path "$root\app\node_modules")) { Invoke-Step "Packages" "app" { npm ci } }
+Invoke-Step "Window: types" "app" { npm run check }
+Invoke-Step "Window: tests" "app" { npm test }
+Invoke-Step "Window: known holes in packages" "app" { npm audit --audit-level=high }
+Invoke-Step "Window: build" "app" { npm run build }
+Invoke-Step "Rust: format" "." { cargo fmt --all --check }
+Invoke-Step "Rust: lint" "." { cargo clippy --workspace --all-targets -- -D warnings }
+Invoke-Step "Rust: tests" "." { cargo test --workspace }
+if ($All) {
+    Invoke-Step "Compiler and VICE" "." { cargo test -p cc-build --test end_to_end -- --ignored --test-threads 1 }
+    Invoke-Step "The IDE itself: build" "app" { npx tauri build --no-bundle }
+    Invoke-Step "The IDE itself: everything a user does" "app" { npm run e2e }
+}
+Write-Host "Everything is fine."

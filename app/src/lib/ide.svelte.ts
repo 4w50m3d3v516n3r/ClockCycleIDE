@@ -1,0 +1,506 @@
+// What is open and what happens: the window's parts show this and call it.
+import type { editor, IRange } from "monaco-editor";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { open as choose } from "@tauri-apps/plugin-dialog";
+import { api, type Built, type BuildEvent, type Config, type Entry, type Environment, type Opened } from "./api";
+import { fromLspRange, type LspTextEdit } from "./convert";
+import { dialogs } from "./dialog.svelte";
+import { baseName, folderOf, join, thousands } from "./format";
+import { language, pathOf } from "./language.svelte";
+import { monaco } from "./monaco";
+import { fromBuild, merge, treeChanges, type Problem } from "./problems";
+import { t } from "./strings";
+
+/** A file in the editor. */
+export class Doc {
+  /** In the project, with `/`. null: a file of the SDK or of Rust, to look at only. */
+  readonly path: string | null;
+  readonly model: editor.ITextModel;
+  /** The fingerprint of what is on disk. */
+  base: string;
+  /** The model's version that is on disk. */
+  saved: number;
+  dirty = $state(false);
+  view: editor.ICodeEditorViewState | null = null;
+  timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(path: string | null, model: editor.ITextModel, base: string) {
+    this.path = path;
+    this.model = model;
+    this.base = base;
+    this.saved = model.getAlternativeVersionId();
+  }
+
+  get name(): string {
+    return baseName(this.path ?? this.model.uri.path);
+  }
+}
+
+type Busy = null | "building" | "starting" | "installing";
+const LINES = 5000;
+/** What the Rust side answers when a job was stopped. */
+const STOPPED = "cancelled";
+/** How long after the last key unsaved work is put in safety. */
+const KEEP_AFTER = 700;
+
+class Ide {
+  environment = $state.raw<Environment | null>(null);
+  config = $state.raw<Config | null>(null);
+  project = $state.raw<Opened | null>(null);
+  tree = $state.raw<Entry[]>([]);
+  tabs = $state<Doc[]>([]);
+  active = $state<Doc | null>(null);
+  page = $state<"main" | "setup" | "new">("main");
+  panel = $state<"problems" | "output" | "size">("problems");
+  busy = $state<Busy>(null);
+  status = $state("");
+  output = $state.raw<string[]>([]);
+  built = $state.raw<Built | null>(null);
+  #fromBuild = $state.raw<Problem[]>([]);
+  problems = $derived(merge(this.#fromBuild, Object.values(language.problems).flat()));
+  /** The editor, once it exists. */
+  editor: editor.IStandaloneCodeEditor | null = null;
+
+  #docs = new Map<string, Doc>();
+
+  get ready(): boolean {
+    const e = this.environment;
+    return !!e && e.compiler && e.viceOk && !!e.sdk && !e.sdkProblem && !e.problem;
+  }
+
+  async begin(): Promise<void> {
+    this.config = await api.config();
+    await this.check();
+    if (!this.ready) this.page = "setup";
+  }
+
+  async check(): Promise<void> {
+    this.environment = null;
+    this.environment = await api.environment();
+  }
+
+  async configure(change: Partial<Config>): Promise<void> {
+    this.config = await api.setConfig({ ...this.config!, ...change });
+    await this.check();
+  }
+
+  async install(): Promise<void> {
+    this.busy = "installing";
+    this.output = [];
+    this.#progress = false;
+    try {
+      await api.installCompiler((e) => this.#hear(e));
+    } catch (e) {
+      if (e !== STOPPED) await dialogs.tell(t.compiler, e);
+    }
+    this.busy = null;
+    await this.check();
+  }
+
+  // --- projects
+
+  async chooseProject(): Promise<void> {
+    const dir = await choose({ directory: true, title: t.openFolder, ...(this.config?.projects && { defaultPath: this.config.projects }) });
+    if (dir) await this.openProject(dir);
+  }
+
+  async openProject(dir: string): Promise<void> {
+    if (!(await this.closeProject())) return;
+    let p: Opened;
+    try {
+      p = await api.openProject(dir);
+    } catch (e) {
+      await dialogs.tell(t.openProject, e);
+      return;
+    }
+    this.project = p;
+    this.tree = p.tree;
+    this.page = "main";
+    this.config = await api.config();
+    void getCurrentWindow().setTitle(`${p.name} – ${t.app}`);
+    void language.start(p.hostDir, {
+      ensureModels: async (uris) => void (await Promise.all(uris.map((u) => this.#load(u).catch(() => null)))),
+      applyEdit: (files) => this.#applyEdit(files),
+    });
+    if (p.lost.length) await this.#recover(p);
+    const main = ["src/main.rs", "Cargo.toml"].find((f) => flat(p.tree).includes(f));
+    if (!this.active && main) await this.open(main);
+  }
+
+  async #recover(p: Opened): Promise<void> {
+    const names = p.lost.map((l) => l.path).join(", ");
+    const answer = await dialogs.ask(t.lostTitle, t.lost(names), [
+      { id: "restore", label: t.restore },
+      { id: "forget", label: t.forget, danger: true },
+    ]);
+    for (const l of p.lost) {
+      if (answer === "forget") await api.forgetUnsaved(l.path);
+      if (answer !== "restore") continue;
+      const uri = this.#uri(l.path);
+      // A file that is gone since comes back, too.
+      const doc = (await this.#load(uri).catch(() => null)) ?? this.#add(uri, l.path, "", "");
+      this.#replace(doc, l.text);
+      // Was it changed by another program after the crash? Then saving asks.
+      doc.base = l.base;
+      this.#show(doc);
+    }
+  }
+
+  /** false: the person wants to stay. */
+  async closeProject(): Promise<boolean> {
+    if (!this.project) return true;
+    if (!(await this.#settle(this.tabs))) return false;
+    if (this.busy) await api.cancel();
+    await language.stop();
+    this.tabs = [];
+    this.active = null;
+    for (const d of [...this.#docs.values()]) this.#forget(d);
+    this.project = null;
+    this.tree = [];
+    this.output = [];
+    this.built = null;
+    this.status = "";
+    this.#fromBuild = [];
+    await api.closeProject();
+    void getCurrentWindow().setTitle(t.app);
+    return true;
+  }
+
+  // --- files
+
+  #uri = (path: string): string => monaco.Uri.file(`${this.project!.hostDir}/${path}`).toString();
+
+  /** Linux's path -> the one in the project, or null. */
+  inProject(file: string): string | null {
+    const dir = `${this.project?.hostDir}/`;
+    return file.startsWith(dir) ? file.slice(dir.length) : null;
+  }
+
+  #add(uri: string, path: string | null, text: string, base: string): Doc {
+    const model = monaco.editor.createModel(text, undefined, monaco.Uri.parse(uri));
+    const doc = new Doc(path, model, base);
+    this.#docs.set(model.uri.path, doc);
+    model.onDidChangeContent(() => this.#changed(doc));
+    language.open(model);
+    return doc;
+  }
+
+  async #load(uri: string): Promise<Doc> {
+    const file = pathOf(uri);
+    const known = this.#docs.get(file);
+    if (known) return known;
+    const path = this.inProject(file);
+    const { text, base } = path === null ? await api.readOutside(file) : await api.read(path);
+    // Another call may have been faster.
+    return this.#docs.get(file) ?? this.#add(uri, path, text, base);
+  }
+
+  #changed(doc: Doc): void {
+    doc.dirty = doc.model.getAlternativeVersionId() !== doc.saved;
+    this.#fromBuild = this.#fromBuild.filter((p) => p.file !== doc.model.uri.path);
+    const path = doc.path;
+    if (path === null) return;
+    // Changed by a rename in another file: it must be seen that there is something to save.
+    if (doc.dirty && !this.tabs.includes(doc)) this.tabs.push(doc);
+    clearTimeout(doc.timer);
+    doc.timer = setTimeout(() => {
+      if (doc.dirty) void api.keepUnsaved({ path, text: doc.model.getValue(), base: doc.base });
+      else void api.forgetUnsaved(path);
+    }, KEEP_AFTER);
+  }
+
+  /** New contents that can be undone. */
+  #replace(doc: Doc, text: string): void {
+    doc.model.pushEditOperations([], [{ range: doc.model.getFullModelRange(), text }], () => null);
+  }
+
+  #forget(doc: Doc): void {
+    clearTimeout(doc.timer);
+    language.close(doc.model);
+    this.#docs.delete(doc.model.uri.path);
+    // The editor lets go of it a moment later.
+    setTimeout(() => doc.model.dispose());
+  }
+
+  #show(doc: Doc, at?: IRange): void {
+    if (!this.tabs.includes(doc)) this.tabs.push(doc);
+    this.active = doc;
+    // The editor follows `active` a moment later.
+    if (at) {
+      setTimeout(() => {
+        this.editor?.setSelection(at);
+        this.editor?.revealRangeInCenterIfOutsideViewport(at);
+        this.editor?.focus();
+      });
+    }
+  }
+
+  async open(path: string, at?: IRange): Promise<void> {
+    await this.openUri(this.#uri(path), at);
+  }
+
+  async openUri(uri: string, at?: IRange): Promise<void> {
+    try {
+      this.#show(await this.#load(uri), at);
+    } catch (e) {
+      await dialogs.tell(baseName(pathOf(uri)), e);
+    }
+  }
+
+  async openProblem(p: Problem): Promise<void> {
+    if (!p.file) {
+      this.panel = "output";
+      return;
+    }
+    const at = { startLineNumber: p.line, startColumn: p.column, endLineNumber: p.endLine, endColumn: p.endColumn };
+    await this.openUri(monaco.Uri.file(p.file).toString(), at);
+  }
+
+  async closeTab(doc: Doc): Promise<void> {
+    if (!(await this.#settle([doc]))) return;
+    const i = this.tabs.indexOf(doc);
+    if (i < 0) return;
+    this.tabs.splice(i, 1);
+    if (this.active === doc) this.active = this.tabs[i] ?? this.tabs[i - 1] ?? null;
+    this.#forget(doc);
+  }
+
+  nextTab(step: number): void {
+    const n = this.tabs.length;
+    if (n && this.active) this.active = this.tabs[(this.tabs.indexOf(this.active) + step + n) % n]!;
+  }
+
+  /** Asks what to do with changes. false: the person wants to stay. */
+  async #settle(docs: Doc[]): Promise<boolean> {
+    const dirty = docs.filter((d) => d.dirty);
+    if (!dirty.length) return true;
+    const answer = await dialogs.ask(t.unsavedTitle, t.unsaved(dirty.map((d) => d.name).join(", ")), [
+      { id: "save", label: dirty.length > 1 ? t.saveAll : t.save },
+      { id: "discard", label: t.discard, danger: true },
+    ]);
+    if (answer === "save") {
+      for (const d of dirty) if (!(await this.save(d))) return false;
+      return true;
+    }
+    if (answer !== "discard") return false;
+    for (const d of dirty) {
+      clearTimeout(d.timer);
+      await api.forgetUnsaved(d.path!);
+    }
+    return true;
+  }
+
+  /** false: it isn't saved. */
+  async save(doc: Doc | null = this.active): Promise<boolean> {
+    if (!doc || doc.path === null || !doc.dirty) return true;
+    clearTimeout(doc.timer);
+    const text = doc.model.getValue();
+    const version = doc.model.getAlternativeVersionId();
+    try {
+      let base = await api.write(doc.path, text, doc.base);
+      if (base === null) {
+        const answer = await this.#conflict(doc);
+        if (answer === null) return false;
+        if (answer === "theirs") return true;
+        base = (await api.write(doc.path, text, null))!;
+      }
+      doc.base = base;
+      doc.saved = version;
+      // Somebody may have typed on.
+      doc.dirty = doc.model.getAlternativeVersionId() !== version;
+      language.saved(doc.model);
+      language.filesChanged([{ path: doc.path, kind: "changed" }]);
+      return true;
+    } catch (e) {
+      await dialogs.tell(doc.name, e);
+      return false;
+    }
+  }
+
+  async saveAll(): Promise<boolean> {
+    for (const d of this.tabs) if (!(await this.save(d))) return false;
+    return true;
+  }
+
+  async #conflict(doc: Doc): Promise<"mine" | "theirs" | null> {
+    const a = await dialogs.ask(t.conflictTitle, t.conflict(doc.name), [
+      { id: "mine", label: t.keepMine },
+      { id: "theirs", label: t.takeTheirs },
+    ]);
+    if (a === "theirs") await this.#reload(doc);
+    return a as "mine" | "theirs" | null;
+  }
+
+  async #reload(doc: Doc): Promise<void> {
+    const { text, base } = await api.read(doc.path!);
+    this.#replace(doc, text);
+    doc.base = base;
+    doc.saved = doc.model.getAlternativeVersionId();
+    doc.dirty = false;
+    clearTimeout(doc.timer);
+    await api.forgetUnsaved(doc.path!);
+  }
+
+  async refreshTree(): Promise<void> {
+    if (!this.project) return;
+    const before = this.tree;
+    this.tree = await api.tree();
+    language.filesChanged(treeChanges(before, this.tree));
+  }
+
+  #looking = false;
+  /** The window is in front again: what did other programs do meanwhile? */
+  async look(): Promise<void> {
+    if (!this.project || this.#looking || dialogs.waiting.length) return;
+    this.#looking = true;
+    try {
+      await this.refreshTree();
+      const docs = [...this.#docs.values()].filter((d) => d.path !== null);
+      const changed = new Set(await api.changed(docs.map((d) => [d.path!, d.base])));
+      const there = new Set(flat(this.tree));
+      for (const d of docs) {
+        // A deleted file stays in the editor, and saving brings it back.
+        if (!changed.has(d.path!) || !there.has(d.path!)) continue;
+        if (!d.dirty) await this.#reload(d);
+        else if ((await this.#conflict(d)) === "mine") d.base = (await api.read(d.path!)).base;
+      }
+    } catch (e) {
+      this.status = String(e);
+    } finally {
+      this.#looking = false;
+    }
+  }
+
+  async #entry(what: Promise<void>): Promise<boolean> {
+    try {
+      await what;
+      return true;
+    } catch (e) {
+      await dialogs.tell(t.files, e);
+      return false;
+    } finally {
+      await this.refreshTree();
+    }
+  }
+
+  async create(folder: string, isFolder: boolean): Promise<void> {
+    const name = await dialogs.prompt(isFolder ? t.nameOfFolder : t.nameOfFile);
+    if (!name) return;
+    const path = join(folder, name);
+    if ((await this.#entry(api.create(path, isFolder))) && !isFolder) await this.open(path);
+  }
+
+  async rename(path: string): Promise<void> {
+    const name = await dialogs.prompt(t.renameTo(baseName(path)), baseName(path));
+    if (!name || name === baseName(path)) return;
+    const to = join(folderOf(path), name);
+    const open = this.tabs.filter((d) => isIn(d, path));
+    if (!(await this.#settle(open))) return;
+    const again = open.map((d) => to + d.path!.slice(path.length));
+    const active = this.active && isIn(this.active, path) ? to + this.active.path!.slice(path.length) : null;
+    if (!(await this.#entry(api.rename(path, to)))) return;
+    this.#drop(path);
+    for (const p of again) if (p !== active) await this.open(p);
+    if (active) await this.open(active);
+  }
+
+  async remove(path: string): Promise<void> {
+    const answer = await dialogs.ask(t.remove, t.deleteAsk(path), [{ id: "yes", label: t.remove, danger: true }]);
+    if (answer === "yes" && (await this.#entry(api.remove(path)))) this.#drop(path);
+  }
+
+  /** Forgets files that are no longer there. */
+  #drop(path: string): void {
+    const gone = [...this.#docs.values()].filter((d) => isIn(d, path));
+    this.tabs = this.tabs.filter((d) => !gone.includes(d));
+    if (this.active && gone.includes(this.active)) this.active = this.tabs[0] ?? null;
+    for (const d of gone) {
+      void api.forgetUnsaved(d.path!);
+      this.#forget(d);
+    }
+  }
+
+  async #applyEdit(files: { uri: string; edits: LspTextEdit[] }[]): Promise<boolean> {
+    try {
+      for (const f of files) {
+        const doc = await this.#load(f.uri);
+        if (doc.path === null) return false;
+        const edits = f.edits.map((e) => ({ range: fromLspRange(e.range), text: e.newText }));
+        doc.model.pushEditOperations([], edits, () => null);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // --- building
+
+  /** The last line is progress: the next one takes its place. */
+  #progress = false;
+  #hear(e: BuildEvent): void {
+    if (e.event === "diagnostic") this.#fromBuild = [...this.#fromBuild, fromBuild(e)];
+    const text = e.event === "log" ? e.text : e.rendered.trimEnd();
+    const before = this.#progress ? this.output.slice(0, -1) : this.output;
+    this.#progress = text.startsWith("\r");
+    this.output = [...before, ...text.replace(/^\r\s*/, "").split("\n")].slice(-LINES);
+  }
+
+  async build(run: boolean): Promise<void> {
+    if (!this.project || this.busy) return;
+    this.busy = "building";
+    this.status = t.building;
+    this.#stop = false;
+    try {
+      if (!(await this.saveAll())) {
+        this.status = "";
+        return;
+      }
+      if (this.#stop) throw STOPPED;
+      this.output = [];
+      this.#progress = false;
+      this.#fromBuild = [];
+      const b = await api.build((e) => this.#hear(e));
+      if (this.#stop) throw STOPPED;
+      this.built = b;
+      const built = t.built((b.milliseconds / 1000).toFixed(1), thousands(b.memory.limit - b.memory.end));
+      this.status = built;
+      if (run) {
+        this.busy = "starting";
+        this.status = t.starting;
+        await api.run(b);
+        this.status = `${t.running}. ${built}`;
+      }
+    } catch (e) {
+      if (e === STOPPED) {
+        this.status = t.stopped;
+        return;
+      }
+      const building = this.busy === "building";
+      this.status = building ? t.failed : "";
+      this.output = [...this.output, "", String(e)];
+      // An error with a place is in the list; everything else must be read in full.
+      this.panel = building && this.#fromBuild.some((p) => p.level === "error") ? "problems" : "output";
+      if (!building) await dialogs.tell(t.vice, e);
+    } finally {
+      this.busy = null;
+    }
+  }
+
+  #stop = false;
+  /** Also in the first moment, when the files are still being saved and nothing runs yet. */
+  async cancel(): Promise<void> {
+    this.#stop = true;
+    while (this.busy === "building" || this.busy === "installing") {
+      await api.cancel();
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+}
+
+/** The file itself, or one in that folder. */
+const isIn = (d: Doc, path: string): boolean => d.path === path || !!d.path?.startsWith(`${path}/`);
+
+const flat = (tree: Entry[]): string[] => tree.flatMap((e) => (e.children ? flat(e.children) : [e.path]));
+
+export const ide = new Ide();

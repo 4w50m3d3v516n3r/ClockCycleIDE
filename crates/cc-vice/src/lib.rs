@@ -1,0 +1,212 @@
+//! VICE, the C64 emulator: where it is, which version, and starting programs in it.
+
+pub mod monitor;
+#[cfg(windows)]
+mod window;
+
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+use monitor::Monitor;
+use serde::Serialize;
+
+/// The debugger needs what came with this version (the CPU's history).
+pub const NEEDED: (u32, u32) = (3, 10);
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("{0}")]
+    Vice(String),
+    #[error("the connection to VICE is lost: {0}")]
+    Lost(std::io::Error),
+    #[error("VICE doesn't answer")]
+    Silent,
+    #[error("VICE refused the command ${command:02X} (error ${error:02X})")]
+    Refused { command: u8, error: u8 },
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+const PROGRAM: &str = if cfg!(windows) { "x64sc.exe" } else { "x64sc" };
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Found {
+    pub path: PathBuf,
+    pub version: (u32, u32),
+}
+
+impl Found {
+    pub fn is_new_enough(&self) -> bool {
+        self.version >= NEEDED
+    }
+}
+
+/// The VICE in `chosen` (the program, or a folder with it), or else the newest one in the
+/// PATH.
+pub fn find(chosen: Option<&Path>) -> Option<Found> {
+    if let Some(c) = chosen {
+        return candidates(c).into_iter().find_map(|p| look(&p));
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    newest(std::env::split_paths(&path).map(|d| d.join(PROGRAM)).filter_map(|p| look(&p)))
+}
+
+fn candidates(p: &Path) -> Vec<PathBuf> {
+    if p.is_dir() { vec![p.join(PROGRAM), p.join("bin").join(PROGRAM)] } else { vec![p.to_path_buf()] }
+}
+
+/// The first of those with the highest version.
+fn newest(found: impl Iterator<Item = Found>) -> Option<Found> {
+    found.fold(None, |best: Option<Found>, f| if best.as_ref().is_some_and(|b| b.version >= f.version) { best } else { Some(f) })
+}
+
+fn look(p: &Path) -> Option<Found> {
+    if !p.is_file() {
+        return None;
+    }
+    let mut c = Command::new(p);
+    c.arg("--version").stdin(Stdio::null());
+    no_console(&mut c);
+    let out = c.output().ok()?;
+    let version = version(&String::from_utf8_lossy(&out.stdout)).or_else(|| version(&String::from_utf8_lossy(&out.stderr)))?;
+    Some(Found { path: p.to_path_buf(), version })
+}
+
+/// From `x64sc (VICE 3.10)`.
+fn version(t: &str) -> Option<(u32, u32)> {
+    let v = t.split("VICE ").nth(1)?;
+    let mut n = v.split(|c: char| !c.is_ascii_digit()).map(str::parse);
+    Some((n.next()?.ok()?, n.next().and_then(std::result::Result::ok).unwrap_or(0)))
+}
+
+fn no_console(c: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        c.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = c;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Model {
+    Pal,
+    Ntsc,
+}
+
+/// A VICE that we started, with its window.
+pub struct Vice {
+    child: Child,
+    port: u16,
+    model: Model,
+    program: PathBuf,
+}
+
+impl Vice {
+    /// Starts VICE with a `.prg` or `.d64` file. `settings`: the file for VICE's own settings;
+    /// ours, so that the person's VICE stays as it is. `more`: options for VICE as they are.
+    pub fn start(program: &Path, file: &Path, model: Model, settings: &Path, more: &[&str]) -> Result<Vice> {
+        let port = free_port()?;
+        let mut c = Command::new(program);
+        c.arg("-config").arg(settings);
+        c.arg(match model {
+            Model::Pal => "-pal",
+            Model::Ntsc => "-ntsc",
+        });
+        c.args(["-binarymonitor", "-binarymonitoraddress", &format!("ip4://127.0.0.1:{port}")]);
+        c.args(more).arg("-autostart").arg(file);
+        c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        no_console(&mut c);
+        let child = c.spawn().map_err(|e| Error::Vice(format!("cannot start {}: {e}", program.display())))?;
+        let mut v = Vice { child, port, model, program: program.to_path_buf() };
+        // Does it give up at once, for example because of a missing file?
+        let until = Instant::now() + Duration::from_secs(20);
+        loop {
+            if let Ok(Some(s)) = v.child.try_wait() {
+                return Err(Error::Vice(format!("VICE stopped at once ({s})")));
+            }
+            if v.monitor().and_then(|mut m| m.resume()).is_ok() {
+                return Ok(v);
+            }
+            if Instant::now() > until {
+                // Perhaps a firewall: the program runs, we only can't talk to it.
+                return Ok(v);
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+
+    /// A connection to the monitor. VICE allows one at a time.
+    pub fn monitor(&self) -> Result<Monitor> {
+        Monitor::connect(self.port, Duration::from_secs(5))
+    }
+
+    pub fn is_running(&mut self) -> bool {
+        matches!(self.child.try_wait(), Ok(None))
+    }
+
+    /// Can this one take the next program, or does it need a new window?
+    pub fn fits(&mut self, program: &Path, model: Model) -> bool {
+        self.is_running() && self.model == model && self.program == program
+    }
+
+    /// Starts another program in the window that is open already.
+    pub fn restart(&self, file: &Path) -> Result<()> {
+        let mut m = self.monitor()?;
+        m.clear_stops()?;
+        m.autostart(file)?;
+        m.resume()
+    }
+
+    /// Brings the window to the front.
+    pub fn show(&self) {
+        #[cfg(windows)]
+        window::show(self.child.id());
+    }
+
+    pub fn stop(&mut self) {
+        if let Ok(mut m) = self.monitor()
+            && m.quit().is_ok()
+        {
+            let until = Instant::now() + Duration::from_secs(3);
+            while Instant::now() < until {
+                if !self.is_running() {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn free_port() -> Result<u16> {
+    TcpListener::bind(("127.0.0.1", 0)).and_then(|l| l.local_addr()).map(|a| a.port()).map_err(|e| Error::Vice(format!("there is no free port for VICE: {e}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn versions() {
+        assert_eq!(version("\r\nx64sc (VICE 3.10)\r\n"), Some((3, 10)));
+        assert_eq!(version("x64sc (VICE 3.6.1)"), Some((3, 6)));
+        assert_eq!(version("x64sc (VICE 4)"), Some((4, 0)));
+        assert_eq!(version("something else 3.10"), None);
+    }
+
+    #[test]
+    fn the_newest_wins_and_the_first_of_equals() {
+        let f = |p: &str, v| Found { path: p.into(), version: v };
+        let best = newest([f("a", (3, 8)), f("b", (3, 10)), f("c", (3, 10)), f("d", (3, 9))].into_iter()).unwrap();
+        assert_eq!(best.path, Path::new("b"));
+        assert!(best.is_new_enough() && !f("x", (3, 9)).is_new_enough());
+        assert_eq!(newest(std::iter::empty()), None);
+    }
+}

@@ -1,0 +1,157 @@
+//! Builds a project with the SDK's own tool. Cargo runs twice: first for messages with their
+//! places in the source, then through `cargo-c64`, which finds everything built already and
+//! adds what only it knows: the report, the disk, and better words for some errors.
+
+use std::io::{BufRead, BufReader};
+use std::path::Path;
+use std::process::Stdio;
+use std::time::Instant;
+
+use cargo_c64::elf::Elf;
+use cargo_c64::project::{Program, Project, What};
+use cargo_c64::report::STACK;
+use cc_proto::{Built, Event, Level, Memory, Part, Symbol};
+
+use crate::{R, cargo_config, compiler, messages, send, write};
+
+/// Behind it are the chips (as in `cargo_c64::report`).
+const TOP: u32 = 0xD000;
+/// The zero page that the SDK and the compiler share out (as in `cargo_c64::report`).
+const ZERO_PAGE: u32 = 0x90 - 0x22;
+const SYMBOLS: usize = 200;
+
+pub fn build(dir: &Path, sdk: &Path, d64: bool) -> R<Built> {
+    let began = Instant::now();
+    let t = compiler()?;
+    let project = Project::open(&t, dir, None)?;
+
+    // The same place and contents that `cargo-c64` uses: cargo would otherwise build anew.
+    let config = project.out().join("cargo-config.toml");
+    let wanted = std::fs::read_to_string(cargo_config(sdk)).map_err(|e| format!("{}: {e}", cargo_config(sdk).display()))?;
+    if std::fs::read_to_string(&config).ok().as_deref() != Some(wanted.as_str()) {
+        std::fs::create_dir_all(project.out()).map_err(|e| format!("cannot make the folder {}: {e}", project.out().display()))?;
+        write(&config, &wanted)?;
+    }
+    let mut child = t
+        .cargo()
+        .current_dir(&project.dir)
+        .args(["build", "--release", "-p", &project.name, "--bins", "--message-format", "json", "--config"])
+        .arg(&config)
+        .stdout(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("cannot start the C64's cargo: {e}"))?;
+    let (mut errors, mut elsewhere) = (0, 0);
+    let mut linker = false;
+    for line in BufReader::new(child.stdout.take().expect("piped")).lines() {
+        let line = line.map_err(|e| format!("cargo: {e}"))?;
+        let Ok(v) = serde_json::from_str(&line) else {
+            send(&Event::Log { text: line });
+            continue;
+        };
+        if let Some(d) = messages::diagnostic(&v, &project.dir) {
+            if d.level == Level::Error && d.message.starts_with("linking with") {
+                // Comes again below, in plain words.
+                linker = true;
+                continue;
+            }
+            let ours = d.place.as_ref().is_none_or(|p| Path::new(&p.file).starts_with(&project.dir));
+            match (d.level, ours) {
+                (Level::Error, true) => errors += 1,
+                (Level::Error, false) => elsewhere += 1,
+                // Warnings about the SDK are for the people who make it.
+                (_, false) => continue,
+                (_, true) => {}
+            }
+            send(&Event::Diagnostic(d));
+        }
+    }
+    let ok = child.wait().map_err(|e| format!("cargo: {e}"))?.success();
+    if !ok && !linker {
+        return Err(match errors {
+            0 if elsewhere > 0 => {
+                "the program wasn't built: the error is in the SDK, not in your program. Perhaps the SDK is being worked on at the moment".into()
+            }
+            0 => "the program wasn't built; the output says why".into(),
+            1 => "the program wasn't built: there is an error in it".into(),
+            n => format!("the program wasn't built: there are {n} errors in it"),
+        });
+    }
+    let programs = project.build(&t, &What::Programs)?;
+    // With several programs: the one with the project's name.
+    let p = programs.iter().find(|p| p.name == project.name).or(programs.first()).ok_or("nothing was built")?;
+    let memory = memory(p)?;
+    if let Some(problem) = &memory.problem {
+        return Err(problem.clone());
+    }
+
+    let out = project.dir.join("build");
+    std::fs::create_dir_all(&out).map_err(|e| format!("cannot make the folder {}: {e}", out.display()))?;
+    let copy = |from: &Path| -> R<String> {
+        let to = out.join(from.file_name().ok_or("a program without a name")?);
+        std::fs::copy(from, &to).map_err(|e| format!("cannot write {}: {e}", to.display()))?;
+        Ok(to.display().to_string())
+    };
+    let disk = if d64 { Some(copy(&project.disk(p)?.0)?) } else { None };
+    Ok(Built {
+        name: p.name.clone(),
+        prg: copy(&p.prg)?,
+        d64: disk,
+        elf: p.elf.display().to_string(),
+        memory,
+        milliseconds: began.elapsed().as_millis() as u64,
+    })
+}
+
+fn memory(p: &Program) -> R<Memory> {
+    let file = std::fs::read(&p.elf).map_err(|e| format!("cannot read {}: {e}", p.elf.display()))?;
+    let elf = Elf::parse(&file)?;
+    let r = &p.report;
+    Ok(Memory {
+        start: r.program.0,
+        file_end: r.program.1,
+        end: r.end,
+        limit: TOP - STACK,
+        high: r.high,
+        zero_page: r.zero_page,
+        zero_page_size: ZERO_PAGE,
+        parts: r.parts.iter().map(|(name, size)| Part { name: name.clone(), size: *size }).collect(),
+        symbols: symbols(&elf),
+        problem: r.problem(),
+    })
+}
+
+fn symbols(elf: &Elf) -> Vec<Symbol> {
+    let mut v: Vec<Symbol> = elf
+        .symbols
+        .iter()
+        .filter(|s| s.size > 0 && s.section.is_some_and(|i| elf.sections[i].alloc))
+        // Without the number at the end that makes names different from each other.
+        .map(|s| Symbol { name: format!("{:#}", rustc_demangle::demangle(&s.name)), address: s.addr, size: s.size })
+        .collect();
+    v.sort_by(|a, b| b.size.cmp(&a.size).then(a.address.cmp(&b.address)).then(a.name.cmp(&b.name)));
+    v.dedup_by_key(|s| (s.address, s.size));
+    v.truncate(SYMBOLS);
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cargo_c64::elf::{Section, Symbol as ElfSymbol};
+
+    #[test]
+    fn symbols_are_sorted_and_readable() {
+        let sym = |name: &str, addr, size, section| ElfSymbol { name: name.into(), addr, size, section };
+        let elf = Elf {
+            sections: vec![Section { name: ".text".into(), addr: 0x801, size: 99, alloc: true, in_file: true }],
+            symbols: vec![
+                sym("small", 0x801, 1, Some(0)),
+                sym("_ZN4core3fmt5write17h563d3d2ff36d9fc0E", 0x900, 50, Some(0)),
+                sym("rom", 0xFFD2, 3, None),
+                sym("label", 0x950, 0, Some(0)),
+            ],
+        };
+        let v = symbols(&elf);
+        assert_eq!(v.iter().map(|s| (s.name.as_str(), s.size)).collect::<Vec<_>>(), [("core::fmt::write", 50), ("small", 1)]);
+    }
+}

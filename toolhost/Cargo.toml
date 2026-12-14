@@ -1,0 +1,20 @@
+# The IDE's Linux side: starts the compiler for the C64, which exists for Linux only.
+# Build it with scripts/build-toolhost.ps1. The SDK must lie beside this repository
+# (../c64power); it is only read, all output goes elsewhere.
+[workspace]
+
+[package]
+name = "cc-toolhost"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[dependencies]
+cc-proto = { path = "../crates/cc-proto" }
+cargo-c64 = { path = "../../c64power/cargo-c64" }
+rustc-demangle = "0.1"
+serde_json = "1"
+
+[profile.release]
+strip = true

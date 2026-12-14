@@ -45,6 +45,12 @@ flowchart LR
 - **`cc-toolhost`:** a small Linux program started through `wsl.exe`. It calls the `cargo-c64` library and reports diagnostics,
   sizes and the ELF path as JSON. On Linux it runs directly. If a Windows compiler becomes usable, it runs there natively
   and nothing else changes.
+- **A job is cancelled** by closing the tool host's standard input. The same happens by itself when the IDE ends or crashes, so
+  nothing keeps running in Linux.
+- **Two target folders** per project, both in Linux (`~/.cache/clockcycle/target`): `build`, and `editor` for rust-analyzer. With one,
+  they would wait for each other.
+- **Paths in the editor are Linux's** (`file:///mnt/c/…`). rust-analyzer, the compiler and DWARF all speak of files that way; only
+  reading and writing translates them.
 - **VICE** runs on Windows, in its own window. The IDE binds the monitor to 127.0.0.1 on a free port, because the protocol has no password.
 
 **Files.** Projects live on the Windows drive, build output in WSL. An edit-and-build cycle took 0.9 s that way, as fast as inside WSL.
@@ -124,10 +130,6 @@ my-game/
 ```toml
 format = 1
 
-[sdk]
-version = "0.1.0"
-path = "F:/src/c64power/c64-rs"   # until the SDK has releases
-
 [target]
 output = ["prg", "d64"]
 
@@ -145,6 +147,10 @@ model = "pal"
 
 - **No setting exists twice.** `Cargo.toml` keeps what `cargo-c64` reads (disk name, disk files). It rejects unknown keys, so
   everything else goes into `project.toml`.
+- **Where the SDK is** stands in `Cargo.toml` (the path of the crate `c64`) and, for new projects, in the IDE's own settings.
+  Those are in `%APPDATA%\com.clockcycle.ide\settings.json`, with a copy of VICE's settings beside them, so that the IDE never
+  changes the person's own VICE.
+- M1 reads `format`, `[target]` and `[vice]`. Unknown keys are errors, so a typing mistake is noticed.
 - **The generated module is checked in.** The project then builds with plain `cargo c64 build`, for example in CI or for a friend
   without the IDE. `cc-cli assets --check` reports if it is out of date.
 - Source files carry a format version, and each version has a migration test. RON with one item per line keeps diffs readable.
@@ -254,9 +260,10 @@ paint first, then let `cc-vic` check the touched cells and either repair or mark
 | SDK | generated modules, doc snippets and examples compile with the current SDK |
 | VICE | headless, `-debugcart` and `-limitcycles`; pictures compared on a fixed frame, as the SDK does |
 | Debugger | a fixed program: stop on a line, check known variable values |
-| UI | a few end-to-end paths; screenshots for the manual |
+| UI | `app/e2e/run.mjs` drives the real window through WebView2's debugging port, with the real compiler and VICE; it also makes the screenshots for the manual |
 
-The SDK's repository is public, so CI can fetch a pinned commit of it. One open point: VICE needs ROMs, which must not be in our
+`scripts/check.ps1` does all checks, `-All` also those with VICE. CI (`.github/workflows/ci.yml`) takes the SDK's newest commit, also
+once a day, so that we notice when a change there breaks something here. One open point: VICE needs ROMs, which must not be in our
 repository. A self-hosted runner on your PC solves that at first.
 
 **Signing.** Tauri's `signCommand` can call `signtool` with the certificate on the USB token. CI builds unsigned files; a script on your PC signs.

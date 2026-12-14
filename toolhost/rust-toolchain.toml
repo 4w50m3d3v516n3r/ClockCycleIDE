@@ -1,0 +1,5 @@
+[toolchain]
+# The same version the SDK uses for its tools.
+channel = "nightly-2026-11-29"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

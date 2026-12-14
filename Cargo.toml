@@ -1,0 +1,26 @@
+# ClockCycleIDE: everything that runs on the PC. The tool host (toolhost/) is its own workspace:
+# it is a Linux program and needs the SDK beside this repository.
+[workspace]
+resolver = "3"
+members = ["crates/*", "app/src-tauri"]
+exclude = ["toolhost"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+cc-proto = { path = "crates/cc-proto" }
+cc-project = { path = "crates/cc-project" }
+cc-build = { path = "crates/cc-build" }
+cc-vice = { path = "crates/cc-vice" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+thiserror = "2"
+tempfile = "3"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
