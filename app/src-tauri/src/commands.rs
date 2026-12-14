@@ -208,6 +208,7 @@ pub fn project_open(app: AppHandle, s: S, dir: PathBuf) -> R<Opened> {
         dir: dir.clone(),
     };
     s.config.change(|c| c.remember(&dir))?;
+    *s.running.lock().unwrap() = None;
     *s.project.lock().unwrap() = Some(dir);
     Ok(o)
 }
@@ -215,6 +216,7 @@ pub fn project_open(app: AppHandle, s: S, dir: PathBuf) -> R<Opened> {
 #[tauri::command(async)]
 pub fn project_close(s: S) {
     s.language.stop();
+    *s.running.lock().unwrap() = None;
     *s.project.lock().unwrap() = None;
 }
 
@@ -356,6 +358,7 @@ pub fn run(app: AppHandle, s: S, built: Built) -> R<()> {
     let (host, dir) = (host(&app, &s)?, project(&s)?);
     let emulator = Emulator::new(&s, &dir)?;
     let file = host.to_local(built.d64.as_ref().unwrap_or(&built.prg));
+    *s.running.lock().unwrap() = Some(built.memory.symbols);
     let mut vice = s.vice.lock().unwrap();
     if let Some(mut v) = vice.take() {
         // Else it hangs, is at its end, or another C64 is needed: a new one.

@@ -16,6 +16,9 @@ export interface Problem {
   endColumn: number;
 }
 
+/** The memory plan's findings have no place in a file. */
+export const fromPlan = (message: string): Problem => ({ level: "warning", message, code: null, rendered: message, file: null, line: 1, column: 1, endLine: 1, endColumn: 1 });
+
 export function fromBuild(d: Diagnostic): Problem {
   const p = d.place;
   return {

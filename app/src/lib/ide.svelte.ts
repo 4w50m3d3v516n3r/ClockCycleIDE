@@ -4,15 +4,19 @@ import { tick } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as choose } from "@tauri-apps/plugin-dialog";
-import { api, type BreakKind, type Built, type BuildEvent, type Config, type Entry, type Environment, type Opened } from "./api";
+import { api, type BreakKind, type Built, type BuildEvent, type Config, type Entry, type Environment, type Opened, type Plan } from "./api";
 import { fromLspRange, type LspTextEdit } from "./convert";
 import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
+import { startEngine } from "./engine";
 import { baseName, folderOf, join, thousands } from "./format";
 import { language, pathOf } from "./language.svelte";
 import { monaco } from "./monaco";
-import { fromBuild, merge, treeChanges, type Problem } from "./problems";
+import { fromBuild, fromPlan, merge, treeChanges, type Problem } from "./problems";
+import { SpriteDesigner } from "./sprites.svelte";
 import { t } from "./strings";
+
+export const SPRITES = ".sprites.ron";
 
 /** A file in the editor. */
 export class Doc {
@@ -26,12 +30,21 @@ export class Doc {
   dirty = $state(false);
   view: editor.ICodeEditorViewState | null = null;
   timer: ReturnType<typeof setTimeout> | undefined;
+  /** Some files are drawn, not typed. */
+  readonly designer: SpriteDesigner | null;
+  /** The person wants to see the text behind it. */
+  asCode = $state(false);
 
   constructor(path: string | null, model: editor.ITextModel, base: string) {
     this.path = path;
     this.model = model;
     this.base = base;
     this.saved = model.getAlternativeVersionId();
+    this.designer = path?.endsWith(SPRITES) ? new SpriteDesigner(model) : null;
+  }
+
+  get designing(): boolean {
+    return !!this.designer && !this.asCode;
   }
 
   get name(): string {
@@ -40,7 +53,7 @@ export class Doc {
 }
 
 /** The lower windows on the right. */
-type Panel = "problems" | "output" | "size" | "stack" | "breakpoints";
+type Panel = "problems" | "output" | "size" | "map" | "stack" | "breakpoints";
 /** Beside them, while a program is being debugged. */
 type DataPanel = "locals" | "watch" | "registers" | "memory";
 /** What becomes of a program after it was built. */
@@ -80,6 +93,8 @@ class Ide {
   status = $state("");
   output = $state.raw<string[]>([]);
   built = $state.raw<Built | null>(null);
+  /** Where everything is in the memory of what was built. */
+  plan = $state.raw<Plan | null>(null);
   #fromBuild = $state.raw<Problem[]>([]);
   problems = $derived(merge(this.#fromBuild, Object.values(language.problems).flat()));
   /** The editor, once it exists. */
@@ -93,6 +108,7 @@ class Ide {
   }
 
   async begin(): Promise<void> {
+    await startEngine();
     this.config = await api.config();
     await this.check();
     if (!this.ready) this.page = "setup";
@@ -245,6 +261,7 @@ class Ide {
     this.folders.add("src");
     this.output = [];
     this.built = null;
+    this.plan = null;
     this.status = "";
     this.#fromBuild = [];
     await api.closeProject();
@@ -317,6 +334,8 @@ class Ide {
     if (!this.tabs.includes(doc)) this.tabs.push(doc);
     this.active = doc;
     if (this.code === "front") this.code = "behind";
+    // A place in the text: the text must be seen.
+    if (at) doc.asCode = true;
     // The editor follows `active` a moment later.
     if (at) {
       setTimeout(() => {
@@ -446,6 +465,12 @@ class Ide {
       // Somebody may have typed on.
       doc.dirty = doc.model.getAlternativeVersionId() !== version;
       language.saved(doc.model);
+      if (doc.designer) {
+        await this.#generate();
+        // While it builds, it is in the new program anyway.
+        const n = this.busy ? 0 : await api.live().catch(() => 0);
+        if (n) this.status = t.live(n);
+      }
       language.filesChanged([{ path: doc.path, kind: "changed" }]);
       return true;
     } catch (e) {
@@ -518,6 +543,38 @@ class Ide {
     } finally {
       await this.refreshTree();
     }
+  }
+
+  /** A new file for sprites, in the folder `assets`. */
+  async addSprites(): Promise<void> {
+    const answer = await dialogs.prompt(t.nameOfSprites, "sprites");
+    const name = answer?.replace(/\.sprites\.ron$|\.ron$/, "").trim();
+    if (!name) return;
+    const path = `assets/${name}${SPRITES}`;
+    this.folders.add("assets");
+    if (!(await this.#entry(api.newSprites(path)))) return;
+    await this.#generate();
+    await this.#useAssets();
+    await this.open(path);
+  }
+
+  /** rust-analyzer learns of new sprites at once, not only with the next build. */
+  async #generate(): Promise<void> {
+    if (!(await api.generate())) return;
+    await this.refreshTree();
+    language.filesChanged([{ path: "src/assets.rs", kind: "changed" }]);
+  }
+
+  /** The program must know the file that the IDE writes. */
+  async #useAssets(): Promise<void> {
+    const main = await this.#load(this.#uri("src/main.rs")).catch(() => null);
+    if (!main || /^\s*(pub(\(.*\))? )?mod assets\b/m.test(main.model.getValue())) return;
+    // Behind the comments and the `#![…]` at the beginning.
+    const line = main.model.getLinesContent().findIndex((l) => !/^\s*(\/\/(?!\/).*|#!\[.*)?$/.test(l)) + 1;
+    const wasSaved = !main.dirty;
+    const at = { startLineNumber: line || 1, startColumn: 1, endLineNumber: line || 1, endColumn: 1 };
+    main.model.pushEditOperations([], [{ range: at, text: "mod assets;\n\n" }], () => null);
+    if (wasSaved) await this.save(main);
   }
 
   /** Into the chosen folder, or beside the chosen file. */
@@ -608,6 +665,11 @@ class Ide {
       const b = await api.build((e) => this.#hear(e));
       if (this.#stop) throw STOPPED;
       this.built = b;
+      this.plan = await api.plan(b).catch((e) => {
+        this.output = [...this.output, String(e)];
+        return null;
+      });
+      this.#fromBuild = [...this.#fromBuild, ...(this.plan?.problems ?? []).map(fromPlan)];
       const built = t.built((b.milliseconds / 1000).toFixed(1), thousands(b.memory.limit - b.memory.end));
       this.status = built;
       if (then === "nothing") return;

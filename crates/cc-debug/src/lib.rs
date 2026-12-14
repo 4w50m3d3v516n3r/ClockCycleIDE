@@ -16,7 +16,7 @@ use std::thread::JoinHandle;
 
 pub use cc_dwarf::Program;
 
-pub use crate::core::Core;
+pub use crate::core::{Core, Pieces};
 pub use target::{Access, Bank, Error, Event, Register, Registers, Result, Stop, Target, When};
 pub use types::*;
 pub use vice::Vice;

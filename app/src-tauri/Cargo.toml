@@ -10,6 +10,10 @@ publish.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+cc-assets.workspace = true
+cc-dwarf.workspace = true
+cc-formats.workspace = true
+cc-plan.workspace = true
 cc-build.workspace = true
 cc-debug.workspace = true
 cc-project.workspace = true

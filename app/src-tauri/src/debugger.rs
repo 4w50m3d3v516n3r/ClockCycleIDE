@@ -53,6 +53,7 @@ fn begin(app: &AppHandle, s: &State, built: &Built, on: Channel<Notice>, with_ne
     let program = Arc::new(data);
     let folder = host.to_host(&dir).map_err(text)?;
     end(s);
+    *s.running.lock().unwrap() = Some(built.memory.symbols.clone());
     let connect = |v: &Vice| -> R<Session> {
         let program = Program::load(&program, &folder).map_err(text)?;
         let (on, app) = (on.clone(), app.clone());

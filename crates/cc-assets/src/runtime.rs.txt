@@ -1,0 +1,176 @@
+/// A sprite from the sprite editor, with its colors and its animation.
+pub struct Art {
+    shapes: &'static [[u8; 63]],
+    /// Empty: it has none.
+    overlay: &'static [[u8; 63]],
+    color: Color,
+    overlay_color: Color,
+    multicolor: Option<(Color, Color)>,
+    wide: bool,
+    tall: bool,
+    hold: u8,
+    play: Play,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Play {
+    Loop,
+    PingPong,
+    Once,
+}
+
+impl Art {
+    /// Puts the shapes into the memory where the VIC sees them (see `Shapes::load`). Once is enough, also for
+    /// several figures with the same shapes.
+    pub fn load(&'static self) -> LoadedArt {
+        let overlay = if self.overlay.is_empty() { None } else { Some(Shapes::load(self.overlay)) };
+        LoadedArt { art: self, shapes: Shapes::load(self.shapes), overlay }
+    }
+}
+
+/// Shapes that are in memory.
+#[derive(Clone, Copy)]
+pub struct LoadedArt {
+    art: &'static Art,
+    shapes: Shapes,
+    overlay: Option<Shapes>,
+}
+
+impl LoadedArt {
+    /// A figure with these shapes, shown by this sprite. With an overlay it also takes the next one:
+    /// `Sprite::S0` and `Sprite::S1`. You don't see it before `show` or `show_at`.
+    pub fn figure(self, sprite: Sprite) -> Figure {
+        let art = self.art;
+        // The lower number is in front.
+        let (front, body) = match self.overlay {
+            Some(o) => (Some(Actor::new(sprite, o, art.overlay_color)), Sprite::new(sprite as u8 + 1)),
+            None => (None, sprite),
+        };
+        let mut actor = Actor::new(body, self.shapes, art.color);
+        if let Some((a, b)) = art.multicolor {
+            vic::SPRITE_MULTICOLOR0.write(a);
+            vic::SPRITE_MULTICOLOR1.write(b);
+            actor.set_multicolor(true);
+        }
+        let bits = if front.is_some() { sprite.bit() | body.bit() } else { body.bit() };
+        if art.wide {
+            vic::SPRITE_EXPAND_X.modify(|all| all | bits);
+        }
+        if art.tall {
+            vic::SPRITE_EXPAND_Y.modify(|all| all | bits);
+        }
+        Figure { art, body: actor, front, wait: art.hold, back: false }
+    }
+}
+
+/// A sprite that plays a role, with all that was drawn for it. Places count as for `Actor`: 0, 0 is the upper
+/// left corner of the screen.
+///
+/// ```
+/// let mut player = assets::sprites::PLAYER.load().figure(Sprite::S0);
+/// player.show_at(100, 100);
+/// loop {
+///     vic::wait_frames(1);
+///     player.move_by(1, 0);
+///     player.animate();
+/// }
+/// ```
+pub struct Figure {
+    art: &'static Art,
+    body: Actor,
+    front: Option<Actor>,
+    wait: u8,
+    back: bool,
+}
+
+impl Figure {
+    pub fn show(&mut self) {
+        self.each(Actor::show);
+    }
+
+    pub fn show_at(&mut self, x: i16, y: i16) {
+        self.each(|a| a.show_at(x, y));
+    }
+
+    pub fn hide(&mut self) {
+        self.each(Actor::hide);
+    }
+
+    pub fn move_to(&mut self, x: i16, y: i16) {
+        self.each(|a| a.move_to(x, y));
+    }
+
+    pub fn move_by(&mut self, dx: i16, dy: i16) {
+        self.each(|a| a.move_by(dx, dy));
+    }
+
+    pub fn x(&self) -> i16 {
+        self.body.x()
+    }
+
+    pub fn y(&self) -> i16 {
+        self.body.y()
+    }
+
+    /// Shows one of its frames, counted from 0.
+    pub fn set_frame(&mut self, frame: u8) {
+        self.wait = self.art.hold;
+        self.each(|a| a.set_frame(frame));
+    }
+
+    pub fn frame(&self) -> u8 {
+        self.body.frame()
+    }
+
+    /// Plays the animation as it plays in the editor. Call it once for each picture of the screen, after
+    /// `vic::wait_frames(1)`. false: it is an animation for once, and it is at its end.
+    pub fn animate(&mut self) -> bool {
+        let (now, last) = (self.body.frame(), self.art.shapes.len() as u8 - 1);
+        if self.art.play == Play::Once && now == last {
+            return false;
+        }
+        self.wait -= 1;
+        if self.wait > 0 || last == 0 {
+            self.wait = if self.wait == 0 { self.art.hold } else { self.wait };
+            return true;
+        }
+        if self.art.play == Play::PingPong {
+            if now == last {
+                self.back = true;
+            } else if now == 0 {
+                self.back = false;
+            }
+        }
+        self.set_frame(if self.back {
+            now - 1
+        } else if now == last {
+            0
+        } else {
+            now + 1
+        });
+        true
+    }
+
+    /// Whether a dot of one lies on a dot of the other. Overlays don't count. Not right for sprites that are twice as
+    /// wide or high.
+    pub fn touches(&self, other: &Figure) -> bool {
+        self.body.touches(&other.body)
+    }
+
+    /// Lets it walk behind the text or the picture instead of in front of it.
+    pub fn set_behind(&mut self, behind: bool) {
+        self.each(|a| a.set_behind(behind));
+    }
+
+    /// The SDK's actor behind it, for everything else. With an overlay: the one that is below.
+    pub fn actor(&mut self) -> &mut Actor {
+        &mut self.body
+    }
+
+    fn each(&mut self, mut f: impl FnMut(&mut Actor)) {
+        f(&mut self.body);
+        if let Some(a) = &mut self.front {
+            f(a);
+        }
+    }
+}

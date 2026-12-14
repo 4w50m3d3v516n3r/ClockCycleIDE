@@ -1,12 +1,13 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { menus } from "../lib/commands";
+  import { menus as allMenus } from "../lib/commands";
   import { dialogs } from "../lib/dialog.svelte";
   import { ide } from "../lib/ide.svelte";
   import { parts, type Command } from "../lib/menu";
   import { t } from "../lib/strings";
   import Menu from "./Menu.svelte";
 
+  const menus = $derived(allMenus());
   let bar: HTMLElement;
   let open = $state<{ index: number; first: boolean } | null>(null);
   /** Who had the focus before: gets it back. */

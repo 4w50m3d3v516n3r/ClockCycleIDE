@@ -32,6 +32,9 @@ pub(crate) enum State {
     Ended,
 }
 
+/// Bytes, and where they go.
+pub type Pieces = Vec<(u16, Vec<u8>)>;
+
 /// Until when the program runs.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Goal {
@@ -210,9 +213,14 @@ impl Core {
     }
 
     pub fn pause(&mut self) -> Result<()> {
-        if self.state == State::Running {
-            self.pausing = true;
-            self.target.get_mut().halt()?;
+        match self.state {
+            State::Running => {
+                self.pausing = true;
+                self.target.get_mut().halt()?;
+            }
+            // The program isn't there yet. It stops when it begins.
+            State::Launching => self.stop_at_start = true,
+            State::Stopped | State::Ended => {}
         }
         Ok(())
     }
@@ -275,6 +283,22 @@ impl Core {
         self.target.get_mut().write(bank, first, data)?;
         self.memory.borrow_mut().clear();
         Ok(())
+    }
+
+    /// Changes the RAM, also while the program runs. `f` sees all of it and says what goes where.
+    pub fn change_ram(&mut self, f: impl FnOnce(&[u8]) -> Option<Pieces>) -> Result<Option<Pieces>> {
+        if !matches!(self.state, State::Running | State::Stopped) {
+            return Ok(None);
+        }
+        self.quietly(|c| {
+            let t = c.target.get_mut();
+            let all = f(&t.read(Bank::Ram, 0, u16::MAX)?);
+            for (at, bytes) in all.iter().flatten() {
+                t.write(Bank::Ram, *at, bytes)?;
+            }
+            c.memory.borrow_mut().clear();
+            Ok(all)
+        })
     }
 
     /// All breakpoints anew. Gives where they are in the program. Also while it runs.

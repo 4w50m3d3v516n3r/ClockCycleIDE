@@ -12,9 +12,11 @@
   import Locals from "./Locals.svelte";
   import Memory from "./Memory.svelte";
   import Output from "./Output.svelte";
+  import MemoryMap from "./MemoryMap.svelte";
   import Problems from "./Problems.svelte";
   import Registers from "./Registers.svelte";
   import Size from "./Size.svelte";
+  import Sprites from "./Sprites.svelte";
   import Splitter from "./Splitter.svelte";
   import Watch from "./Watch.svelte";
 
@@ -34,6 +36,7 @@
     { id: "problems", label: ide.problems.length ? `${t.problems} (${ide.problems.length})` : t.problems },
     { id: "output", label: t.output },
     { id: "size", label: t.size },
+    { id: "map", label: t.map },
   ] as const);
 
   const panel = $derived(panels.some((p) => p.id === ide.panel) ? ide.panel : "problems");
@@ -75,7 +78,9 @@
     </div>
     <div class="documents">
       <Editor />
-      {#if ide.code === "front"}<Disassembly />{/if}
+      {#if ide.code === "front"}<Disassembly />{:else if ide.active?.designing}
+        {#key ide.active}<Sprites d={ide.active.designer!} />{/key}
+      {/if}
     </div>
     {#if !ide.active && ide.code !== "front"}<p class="empty quiet">{t.noFile}</p>{/if}
   </div>
@@ -103,7 +108,7 @@
           <button class="plain close" title={t.close} aria-label="{t.close} {t.panels}" onclick={() => ide.changeView({ panels: false })}>×</button>
         </div>
         <div class="content" role="tabpanel" aria-labelledby="tab-{panel}">
-          {#if panel === "problems"}<Problems />{:else if panel === "output"}<Output />{:else if panel === "stack"}<CallStack />{:else if panel === "breakpoints"}<Breakpoints />{:else}<Size />{/if}
+          {#if panel === "problems"}<Problems />{:else if panel === "output"}<Output />{:else if panel === "stack"}<CallStack />{:else if panel === "breakpoints"}<Breakpoints />{:else if panel === "map"}<MemoryMap />{:else}<Size />{/if}
         </div>
       </div>
     </section>

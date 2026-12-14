@@ -3,5 +3,5 @@
   "identifier": "main",
   "description": "What the window may do besides our own commands",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-set-title", "core:window:allow-destroy", "dialog:allow-open"]
+  "permissions": ["core:default", "core:window:allow-set-title", "core:window:allow-destroy", "dialog:allow-open", "dialog:allow-save"]
 }

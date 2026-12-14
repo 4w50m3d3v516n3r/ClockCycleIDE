@@ -65,7 +65,7 @@
     if (!doc) return;
     editor.updateOptions({ readOnly: doc.path === null });
     if (doc.view) editor.restoreViewState(doc.view);
-    editor.focus();
+    if (!doc.designing) editor.focus();
   }
 
   /** The commands are for what was clicked, or for the selection if the click was in it. */
@@ -99,6 +99,10 @@
   $effect(() => {
     const doc = ide.active;
     untrack(() => show(doc));
+  });
+  // From the drawing to its text.
+  $effect(() => {
+    if (ide.active?.asCode) ide.editor?.focus();
   });
 
   // Breakpoints, and the line that comes next.
@@ -149,7 +153,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={box} class="editor" style:visibility={ide.active && ide.code !== "front" ? "visible" : "hidden"} oncontextmenu={context} onkeydowncapture={key}></div>
+<div bind:this={box} class="editor" style:visibility={ide.active && !ide.active.designing && ide.code !== "front" ? "visible" : "hidden"} oncontextmenu={context} onkeydowncapture={key}></div>
 {#if menu}<ContextMenu items={menu.margin ? marginMenu : editorMenu} label={t.editor} at={menu} first={menu.first} onclose={close} />{/if}
 
 <style>

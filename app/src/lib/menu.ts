@@ -39,7 +39,8 @@ export const keyText = (keys: string): string =>
     .map((stroke) =>
       stroke
         .split("+")
-        .map((k) => (k === "cancel" ? "Break" : k.charAt(0).toUpperCase() + k.slice(1)))
+        .map((k) => (k === "cancel" ? "Break" : k.replace("arrow", "")))
+        .map((k) => k.charAt(0).toUpperCase() + k.slice(1))
         .join("+"),
     )
     .join(", ");

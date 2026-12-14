@@ -1,0 +1,20 @@
+[package]
+name = "cc-web"
+description = "The editors' engine as WebAssembly, for the window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+cc-assets.workspace = true
+cc-paint.workspace = true
+cc-vic.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

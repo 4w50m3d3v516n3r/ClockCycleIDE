@@ -336,7 +336,7 @@ try {
   await page.getByRole("textbox", { name: "X", exact: true }).fill("$2A");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "X $2A" }).waitFor();
-  await page.getByRole("tab", { name: "Memory" }).click();
+  await page.getByRole("tab", { name: "Memory", exact: true }).click();
   const cell = (at) => page.locator(`[data-at="${at}"]`);
   await cell(0x0400).click();
   await page.keyboard.type("08");
@@ -492,6 +492,218 @@ try {
   await page.keyboard.type("x");
   assert.equal(await page.locator(".tab.active .close").innerText(), "×");
   await shot(page, "8-sdk");
+
+  step("the sprite editor: drawing, colors, frames");
+  const sheet = join(projects, "hello-c64/assets/game.sprites.ron");
+  await menu(page, "Project", "Add New Sprites");
+  await page.locator("dialog input").fill("game");
+  await page.keyboard.press("Enter");
+  await page.locator(".tab.active", { hasText: "game.sprites.ron" }).waitFor();
+  for (let i = 0; !readFileSync(main, "utf8").includes("mod assets;"); i++) {
+    assert(i < 50, "the program doesn't know the sprites");
+    await page.waitForTimeout(100);
+  }
+  await page.getByRole("button", { name: "+ New sprite" }).click();
+  await page.locator("dialog input").fill("space ship");
+  await page.keyboard.press("Enter");
+  await page.getByRole("option", { name: "SPACE_SHIP" }).waitFor();
+  const paper = page.locator("canvas.main");
+  /** Where a dot is in the window. */
+  const dot = async (x, y, columns = 24) => {
+    const r = await paper.boundingBox();
+    return [r.x + ((x + 0.5) * r.width) / columns, r.y + ((y + 0.5) * r.height) / 21];
+  };
+  const drag = async (from, to, options = {}) => {
+    await page.mouse.move(...from);
+    await page.mouse.down(options);
+    await page.mouse.move(...to, { steps: 5 });
+    await page.mouse.up(options);
+  };
+  const look = (name) => page.getByRole("checkbox", { name });
+  const saved = async () => {
+    await page.keyboard.press("Control+s");
+    await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
+    return readFileSync(sheet, "utf8");
+  };
+  const rows = (text) => [...text.matchAll(/^ +"([.+o#]+)",$/gm)].map((m) => m[1]);
+  await drag(await dot(2, 3), await dot(20, 3));
+  assert.equal(rows(await saved())[3], "..###################...");
+  await drag(await dot(5, 3), await dot(5, 3), { button: "right" });
+  assert.equal(rows(await saved())[3], "..###.###############...");
+  // Keys of their own: F fills, Ctrl+Z takes back, in the same order as in the text.
+  await page.keyboard.press("f");
+  await page.mouse.click(...(await dot(12, 10)));
+  assert.equal(rows(await saved())[20], "#".repeat(24));
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  assert.equal(rows(await saved())[3], "..###################...");
+  await look("Multicolor").check();
+  await page.getByRole("radio", { name: "Shared color 2" }).click();
+  await page.getByRole("button", { name: "Light green" }).click();
+  await page.keyboard.press("b");
+  await drag(await dot(4, 8, 12), await dot(7, 12, 12));
+  let text = await saved();
+  assert(text.includes("multicolor1: LightGreen") && text.includes("multicolor: true"));
+  assert.equal(rows(text)[8], "....####....");
+  await look("Overlay").check();
+  await page.getByRole("radio", { name: "Overlay" }).click();
+  await page.keyboard.press("e");
+  await drag(await dot(2, 1), await dot(21, 19));
+  await page.keyboard.press("Insert");
+  await page.keyboard.press("Control+ArrowDown");
+  text = await saved();
+  assert.equal(rows(text).length, 84, "two frames with an overlay each");
+  assert.equal(rows(text)[21 + 1], rows(text)[63 + 2], "the second frame's overlay is one dot further down");
+  const chosenFrame = page.getByRole("listbox", { name: "Frames" }).getByRole("option", { selected: true });
+  await page.keyboard.press("Shift+Comma");
+  assert.equal(await chosenFrame.innerText(), "1", "< moves the frame to the left");
+  assert.deepEqual(rows(await saved()), [...rows(text).slice(42), ...rows(text).slice(0, 42)]);
+  await page.keyboard.press("Shift+Period");
+  assert.equal(await saved(), text);
+  await page.keyboard.press("Enter");
+  await shot(page, "14-sprites");
+  await page.keyboard.press("Enter");
+  // With the keyboard alone.
+  // A picture of it, and back as another sprite. Without the menu: the system's dialog would open on somebody's screen.
+  const picture = join(dir, "other ship.png");
+  const invoke = (name, options) => page.evaluate(([name, options]) => window.__TAURI_INTERNALS__.invoke(name, options), [name, options]);
+  const contents = text.replace(/^ +overlay: \w+,\n/m, "");
+  await invoke("sprites_export", { contents, sprite: 0, file: picture });
+  const [change, added] = await invoke("sprites_import", { contents, after: 0, file: picture });
+  assert.equal(added, 1);
+  assert(change.text.includes('"OTHER_SHIP"'));
+  // Both frames of the sprite, without the overlays that the file still has.
+  assert.deepEqual(rows(change.text), [...rows(text).slice(0, 21), ...rows(text).slice(42, 63)]);
+
+  step("the stage: too many sprites on a line");
+  await page.getByRole("toolbar", { name: "Tools for sprites" }).getByRole("button", { name: "Stage" }).click();
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Put SPACE_SHIP on the stage" }).click();
+  await page.getByText("8 of the C64's 8 sprites").waitFor();
+  await page.getByRole("button", { name: "Put SPACE_SHIP on the stage" }).click();
+  await page.getByText("10 sprites on the lines 20 to 40. The C64 shows 8 on a line.").waitFor();
+  await shot(page, "16-stage");
+  const box = await page.locator(".stage canvas").boundingBox();
+  const scale = box.width / 384;
+  // The fifth goes down.
+  const fifth = [box.x + (32 + 20 + 4 * 30 + 10) * scale, box.y + (40 + 20 + 10) * scale];
+  await drag(fifth, [fifth[0], fifth[1] + 60 * scale]);
+  await page.getByText("10 sprites, and the C64 has 8").waitFor();
+  assert((await saved()).includes('(sprite: "SPACE_SHIP", x: 140, y: 80),'));
+  await page.getByRole("toolbar", { name: "Tools for sprites" }).getByRole("button", { name: "Stage" }).click();
+
+  await page.getByRole("radio", { name: "Sprite", exact: true }).click();
+  await paper.focus();
+  await page.keyboard.press("p");
+  await page.mouse.move(5, 5);
+  for (const k of ["ArrowRight", "ArrowRight", " "]) await page.keyboard.press(k);
+  assert.equal(rows(await saved())[42][1], "#");
+  await page.keyboard.press("Control+z");
+
+  step("the sprite editor: its menu, its text, and a mistake in it");
+  once(await letters(page.getByRole("menubar")), "menu bar with Sprite");
+  await page.getByRole("menubar").getByRole("menuitem", { name: "Sprite" }).click();
+  const own = page.getByRole("menu", { name: "Sprite", exact: true });
+  once(await letters(own), "Sprite");
+  const drawing = (await own.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
+  for (const name of ["Tool", "Animation", "Shift"]) {
+    await own.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
+    const sub = page.getByRole("menu", { name, exact: true });
+    await sub.waitFor();
+    once(await letters(sub), name);
+    drawing.push(...(await sub.locator(".keys").allInnerTexts()).filter(Boolean));
+    if (name === "Animation") await shot(page, "15-sprite-menu");
+    await page.keyboard.press("ArrowLeft");
+    await sub.waitFor({ state: "detached" });
+  }
+  once([...keys, ...drawing], "shortcuts with those for sprites");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("F7");
+  await page.locator(".view-line", { hasText: "SPACE_SHIP" }).waitFor();
+  assert.equal(await page.getByRole("menubar").getByRole("menuitem", { name: "Sprite" }).count(), 0);
+  await page.locator(".view-line", { hasText: "SPACE_SHIP" }).click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("!");
+  await page.keyboard.press("Shift+F7");
+  await page.getByText("can't be shown as sprites").waitFor();
+  await page.keyboard.press("F7");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Shift+F7");
+  await paper.waitFor();
+  await saved();
+
+  step("a sprite drawn in the IDE moves on the screen");
+  writeFileSync(
+    main,
+    `#![no_std]
+#![no_main]
+mod assets;
+use c64::prelude::*;
+c64::main!(start);
+fn start() {
+    let mut ship = assets::game::SPACE_SHIP.load().figure(Sprite::S0);
+    ship.show_at(0, 100);
+    loop {
+        vic::wait_frames(1);
+        ship.move_by(1, 0);
+        ship.animate();
+        if ship.x() > 300 {
+            ship.move_to(0, 100);
+        }
+    }
+}
+`,
+  );
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.locator(".view-line", { hasText: "assets::game::SPACE_SHIP" }).waitFor();
+  await page.locator("#rust").filter({ hasText: "ready" }).waitFor({ timeout: 180_000 });
+  await page.keyboard.press("F5");
+  await status(page, "The program runs", 120_000);
+  const places = new Set();
+  // Loading takes longer when the PC has other work, too.
+  const loaded = Date.now() + 60_000;
+  for (let i = 0; i < 3; i++) {
+    await page.waitForTimeout(1000);
+    await page.getByRole("button", { name: "Break All" }).click();
+    await status(page, "Stopped");
+    const all = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("debug_read", { bank: "io", first: 0xd000, count: 0x2f }));
+    const io = [...new Uint8Array(all)];
+    if ((io[0x15] & 3) !== 3) {
+      assert(Date.now() < loaded, "the overlay and the sprite aren't shown");
+      i--;
+      await page.keyboard.press("F5");
+      await status(page, "The program runs");
+      continue;
+    }
+    assert.equal(io[0x1c] & 3, 2);
+    assert.equal(io[0x26] & 15, 13, "light green, as it was chosen");
+    places.add(io[2]);
+    await page.keyboard.press("F5");
+    await status(page, "The program runs");
+  }
+  assert(places.size > 1, "the sprite doesn't move");
+
+  step("a changed sprite goes into the running program; the memory map");
+  await page.locator(".tab", { hasText: "game.sprites.ron" }).locator("button").first().click();
+  await page.keyboard.press("p");
+  await page.getByRole("radio", { name: "Empty" }).click();
+  await page.getByRole("radio", { name: "Shared color 2" }).click();
+  await drag(await dot(0, 20, 12), await dot(11, 20, 12));
+  await page.keyboard.press("Control+s");
+  await status(page, "1 changed shape is in the running program now");
+  await page.getByRole("button", { name: "Break All" }).click();
+  await status(page, "Stopped");
+  const seen = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("debug_read", { bank: "ram", first: 0xd000, count: 4 * 64 }));
+  // Two shapes of the overlay, then two of the sprite: the last row of one of these is full now.
+  assert.equal([2, 3].filter((i) => [60, 61, 62].every((b) => seen[i * 64 + b] === 255)).length, 1, JSON.stringify(seen));
+  await menu(page, "View", "Memory Map");
+  await page.getByRole("cell", { name: "Shapes of sprites" }).waitFor();
+  await page.getByText("$D000–$D0FF").waitFor();
+  await page.getByText("Everything has its place.").waitFor();
+  await shot(page, "17-map");
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.keyboard.press("Shift+F5");
+  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
 
   step("a build can be stopped");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();

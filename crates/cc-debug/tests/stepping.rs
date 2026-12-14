@@ -337,6 +337,23 @@ fn looking_around() {
 }
 
 /// The end of the program is an endless loop here, so it runs until somebody stops it.
+/// Nothing is there yet to be stopped: it stops as soon as the program begins.
+#[test]
+fn pause_while_it_is_loaded() {
+    let (s, n) = start();
+    s.call(|c| c.launch(Path::new("x"), true)).unwrap();
+    let first = stop(&n);
+    let (s, n) = start();
+    s.call(|c| {
+        c.launch(Path::new("x"), false)?;
+        c.pause()
+    })
+    .unwrap();
+    let early = stop(&n);
+    assert_eq!((early.registers.pc, early.reason), (first.registers.pc, first.reason));
+    assert!(n.try_recv().is_err());
+}
+
 #[test]
 fn pause() {
     let (s, n) = start();

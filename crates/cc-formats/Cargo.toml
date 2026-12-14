@@ -1,0 +1,15 @@
+[package]
+name = "cc-formats"
+description = "Files of other programs: sprites as pictures, as bytes, and from SpritePad"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cc-assets.workspace = true
+cc-vic.workspace = true
+png = "0.18"
+
+[lints]
+workspace = true

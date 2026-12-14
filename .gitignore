@@ -5,3 +5,4 @@ node_modules/
 /app/src-tauri/gen/
 /app/src-tauri/resources/cc-toolhost
 /app/test-results/
+/app/src/engine/

@@ -1,4 +1,5 @@
 // The commands of the Rust side (src-tauri/src/commands.rs) and their types.
+import type { Change } from "./sprites.svelte";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 export interface Template {
@@ -93,6 +94,12 @@ export interface Built {
   elf: string;
   memory: Memory;
   milliseconds: number;
+}
+
+export interface Plan {
+  areas: { kind: "program" | "variables" | "free" | "stack" | "graphics" | "system"; from: number; to: number; name: string }[];
+  shapes: number;
+  problems: string[];
 }
 
 export type BuildEvent = { event: "log"; text: string } | ({ event: "diagnostic" } & Diagnostic);
@@ -192,6 +199,16 @@ export const api = {
   write: (path: string, contents: string, base: string | null) => invoke<string | null>("file_write", { path, contents, base }),
   changed: (files: [string, string][]) => invoke<string[]>("file_changed", { files }),
   create: (path: string, folder: boolean) => invoke<void>("entry_create", { path, folder }),
+  /** A file without sprites, and what the program needs to use it. */
+  newSprites: (path: string) => invoke<void>("assets_new", { path }),
+  /** Makes the Rust code from the files in `assets`. true: it has changed. */
+  generate: () => invoke<boolean>("assets_generate"),
+  /** Changed sprites into the program that runs. How many shapes? null: it must be built again. */
+  live: () => invoke<number | null>("assets_live"),
+  /** What changes in the text, and the first new sprite. */
+  importSprites: (contents: string, after: number, file: string) => invoke<[Change | null, number]>("sprites_import", { contents, after, file }),
+  exportSprites: (contents: string, sprite: number, file: string) => invoke<void>("sprites_export", { contents, sprite, file }),
+  plan: (built: Built) => invoke<Plan>("memory_plan", { built }),
   rename: (from: string, to: string) => invoke<void>("entry_rename", { from, to }),
   remove: (path: string) => invoke<void>("entry_delete", { path }),
   keepUnsaved: (unsaved: Unsaved) => invoke<void>("unsaved_keep", { unsaved }),

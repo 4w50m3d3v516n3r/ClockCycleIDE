@@ -1,0 +1,15 @@
+[package]
+name = "cc-plan"
+description = "The C64's 64 KB: what a program takes, where the SDK puts graphics, and what can't work"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cc-dwarf.workspace = true
+cc-proto.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

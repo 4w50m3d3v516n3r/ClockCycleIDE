@@ -1,7 +1,7 @@
 # ClockCycleIDE manual
 
 ClockCycleIDE is for writing Commodore 64 programs in Rust, with the C64 SDK. This manual describes what is there today: projects,
-the editor, building, running in VICE, and the debugger. The editors for graphics and music come later.
+the editor, building, running in VICE, the debugger, and the sprite editor. The editors for other graphics and for music come later.
 
 ## Setup
 
@@ -121,6 +121,99 @@ The compiler makes programs small and fast, and the debugger shows what is reall
 - **Call Stack** says *(probably)* where the C64's stack doesn't tell for sure.
 - When you type while you debug, the marks move with their lines. New lines get into the program with the next build.
 
+## Sprites
+
+**Project > Add New Sprites…** makes a file for sprites in the folder `assets` and opens it in the sprite editor. One file can have many
+sprites, for example all of one level.
+
+![The sprite editor](pictures/sprites.png)
+
+| Part | What you do there |
+|---|---|
+| Left | Choose a sprite, or add one. Its name is the name in your program: `space ship` becomes `SPACE_SHIP`. |
+| Middle | Draw. The left button sets dots in the chosen color, the right button takes them away. |
+| Below | The frames of the animation |
+| Right | Name, size, colors, and how the animation plays. The small picture shows the sprite in its real proportions. |
+
+- **Multicolor**: dots are twice as wide, and there are three colors. Two of them are shared by all multicolor sprites of the file, because
+  the C64 has them only once for the whole screen. Switching multicolor on or off keeps the bytes, so the picture looks different.
+- **Overlay**: a second sprite in front of the first, with fine dots in one color. It is good for outlines and eyes. Such a sprite takes two
+  of the C64's eight.
+- **Background** is only for looking at the sprite in the editor. In the program the sprite is transparent there.
+- To change a color, choose it above the palette, then click the new one.
+
+### Animations
+
+**Insert** makes a new frame as a copy of this one, so you only draw what moves. **Show Frame Before** lets the frame before shine through.
+**Each frame** says for how many pictures of the screen a frame is shown. Enter plays the animation.
+
+### In your program
+
+The IDE writes `src/assets.rs` from the files in `assets`, at every build and whenever you save sprites. Don't change it. For a sprite
+`SPACE_SHIP` in `assets/game.sprites.ron`:
+
+```rust
+let mut ship = assets::game::SPACE_SHIP.load().figure(Sprite::S0);
+ship.show_at(0, 100);
+loop {
+    vic::wait_frames(1);
+    ship.move_by(1, 0);
+    ship.animate();
+}
+```
+
+- `load` puts the shapes where the C64's graphics chip sees them. Once is enough for several figures with the same shapes.
+- `figure` sets colors and size. With an overlay it also takes the next sprite, here `S1`.
+- `animate` plays the animation as in the editor. Call it once for each picture.
+- There are also `hide`, `move_to`, `set_frame`, `touches` and `set_behind`. `actor()` gives you the SDK's `Actor` for everything else.
+- The shapes alone are there, too: `assets::game::SPACE_SHIP_SHAPES`.
+
+### Changes while the program runs
+
+If you save a sprite while the program runs in VICE, its new dots appear there at once. Colors, a new size and new frames need a new start.
+
+### The stage
+
+The C64 has eight sprites, and shows no more than eight on one line. **Sprite > Stage** shows the screen: put sprites there and move them
+with the mouse or the arrow keys (with Shift: 8 dots at a time). Lines with too many sprites become red. With more than eight sprites in
+all, the program must use some of them again further down the screen. The stage is only a plan; it doesn't get into your program.
+
+![Too many sprites on some lines](pictures/stage.png)
+
+### Other programs
+
+**Sprite > Import…** and **Sprite > Export…** know these files:
+
+| File | What it has |
+|---|---|
+| `.png` | Sprites side by side without gaps, 24 x 21 dots each. They become the frames of one sprite. Colors become the nearest ones of the C64; transparent dots, or else the color of the upper left corner, are the background. Export writes the frames in a row, and an overlay in a second row below. |
+| `.bin`, `.prg` | Only bytes, 64 or 63 for each shape. Export writes `.bin`, also with the overlay's shapes behind the others. |
+| `.spd` | SpritePad, only its format version 1. If it has several animations, each shape becomes its own sprite. |
+
+### The text behind it
+
+**View > Code** (F7) shows the file as text, **View > Designer** (Shift+F7) goes back. The text is made for people: you can read it, change it,
+and see in Git what has changed. Undo works across both.
+
+### Keys in the sprite editor
+
+| Keys | What |
+|---|---|
+| P, L, F | Pencil, line, fill |
+| R, B, E, D | Rectangle, filled rectangle, ellipse, filled ellipse |
+| 1 to 4 | Color to draw with |
+| Arrows, Space | Move over the dots, set one. For lines and shapes: Space at both ends |
+| H, V, T | Flip horizontally, flip vertically, turn by a quarter |
+| Ctrl+arrows | Shift all dots. What leaves on one side comes back on the other |
+| Delete | Clear the frame. In the list on the left: delete the sprite |
+| , and . | Frame before, next frame |
+| < and > | Move the frame to the left, to the right |
+| Insert, Shift+Insert | New frame as a copy, new empty frame |
+| Shift+Delete | Delete the frame |
+| Ctrl+C, Ctrl+V | Copy the frame, put it into another one |
+| Enter | Play, stop |
+| O, G, S | Show the frame before, show the grid, stage |
+
 ## Size
 
 A C64 has little memory. **Size** shows after each build:
@@ -128,6 +221,12 @@ A C64 has little memory. **Size** shows after each build:
 - how much memory is taken by the program and its variables, and how much is free. Keep the mouse on the bar to see the addresses.
 - which parts take the most space, for example your own code or the printing of numbers.
 - the biggest functions and tables. Type into **Filter** to find one.
+
+**Memory Map** shows all 64 KB: your program, its variables and stack, and the places where the SDK puts graphics while the program runs,
+which Size doesn't know. If two things need the same place, it says so, and it is in the **Error List**. An example: the SDK has room for
+32 shapes of sprites at a time.
+
+![The memory map](pictures/memory.png)
 
 ## Your work is safe
 
@@ -164,8 +263,9 @@ button to see its name.
 |---|---|
 | **File** | Projects, also the last ones; saving and closing |
 | **Edit** | Undo, clipboard, search, and what helps with code: going to a definition, renaming, formatting, comments |
-| **View** | Brings back a window you have closed with ×; next and previous error; toolbar on and off |
-| **Project** | New files and folders, the project's settings |
+| **View** | Code or designer of a file with sprites; brings back a window you have closed with ×; next and previous error; toolbar on and off |
+| **Project** | New sprites, files and folders, the project's settings |
+| **Sprite** | Only while the sprite editor is in front: everything for sprites and their frames |
 | **Build** | Build without running, stop a build |
 | **Debug** | Starting a program with and without the debugger, steps, breakpoints, and the debugger's windows |
 | **Tools** | Setup, starting the Rust help anew |
@@ -177,7 +277,7 @@ in the editor opens a menu with what fits there.
 
 ## Keys
 
-Those of the debugger are in [its chapter](#the-debugger). They are those of Visual Studio. Ctrl+K, Ctrl+D means: one after the other.
+Those of the debugger are in [its chapter](#the-debugger), those of the sprite editor in [theirs](#keys-in-the-sprite-editor). They are those of Visual Studio. Ctrl+K, Ctrl+D means: one after the other.
 
 | Keys | What |
 |---|---|
@@ -201,5 +301,6 @@ Those of the debugger are in [its chapter](#the-debugger). They are those of Vis
 | Ctrl+. | Suggestions for a mistake (light bulb) |
 | Ctrl+K, Ctrl+D | Format the file |
 | Ctrl+K, Ctrl+C and Ctrl+K, Ctrl+U | Make comments of the chosen lines, and take that back |
+| F7, Shift+F7 | Sprites: show the text, show the editor |
 | F8, Shift+F8 | Next error, previous error |
 | F2, Delete | In the project explorer: rename, move to the recycle bin |

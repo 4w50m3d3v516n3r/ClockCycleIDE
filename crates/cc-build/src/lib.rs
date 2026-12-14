@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex};
 
-use cc_proto::{Event, Outcome};
+use cc_proto::{Diagnostic, Event, Level, Outcome};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -127,8 +127,23 @@ impl Host {
         }
     }
 
-    /// Paths in the result and in the messages stay the tool host's.
+    /// First the Rust code for the files in `assets`, then the program. Paths in the result and
+    /// in the messages stay the tool host's.
     pub fn build(&self, dir: &Path, d64: bool, job: &Job, on: &(dyn Fn(Event) + Sync)) -> Result<cc_proto::Built> {
+        if let Err(problems) = cc_assets::generate::update(dir) {
+            let folder = self.to_host(dir)?;
+            for p in &problems {
+                let (line, column) = (p.problem.line as u32, p.problem.column as u32);
+                on(Event::Diagnostic(Diagnostic {
+                    level: Level::Error,
+                    message: p.problem.text.clone(),
+                    code: None,
+                    rendered: format!("error: {}\n  --> {}:{line}:{column}", p.problem.text, p.file),
+                    place: Some(cc_proto::Place { file: format!("{folder}/{}", p.file), line, column, end_line: line, end_column: column + 1 }),
+                }));
+            }
+            return Err(Error::Failed("there is a mistake in the files in `assets`".into()));
+        }
         let args = [("sdk", &*self.to_host(&self.sdk)?), ("dir", &self.to_host(dir)?), ("d64", if d64 { "yes" } else { "no" })];
         match self.run("build", &args, job, on)? {
             Outcome::Built(b) => Ok(*b),

@@ -1,0 +1,13 @@
+[package]
+name = "cc-paint"
+description = "Drawing with dots: lines, shapes, filling, turning. Knows nothing of files and windows"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+[lints]
+workspace = true

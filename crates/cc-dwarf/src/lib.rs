@@ -192,6 +192,13 @@ impl Program {
         self.files.iter().position(|f| if path.starts_with("/mnt/") { f.eq_ignore_ascii_case(path) } else { f == path }).map(|i| i as FileId)
     }
 
+    /// Is there code in the program that comes from a file whose path ends so? Files whose code
+    /// wasn't needed are still in the list of files.
+    pub fn has_code_from(&self, end: &str) -> bool {
+        let ids: Vec<FileId> = self.files.iter().enumerate().filter(|(_, f)| f.ends_with(end)).map(|(i, _)| i as FileId).collect();
+        !ids.is_empty() && self.line_at.iter().any(|p| ids.contains(&p.file))
+    }
+
     pub fn symbol(&self, name: &str) -> Option<&Symbol> {
         self.symbols.iter().find(|s| s.name == name)
     }

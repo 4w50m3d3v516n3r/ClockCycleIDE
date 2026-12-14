@@ -67,10 +67,12 @@ flowchart TD
   mcp["cc-mcp"] --> project & build & dbg & learn
   build["cc-build"] --> project["cc-project"]
   build --> assets["cc-assets"]
-  assets --> formats["cc-formats"]
-  assets --> vic["cc-vic"]
-  paint["cc-paint"] --> vic
-  app --> paint
+  formats["cc-formats"] --> assets
+  formats --> vic["cc-vic"]
+  assets --> vic
+  web["cc-web (WebAssembly)"] --> assets & paint["cc-paint"]
+  app --> web
+  app --> plan["cc-plan"] --> elf
   dbg["cc-debug"] --> elf["cc-dwarf"]
   dbg --> vice["cc-vice"]
   audio["cc-audio"] --> sid["cc-sid"]
@@ -80,12 +82,14 @@ flowchart TD
 
 | Crate | Contents |
 |---|---|
-| `cc-project` | project file, memory planner, jobs, autosave and recovery |
+| `cc-project` | project file, autosave and recovery |
 | `cc-build` | tool host client, incremental asset build, size report |
 | `cc-assets` | source formats, conversion, generation of Rust modules |
-| `cc-formats` | Koala, SPD, CTM, SNG, SID and the others. No dependencies on our other crates |
+| `cc-plan` | the 64 KB: what a program takes, where the SDK puts graphics, what can't work |
+| `cc-formats` | files of other programs: PNG, bytes and SPD since M3; Koala, CTM, SNG, SID and others to come |
 | `cc-vic` | VIC-II modes, palettes, cell rules. The one place that knows what is legal |
-| `cc-paint` | drawing engine, also compiled to WebAssembly |
+| `cc-paint` | drawing engine: only dots, no colours |
+| `cc-web` | the editors' engine as WebAssembly: `cc-assets` and `cc-paint` behind one function |
 | `cc-6502`, `cc-sid`, `cc-audio` | CPU core, SID with register log, output through `cpal` |
 | `cc-dwarf`, `cc-vice`, `cc-debug` | DWARF reader (`gimli`), monitor client, debugger logic |
 | `cc-dap`, `cc-mcp`, `cc-cli` | thin programs around the core |
@@ -102,15 +106,29 @@ end up in users' programs. Names start with `cc64-`, so they can't be confused w
 
 ## 4. Editors and IPC
 
-Drawing must feel instant, so a brush stroke cannot wait for a round trip to the backend. `cc-paint` and `cc-vic` therefore run **in the
-webview as WebAssembly**, and the finished stroke is sent as a command. The backend applies it with the same code and
-owns the document. If the two ever differ, the backend wins and the editor reloads.
+Drawing must feel instant, so a brush stroke cannot wait for a round trip to the backend. The engine (`cc-web`) runs **in the webview as
+WebAssembly**.
 
-- Every edit is a **command** with an inverse. That gives undo, autosave and crash recovery one mechanism: a journal next to
-  the project, replayed after a crash.
-- Types cross the border through generated TypeScript definitions. Pixel and audio data go as binary.
+**The text of the file is the truth.** An editor for sprites holds no document of its own, and neither does the backend. The file is open as a
+text model, as code is. The engine remembers nothing:
 
-This is the least proven part of the design. M3 starts with a small test of it.
+1. It reads the text into a sheet, which the window shows.
+2. An edit (`{"op": "dots", …}`) gives the lines of the text that become others.
+3. They go into the text model as one step.
+
+So undo, unsaved changes, autosave, recovery after a crash, and files that another program changes work as for code, with the same code. F7
+shows the text, and both views are always the same. This replaces the first idea, a document with commands and a journal in the backend.
+
+*Measured in the real window (M3's design test):*
+
+| | Time |
+|---|---|
+| Loading the engine (444 KB) | 12 ms, once |
+| One step of a brush stroke | under 0.2 ms, 0.9 ms at worst |
+| Reading a file with 256 frames (295 KB of text) | 7 ms |
+| An edit in that file | 6 ms, 11 ms in the worst of 100 cases |
+
+Text doesn't fit everything: pictures and long tunes may need another way. That is decided in M5 and M6, with numbers.
 
 ## 5. Project format
 
@@ -125,7 +143,7 @@ my-game/
     title.picture/    picture.ron + one PNG per layer
     level1.map.ron
     theme.song.ron
-  .clockcycle/        cache, journal (not in git)
+  .clockcycle/        unsaved work, the debugger's marks (not in git)
 ```
 
 ```toml
@@ -138,10 +156,6 @@ output = ["prg", "d64"]
 config = "io-kernal"
 layout = "text"
 
-[[asset]]
-file = "assets/player.sprites.ron"
-name = "PLAYER_RUN"
-
 [vice]
 model = "pal"
 ```
@@ -152,6 +166,8 @@ model = "pal"
   Those are in `%APPDATA%\com.clockcycle.ide\settings.json`, with a copy of VICE's settings beside them, so that the IDE never
   changes the person's own VICE.
 - M1 reads `format`, `[target]` and `[vice]`. Unknown keys are errors, so a typing mistake is noticed.
+- **Assets aren't in a list.** Every `assets/**/*.sprites.ron` belongs to the program. Its path gives the module's name; the linker leaves out what
+  isn't used.
 - **The generated module is checked in.** The project then builds with plain `cargo c64 build`, for example in CI or for a friend
   without the IDE. `cc-cli assets --check` reports if it is out of date.
 - Source files carry a format version, and each version has a migration test. RON with one item per line keeps diffs readable.
@@ -169,23 +185,24 @@ flowchart LR
   ELF --> REP["sizes back into<br/>the memory plan"]
 ```
 
-Generated code uses the SDK's own types, so a wrong asset is a compile error. A sketch, to be tested against the SDK in M3:
+Generated code uses the SDK's own types, so a wrong asset is a compile error:
 
 ```text
-pub static PLAYER_RUN: [[u8; 63]; 8] = …;      // Shapes::load(&PLAYER_RUN)
-pub static TITLE: Picture = Picture::new(…);   // TITLE.show()
-pub static LEVEL_1: Map = Map::new(…);
+assets::player::RUN.load().figure(Sprite::S0)   // colours, size, overlay and animation
+assets::player::RUN_SHAPES                      // [[u8; 63]; 8], for Shapes::load
 ```
 
-The generator is one module per SDK version range. Its output is compiled and run in CI, so an SDK change shows up there.
-The cache key is the hash of source file, generator version and memory plan.
+`src/assets.rs` needs no crate of ours. It is written before each build and after saving, and only when it has changed: making it takes
+milliseconds, so there is no cache. `hello_sprites_from_the_editor` compiles it with the SDK and looks at the chip's registers in VICE, so an SDK change shows up there.
 
-**Memory planner.** Version 1 *shows and checks*: the linker's result plus the addresses the SDK uses at run time.
+**Memory planner.** Version 1 *shows and checks*: the linker's result plus the addresses the SDK uses at run time. Which parts of the SDK a program
+uses is read from its debug information: from which source files does its code come?
 Dragging blocks works for what the SDK lets us choose (`VideoLayout`, tune address, `Config`). Free placement of any
 asset would need support in the SDK's linking, so it is out of scope for now.
 
 **Hot reload.** Sprites, charsets, colours and maps can be patched in VICE when their size is unchanged. The SDK copies shapes and
-characters to other addresses, so both copies must be patched. Code, music and anything that changes size needs a restart.
+characters to other addresses, so both copies must be patched. The second one is found by its old bytes: all shapes of a sprite, side by side. Code,
+music and anything that changes size needs a restart. M3 does this for the shapes of sprites.
 
 ## 7. Debugger
 

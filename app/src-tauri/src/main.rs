@@ -1,6 +1,7 @@
 // No console window beside the IDE's own.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod assets;
 mod commands;
 mod config;
 mod debugger;
@@ -18,6 +19,8 @@ pub struct State {
     /// The build or installation that runs. There is one at a time.
     pub job: Mutex<Option<cc_build::Job>>,
     pub vice: Mutex<Option<cc_vice::Vice>>,
+    /// What is where in the program that was started last.
+    pub running: Mutex<Option<Vec<cc_proto::Symbol>>>,
     pub debugger: Mutex<Option<std::sync::Arc<cc_debug::Session>>>,
     /// The standard one of the Linux systems in WSL, once it is known.
     pub standard_linux: Mutex<Option<String>>,
@@ -39,6 +42,7 @@ fn main() {
                 project: Mutex::default(),
                 job: Mutex::default(),
                 vice: Mutex::default(),
+                running: Mutex::default(),
                 debugger: Mutex::default(),
                 standard_linux: Mutex::default(),
                 language: language_server::Server::default(),
@@ -65,6 +69,12 @@ fn main() {
             commands::file_read_outside,
             commands::file_write,
             commands::file_changed,
+            assets::assets_new,
+            assets::assets_generate,
+            assets::assets_live,
+            assets::sprites_import,
+            assets::sprites_export,
+            assets::memory_plan,
             commands::entry_create,
             commands::entry_rename,
             commands::entry_delete,

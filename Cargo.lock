@@ -260,13 +260,28 @@ dependencies = [
 
 [[package]]
 name = "cc-6502"
-version = "0.1.0"
+version = "0.2.0"
+
+[[package]]
+name = "cc-assets"
+version = "0.2.0"
+dependencies = [
+ "cc-vic",
+ "ron",
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "cc-build"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "cc-assets",
+ "cc-dwarf",
+ "cc-plan",
  "cc-proto",
+ "cc-vic",
  "cc-vice",
  "serde_json",
  "tempfile",
@@ -275,7 +290,7 @@ dependencies = [
 
 [[package]]
 name = "cc-dap"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cc-build",
  "cc-debug",
@@ -289,7 +304,7 @@ dependencies = [
 
 [[package]]
 name = "cc-debug"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cc-6502",
  "cc-build",
@@ -303,7 +318,7 @@ dependencies = [
 
 [[package]]
 name = "cc-dwarf"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cc-6502",
  "gimli",
@@ -312,8 +327,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "cc-formats"
+version = "0.2.0"
+dependencies = [
+ "cc-assets",
+ "cc-vic",
+ "png",
+]
+
+[[package]]
+name = "cc-paint"
+version = "0.2.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "cc-plan"
+version = "0.2.0"
+dependencies = [
+ "cc-dwarf",
+ "cc-proto",
+ "serde",
+]
+
+[[package]]
 name = "cc-project"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -325,19 +365,37 @@ dependencies = [
 
 [[package]]
 name = "cc-proto"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
 ]
 
 [[package]]
+name = "cc-vic"
+version = "0.2.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "cc-vice"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "cc-web"
+version = "0.2.0"
+dependencies = [
+ "cc-assets",
+ "cc-paint",
+ "cc-vic",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -375,10 +433,14 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "clockcycle-ide"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
+ "cc-assets",
  "cc-build",
  "cc-debug",
+ "cc-dwarf",
+ "cc-formats",
+ "cc-plan",
  "cc-project",
  "cc-proto",
  "cc-vice",
@@ -2488,6 +2550,19 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "ron"
+version = "0.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "97b3fe97c18ff24299ea56f802c5693eb34266fb0bc8317f4e101debc8a3ceaf"
+dependencies = [
+ "bitflags",
+ "serde",
+ "serde_derive",
+ "typeid",
+ "unicode-ident",
 ]
 
 [[package]]

@@ -182,7 +182,7 @@ C64 crates on top of its public API (`c64/` in this repository, see [ARCHITECTUR
 | G-04 | Template has no `dev` profile | Our own project templates contain it | M1 |
 | G-05 | SDK assembly has no line info | A small wrapper named `mos-c64-clang`, first in `PATH`, adds `-g` for `.s` files. *Measured:* the program stays byte-identical | M2 |
 | G-06 | Assets can't be linked at fixed addresses | The planner shows and checks. Assets are copied at run time, as the SDK does it | M3 |
-| G-07 | Sprites have no colours, overlays or multiplexer | Own crate | M3, M10 |
+| G-07 | Sprites have no colours, overlays or multiplexer | Colours, overlays and animation: in the generated `src/assets.rs` (M3). Multiplexer: own crate | M3, M10 |
 | G-08 | Tiles are 2×2 with one colour; no flags or entities | Own crate. Its scrolling routine is real work | M4 |
 | G-09 | No PETSCII, FLI or AFLI pictures | Own crate; FLI uses the SDK's stable raster | M5, M9 |
 | G-10 | No tracker player | Own crate, MIT or Apache-2.0 | M6 |

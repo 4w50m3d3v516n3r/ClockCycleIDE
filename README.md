@@ -1,7 +1,7 @@
 # ClockCycleIDE
 
-A desktop IDE for writing Commodore 64 programs in Rust. It is at its beginning: projects, editor, building, running in VICE
-and the debugger work; see the [roadmap](docs/ROADMAP.md) for what comes next, and the [manual](docs/manual/README.md) for how to use it.
+A desktop IDE for writing Commodore 64 programs in Rust. It is at its beginning: projects, editor, building, running in VICE,
+the debugger and the sprite editor work; see the [roadmap](docs/ROADMAP.md) for what comes next, and the [manual](docs/manual/README.md) for how to use it.
 
 ## Building it
 

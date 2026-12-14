@@ -22,7 +22,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M0.5 | Toolchain test ([result](TOOLCHAIN-TEST.md)) | done in a day | G-01 | newer compiler breaks the SDK's timing or size |
 | M1 | Skeleton IDE ([manual](manual/README.md)) | done, approved 2026-12-14 | G-02, G-03, G-04 | WSL setup on other PCs |
 | M2 | Debugger v1 ([manual](manual/README.md#the-debugger)) | done, approved 2026-12-14 | G-05 | stepping through optimised code feels jumpy |
-| M3 | Asset pipeline, sprites, memory planner | 5–6 | G-06, G-07, G-11 | WebAssembly editor design, see below |
+| M3 | Asset pipeline, sprites, memory planner ([manual](manual/README.md#sprites)) | done, approved 2026-12-15 | G-06, G-07, G-11 | `.spd` newer than version 1 |
 | M4 | Map and charset editor | 4–5 | G-08 | fast scrolling for our own tile format |
 | M5 | Image editor v1 | 6–8 | G-09 (PETSCII) | quality of photo conversion |
 | M6 | SID engine, tracker, effects | 8–10 | G-10 | the 6502 player; nobody but you can judge the sound |
@@ -48,9 +48,9 @@ after the project is gone, or when nothing was built for 60 days.
 over interrupts. Registers, memory with banks, mixed disassembly, `static` variables, and locals where they exist. A debug adapter (DAP) offers the same
 to other editors; there is no extension for VS Code. *Done when* you can step through Hello C64 at both levels.
 
-**M3 Assets and sprites.** First a three-day test of the editor design (WebAssembly in the webview, document in the backend). Then
-commands, undo, autosave and recovery, as the base for all editors. Sprite editor with SPD import and export, generated handles,
-memory planner that shows and checks. *Done when* a sprite drawn in the IDE moves on the screen.
+**M3 Assets and sprites.** First a test of the editor design; its result is in [ARCHITECTURE](ARCHITECTURE.md#4-editors-and-ipc): WebAssembly in the
+webview, and the file's text is the document. Sprite editor with a stage, import and export, generated handles, changes in the running program,
+memory map that shows and checks. Of SpritePad's files only version 1 is there, and no real file has been tried yet. *Done when* a sprite drawn in the IDE moves on the screen.
 
 **M4 Maps.** Charset, tile and map editors, flags, entities, CTM. *Done when* a scrolling level made in the IDE runs in VICE.
 

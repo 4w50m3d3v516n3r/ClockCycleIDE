@@ -1,13 +1,18 @@
 {
   "name": "clockcycle-ide",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
+    "engine": "node scripts/engine.mjs",
+    "predev": "npm run engine",
     "dev": "vite",
+    "prebuild": "npm run engine",
     "build": "vite build",
+    "precheck": "npm run engine",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "pretest": "npm run engine",
     "test": "vitest run",
     "e2e": "node e2e/run.mjs",
     "tauri": "tauri"

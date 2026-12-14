@@ -94,6 +94,138 @@ fn hello_c64_builds_and_runs() {
     assert!(!v.is_running());
 }
 
+/// Sprites as the editor saves them, the code made from them, and what the VIC shows then.
+#[test]
+#[ignore = "needs the SDK, its compiler and VICE"]
+fn hello_sprites_from_the_editor() {
+    use cc_assets::sheet::{Frame, Play, Sheet, Sprite};
+    use cc_vic::Color;
+    let (host, job, dir) = (host(), Job::default(), tempfile::tempdir().unwrap());
+    let project = host.create(dir.path(), "sprite-test", "hello", &job).unwrap();
+    let frame = |n: u8| Frame { shape: [n; 63], overlay: [n + 100; 63] };
+    let mut run = Sprite::new("RUN".into());
+    (run.multicolor, run.overlay, run.hold, run.play, run.color) = (true, Some(Color::Yellow), 1, Play::PingPong, Color::Green);
+    run.frames = vec![frame(1), frame(2), frame(3)];
+    let mut ball = Sprite::new("BALL".into());
+    (ball.wide, ball.color, ball.frames) = (true, Color::LightRed, vec![frame(9)]);
+    let mut bang = Sprite::new("BANG".into());
+    (bang.hold, bang.play, bang.frames) = (2, Play::Once, vec![frame(7), frame(8)]);
+    let sheet = Sheet { multicolor0: Color::Cyan, multicolor1: Color::Purple, sprites: vec![run, ball, bang], ..Sheet::default() };
+    std::fs::create_dir(project.join("assets")).unwrap();
+    std::fs::write(project.join("assets/demo.sprites.ron"), sheet.write()).unwrap();
+    std::fs::write(
+        project.join("src/main.rs"),
+        r#"#![no_std]
+#![no_main]
+mod assets;
+use assets::demo::{BALL, BANG, RUN};
+use c64::prelude::*;
+c64::main!(start);
+fn start() {
+    let mut run = RUN.load().figure(Sprite::S0);
+    let mut ball = BALL.load().figure(Sprite::S2);
+    run.show_at(100, 50);
+    ball.show_at(10, 100);
+    for _ in 0..9 {
+        print!("{}", run.frame());
+        run.animate();
+    }
+    let mut bang = BANG.load().figure(Sprite::S3);
+    let mut n = 0;
+    while bang.animate() {
+        n += 1;
+    }
+    println!(" bang {n} {}", bang.frame());
+    loop {
+        vic::wait_frames(1);
+        ball.move_by(1, 0);
+        if ball.x() > 200 {
+            ball.move_to(0, 100);
+        }
+    }
+}
+"#,
+    )
+    .unwrap();
+    let seen = Mutex::new(Vec::new());
+    let b = host.build(&project, false, &job, &|e| seen.lock().unwrap().push(e)).unwrap_or_else(|e| panic!("{e}: {seen:?}"));
+    let seen = seen.into_inner().unwrap();
+    assert!(!seen.iter().any(|e| matches!(e, Event::Diagnostic(_))), "not even a warning: {seen:?}");
+
+    let vice = cc_vice::find(std::env::var_os("CC_VICE").map(PathBuf::from).as_deref()).expect("a VICE");
+    let v =
+        Guard(Vice::start(&vice.path, Some(&host.to_local(&b.prg)), Model::Pal, &dir.path().join("vicerc"), &["-minimized", "-sounddev", "dummy"]).unwrap());
+    // The shapes are under the chips, and the SDK moves the text beside them.
+    let until = Instant::now() + Duration::from_secs(40);
+    loop {
+        std::thread::sleep(Duration::from_millis(300));
+        let mut m = v.0.monitor().unwrap();
+        let text: String = m.read_ram(0xC000, 0xC3E7).unwrap().iter().map(|c| if (1..=26).contains(c) { (c + 96) as char } else { *c as char }).collect();
+        m.resume().unwrap();
+        // Three frames to and fro; two frames once, each for two pictures.
+        if text.contains("012101210 bang 2 1") {
+            break;
+        }
+        assert!(Instant::now() < until, "this is on the screen:\n{text}");
+    }
+    let mut m = v.0.monitor().unwrap();
+    let io = m.read(3, 0xD000, 0xD02E).unwrap();
+    let shapes = m.read_ram(0xD000, 0xD000 + 9 * 64 - 1).unwrap();
+    m.resume().unwrap();
+    assert_eq!(io[0x15] & 0xF, 0b0111, "overlay, sprite and ball are shown");
+    assert_eq!(io[0x1C] & 0xF, 0b0010, "only the sprite has many colours, not its overlay");
+    assert_eq!(io[0x1D] & 0xF, 0b0100, "only the ball is wide");
+    assert_eq!([io[0x25] & 15, io[0x26] & 15], [Color::Cyan as u8, Color::Purple as u8]);
+    assert_eq!([io[0x27] & 15, io[0x28] & 15, io[0x29] & 15], [Color::Yellow as u8, Color::Green as u8, Color::LightRed as u8]);
+    assert_eq!((io[0], io[1], io[2], io[3]), (124, 100, 124, 100), "the overlay is where the sprite is");
+    assert_eq!(shapes.chunks(64).map(|s| s[0]).collect::<Vec<_>>(), [101, 102, 103, 1, 2, 3, 9, 7, 8]);
+    // VICE speaks with one at a time.
+    drop(m);
+    std::thread::sleep(Duration::from_millis(400));
+    let mut m = v.0.monitor().unwrap();
+    let later = m.read(3, 0xD000, 0xD02E).unwrap();
+    m.resume().unwrap();
+    drop(m);
+    assert_ne!(later[4], io[4], "the ball moves");
+
+    // The memory plan knows what is there.
+    let program = cc_dwarf::Program::load(&std::fs::read(host.to_local(&b.elf)).unwrap(), "").unwrap();
+    let uses = cc_plan::Uses::of(&program);
+    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false });
+    let plan = cc_plan::plan(&b.memory, uses);
+    assert_eq!((plan.shapes, plan.problems.as_slice()), (9, &[][..]));
+    assert!(plan.areas.iter().any(|a| (a.from, a.to) == (0xD000, 0xD000 + 9 * 64)), "{:#?}", plan.areas);
+
+    // Another shape for the ball, while the program runs.
+    let mut other = sheet.clone();
+    other.sprites[1].frames[0] = frame(77);
+    std::fs::write(project.join("assets/demo.sprites.ron"), other.write()).unwrap();
+    let new = cc_assets::generate::shapes(&project);
+    let mut m = v.0.monitor().unwrap();
+    for x in b.memory.symbols.iter().filter(|x| cc_plan::is_shapes(&x.name)) {
+        let (_, shapes) = new.iter().find(|(n, _)| x.name.ends_with(n)).unwrap_or_else(|| panic!("{x:?}"));
+        let now = m.read_ram(x.address as u16, (x.address + x.size - 1) as u16).unwrap();
+        let changes = cc_assets::live::patch(x.address as u16, &now, shapes, 0xD000, &m.read_ram(0xD000, 0xDFFF).unwrap()).unwrap();
+        assert_eq!(
+            changes.iter().map(|c| c.0).collect::<Vec<_>>(),
+            if x.name.ends_with("BALL_SHAPES") { vec![x.address as u16, 0xD000 + 6 * 64] } else { vec![] }
+        );
+    }
+    m.resume().unwrap();
+    drop(m);
+
+    // A mistake in the file is shown there.
+    let file = project.join("assets/demo.sprites.ron");
+    std::fs::write(&file, sheet.write().replace("color: Green", "color: Grün")).unwrap();
+    let seen = Mutex::new(Vec::new());
+    assert!(host.build(&project, false, &job, &|e| seen.lock().unwrap().push(e)).is_err());
+    let seen = seen.into_inner().unwrap();
+    let Some(Event::Diagnostic(d)) = seen.first() else { panic!("{seen:?}") };
+    let place = d.place.as_ref().unwrap();
+    assert_eq!(host.to_local(&place.file), file);
+    assert!(place.line > 5 && d.level == Level::Error, "{d:?}");
+}
+
 /// The SDK changes: this shows when one of its templates doesn't fit to the IDE any more.
 #[test]
 #[ignore = "needs the SDK and its compiler"]

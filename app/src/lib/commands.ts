@@ -7,18 +7,22 @@ import { baseName } from "./format";
 import { ide } from "./ide.svelte";
 import { language } from "./language.svelte";
 import type { Command, Item, Submenu } from "./menu";
+import { shared, type Tool, type Turn } from "./sprites.svelte";
 import { t } from "./strings";
 
 const m = t.menu;
 const open = () => !!ide.project && ide.page === "main";
 const file = () => open() && !!ide.active && ide.code !== "front";
-const own = () => file() && ide.active!.path !== null;
+/** The sprite editor, if it is in front. */
+const designer = () => (file() && ide.active!.designing ? ide.active!.designer : null);
+const text = () => file() && !ide.active!.designing;
+const own = () => text() && ide.active!.path !== null;
 const idle = () => open() && !ide.busy;
 const still = () => idle() && !debug.on;
 const debugging = () => open() && debug.on;
 const stopped = () => open() && debug.isStopped;
 /** Where a breakpoint can be. */
-const place = () => open() && (ide.code === "front" ? ide.address !== null : !!ide.active);
+const place = () => open() && (ide.code === "front" ? ide.address !== null : text());
 const moreTabs = () => open() && ide.tabs.length + (ide.code === "closed" ? 0 : 1) > 1;
 
 function step(how: "into" | "over" | "out"): void {
@@ -42,7 +46,7 @@ function breakpointHere() {
 function inEditor(label: string, action: string, more: Partial<Command> = {}): Command {
   return {
     label,
-    enabled: file,
+    enabled: text,
     run: () => {
       ide.editor?.focus();
       ide.editor?.trigger("menu", action, null);
@@ -51,24 +55,82 @@ function inEditor(label: string, action: string, more: Partial<Command> = {}): C
   };
 }
 
+/** For sprites, when their editor is in front. Its keys are its own: they are for drawing, not for typing. */
+function sprite(label: string, run: (d: NonNullable<ReturnType<typeof designer>>) => unknown, more: Partial<Command> & { icon?: string } = {}): Command {
+  return { label, ownKeys: true, enabled: () => !!designer()?.now, run: () => run(designer()!), ...more };
+}
+const tool = (label: string, id: Tool, key: string): Command => sprite(label, (d) => ((d.staging = false), (shared.tool = id)), { keys: [key], icon: id, checked: () => shared.tool === id });
+const turn = (label: string, id: Turn, key: string, icon?: string): Command => sprite(label, (d) => d.turn(id), { keys: [key], ...(icon && { icon }) });
+
+/** Undo and the like mean something in both editors. */
+function both(c: Command, run: (d: NonNullable<ReturnType<typeof designer>>) => unknown, enabled: (d: NonNullable<ReturnType<typeof designer>>) => boolean): Command {
+  return {
+    ...c,
+    enabled: () => {
+      const d = designer();
+      return d ? enabled(d) : c.enabled!();
+    },
+    run: () => {
+      const d = designer();
+      return d ? run(d) : c.run();
+    },
+  };
+}
+
+const s = {
+  pencil: tool(m.pencil, "pencil", "p"),
+  line: tool(m.line, "line", "l"),
+  rectangle: tool(m.rectangle, "rectangle", "r"),
+  box: tool(m.box, "box", "b"),
+  ellipse: tool(m.ellipse, "ellipse", "e"),
+  disc: tool(m.disc, "disc", "d"),
+  fill: tool(m.fill, "fill", "f"),
+  flipH: turn(m.flipH, "flipHorizontally", "h", "flipH"),
+  flipV: turn(m.flipV, "flipVertically", "v", "flipV"),
+  quarter: turn(m.quarter, "quarter", "t", "quarter"),
+  left: turn(m.left, "left", "ctrl+arrowleft"),
+  right: turn(m.right, "right", "ctrl+arrowright"),
+  up: turn(m.up, "up", "ctrl+arrowup"),
+  down: turn(m.down, "down", "ctrl+arrowdown"),
+  clear: turn(m.clear, "clear", "delete"),
+  newSprite: sprite(m.newSprite, (d) => d.addSprite(false), { enabled: () => !!designer()?.sheet }),
+  copySprite: sprite(m.copySprite, (d) => d.addSprite(true)),
+  removeSprite: sprite(m.removeSprite, (d) => d.removeSprite()),
+  spriteUp: sprite(m.spriteUp, (d) => d.moveSprite(-1), { enabled: () => !!designer()?.now && designer()!.sprite > 0 }),
+  spriteDown: sprite(m.spriteDown, (d) => d.moveSprite(1), { enabled: () => !!designer()?.now && designer()!.sprite < designer()!.sheet!.sprites.length - 1 }),
+  newFrame: sprite(m.newFrame, (d) => d.addFrame(true), { keys: ["insert"], icon: "newFrame" }),
+  emptyFrame: sprite(m.emptyFrame, (d) => d.addFrame(false), { keys: ["shift+insert"] }),
+  removeFrame: sprite(m.removeFrame, (d) => d.removeFrame(), { keys: ["shift+delete"], icon: "removeFrame" }),
+  frameLeft: sprite(m.frameLeft, (d) => d.moveFrame(-1), { keys: ["<"], enabled: () => !!designer()?.now && designer()!.frame > 0 }),
+  frameRight: sprite(m.frameRight, (d) => d.moveFrame(1), { keys: [">"], enabled: () => !!designer()?.now && designer()!.frame < designer()!.now!.frames.length - 1 }),
+  previousFrame: sprite(m.previousFrame, (d) => d.chooseFrame(-1), { keys: [","] }),
+  nextFrame: sprite(m.nextFrame, (d) => d.chooseFrame(1), { keys: ["."] }),
+  play: sprite(m.playAnimation, (d) => (d.playing = !d.playing), { keys: ["enter"], icon: "play", checked: () => !!designer()?.playing }),
+  onion: sprite(m.onion, () => shared.change({ onion: !shared.options.onion }), { keys: ["o"], icon: "onion", checked: () => shared.options.onion }),
+  grid: sprite(m.grid, () => shared.change({ grid: !shared.options.grid }), { keys: ["g"], icon: "grid", checked: () => shared.options.grid }),
+  stage: sprite(m.stage, (d) => (d.staging = !d.staging), { keys: ["s"], icon: "stage", checked: () => !!designer()?.staging }),
+  import: sprite(m.importSprites, (d) => d.import(), { enabled: () => !!designer()?.sheet }),
+  export: sprite(m.exportSprites, (d) => d.export()),
+} satisfies Record<string, Command>;
+
 const c = {
   newProject: { label: m.newProject, keys: ["ctrl+shift+n"], icon: "newProject", enabled: () => ide.ready && !ide.busy, run: () => (ide.page = "new") },
   openProject: { label: m.openProject, keys: ["ctrl+shift+o"], icon: "open", enabled: () => ide.ready && !ide.busy, run: () => ide.chooseProject() },
   close: { label: m.close, keys: ["ctrl+f4", "ctrl+w"], enabled: () => file() || (open() && ide.code === "front"), run: () => (ide.code === "front" ? ide.closeCode() : ide.closeTab(ide.active!)) },
   closeProject: { label: m.closeProject, enabled: open, run: () => ide.closeProject() },
-  save: { label: m.save, keys: ["ctrl+s"], icon: "save", enabled: () => own() && ide.active!.dirty, run: () => ide.save() },
+  save: { label: m.save, keys: ["ctrl+s"], icon: "save", enabled: () => file() && ide.active!.path !== null && ide.active!.dirty, run: () => ide.save() },
   saveAll: { label: m.saveAll, keys: ["ctrl+shift+s"], icon: "saveAll", enabled: () => open() && ide.tabs.some((d) => d.dirty), run: () => ide.saveAll() },
   exit: { label: m.exit, keys: ["alt+f4"], ownKeys: true, run: () => ide.exit() },
 
-  undo: inEditor(m.undo, "undo", { keys: ["ctrl+z"], ownKeys: true, icon: "undo", enabled: own }),
-  redo: inEditor(m.redo, "redo", { keys: ["ctrl+y"], ownKeys: true, icon: "redo", enabled: own }),
+  undo: both(inEditor(m.undo, "undo", { keys: ["ctrl+z"], ownKeys: true, icon: "undo", enabled: own }), (d) => d.undo(), () => true),
+  redo: both(inEditor(m.redo, "redo", { keys: ["ctrl+y"], ownKeys: true, icon: "redo", enabled: own }), (d) => d.redo(), () => true),
   cut: inEditor(m.cut, "editor.action.clipboardCutAction", { keys: ["ctrl+x"], ownKeys: true, enabled: own }),
-  copy: inEditor(m.copy, "editor.action.clipboardCopyAction", { keys: ["ctrl+c"], ownKeys: true }),
-  paste: inEditor(m.paste, "editor.action.clipboardPasteAction", { keys: ["ctrl+v"], ownKeys: true, enabled: own }),
+  copy: both(inEditor(m.copy, "editor.action.clipboardCopyAction", { keys: ["ctrl+c"], ownKeys: true }), (d) => d.copy(), (d) => !!d.now),
+  paste: both(inEditor(m.paste, "editor.action.clipboardPasteAction", { keys: ["ctrl+v"], ownKeys: true, enabled: own }), (d) => d.paste(), (d) => d.canPaste),
   selectAll: inEditor(m.selectAll, "editor.action.selectAll", { keys: ["ctrl+a"], ownKeys: true }),
   find: inEditor(m.find, "actions.find", { keys: ["ctrl+f"], icon: "find" }),
   replace: inEditor(m.replace, "editor.action.startFindReplaceAction", { keys: ["ctrl+h"], enabled: own }),
-  goToLine: { label: m.goToLine, keys: ["ctrl+g"], enabled: file, run: () => ide.goToLine() },
+  goToLine: { label: m.goToLine, keys: ["ctrl+g"], enabled: text, run: () => ide.goToLine() },
   goToDefinition: inEditor(m.goToDefinition, "editor.action.revealDefinition", { keys: ["f12"] }),
   findReferences: inEditor(m.findReferences, "editor.action.goToReferences", { keys: ["shift+f12"] }),
   rename: inEditor(m.rename, "editor.action.rename", { keys: ["ctrl+r ctrl+r"], enabled: own }),
@@ -78,15 +140,19 @@ const c = {
   complete: inEditor(m.complete, "editor.action.triggerSuggest", { keys: ["ctrl+space"], ownKeys: true, enabled: own }),
   quickActions: inEditor(m.quickActions, "editor.action.quickFix", { keys: ["ctrl+."], enabled: own }),
 
+  viewCode: { label: m.viewCode, keys: ["f7"], enabled: () => !!designer(), run: () => (ide.active!.asCode = true) },
+  viewDesigner: { label: m.viewDesigner, keys: ["shift+f7"], enabled: () => text() && !!ide.active!.designer, run: () => (ide.active!.asCode = false) },
   files: { label: m.files, keys: ["ctrl+alt+l"], enabled: open, run: () => ide.showFiles() },
   problems: { label: m.problems, enabled: open, run: () => ide.showPanel("problems") },
   output: { label: m.output, keys: ["ctrl+alt+o"], enabled: open, run: () => ide.showPanel("output") },
+  map: { label: m.map, enabled: open, run: () => ide.showPanel("map") },
   size: { label: m.size, enabled: open, run: () => ide.showPanel("size") },
   nextProblem: inEditor(m.nextProblem, "editor.action.marker.nextInFiles", { keys: ["f8"] }),
   previousProblem: inEditor(m.previousProblem, "editor.action.marker.prevInFiles", { keys: ["shift+f8"] }),
   toolbar: { label: m.toolbar, checked: () => ide.view.toolbar, run: () => ide.changeView({ toolbar: !ide.view.toolbar }) },
 
   newFile: { label: m.newFile, keys: ["ctrl+shift+a", "ctrl+n"], icon: "newFile", enabled: open, run: () => ide.add(false) },
+  newSprites: { label: m.newSprites, enabled: open, run: () => ide.addSprites() },
   newFolder: { label: m.newFolder, enabled: open, run: () => ide.add(true) },
   settings: { label: m.settings, enabled: open, run: () => ide.open("project.toml") },
   cargo: { label: m.cargo, enabled: open, run: () => ide.open("Cargo.toml") },
@@ -166,7 +232,19 @@ const openFiles = (): Item[] =>
 
 const debugWindows: Submenu = { label: m.windows, items: () => [c.breakpoints, "-", c.locals, c.watch, c.stack, "-", c.memory, c.registers, c.disassembly] };
 
-export const menus: Submenu[] = [
+const shift: Submenu = { label: m.shift, items: () => [s.left, s.right, s.up, s.down] };
+const tools: Submenu = { label: m.spriteTool, items: () => [s.pencil, s.line, s.rectangle, s.box, s.ellipse, s.disc, s.fill] };
+const animation: Submenu = { label: m.animation, items: () => [s.newFrame, s.emptyFrame, s.removeFrame, "-", s.previousFrame, s.nextFrame, s.frameLeft, s.frameRight, "-", s.play, s.onion] };
+/** As Visual Studio has a menu for pictures while one is being drawn. */
+const spriteMenu: Submenu = {
+  label: m.spriteMenu,
+  items: () => [
+    ...[s.newSprite, s.copySprite, s.removeSprite, s.spriteUp, s.spriteDown, "-", s.import, s.export, "-", tools, animation, "-"] as const,
+    ...[s.flipH, s.flipV, s.quarter, shift, s.clear, "-", s.stage, s.grid] as const,
+  ],
+};
+
+const always: Submenu[] = [
   { label: m.fileMenu, items: () => [c.newProject, c.openProject, recent, "-", c.close, c.closeProject, "-", c.save, c.saveAll, "-", c.exit] },
   {
     label: m.editMenu,
@@ -175,8 +253,8 @@ export const menus: Submenu[] = [
       ...[c.goToDefinition, c.findReferences, c.rename, "-", c.format, c.comment, c.uncomment, "-", c.complete, c.quickActions] as const,
     ],
   },
-  { label: m.viewMenu, items: () => [c.files, c.problems, c.output, c.size, "-", c.nextProblem, c.previousProblem, "-", c.toolbar] },
-  { label: m.projectMenu, items: () => [c.newFile, c.newFolder, "-", c.settings, c.cargo] },
+  { label: m.viewMenu, items: () => [c.viewCode, c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, "-", c.nextProblem, c.previousProblem, "-", c.toolbar] },
+  { label: m.projectMenu, items: () => [c.newSprites, c.newFile, c.newFolder, "-", c.settings, c.cargo] },
   { label: m.buildMenu, items: () => [c.build, c.stop] },
   {
     label: m.debugMenu,
@@ -191,6 +269,16 @@ export const menus: Submenu[] = [
   { label: m.windowMenu, items: () => [c.nextTab, c.previousTab, c.closeAll, ...openFiles()] },
   { label: m.helpMenu, items: () => [c.about] },
 ];
+
+export const menus = (): Submenu[] => (designer() ? always.toSpliced(4, 0, spriteMenu) : always);
+
+/** The sprite editor's own bar. */
+export const spriteTools = (): (Command | "-")[] => [
+  ...[s.pencil, s.line, s.rectangle, s.box, s.ellipse, s.disc, s.fill, "-", s.flipH, s.flipV, s.quarter, "-"] as const,
+  ...[s.newFrame, s.removeFrame, s.play, s.onion, "-", s.grid, s.stage] as const,
+];
+/** What its keys do. */
+export const spriteKeys = (): Command[] => [...Object.values(s), c.undo, c.redo, c.copy, c.paste];
 
 /** For a click with the right button in the editor. */
 export const editorMenu: Item[] = [

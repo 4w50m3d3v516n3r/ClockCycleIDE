@@ -32,10 +32,16 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-6502` | the processor's instructions: lengths, names, disassembly |
 | `crates/cc-dwarf` | reads a program's debug information: lines, functions, variables, types |
 | `crates/cc-debug` | the debugger: breakpoints, steps, values. A `Session` is its own thread. `testdata/` is the program its tests debug |
+| `crates/cc-vic` | what the VIC can show: colours, sprites |
+| `crates/cc-paint` | drawing tools: only dots, no colours |
+| `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage; `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
+| `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1 |
+| `crates/cc-plan` | the memory map and its conflicts. The SDK's places at run time are only here |
+| `crates/cc-web` | `cc-assets` and `cc-paint` as WebAssembly for the window |
 | `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
 | `toolhost/` | `cc-toolhost`: the Linux side, around the SDK's `cargo-c64`. Its own workspace |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
-| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
+| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
 | `app/e2e/run.mjs` | drives the real window, compiler and VICE |
 
 ## Commands
@@ -69,6 +75,11 @@ started, and nothing else.
 - Monaco brings a command palette. `vite.config.ts` leaves it out, and the editor's context menu is ours, too.
 - WebView2 asks the person before a page reads the clipboard. `enable_clipboard_access()` in `main.rs` prevents that. In a test
   nobody answers, and `page.evaluate` has no time limit: `run.mjs` ends a step after 6 minutes.
+- In the editors the file's text is the only document (`docs/ARCHITECTURE.md` §4). Don't add a second one.
+- `npm run engine` builds `cc-web`; `dev`, `build`, `check` and `test` do it first. `app/src/engine/` is not in Git.
+- VICE speaks with one monitor connection at a time. A second one gets no answer, also in a test that forgot to drop the first.
+- Tauri's `invoke` can't be replaced in a test: a menu entry with a file dialog opens a real one on somebody's screen. Call the backend instead.
+- In `run.mjs` everything made from `page` before `crash()` belongs to the old window.
 - The tool host and the compiler need glibc 2.39 (Ubuntu 24.04).
 
 ## Building C64 programs
@@ -82,4 +93,5 @@ the program doesn't compile at `opt-level = 0`.
 - M0.5 toolchain test: done 2026-12-14. Stay on the SDK's Rust 1.87 (`docs/TOOLCHAIN-TEST.md`)
 - M1 skeleton IDE: done, approved 2026-12-14. Released as v0.1.0
 - M2 debugger v1: done, approved 2026-12-14
-- M3 asset pipeline, sprites, memory planner: approved to start 2026-12-14
+- M3 asset pipeline, sprites, memory planner: done, approved 2026-12-15. Released with M2 as v0.2.0. Open: `.spd` after version 1 needs its layout or sample files
+- M4 character sets, tiles and maps: approved to start 2026-12-15
