@@ -8,6 +8,8 @@ pub struct Picture {
     pub height: usize,
     /// Row by row.
     pub dots: Vec<u8>,
+    /// What goes out on one side comes in on the other: for tiles without seams.
+    pub wrap: bool,
 }
 
 pub type Point = (i32, i32);
@@ -25,7 +27,55 @@ pub enum Tool {
     Disc,
     /// From the last point on.
     Fill,
+    /// From the first point to the last, bent through the middle one.
+    Curve,
+    /// Each point a corner; the last one is joined to the first.
+    Polygon,
+    FilledPolygon,
 }
+
+/// How a gradient runs through the area.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Shape {
+    /// Along the line from the first point to the second.
+    Linear,
+    /// Around the first point, out to the second.
+    Radial,
+    /// From the area's edge into its middle.
+    Contour,
+}
+
+/// How a gradient mixes the colours next to each other.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Dither {
+    /// Bands.
+    None,
+    /// Ordered, 4 x 4.
+    #[default]
+    Bayer,
+    /// Every other dot, only halfway between two colours.
+    Checker,
+    FloydSteinberg,
+    Atkinson,
+}
+
+/// A gradient in the area that has the colour of the first point there.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Gradient {
+    pub shape: Shape,
+    pub from: Point,
+    pub to: Point,
+    /// The dots, from the beginning to the end.
+    pub ramp: Vec<u8>,
+    pub dither: Dither,
+    /// How many times a dot is as wide as high.
+    pub wide: usize,
+}
+
+/// Bayer's 4 x 4, as thresholds from 0 to 1.
+const BAYER: [[f32; 4]; 4] = [[0.0, 8.0, 2.0, 10.0], [12.0, 4.0, 14.0, 6.0], [3.0, 11.0, 1.0, 9.0], [15.0, 7.0, 13.0, 5.0]];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,11 +95,18 @@ pub enum Turn {
 impl Picture {
     pub fn new(width: usize, dots: Vec<u8>) -> Picture {
         let height = dots.len().checked_div(width).unwrap_or(0);
-        Picture { width, height, dots }
+        Picture { width, height, dots, wrap: false }
+    }
+
+    pub fn wrapping(mut self, on: bool) -> Picture {
+        self.wrap = on;
+        self
     }
 
     fn at(&self, (x, y): Point) -> Option<usize> {
-        ((0..self.width as i32).contains(&x) && (0..self.height as i32).contains(&y)).then(|| y as usize * self.width + x as usize)
+        let (w, h) = (self.width as i32, self.height as i32);
+        let (x, y) = if self.wrap && w > 0 && h > 0 { (x.rem_euclid(w), y.rem_euclid(h)) } else { (x, y) };
+        ((0..w).contains(&x) && (0..h).contains(&y)).then(|| y as usize * self.width + x as usize)
     }
 
     pub fn get(&self, p: Point) -> Option<u8> {
@@ -83,11 +140,168 @@ impl Picture {
             }
             Tool::Ellipse | Tool::Disc => self.ellipse(a, b, dot, tool == Tool::Disc),
             Tool::Fill => self.fill(b, dot),
+            Tool::Curve => {
+                let m = points[points.len() / 2];
+                let pts = curve(a, m, b);
+                self.set(a, dot);
+                pts.windows(2).for_each(|w| self.line(w[0], w[1], dot));
+            }
+            Tool::Polygon | Tool::FilledPolygon => {
+                if tool == Tool::FilledPolygon {
+                    self.polygon(points, dot);
+                }
+                self.set(a, dot);
+                points.windows(2).for_each(|w| self.line(w[0], w[1], dot));
+                self.line(b, a, dot);
+            }
         }
     }
 
+    /// Inside of the corners, by the even-odd rule, through the middle of each dot.
+    fn polygon(&mut self, corners: &[Point], dot: u8) {
+        let (Some(top), Some(bottom)) = (corners.iter().map(|p| p.1).min(), corners.iter().map(|p| p.1).max()) else { return };
+        for y in top..=bottom {
+            let fy = y as f64 + 0.5;
+            let mut xs: Vec<f64> = (0..corners.len())
+                .filter_map(|i| {
+                    let (a, b) = (corners[i], corners[(i + 1) % corners.len()]);
+                    let (ay, by) = (a.1 as f64 + 0.5, b.1 as f64 + 0.5);
+                    ((ay <= fy) != (by <= fy)).then(|| a.0 as f64 + 0.5 + (fy - ay) / (by - ay) * (b.0 - a.0) as f64)
+                })
+                .collect();
+            xs.sort_by(f64::total_cmp);
+            for pair in xs.chunks(2) {
+                if let [l, r] = pair {
+                    for x in (l - 0.5).ceil() as i32..=(r - 0.5).floor() as i32 {
+                        self.set((x, y), dot);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The dots of the area that has the colour of `from`, connected by their sides. Empty outside.
+    fn area(&self, from: Point) -> Vec<bool> {
+        let mut inside = vec![false; self.dots.len()];
+        let Some(old) = self.get(from) else { return inside };
+        let mut next = vec![from];
+        while let Some((x, y)) = next.pop() {
+            let Some(i) = self.at((x, y)) else { continue };
+            if inside[i] || self.dots[i] != old {
+                continue;
+            }
+            inside[i] = true;
+            next.extend([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)]);
+        }
+        inside
+    }
+
+    /// Fills an area with a gradient of the ramp's dots, dithered between neighbours.
+    pub fn gradient(&mut self, g: &Gradient) {
+        let n = g.ramp.len();
+        if n == 0 {
+            return;
+        }
+        let inside = self.area(g.from);
+        let (w, wide) = (self.width, g.wide.max(1) as f32);
+        // Where each dot is between 0 and 1; in square dots, so that circles are round.
+        let place = |i: usize| ((i % w) as f32 * wide + wide / 2.0, (i / w) as f32 + 0.5);
+        let from = (g.from.0 as f32 * wide + wide / 2.0, g.from.1 as f32 + 0.5);
+        let to = (g.to.0 as f32 * wide + wide / 2.0, g.to.1 as f32 + 0.5);
+        let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+        let length = (dx * dx + dy * dy).sqrt().max(1.0);
+        let depth = if g.shape == Shape::Contour { self.depth(&inside, wide) } else { vec![] };
+        let deepest = depth.iter().copied().fold(1.0f32, f32::max);
+        let t: Vec<f32> = (0..self.dots.len())
+            .map(|i| {
+                if !inside[i] {
+                    return 0.0;
+                }
+                let (x, y) = place(i);
+                let v = match g.shape {
+                    Shape::Linear => ((x - from.0) * dx + (y - from.1) * dy) / (length * length),
+                    Shape::Radial => ((x - from.0).powi(2) + (y - from.1).powi(2)).sqrt() / length,
+                    Shape::Contour => (depth[i] - 1.0) / (deepest - 1.0).max(1.0),
+                };
+                v.clamp(0.0, 1.0) * (n - 1) as f32
+            })
+            .collect();
+        let mut error = vec![0.0f32; self.dots.len()];
+        for i in 0..self.dots.len() {
+            if !inside[i] {
+                continue;
+            }
+            let (x, y) = (i % w, i / w);
+            let v = t[i];
+            let k = match g.dither {
+                Dither::None => v.round(),
+                Dither::Bayer => (v + (BAYER[y % 4][x % 4] + 0.5) / 16.0 - 0.5).round(),
+                Dither::Checker => {
+                    let f = v - v.floor();
+                    let half = (x + y) % 2 == 0;
+                    v.floor()
+                        + if f < 0.25 {
+                            0.0
+                        } else if f >= 0.75 || half {
+                            1.0
+                        } else {
+                            0.0
+                        }
+                }
+                Dither::FloydSteinberg | Dither::Atkinson => {
+                    let want = v + error[i];
+                    let k = want.round().clamp(0.0, (n - 1) as f32);
+                    let e = want - k;
+                    let spread: &[(i32, i32, f32)] = if g.dither == Dither::FloydSteinberg {
+                        &[(1, 0, 7.0 / 16.0), (-1, 1, 3.0 / 16.0), (0, 1, 5.0 / 16.0), (1, 1, 1.0 / 16.0)]
+                    } else {
+                        &[(1, 0, 0.125), (2, 0, 0.125), (-1, 1, 0.125), (0, 1, 0.125), (1, 1, 0.125), (0, 2, 0.125)]
+                    };
+                    for (sx, sy, part) in spread {
+                        let (nx, ny) = (x as i32 + sx, y as i32 + sy);
+                        if (0..w as i32).contains(&nx) && (ny as usize) < self.height {
+                            let j = ny as usize * w + nx as usize;
+                            if inside[j] {
+                                error[j] += e * part;
+                            }
+                        }
+                    }
+                    k
+                }
+            };
+            self.dots[i] = g.ramp[k.clamp(0.0, (n - 1) as f32) as usize];
+        }
+    }
+
+    /// How far each dot of the area is from its edge, in square dots: 1 next to it.
+    fn depth(&self, inside: &[bool], wide: f32) -> Vec<f32> {
+        let (w, h) = (self.width, self.height);
+        let mut d: Vec<f32> = inside.iter().map(|i| if *i { f32::MAX } else { 0.0 }).collect();
+        let diagonal = (wide * wide + 1.0).sqrt();
+        // Two passes of a chamfer distance: down and right, then up and left.
+        for pass in 0..2 {
+            for k in 0..w * h {
+                let i = if pass == 0 { k } else { w * h - 1 - k };
+                if !inside[i] {
+                    continue;
+                }
+                let (x, y) = ((i % w) as i32, (i / w) as i32);
+                let s = if pass == 0 { -1 } else { 1 };
+                let mut best = d[i];
+                for (ox, oy, cost) in [(s, 0, wide), (0, s, 1.0), (s, s, diagonal), (-s, s, diagonal)] {
+                    let (nx, ny) = (x + ox, y + oy);
+                    // The picture's border is an edge, too.
+                    let there = if (0..w as i32).contains(&nx) && (0..h as i32).contains(&ny) { d[ny as usize * w + nx as usize] } else { 0.0 };
+                    best = best.min(there + cost);
+                }
+                d[i] = best;
+            }
+        }
+        d
+    }
+
     /// Bresenham's.
-    fn line(&mut self, a: Point, b: Point, dot: u8) {
+    pub fn line(&mut self, a: Point, b: Point, dot: u8) {
         let (dx, dy) = ((b.0 - a.0).abs(), -(b.1 - a.1).abs());
         let (sx, sy) = ((b.0 - a.0).signum(), (b.1 - a.1).signum());
         let (mut p, mut e) = (a, dx + dy);
@@ -198,6 +412,24 @@ impl Picture {
     }
 }
 
+/// A quadratic curve from `a` to `b` that goes through `m` halfway, as points close enough to join by lines.
+fn curve(a: Point, m: Point, b: Point) -> Vec<Point> {
+    let f = |p: Point| (p.0 as f64, p.1 as f64);
+    let (a, m, b) = (f(a), f(m), f(b));
+    // The control point that makes the curve go through m.
+    let c = (2.0 * m.0 - (a.0 + b.0) / 2.0, 2.0 * m.1 - (a.1 + b.1) / 2.0);
+    let steps = ((a.0 - c.0).abs() + (a.1 - c.1).abs() + (c.0 - b.0).abs() + (c.1 - b.1).abs()).ceil().max(1.0) as usize;
+    let mut out: Vec<Point> = (0..=steps)
+        .map(|i| {
+            let t = i as f64 / steps as f64;
+            let u = 1.0 - t;
+            ((u * u * a.0 + 2.0 * u * t * c.0 + t * t * b.0).round() as i32, (u * u * a.1 + 2.0 * u * t * c.1 + t * t * b.1).round() as i32)
+        })
+        .collect();
+    out.dedup();
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -223,6 +455,80 @@ mod tests {
         assert_eq!(draw(3, 1, Tool::Ellipse, &[(0, 0), (2, 0)]), "###");
         assert_eq!(draw(3, 3, Tool::Disc, &[(1, 1), (1, 1)]), "... .#. ...");
         assert_eq!(draw(3, 1, Tool::Line, &[(-2, 0), (1, 0)]), "##.", "outside is cut off");
+    }
+
+    #[test]
+    fn curves_and_polygons() {
+        // Through the middle point: an arc, not a line.
+        assert_eq!(draw(5, 3, Tool::Curve, &[(0, 2), (2, 0), (4, 2)]), ".###. ##.## #...#");
+        let c = curve((0, 20), (10, 0), (20, 20));
+        assert!(c.contains(&(0, 20)) && c.contains(&(10, 0)) && c.contains(&(20, 20)));
+        assert!(c.windows(2).all(|w| (w[0].0 - w[1].0).abs() <= 1 && (w[0].1 - w[1].1).abs() <= 1), "no gaps: {c:?}");
+        // A straight curve is a line.
+        assert_eq!(draw(4, 1, Tool::Curve, &[(0, 0), (1, 0), (3, 0)]), "####");
+        assert_eq!(draw(4, 4, Tool::Polygon, &[(0, 0), (3, 0), (3, 3), (0, 3)]), "#### #..# #..# ####");
+        assert_eq!(draw(5, 3, Tool::Polygon, &[(0, 2), (2, 0), (4, 2)]), "..#.. .#.#. #####");
+        assert_eq!(draw(5, 3, Tool::FilledPolygon, &[(0, 2), (2, 0), (4, 2)]), "..#.. .###. #####");
+        // A star with a hole in its middle: the even-odd rule.
+        let mut star = Picture::new(21, vec![0; 21 * 21]);
+        star.draw(Tool::FilledPolygon, &[(10, 0), (16, 20), (0, 7), (20, 7), (4, 20)], 1);
+        assert_eq!((star.get((10, 11)), star.get((10, 3)), star.get((3, 8))), (Some(0), Some(1), Some(1)), "{}", text(&star));
+    }
+
+    #[test]
+    fn wrapping_has_no_seams() {
+        let mut p = Picture::new(4, vec![0; 8]).wrapping(true);
+        p.draw(Tool::Line, &[(2, 0), (5, 0)], 1);
+        p.set((-1, -1), 2);
+        assert_eq!(p.dots, [1, 1, 1, 1, 0, 0, 0, 2]);
+    }
+
+    fn ramp(shape: Shape, dither: Dither, w: usize, h: usize, from: Point, to: Point) -> Picture {
+        let mut p = Picture::new(w, vec![9; w * h]);
+        p.gradient(&Gradient { shape, from, to, ramp: vec![0, 1, 2, 3], dither, wide: 1 });
+        p
+    }
+
+    #[test]
+    fn gradients() {
+        // Bands from the first colour to the last, along the line.
+        let p = ramp(Shape::Linear, Dither::None, 8, 1, (0, 0), (7, 0));
+        assert_eq!(p.dots, [0, 0, 1, 1, 2, 2, 3, 3]);
+        // Before the first point and after the second: the ends.
+        let p = ramp(Shape::Linear, Dither::None, 8, 1, (2, 0), (5, 0));
+        assert_eq!((p.dots[0], p.dots[7]), (0, 3));
+        // Radial: the middle has the first colour, the corners the last.
+        let p = ramp(Shape::Radial, Dither::None, 9, 9, (4, 4), (8, 4));
+        assert_eq!((p.dots[4 * 9 + 4], p.dots[0], p.dots[4 * 9 + 6]), (0, 3, 2));
+        // Contour: the edge the first, the middle the last.
+        let p = ramp(Shape::Contour, Dither::None, 9, 9, (4, 4), (4, 4));
+        assert_eq!((p.dots[0], p.dots[4 * 9 + 4]), (0, 3));
+        // Only the area of the first point's colour.
+        let mut p = Picture::new(4, vec![9, 9, 5, 9]);
+        p.gradient(&Gradient { shape: Shape::Linear, from: (0, 0), to: (3, 0), ramp: vec![0, 1], dither: Dither::None, wide: 1 });
+        assert_eq!(p.dots, [0, 0, 5, 9]);
+    }
+
+    #[test]
+    fn dithers_mix_neighbours() {
+        // Halfway between two colours: half of the dots each, in a pattern, for every dither.
+        for dither in [Dither::Bayer, Dither::Checker, Dither::FloydSteinberg, Dither::Atkinson] {
+            let mut p = Picture::new(16, vec![9; 256]);
+            p.gradient(&Gradient { shape: Shape::Linear, from: (0, 0), to: (0, 15), ramp: vec![0, 1, 2], dither, wide: 1 });
+            // Line 4 is a little below a third, line 7 near the middle: there, 1 and 2 or 0 and 1 mix.
+            let line = |y: usize| &p.dots[y * 16..(y + 1) * 16];
+            let ones = |y: usize| line(y).iter().filter(|d| **d == 1).count();
+            assert!(line(0).iter().all(|d| *d == 0) && line(15).iter().all(|d| *d == 2), "{dither:?}: {:?}", p.dots);
+            assert!(line(7).contains(&1), "{dither:?}");
+            assert!((4..=12).contains(&(16 - ones(11))) || dither == Dither::Checker, "{dither:?}: line 11 {:?}", line(11));
+            if dither == Dither::Checker {
+                // Only 1 and 2 next to each other every other dot, or one of them alone.
+                assert!(line(11).windows(2).all(|w| w[0] != w[1]) || line(11).iter().all(|d| *d == line(11)[0]), "{:?}", line(11));
+            }
+        }
+        // Ordered dithers give the same dots each time; it stays one area.
+        let a = ramp(Shape::Radial, Dither::Bayer, 20, 20, (3, 3), (19, 19));
+        assert_eq!(a, ramp(Shape::Radial, Dither::Bayer, 20, 20, (3, 3), (19, 19)));
     }
 
     #[test]

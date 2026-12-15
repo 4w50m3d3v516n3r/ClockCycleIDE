@@ -278,11 +278,23 @@ export type RegisterName = "pc" | "a" | "x" | "y" | "sp" | "flags";
 export type DebugOptions = [boolean, boolean];
 
 export type PaletteName = "colodore" | "pepto";
-export type PictureFormat = "koala" | "advancedArtStudio" | "artStudio" | "doodle" | "raw" | "petscii" | "png";
+export type PictureFormat =
+  | "koala"
+  | "advancedArtStudio"
+  | "artStudio"
+  | "doodle"
+  | "amica"
+  | "fliGraph"
+  | "afli"
+  | "raw"
+  | "petscii"
+  | "petsciiRust"
+  | "viewer"
+  | "png";
 export type PictureOpened = { change: Change | null } | { photo: { width: number; height: number } };
 export type Dither = "none" | "bayer2" | "bayer4" | "bayer8" | "checker" | "floydSteinberg" | "atkinson";
 export interface ConvertSettings {
-  target: "hires" | "multicolor" | "petscii";
+  target: "hires" | "multicolor" | "petscii" | "fli" | "afli";
   fit: "fill" | "whole" | "stretch";
   brightness: number;
   contrast: number;

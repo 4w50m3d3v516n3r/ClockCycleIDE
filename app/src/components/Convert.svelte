@@ -14,7 +14,7 @@
   let result = $state<HTMLCanvasElement>();
   // svelte-ignore state_referenced_locally
   let settings = $state<ConvertSettings>({
-    target: d.mode === "Hires" ? "hires" : d.mode === "Petscii" ? "petscii" : "multicolor",
+    target: ({ Hires: "hires", Petscii: "petscii", Fli: "fli", Afli: "afli", Multicolor: "multicolor" } as const)[d.mode],
     fit: "fill",
     brightness: 0,
     contrast: 0,
@@ -86,6 +86,8 @@
           <option value="multicolor">{t.modeNames.Multicolor}</option>
           <option value="hires">{t.modeNames.Hires}</option>
           <option value="petscii">{t.modeNames.Petscii}</option>
+          <option value="fli">{t.modeNames.Fli}</option>
+          <option value="afli">{t.modeNames.Afli}</option>
         </select>
       </label>
       <label>{t.fit}
@@ -105,7 +107,7 @@
       {:else}
         <label class="check" title={t.lowerTip}><input type="checkbox" bind:checked={settings.lower} />{t.lower}</label>
       {/if}
-      {#if settings.target !== "hires"}
+      {#if settings.target !== "hires" && settings.target !== "afli"}
         <label>{t.background}
           <select value={settings.background ?? -1} onchange={(e) => (settings.background = Number(e.currentTarget.value) < 0 ? null : Number(e.currentTarget.value))}>
             <option value={-1}>{t.automatic}</option>

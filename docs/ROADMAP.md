@@ -91,6 +91,14 @@ or 1541 Ultimate over its REST API: run, look and patch, with steps and breakpoi
 Not yet: an Ultimate on a real device (none here), a stub in the C64 for breakpoints there.
 
 **M9 Image editor v2.** FLI, AFLI, all dithers and gradients, the remaining formats. *Done when* every format passes its round trip.
+Done 2026-12-15: FLI (160 x 200, a background for each line) and AFLI (320 x 200) with the rules of the SDK's `fx::Fli`, the FLI bug and
+the last three lines included; converting photos to them; the generated code shows them with `fx::Fli`, and the memory map checks that
+the stack is below $C000. Tools: curve, polygon and filled polygon, gradient fill (along a line, around a point, from an area's edge)
+with ordered, checker, Floyd–Steinberg and Atkinson dithers over the colours between two by brightness, background of lines, stencil,
+drawing without seams, magnifier, brushes twice and half as big with their colours chosen anew. Formats: Amica Paint, FLI Graph 2.2,
+AFLI-editor 2.0, FLI as bytes, PETSCII as Rust, and a program that shows any picture (`c64/cc64-viewer`, MIT or Apache-2.0, FLI exact
+to the cycle); each has a round trip, and `cc-formats/tests/viewer.rs` compares every dot in VICE with the picture. Not yet: layers,
+IFLI, the character modes as pictures, VICE's palettes, the viewer's FLI on NTSC.
 
 **M10 Docs and gallery.** Nine basic examples, the demo effects in three difficulty groups, manual, hardware reference.
 Write the basic examples along the way from M3 on. *Done when* all examples pass in VICE.

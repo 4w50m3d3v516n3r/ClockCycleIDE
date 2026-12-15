@@ -153,10 +153,27 @@ fn picture_of(c: cc_vic::convert::Converted, settings: &cc_vic::convert::Setting
             lower: false,
             dots,
             colors: vec![],
+            backgrounds: vec![],
         },
-        Converted::Petscii { background, codes, colors } => {
-            Picture { mode: Mode::Petscii, background: cc_vic::Color::from_nibble(background), border, lower: settings.lower, dots: codes, colors }
-        }
+        Converted::Petscii { background, codes, colors } => Picture {
+            mode: Mode::Petscii,
+            background: cc_vic::Color::from_nibble(background),
+            border,
+            lower: settings.lower,
+            dots: codes,
+            colors,
+            backgrounds: vec![],
+        },
+        // The converter has given the bug its colours already.
+        Converted::Fli { kind, backgrounds, dots } => Picture {
+            mode: if kind == cc_vic::fli::Kind::Fli { Mode::Fli } else { Mode::Afli },
+            background: cc_vic::Color::Black,
+            border,
+            lower: false,
+            dots,
+            colors: vec![],
+            backgrounds: if kind == cc_vic::fli::Kind::Fli { backgrounds } else { vec![] },
+        },
     }
 }
 

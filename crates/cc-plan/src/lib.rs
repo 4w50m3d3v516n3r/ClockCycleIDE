@@ -9,8 +9,11 @@ use cc_dwarf::Program;
 use cc_proto::Memory;
 use serde::Serialize;
 
-/// The local variables of functions: they grow down from $D000.
-const STACK: (u32, u32) = (0xCC00, 0xD000);
+/// The local variables of functions: they grow down from where the stack begins ($D000, or `stack_top`), and
+/// the SDK keeps 1 KB for them.
+const STACK: u32 = 0x400;
+/// An FLI picture (`c64::fx::Fli`): 8 screens, then the dots, the VIC's whole bank 3.
+const FLI_SCREENS: (u32, u32) = (0xC000, 0xE000);
 /// Colours of a picture, or the text beside sprites and characters.
 const SCREEN: (u32, u32) = (0xC000, 0xC3E8);
 /// A scrolling map prepares the next picture on a second screen.
@@ -62,6 +65,8 @@ pub struct Uses {
     pub picture: bool,
     /// Scrolling maps.
     pub maps: bool,
+    /// FLI and AFLI pictures.
+    pub fli: bool,
 }
 
 impl Uses {
@@ -72,6 +77,7 @@ impl Uses {
             characters: code("characters"),
             picture: code("picture") || code("canvas"),
             maps: p.has_code_from("c64lib-text/src/tiles.rs"),
+            fli: p.has_code_from("c64-fx/src/fli.rs"),
         }
     }
 }
@@ -95,10 +101,23 @@ pub fn plan(m: &Memory, uses: Uses) -> Plan {
         area(Kind::Program, (m.start, m.file_end), "Program"),
         area(Kind::Variables, (m.file_end, m.end), "Variables"),
         area(Kind::Free, (m.end, m.limit), "Free"),
-        area(Kind::Stack, STACK, "Stack: the local variables of functions"),
+        area(Kind::Stack, (m.stack_top - STACK, m.stack_top), "Stack: the local variables of functions"),
     ];
     let mut problems = vec![];
     problems.extend(m.problem.clone());
+    if uses.fli {
+        // The SDK's other graphics use these places too, at other times: FLI's are what the map shows.
+        areas.push(area(Kind::Graphics, FLI_SCREENS, "FLI picture: a screen of colors for each of the 8 lines of a row"));
+        areas.push(area(Kind::Graphics, DOTS, "FLI picture: dots"));
+        if m.stack_top > FLI_SCREENS.0 {
+            problems.push(format!(
+                "The program shows an FLI picture, which needs $C000 to $FFFF, but the stack begins at ${:04X}. Start the program with c64::main!(start, stack_top = 0xC000)",
+                m.stack_top
+            ));
+        }
+    }
+    // Below $C000 everything is the program's; above it only graphics.
+    let shown = |a: &Area| !uses.fli || a.to <= FLI_SCREENS.0 || a.kind != Kind::Graphics || a.name.starts_with("FLI");
     let moved = uses.shapes || uses.characters || uses.maps;
     if moved || uses.picture {
         areas.push(area(
@@ -169,7 +188,7 @@ pub fn plan(m: &Memory, uses: Uses) -> Plan {
             ));
         }
     }
-    areas.retain(|a| a.to > a.from);
+    areas.retain(|a| a.to > a.from && shown(a));
     Plan { areas, shapes, problems }
 }
 
@@ -183,15 +202,31 @@ mod tests {
             Symbol { name: "game::assets::ships::RUN_SHAPES".into(), address: 0x900, size: shapes * 63 },
             Symbol { name: "game::assets::ships::RUN".into(), address: 0x890, size: 12 },
         ];
-        Memory { start: 0x801, file_end: end - 10, end, limit: 0xCC00, high, zero_page: 4, zero_page_size: 110, parts: vec![], symbols, problem: None }
+        Memory {
+            start: 0x801,
+            file_end: end - 10,
+            end,
+            limit: 0xCC00,
+            stack_top: 0xD000,
+            high,
+            zero_page: 4,
+            zero_page_size: 110,
+            parts: vec![],
+            symbols,
+            problem: None,
+        }
     }
 
     #[test]
     fn places_do_not_overlap() {
-        for bits in 0..16 {
-            let uses = Uses { shapes: bits & 1 > 0, characters: bits & 2 > 0, picture: bits & 4 > 0, maps: bits & 8 > 0 };
+        for bits in 0..32 {
+            let uses = Uses { shapes: bits & 1 > 0, characters: bits & 2 > 0, picture: bits & 4 > 0, maps: bits & 8 > 0, fli: bits & 16 > 0 };
             for shapes in [0, 32, 64] {
-                let mut p = plan(&memory(0x3000, 0, shapes), uses);
+                let mut m = memory(0x3000, 0, shapes);
+                if uses.fli {
+                    m.stack_top = 0xC000;
+                }
+                let mut p = plan(&m, uses);
                 // The free part ends where the stack begins, and the screen is in it.
                 p.areas.retain(|a| a.kind != Kind::Free);
                 p.areas.sort_by_key(|a| a.from);
@@ -222,5 +257,13 @@ mod tests {
         assert!(plan(&m, Uses::default()).problems.is_empty());
         let p = plan(&m, Uses { shapes: true, ..Uses::default() });
         assert!(p.problems.join("").contains("$C70F") && p.problems.join("").contains("1808 bytes smaller"), "{:?}", p.problems);
+        // FLI needs the stack below $C000.
+        let fli = Uses { fli: true, ..Uses::default() };
+        assert!(says(memory(0x3000, 0, 0), fli).contains("stack_top = 0xC000"));
+        let mut m = memory(0x3000, 0, 0);
+        m.stack_top = 0xC000;
+        let p = plan(&m, fli);
+        assert!(p.problems.is_empty(), "{:?}", p.problems);
+        assert!(p.areas.contains(&Area { kind: Kind::Stack, from: 0xBC00, to: 0xC000, name: "Stack: the local variables of functions" }));
     }
 }

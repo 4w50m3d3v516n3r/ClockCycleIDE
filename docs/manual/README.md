@@ -344,7 +344,7 @@ Not there yet: extended color mode, rules that choose tiles by their neighbors (
 ## Pictures
 
 **Project > Add New Image…** makes a picture in the folder `assets` (`title.picture.ron`) and opens it in the image editor. A new
-picture is in multicolor; **Image > Convert to Another Mode…** makes it hires or PETSCII.
+picture is in multicolor; **Image > Convert to Another Mode…** makes it hires, PETSCII, FLI or AFLI.
 
 ![The image editor](pictures/image.png)
 
@@ -353,14 +353,31 @@ picture is in multicolor; **Image > Convert to Another Mode…** makes it hires 
 | **Multicolor** | 160 x 200, twice as wide as high | In each field of 4 x 8 dots three colors, and the background everywhere |
 | **Hires** | 320 x 200 | In each field of 8 x 8 dots two colors |
 | **PETSCII** | 40 x 25 characters of the C64 | One color for each character, and the background. **Small letters** takes the C64's other set |
+| **FLI** | 160 x 200, twice as wide as high | In each piece of 4 x 1 dots three colors, and the line's own background. Each line can have another background |
+| **AFLI** | 320 x 200 | In each piece of 8 x 1 dots two colors |
+
+![An FLI picture: a gradient at the top, lines with a blue background, the FLI bug hatched on the left](pictures/fli.png)
+
+**FLI and AFLI** change the colors in every line, where the other modes change them every 8 lines. The C64 can do that only with a
+program that tells its graphics chip in each line where the next colors are; the SDK has it (`c64::fx::Fli`). It costs something:
+
+- **The FLI bug.** The 24 dots on the left of each line but the first can't have colors of their own: FLI shows the line's background
+  there, AFLI light gray. The editor draws lines over them and keeps them so.
+- The last three lines keep the colors of the line above them.
+- While the picture is shown, the program has a third of the processor's time, and no sprites in the picture's lines.
+- The picture takes the memory from $C000 to $FFFF, so the program starts with `c64::main!(start, stack_top = 0xC000)`. The **Memory Map**
+  says so if it doesn't.
+
+**Image > Tool > Background of Lines** (K, only in FLI) gives lines their own background: drag over them with the left button for its
+color, with the right one for the other. **All lines** on the right sets the background of every line.
 
 The left button draws with the first color, the right one with the second. Click a color below for the left button, right-click it for the
 right one. In PETSCII the tools put the chosen character; **Draws** says whether they put the character, its color or both.
 
 **The C64's rules.** Where you draw, your color wins: if a field gets one color too many, the color that is used least there becomes yours,
 so shapes stay as they are. Pictures from other programs or from the text can break the rules: such fields get a red frame (**Image > Show
-Clashes**, C), and the program doesn't build until they are right. **Image > Fix Colors** (Ctrl+Shift+F) gives each of them the colors
-that look nearest.
+Clashes**, C), and the program doesn't build until they are right. In FLI and AFLI the frames are one line high: each piece of a line has
+its own colors. **Image > Fix Colors** (Ctrl+Shift+F) gives each of them the colors that look nearest.
 
 The C64's characters for PETSCII come from your VICE; the IDE has no copy of them.
 
@@ -370,14 +387,27 @@ The C64's characters for PETSCII come from your VICE; the IDE has no copy of the
 |---|---|
 | Pencil | Draws where the mouse goes |
 | Line, Rectangle, Filled Rectangle, Ellipse, Filled Ellipse | From where you press the button to where you let it go |
+| Curve | From where you press the button to where you let it go, bent through the middle of the way the mouse went: draw an arc, get a smooth one |
+| Polygon, Filled Polygon | A corner with each click; a double click or Enter ends it with a last corner, Escape gives it up. A filled star has a hole in its middle |
 | Fill | All dots around of the same color |
+| Gradient Fill | Fills the area of the same color where you press the button, from the left button's color to the right one's, over all colors between them by brightness. **Gradient**: along the line you drag, around the first point, or from the area's edge into its middle. **Dither**: ordered 4 x 4, checkerboard, Floyd–Steinberg, Atkinson, or none for bands. With the right button it runs the other way |
 | Airbrush | Dots by chance around the mouse. **Radius** sets how wide |
+| Background of Lines | FLI: the lines you drag over get the button's color as their background |
 | Pick Color | A click takes the color under the mouse for the left button, a right-click for the right one |
 | Rectangle Selection | Takes a part as a **brush**: the second color is empty in it. A click puts it down, as often as you like; Escape drops it |
 
-**Image > Mirror** draws a second time on the other side, left and right (M) or top and bottom (Shift+M), or both. Flip Horizontally,
-Flip Vertically (H, V) turn the brush if there is one, else the whole picture; Rotate Brush 90° (T) turns the brush. Ctrl+X, Ctrl+C,
-Ctrl+V and Ctrl+A work with the brush; Ctrl+A takes the whole picture.
+**Image > Mirror** draws a second time on the other side, left and right (M) or top and bottom (Shift+M), or both. **Without Seams** (W)
+lets what goes out on one side come in on the other, for pictures that repeat as tiles.
+
+**Image > Stencil**: the colors in it stay as they are, whatever you draw over them. **Keep Second Color** (Shift+S) puts the right
+button's color in or takes it out; the row of colors on the right shows the stencil, and a click there does the same for any color.
+**Clear Stencil** empties it. The C64's rules come first: where a field has no room for a color of the stencil, it changes all the same.
+
+Flip Horizontally, Flip Vertically (H, V) turn the brush if there is one, else the whole picture. **Image > Brush**: Rotate 90° (T), and
+**Twice as Big** (]) and **Half as Big** ([): a smaller brush mixes the colors of the dots it puts together, and takes the color nearest to
+that. Ctrl+X, Ctrl+C, Ctrl+V and Ctrl+A work with the brush; Ctrl+A takes the whole picture.
+
+**Image > Magnifier** (Z) shows the dots around the mouse five times as big, beside the picture.
 
 ### Photos
 
@@ -388,7 +418,7 @@ window: on the left the photo, on the right what the C64 shows. Each change is s
 
 | Setting | What it does |
 |---|---|
-| Mode | Multicolor, hires or PETSCII |
+| Mode | Multicolor, hires, PETSCII, FLI or AFLI. FLI chooses a background for each line, the one most of its dots are nearest to |
 | Fit | **Fill the screen** cuts off what is too much, **Whole photo** puts black around it, **Stretch** changes its shape. The C64's dots are a little narrower than high (PAL); the IDE knows that |
 | Dither | Mixes two colors where the C64 has none in between: ordered patterns (2 x 2, 4 x 4, 8 x 8), checker, Floyd–Steinberg or Atkinson. **Strength** says how much |
 | Background | Chosen from the photo, or the one you choose |
@@ -409,6 +439,18 @@ A picture in multicolor or hires puts its dots at $E000 and its colors at $C000,
 **Memory Map** shows these places. `show_at` takes another place (`VideoLayout`). A PETSCII picture is on the normal text screen at $0400.
 `print!` writes there, too.
 
+An FLI or AFLI picture is the SDK's `fx::Fli`. `show()` puts its 8 screens at $C000 and its dots at $E000, and starts a raster table that
+has only the FLI entry. A program with a raster table of its own calls `place()` instead, and puts `c64::fx::fli()` first in its table:
+
+```rust
+c64::main!(start, stack_top = 0xC000);
+
+fn start() {
+    assets::sunset::PICTURE.show();
+    loop {}
+}
+```
+
 ### Other programs
 
 | File | Import | Export |
@@ -417,20 +459,36 @@ A picture in multicolor or hires puts its dots at $E000 and its colors at $C000,
 | Advanced Art Studio (`.ocp`, 10018 bytes) | yes | multicolor |
 | Art Studio (`.art`, 9009 bytes) | yes | hires |
 | Doodle! (`.dd`, `.ddl`, 9218 bytes) | yes | hires |
-| Bytes (`.bin`): dots, colors of the screen, and in multicolor the color RAM and the background, each in its own file | | multicolor, hires |
+| Amica Paint (`.ami`, packed) | yes | multicolor |
+| FLI Graph 2.2 (`.bml`, `.fli`, 17474 bytes), the file the SDK's `fx::Fli` takes | yes | FLI |
+| AFLI-editor 2.0 (`.afl`, 16386 bytes), which `fx::Fli` takes, too | yes | AFLI |
+| Bytes (`.bin`): dots, colors of the screen, and in multicolor the color RAM and the background, each in its own file. FLI: the 8 screens in one file, the color RAM, and the background of each line | | multicolor, hires, FLI, AFLI |
 | PETSCII bytes (`.bin`, `.pet`, 2002 bytes): characters, colors, border, background | yes | PETSCII |
+| PETSCII as Rust (`.rs`): the codes and the colors as tables, for a program of the SDK | | PETSCII |
+| A C64 program (`.prg`) that shows the picture: LOAD and RUN, a key ends it | | all |
 | PNG, 320 x 200 dots as the C64 shows them | as a photo | all |
 
-The IDE knows a C64 picture by its length, so a `.prg` of one of these lengths works, too. **Image > Export…** asks for the format by the file's type.
+The IDE knows a C64 picture by its length (Amica Paint by its name, since packed files differ in length), so a file of one of these lengths
+with another name works, too. **Image > Export…** asks for the format by the file's type.
+
+The program that shows the picture is the IDE's own, in `c64/cc64-viewer` (MIT or Apache-2.0, as you like): it is about 30 KB, since the
+picture lies in it as the graphics chip reads it. Its FLI and AFLI need a PAL C64 (the SDK's `fx::Fli` works on both): on NTSC
+the program shows them with the colors of the first line of each row.
 
 ### Keys in the image editor
 
 | Keys | What |
 |---|---|
 | P, L, R, B, E, D, F, A | Pencil, line, rectangle, filled rectangle, ellipse, filled ellipse, fill, airbrush |
+| U, O, Shift+O, Shift+F | Curve, polygon, filled polygon, gradient fill |
+| K | Background of lines (FLI) |
 | I, S | Pick color, rectangle selection |
-| M, Shift+M | Mirror left and right, top and bottom |
+| M, Shift+M, W | Mirror left and right, top and bottom; without seams |
+| Shift+S | Keep the second color (stencil) |
 | H, V, T | Flip horizontally, flip vertically, rotate the brush 90° |
+| ], [ | The brush twice as big, half as big |
+| Z | Magnifier |
+| Enter, double click | End a polygon |
 | Delete | Clear the picture |
 | Ctrl+Shift+F | Fix colors |
 | C, G | Show clashes, show the grid |
@@ -439,8 +497,7 @@ The IDE knows a C64 picture by its length, so a `.prg` of one of these lengths w
 | Escape | Drop the brush, or stop what is being drawn |
 | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A | Cut, copy, paste a brush, take the whole picture |
 
-Not there yet: FLI and AFLI, layers, gradients, polygons, curves, a stencil, and Amica Paint and FLI Graph. They come with the second image
-editor.
+Not there yet: layers, IFLI, the character modes (as pictures; the map editor has them), and VICE's own palettes.
 
 ## Music
 

@@ -82,6 +82,20 @@ enum Question {
         turn: BrushTurn,
         wide: usize,
     },
+    /// A brush of colours in another size: each new dot gets the colour nearest to the mean of the old ones it
+    /// covers; where most of them are empty, it is empty. PETSCII brushes take the nearest place instead.
+    ScaleBrush {
+        width: usize,
+        dots: Vec<Option<u8>>,
+        #[serde(default)]
+        colors: Vec<u8>,
+        #[serde(rename = "newWidth")]
+        new_width: usize,
+        #[serde(rename = "newHeight")]
+        new_height: usize,
+        #[serde(default)]
+        palette: cc_assets::picture::PaletteName,
+    },
     /// What a tool would do to a map's cells, while the mouse moves.
     Paint {
         width: usize,
@@ -115,8 +129,15 @@ struct ShownPicture {
     lower: bool,
     dots: String,
     colors: String,
+    /// FLI: the background of each line, a digit for each.
+    #[serde(default)]
+    backgrounds: String,
+    /// Where the C64 can't show the colours: fields of 8 x 8 screen dots, in FLI and AFLI pieces of a line, 8 x 1.
+    /// By their number, 40 in each row of them.
     #[serde(default, skip_deserializing)]
     clashes: Vec<usize>,
+    #[serde(default, skip_deserializing, rename = "clashHeight")]
+    clash_height: usize,
 }
 
 const HEX: &[u8; 16] = b"0123456789ABCDEF";
@@ -146,7 +167,9 @@ fn shown_picture(p: &Image) -> ShownPicture {
         lower: p.lower,
         dots: to_hex(&p.dots, petscii),
         colors: to_hex(&p.colors, false),
+        backgrounds: to_hex(&p.backgrounds, false),
         clashes: p.clashes(),
+        clash_height: p.mode.clash_height(),
     }
 }
 
@@ -160,9 +183,10 @@ fn from_shown(s: ShownPicture) -> Result<Image, Value> {
         lower: s.lower,
         dots: from_hex(&s.dots, petscii),
         colors: from_hex(&s.colors, false),
+        backgrounds: from_hex(&s.backgrounds, false),
     };
     let size = s.mode.width() * s.mode.height();
-    if p.dots.len() != size || (petscii && p.colors.len() != size) {
+    if p.dots.len() != size || (petscii && p.colors.len() != size) || (s.mode == Mode::Fli && p.backgrounds.len() != s.mode.height()) {
         return Err(json!({ "text": "this picture has the wrong number of dots" }));
     }
     Ok(p)
@@ -194,6 +218,44 @@ fn turn_brush(width: usize, dots: &[Option<u8>], colors: &[u8], turn: BrushTurn,
     let dots: Vec<Option<u8>> = order.iter().map(|i| dots.get(*i).copied().flatten()).collect();
     let colors: Vec<u8> = if colors.is_empty() { vec![] } else { order.iter().map(|i| colors.get(*i).copied().unwrap_or(0)).collect() };
     json!({ "width": nw, "dots": dots, "colors": colors })
+}
+
+fn scale_brush(width: usize, dots: &[Option<u8>], colors: &[u8], (nw, nh): (usize, usize), palette: &cc_vic::Palette) -> Value {
+    let w = width.max(1);
+    let h = dots.len().div_ceil(w).max(1);
+    let (nw, nh) = (nw.clamp(1, 320), nh.clamp(1, 200));
+    let lab = palette.map(cc_vic::oklab);
+    let petscii = !colors.is_empty();
+    let mut new_dots = Vec::with_capacity(nw * nh);
+    let mut new_colors = Vec::with_capacity(if petscii { nw * nh } else { 0 });
+    for y in 0..nh {
+        for x in 0..nw {
+            // The old dots under the new one: at least the one at its middle.
+            let (x0, x1) = (x * w / nw, ((x + 1) * w).div_ceil(nw).max(x * w / nw + 1).min(w));
+            let (y0, y1) = (y * h / nh, ((y + 1) * h).div_ceil(nh).max(y * h / nh + 1).min(h));
+            if petscii {
+                let i = ((y0 + y1) / 2) * w + (x0 + x1) / 2;
+                new_dots.push(dots.get(i).copied().flatten());
+                new_colors.push(colors.get(i).copied().unwrap_or(0));
+                continue;
+            }
+            let under: Vec<Option<u8>> = (y0..y1).flat_map(|oy| (x0..x1).map(move |ox| oy * w + ox)).map(|i| dots.get(i).copied().flatten()).collect();
+            let full: Vec<u8> = under.iter().flatten().copied().collect();
+            if full.len() * 2 < under.len() || full.is_empty() {
+                new_dots.push(None);
+                continue;
+            }
+            let mean = full.iter().fold([0.0f32; 3], |m, c| {
+                let l = lab[*c as usize & 15];
+                [m[0] + l[0], m[1] + l[1], m[2] + l[2]]
+            });
+            let mean = mean.map(|v| v / full.len() as f32);
+            let distance = |c: usize| (0..3).map(|k| (lab[c][k] - mean[k]).powi(2)).sum::<f32>();
+            let best = (0..16).min_by(|a, b| distance(*a).total_cmp(&distance(*b))).unwrap_or(0);
+            new_dots.push(Some(best as u8));
+        }
+    }
+    json!({ "width": nw, "dots": new_dots, "colors": new_colors })
 }
 
 /// Dots go over the border as digits: short, and quick to read.
@@ -301,6 +363,9 @@ fn answer(q: Question) -> Result<Value, Value> {
             json!(shown_picture(&p))
         }
         Question::TurnBrush { width, dots, colors, turn, wide } => turn_brush(width, &dots, &colors, turn, wide),
+        Question::ScaleBrush { width, dots, colors, new_width, new_height, palette } => {
+            scale_brush(width, &dots, &colors, (new_width, new_height), palette.colors())
+        }
         Question::Paint { width, mut cells, tool, points, brush, random, seed } => {
             paint_cells(width, &mut cells, tool, &points, &brush, random.then_some(seed));
             json!(cells)
@@ -452,6 +517,43 @@ mod tests {
             json!({ "ask": "drawPicture", "picture": t["ok"], "edit": { "op": "draw", "tool": "pencil", "points": [[1, 0]], "code": 255, "color": null } }),
         );
         assert_eq!(&d["ok"]["dots"].as_str().unwrap()[..6], "20FF20");
+
+        // FLI: a background for each line, and clashes in pieces of a line.
+        let f = get(json!({ "ask": "readPicture", "text": Image::new(Mode::Fli).write() }));
+        assert_eq!(
+            (f["ok"]["backgrounds"].as_str().unwrap().len(), f["ok"]["clashHeight"].as_u64(), f["ok"]["dots"].as_str().unwrap().len()),
+            (200, Some(1), 32000)
+        );
+        let three = json!({ "op": "draw", "tool": "line", "points": [[20, 5], [23, 5]], "color": 3 });
+        let mut g = get(json!({ "ask": "drawPicture", "picture": f["ok"], "edit": three }))["ok"].clone();
+        for (x, c) in [(21, 4), (22, 5)] {
+            g = get(json!({ "ask": "drawPicture", "picture": g, "edit": { "op": "draw", "tool": "pencil", "points": [[x, 5]], "color": c } }))["ok"].clone();
+        }
+        // Drawing follows the rules: the piece keeps 3 colours besides the line's background, the last one drawn among them.
+        assert_eq!(g["clashes"], json!([]));
+        let piece = &g["dots"].as_str().unwrap()[5 * 160 + 20..][..4];
+        assert!(piece.contains('5') && piece.chars().collect::<std::collections::HashSet<_>>().len() <= 3, "{piece}");
+        let mut wrong = f["ok"].clone();
+        wrong["backgrounds"] = json!("0");
+        assert!(get(json!({ "ask": "drawPicture", "picture": wrong, "edit": three }))["error"]["text"].is_string());
+    }
+
+    #[test]
+    fn brushes_scale() {
+        let scale = |w: usize, dots: Vec<Option<u8>>, nw: usize, nh: usize| {
+            get(json!({ "ask": "scaleBrush", "width": w, "dots": dots, "newWidth": nw, "newHeight": nh }))["ok"].clone()
+        };
+        // Twice as big: each dot four times.
+        let b = scale(2, vec![Some(1), None, Some(2), Some(6)], 4, 4);
+        assert_eq!(b["width"], 4);
+        assert_eq!(b["dots"], json!([1, 1, null, null, 1, 1, null, null, 2, 2, 6, 6, 2, 2, 6, 6]));
+        // Half as big: black and white become a grey; mostly empty stays empty.
+        let b = scale(2, vec![Some(0), Some(1), Some(1), Some(0)], 1, 1);
+        assert!([11, 12].contains(&b["dots"][0].as_u64().unwrap()), "{b}");
+        assert_eq!(scale(2, vec![Some(0), None, None, None], 1, 1)["dots"], json!([null]));
+        // PETSCII: the codes stay as they are, with their colours.
+        let b = get(json!({ "ask": "scaleBrush", "width": 2, "dots": [1, 2], "colors": [3, 4], "newWidth": 4, "newHeight": 1 }))["ok"].clone();
+        assert_eq!((b["dots"].clone(), b["colors"].clone()), (json!([1, 1, 2, 2]), json!([3, 3, 4, 4])));
     }
 
     #[test]

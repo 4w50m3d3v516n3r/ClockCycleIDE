@@ -105,7 +105,9 @@ fn screen(b: &[u8]) -> Option<Screen> {
     let word = |o: usize| b.get(o..o + 2).map(|w| u16::from_le_bytes([w[0], w[1]]));
     let info = u32::from_le_bytes(b.get(..4)?.try_into().ok()?) as usize;
     let (width, height) = (word(4)?, word(6)?);
-    let inner = (word(8)?, word(10)?, word(12)?, word(14)?);
+    // VICE 3.10 says that the inner part begins a line lower than it does: the first line of a bitmap (line 51 of
+    // the C64) is in the line above (`cc-formats/tests/viewer.rs` compares every dot).
+    let inner = (word(8)?, word(10)?.saturating_sub(1), word(12)?, word(14)?);
     if *b.get(16)? != 8 {
         return None;
     }
@@ -494,7 +496,8 @@ mod tests {
         assert_eq!(executed(&b[..b.len() - 1]), None);
 
         let mut p = 13u32.to_le_bytes().to_vec();
-        for w in [4u16, 2, 1, 0, 2, 2] {
+        // The inner part's top as VICE says it: 1, really 0.
+        for w in [4u16, 2, 1, 1, 2, 2] {
             p.extend(w.to_le_bytes());
         }
         p.push(8);

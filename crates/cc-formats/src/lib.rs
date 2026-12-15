@@ -9,6 +9,7 @@ mod raw;
 pub mod sidfactory;
 mod spritepad;
 pub mod tiles;
+pub mod viewer;
 
 use cc_assets::sheet::{Frame, Sheet, Sprite};
 use cc_assets::{free_name, to_name};

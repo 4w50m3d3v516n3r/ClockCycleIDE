@@ -1,6 +1,6 @@
 [package]
 name = "cc-formats"
-description = "Files of other programs: sprites, characters and pictures as bytes, PNG, SpritePad, Koala, Art Studio, Doodle; photos"
+description = "Files of other programs: sprites, characters and pictures as bytes, PNG, SpritePad, Koala, Art Studio, Doodle, Amica, FLI; photos; pictures as C64 programs"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 cc-assets.workspace = true
 cc-vic.workspace = true
+cc-6502.workspace = true
 serde.workspace = true
 png = "0.18"
 flate2 = "1"
@@ -16,6 +17,9 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 
 [dev-dependencies]
 cc-sid.workspace = true
+cc-vice.workspace = true
+tempfile.workspace = true
+png = "0.18"
 
 [lints]
 workspace = true

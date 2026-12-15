@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::bitmap::{self, CELLS, COLUMNS, HEIGHT, Mode, distance, subsets};
+use crate::fli::{self, Kind};
 use crate::{Palette, oklab_linear};
 
 /// What a picture becomes.
@@ -14,6 +15,9 @@ pub enum Target {
     Multicolor,
     /// Characters of the C64's own set, one colour each on a shared background.
     Petscii,
+    /// Colours for every line: multicolour (FLI) and hires (AFLI).
+    Fli,
+    Afli,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -89,6 +93,8 @@ pub enum Converted {
     Bitmap { mode: Mode, background: u8, dots: Vec<u8> },
     /// The code and the colour of each of the 40 x 25 characters.
     Petscii { background: u8, codes: Vec<u8>, colors: Vec<u8> },
+    /// The colour of each dot, and a background for each line (FLI; AFLI has none).
+    Fli { kind: Kind, backgrounds: Vec<u8>, dots: Vec<u8> },
 }
 
 /// A hires dot of a PAL C64 is a little narrower than high.
@@ -97,7 +103,7 @@ pub const ASPECT: f32 = 0.936;
 /// None: `stop` said so. PETSCII needs the character set: 2048 bytes, 8 for each character.
 pub fn convert(photo: &Photo, s: &Settings, palette: &Palette, characters: Option<&[u8]>, stop: &dyn Fn() -> bool) -> Option<Converted> {
     let width = match s.target {
-        Target::Multicolor => 160,
+        Target::Multicolor | Target::Fli => 160,
         _ => 320,
     };
     let lab = look(photo, s, width);
@@ -117,10 +123,113 @@ pub fn convert(photo: &Photo, s: &Settings, palette: &Palette, characters: Optio
                 }
                 sets.push(best_set(&lab, mode, cell, background, &colors, s.dither != Dither::None));
             }
-            let dots = dither(&lab, mode, &sets, &colors, s);
+            let dots = dither(&lab, mode.width(), |x, y| mode.cell(x, y), &sets, &colors, s);
+            debug_assert!(bitmap::clashes(mode, background, &dots).is_empty());
             Some(Converted::Bitmap { mode, background, dots })
         }
+        Target::Fli | Target::Afli => {
+            let kind = if s.target == Target::Fli { Kind::Fli } else { Kind::Afli };
+            let backgrounds = match kind {
+                Kind::Fli => line_backgrounds(&lab, s.background, &colors),
+                Kind::Afli => vec![0; HEIGHT],
+            };
+            let sets = line_sets(&lab, kind, &backgrounds, &colors, s.dither != Dither::None, stop)?;
+            let dots = dither(&lab, kind.width(), |x, y| kind.piece_of(x, y), &sets, &colors, s);
+            debug_assert!(fli::clashes(kind, &backgrounds, &dots).is_empty());
+            Some(Converted::Fli { kind, backgrounds, dots })
+        }
     }
+}
+
+/// FLI: for each line the colour that most of its dots are nearest to, or the one that was chosen.
+fn line_backgrounds(lab: &[[f32; 3]], chosen: Option<u8>, colors: &[[f32; 3]; 16]) -> Vec<u8> {
+    let w = Kind::Fli.width();
+    (0..HEIGHT)
+        .map(|y| {
+            chosen.unwrap_or_else(|| {
+                let mut n = [0_u32; 16];
+                (0..w).filter(|x| !Kind::Fli.in_bug(*x, y)).for_each(|x| n[nearest(lab[y * w + x], colors, 0..16) as usize] += 1);
+                (0..16).max_by_key(|c| (n[*c as usize], std::cmp::Reverse(*c))).unwrap_or(0)
+            })
+        })
+        .collect()
+}
+
+/// The colours of each piece of a line (40 x 200): the line's background, the line's two, and the field's
+/// colour RAM (FLI); the line's two (AFLI). In the bug only the colour the C64 shows there.
+fn line_sets(lab: &[[f32; 3]], kind: Kind, backgrounds: &[u8], colors: &[[f32; 3]; 16], mixing: bool, stop: &dyn Fn() -> bool) -> Option<Vec<Vec<u8>>> {
+    let w = kind.width();
+    let mut sets = vec![vec![]; COLUMNS * HEIGHT];
+    for cell in 0..CELLS {
+        if cell % COLUMNS == 0 && stop() {
+            return None;
+        }
+        let (x0, top) = (cell % COLUMNS * kind.piece(), cell / COLUMNS * 8);
+        // The groups of lines with the same two colours: 196 to 199 are one.
+        let mut groups: Vec<Vec<usize>> = vec![];
+        for y in top..top + 8 {
+            match groups.last_mut() {
+                Some(g) if y > fli::LAST_OWN && g[0] >= fli::LAST_OWN => g.push(y),
+                _ => groups.push(vec![y]),
+            }
+        }
+        let dots = |lines: &[usize]| -> Vec<(usize, [f32; 3])> {
+            lines.iter().flat_map(|y| (x0..x0 + kind.piece()).filter(move |x| !kind.in_bug(*x, *y)).map(move |x| (*y, lab[y * w + x]))).collect()
+        };
+        let all = dots(&(top..top + 8).collect::<Vec<_>>());
+        let mut fit: Vec<(f32, u8)> = (0..16u8).map(|c| (all.iter().map(|(_, p)| distance(*p, colors[c as usize])).sum(), c)).collect();
+        fit.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let candidates: Vec<u8> = fit.iter().take(if kind == Kind::Fli { 6 } else { 7 }).map(|f| f.1).collect();
+        let error = |dots: &[(usize, [f32; 3])], set: &[u8], shared: Option<u8>| -> f32 {
+            dots.iter()
+                .map(|(y, p)| {
+                    let bg = (kind == Kind::Fli).then(|| backgrounds[*y]);
+                    let s: Vec<u8> = set.iter().copied().chain(shared).chain(bg).collect();
+                    let mut best = f32::MAX;
+                    for (i, a) in s.iter().enumerate() {
+                        best = best.min(distance(*p, colors[*a as usize]));
+                        if mixing {
+                            for b in &s[i + 1..] {
+                                best = best.min(mix(*p, colors[*a as usize], colors[*b as usize]).0);
+                            }
+                        }
+                    }
+                    best
+                })
+                .sum()
+        };
+        // For each colour of the colour RAM (FLI), the best two for each group, and the sum of their errors.
+        let pairs_for = |shared: Option<u8>| -> (f32, Vec<Vec<u8>>) {
+            let own: Vec<u8> = candidates.iter().copied().filter(|c| Some(*c) != shared).collect();
+            let mut total = (0.0, vec![]);
+            for lines in &groups {
+                let d = dots(lines);
+                let (e, pair) = subsets(own.len(), 2)
+                    .map(|s| s.iter().map(|i| own[*i]).collect::<Vec<u8>>())
+                    .map(|p| (error(&d, &p, shared), p))
+                    .min_by(|a, b| a.0.total_cmp(&b.0))
+                    .unwrap_or((0.0, vec![]));
+                total.0 += e;
+                total.1.push(pair);
+            }
+            total
+        };
+        let choices: Vec<Option<u8>> = if kind == Kind::Fli { candidates.iter().copied().map(Some).collect() } else { vec![None] };
+        let (shared, pairs) =
+            choices.into_iter().map(|s| (s, pairs_for(s))).min_by(|a, b| a.1.0.total_cmp(&b.1.0)).map(|(s, (_, p))| (s, p)).unwrap_or((None, vec![]));
+        for (lines, pair) in groups.iter().zip(pairs) {
+            for &y in lines {
+                let bg = (kind == Kind::Fli).then(|| backgrounds[y]);
+                sets[y * COLUMNS + cell % COLUMNS] = pair.iter().copied().chain(shared).chain(bg).collect();
+            }
+        }
+    }
+    for y in 1..HEIGHT {
+        for column in 0..fli::BUG_COLUMNS {
+            sets[y * COLUMNS + column] = vec![kind.bug_color(backgrounds, y)];
+        }
+    }
+    Some(sets)
 }
 
 /// The photo with `width` x 200 dots, as OKLab, with brightness, contrast and saturation.
@@ -282,9 +391,9 @@ fn pattern(d: Dither, x: usize, y: usize) -> f32 {
     (bayer(n, x, y) as f32 + 0.5) / (n * n) as f32
 }
 
-fn dither(lab: &[[f32; 3]], mode: Mode, sets: &[Vec<u8>], colors: &[[f32; 3]; 16], s: &Settings) -> Vec<u8> {
-    let w = mode.width();
-    let set = |x: usize, y: usize| &sets[mode.cell(x, y)];
+/// Each dot gets a colour of its piece's set (`piece`: which one).
+fn dither(lab: &[[f32; 3]], w: usize, piece: impl Fn(usize, usize) -> usize, sets: &[Vec<u8>], colors: &[[f32; 3]; 16], s: &Settings) -> Vec<u8> {
+    let set = |x: usize, y: usize| &sets[piece(x, y)];
     let mut dots = vec![0; w * HEIGHT];
     match s.dither {
         Dither::FloydSteinberg | Dither::Atkinson => {
@@ -344,7 +453,6 @@ fn dither(lab: &[[f32; 3]], mode: Mode, sets: &[Vec<u8>], colors: &[[f32; 3]; 16
             }
         }
     }
-    debug_assert!(bitmap::clashes(mode, sets[0].first().copied().filter(|_| mode == Mode::Multicolor).unwrap_or(0), &dots).is_empty());
     dots
 }
 
@@ -440,8 +548,52 @@ mod tests {
                 assert!(bitmap::clashes(mode, background, &dots).is_empty(), "{dither:?} {target:?}");
             }
         }
+        for dither in [Dither::Bayer2, Dither::Checker, Dither::FloydSteinberg, Dither::Atkinson] {
+            for target in [Target::Fli, Target::Afli] {
+                let s = Settings { target, dither, ..Settings::default() };
+                let start = std::time::Instant::now();
+                let (kind, backgrounds, dots) = lines(convert(&p, &s, &PEPTO, None, &|| false));
+                assert!(fli::clashes(kind, &backgrounds, &dots).is_empty(), "{dither:?} {target:?}");
+                assert!(start.elapsed().as_millis() < 3000, "{dither:?} {target:?}: {:?}", start.elapsed());
+            }
+        }
         // Stopped: nothing.
         assert_eq!(convert(&p, &Settings::default(), &PEPTO, None, &|| true), None);
+        assert_eq!(convert(&p, &Settings { target: Target::Fli, ..Settings::default() }, &PEPTO, None, &|| true), None);
+    }
+
+    fn lines(c: Option<Converted>) -> (Kind, Vec<u8>, Vec<u8>) {
+        match c {
+            Some(Converted::Fli { kind, backgrounds, dots }) => (kind, backgrounds, dots),
+            x => panic!("{x:?}"),
+        }
+    }
+
+    #[test]
+    fn colours_for_every_line() {
+        // Bands of the palette across, and each line a little different: FLI keeps them all.
+        let rgb = photo(320, 200, |x, y| COLODORE[(x / 20 + y / 50) % 16]);
+        for (target, kind) in [(Target::Fli, Kind::Fli), (Target::Afli, Kind::Afli)] {
+            for dither in [Dither::None, Dither::Bayer4, Dither::FloydSteinberg, Dither::Atkinson] {
+                let s = Settings { target, fit: Fit::Stretch, dither, ..Settings::default() };
+                let start = std::time::Instant::now();
+                let (k, backgrounds, dots) = lines(convert(&Photo { width: 320, height: 200, rgb: &rgb }, &s, &COLODORE, None, &|| false));
+                let took = start.elapsed();
+                assert_eq!((k, dots.len(), backgrounds.len()), (kind, kind.size(), HEIGHT));
+                assert!(fli::clashes(kind, &backgrounds, &dots).is_empty(), "{target:?} {dither:?}");
+                // Far from the bug and the bands' edges, every colour as it was.
+                let w = kind.width();
+                for (x, y) in [(w / 2 + w / 32, 25), (w - w / 32, 120), (w / 4 + w / 32, 180)] {
+                    let want = (x * 320 / w / 20 + y / 50) % 16;
+                    assert_eq!(dots[y * w + x], want as u8, "{target:?} {dither:?} at {x}, {y}");
+                }
+                assert!(took.as_millis() < 3000, "{target:?} {dither:?} took {took:?}");
+            }
+        }
+        // A background that was chosen is in every line.
+        let s = Settings { target: Target::Fli, background: Some(6), ..Settings::default() };
+        let (_, backgrounds, _) = lines(convert(&Photo { width: 320, height: 200, rgb: &rgb }, &s, &COLODORE, None, &|| false));
+        assert!(backgrounds.iter().all(|b| *b == 6));
     }
 
     #[test]

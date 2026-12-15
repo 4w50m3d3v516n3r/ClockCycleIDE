@@ -183,22 +183,34 @@ function both(c: Command, run: (d: NonNullable<ReturnType<typeof designer>>) => 
 function image(label: string, run: (d: PictureDesigner) => unknown, more: Partial<Command> & { icon?: string } = {}): Command {
   return { label, ownKeys: true, enabled: () => !!pictures()?.picture, run: () => run(pictures()!), ...more };
 }
-const imageTool = (label: string, id: PictureTool, key: string, icon: string = id): Command =>
-  image(label, (d) => (d.dropBrush(), (po.tool = id)), { keys: [key], icon, checked: () => po.tool === id && !pictures()?.brush });
+const imageTool = (label: string, id: PictureTool, key: string, icon: string = id, enabled?: () => boolean): Command =>
+  image(label, (d) => (d.dropBrush(), (po.tool = id)), { keys: [key], icon, checked: () => po.tool === id && !pictures()?.brush, ...(enabled ? { enabled } : {}) });
+const bitmap = () => !!pictures()?.picture && !pictures()!.petscii;
 const zoom = (by: number) => (po.zoom = Math.max(1, Math.min(8, po.zoom + by)));
 const p = {
   pencil: imageTool(m.pencil, "pencil", "p"),
   line: imageTool(m.line, "line", "l"),
+  curve: imageTool(m.curve, "curve", "u", "curve", bitmap),
   rectangle: imageTool(m.rectangle, "rectangle", "r"),
   box: imageTool(m.box, "box", "b"),
   ellipse: imageTool(m.ellipse, "ellipse", "e"),
   disc: imageTool(m.disc, "disc", "d"),
+  polygon: imageTool(m.polygon, "polygon", "o", "polygon", bitmap),
+  filledPolygon: imageTool(m.filledPolygon, "filledPolygon", "shift+o", "filledPolygon", bitmap),
   fill: imageTool(m.fill, "fill", "f"),
+  gradient: imageTool(m.gradient, "gradient", "shift+f", "gradient", bitmap),
   spray: imageTool(m.airbrush, "spray", "a"),
+  lines: imageTool(m.lineBackground, "lines", "k", "lines", () => pictures()?.picture?.mode === "Fli"),
   picker: imageTool(m.pickColor, "picker", "i"),
   select: imageTool(m.selection, "select", "s"),
   across: image(m.mirrorAcross, () => (po.across = !po.across), { keys: ["m"], icon: "mirror", checked: () => po.across }),
   down: image(m.mirrorDown, () => (po.down = !po.down), { keys: ["shift+m"], icon: "mirrorDown", checked: () => po.down }),
+  wrap: image(m.withoutSeams, () => (po.wrap = !po.wrap), { keys: ["w"], icon: "wrap", checked: () => po.wrap }),
+  stencil: image(m.protectColor, (d) => d.toggleStencil(), { keys: ["shift+s"], icon: "stencil", enabled: bitmap, checked: () => !!pictures() && po.stencil.includes(pictures()!.paper) }),
+  noStencil: image(m.noStencil, () => (po.stencil = []), { enabled: () => po.stencil.length > 0 }),
+  bigger: image(m.brushBigger, (d) => d.scaleBrush(2), { keys: ["]"], enabled: () => !!pictures()?.brush }),
+  smaller: image(m.brushSmaller, (d) => d.scaleBrush(0.5), { keys: ["["], enabled: () => !!pictures()?.brush }),
+  magnifier: image(m.magnifier, () => (po.magnifier = !po.magnifier), { keys: ["z"], icon: "magnifier", checked: () => po.magnifier }),
   flipH: image(m.flipH, (d) => d.turn("flipHorizontally"), { keys: ["h"], icon: "flipH" }),
   flipV: image(m.flipV, (d) => d.turn("flipVertically"), { keys: ["v"], icon: "flipV" }),
   quarter: image(m.quarterBrush, (d) => d.turn("quarter"), { keys: ["t"], icon: "quarter", enabled: () => !!pictures()?.brush }),
@@ -488,14 +500,19 @@ const mapMenu: Submenu = {
   ],
 };
 
-const imageTools: Submenu = { label: m.spriteTool, items: () => [p.pencil, p.line, p.rectangle, p.box, p.ellipse, p.disc, p.fill, p.spray, "-", p.picker, p.select] };
-const mirror: Submenu = { label: m.mirror, items: () => [p.across, p.down] };
+const imageTools: Submenu = {
+  label: m.spriteTool,
+  items: () => [p.pencil, p.line, p.curve, p.rectangle, p.box, p.ellipse, p.disc, p.polygon, p.filledPolygon, "-", p.fill, p.gradient, p.spray, p.lines, "-", p.picker, p.select],
+};
+const mirror: Submenu = { label: m.mirror, items: () => [p.across, p.down, "-", p.wrap] };
+const stencil: Submenu = { label: m.stencil, items: () => [p.stencil, p.noStencil] };
+const brush: Submenu = { label: m.brush, items: () => [p.quarter, "-", p.bigger, p.smaller] };
 /** As Visual Studio has a menu Image while one is open. */
 const imageMenu: Submenu = {
   label: m.imageMenu,
   items: () => [
-    ...[p.import, p.export, p.convert, "-", imageTools, mirror, "-", p.flipH, p.flipV, p.quarter, p.clear, "-"] as const,
-    ...[p.fix, p.clashes, p.grid, "-", p.zoomIn, p.zoomOut] as const,
+    ...[p.import, p.export, p.convert, "-", imageTools, mirror, stencil, "-", p.flipH, p.flipV, brush, p.clear, "-"] as const,
+    ...[p.fix, p.clashes, p.grid, p.magnifier, "-", p.zoomIn, p.zoomOut] as const,
   ],
 };
 
@@ -564,8 +581,8 @@ export const mapKeys = (): Command[] => [...Object.values(w), c.undo, c.redo, c.
 
 /** The image editor's own bar. */
 export const imageToolbar = (): (Command | "-")[] => [
-  ...[p.pencil, p.line, p.rectangle, p.box, p.ellipse, p.disc, p.fill, p.spray, p.picker, p.select, "-"] as const,
-  ...[p.across, p.down, "-", p.flipH, p.flipV, p.quarter, "-", p.grid, p.clashes, p.fix, "-", p.zoomOut, p.zoomIn] as const,
+  ...[p.pencil, p.line, p.curve, p.rectangle, p.box, p.ellipse, p.disc, p.polygon, p.filledPolygon, p.fill, p.gradient, p.spray, p.lines, p.picker, p.select, "-"] as const,
+  ...[p.across, p.down, p.wrap, p.stencil, "-", p.flipH, p.flipV, p.quarter, "-", p.grid, p.clashes, p.fix, p.magnifier, "-", p.zoomOut, p.zoomIn] as const,
 ];
 export const imageKeys = (): Command[] => [...Object.values(p), c.undo, c.redo, c.cut, c.copy, c.paste, c.selectAll];
 

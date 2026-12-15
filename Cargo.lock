@@ -407,13 +407,16 @@ dependencies = [
 name = "cc-formats"
 version = "0.2.0"
 dependencies = [
+ "cc-6502",
  "cc-assets",
  "cc-sid",
  "cc-vic",
+ "cc-vice",
  "flate2",
  "image",
  "png",
  "serde",
+ "tempfile",
 ]
 
 [[package]]

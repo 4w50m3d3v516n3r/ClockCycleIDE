@@ -145,6 +145,88 @@ describe("pictures", () => {
     expect([img.data[8 * 4], img.data[0]]).toEqual([255, 255]);
   });
 
+  test("FLI: a background for each line, pieces of a line, the bug", () => {
+    const { model, d } = begin();
+    const rows = Array.from({ length: 200 }, () => `        "${"0".repeat(160)}",`).join("\n");
+    model.setValue(`(\n    format: 1,\n    mode: Fli,\n    background: Black,\n    border: Black,\n    backgrounds: "${"0".repeat(200)}",\n    rows: [\n${rows}\n    ],\n)\n`);
+    expect([d.mode, d.width, d.picture?.clashHeight, d.picture?.backgrounds.length]).toEqual(["Fli", 160, 1, 200]);
+    // Lines 10 to 19 get a blue background: their dots of the old one change with it.
+    options.tool = "lines";
+    d.ink = 6;
+    d.finish([[50, 10], [50, 19]], false);
+    expect([d.picture?.backgrounds.slice(9, 21), d.picture?.dots[15 * 160 + 80]]).toEqual(["066666666660", "6"]);
+    // Drawing in a line keeps three colors besides the line's background in each piece of 4.
+    options.tool = "pencil";
+    for (const [x, c] of [[40, 1], [41, 2], [42, 3], [43, 4]] as const) {
+      d.ink = c;
+      d.finish([[x, 30]], false);
+    }
+    expect(d.picture?.clashes).toEqual([]);
+    expect(new Set(d.picture?.dots.slice(30 * 160 + 40, 30 * 160 + 44)).size).toBeLessThanOrEqual(3);
+    // 160 wide dots fill the screen.
+    const img = render(d.picture!, Array(16).fill("#102030"), null);
+    expect([img.width, img.data[319 * 4 + 2]]).toEqual([320, 0x30]);
+  });
+
+  test("curves, polygons, gradients, the stencil, without seams", () => {
+    const { model, d } = begin();
+    // A polygon: corners one after the other.
+    options.tool = "filledPolygon";
+    d.ink = 1;
+    d.finish([[10, 10], [30, 10], [30, 30], [10, 30]], false);
+    expect([d.picture?.dots[20 * 160 + 20], d.picture?.dots[5 * 160 + 20]]).toEqual(["1", "0"]);
+    // A gradient in the area around: black to white, over the colors between by brightness.
+    options.tool = "gradient";
+    options.shape = "linear";
+    options.dither = "none";
+    [d.ink, d.paper] = [0, 1];
+    d.draw([[0, 100], [159, 100]], false);
+    expect(model.text).not.toContain('"02');
+    d.finish([[0, 100], [159, 100]], false);
+    const row = d.picture!.dots.slice(100 * 160, 101 * 160);
+    expect([row[0], row[159], new Set(row).size > 4]).toEqual(["0", "1", true]);
+    expect(d.picture?.dots[20 * 160 + 20]).toBe("1");
+    expect(d.picture?.clashes).toEqual([]);
+    // The stencil keeps red: a line over a red dot leaves it.
+    d.undo();
+    d.undo();
+    options.tool = "pencil";
+    d.ink = 2;
+    d.finish([[5, 50]], false);
+    d.paper = 2;
+    d.toggleStencil();
+    expect(options.stencil).toEqual([2]);
+    options.tool = "line";
+    d.ink = 7;
+    d.finish([[0, 50], [10, 50]], false);
+    expect(d.picture?.dots.slice(50 * 160, 50 * 160 + 7)).toBe("7777727");
+    d.toggleStencil();
+    expect(options.stencil).toEqual([]);
+    // Without seams: a line over the right edge comes in on the left.
+    options.wrap = true;
+    d.finish([[158, 60], [161, 60]], false);
+    options.wrap = false;
+    expect([d.picture?.dots[60 * 160], d.picture?.dots[60 * 160 + 1], d.picture?.dots[60 * 160 + 2]]).toEqual(["7", "7", "0"]);
+    // A curve through the middle of the stroke.
+    options.tool = "curve";
+    d.finish([[20, 150], [40, 120], [60, 150]], false);
+    expect(d.picture?.dots[120 * 160 + 40]).toBe("7");
+  });
+
+  test("brushes grow and shrink, with colors chosen anew", () => {
+    const { d } = begin();
+    options.tool = "box";
+    d.ink = 1;
+    d.finish([[0, 0], [3, 3]], false);
+    d.paper = 9;
+    d.take([0, 0], [3, 3]);
+    d.scaleBrush(2);
+    expect([d.brush?.width, d.brush?.dots.length, d.brush?.dots[0]]).toEqual([8, 64, 1]);
+    d.scaleBrush(0.5);
+    d.scaleBrush(0.5);
+    expect([d.brush?.width, d.brush?.dots.length]).toEqual([2, 4]);
+  });
+
   test("photos are converted in a dialog; C64 pictures come in as they are", async () => {
     const { d } = begin();
     chosen.file = "town.ocp";
@@ -157,6 +239,13 @@ describe("pictures", () => {
     backend.takePhoto.mockResolvedValueOnce({ first: 3, end: 4, text: "    mode: Hires,\n" });
     await d.takePhoto({ target: "hires", fit: "fill", brightness: 0, contrast: 0, saturation: 0, dither: "none", strength: 1, background: null, lower: false });
     expect(d.converting).toBe(null);
+    // The formats that fit the mode, and a program that shows the picture.
+    chosen.file = "town.prg";
+    await d.export();
+    expect(backend.exportPicture).toHaveBeenLastCalledWith(expect.any(String), "viewer", "colodore", "town.prg");
+    chosen.file = "town.ami";
+    await d.export();
+    expect(backend.exportPicture).toHaveBeenLastCalledWith(expect.any(String), "amica", "colodore", "town.ami");
     chosen.file = "town.koa";
     backend.openPicture.mockResolvedValueOnce({ change: null });
     await d.import();

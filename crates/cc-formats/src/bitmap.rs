@@ -4,6 +4,7 @@
 use cc_assets::picture::{Mode, Picture};
 use cc_vic::bitmap::{self, Bytes, CELLS, DOTS_BYTES};
 use cc_vic::convert::Photo;
+use cc_vic::fli;
 use cc_vic::{Color, Palette};
 use serde::{Deserialize, Serialize};
 
@@ -11,7 +12,7 @@ use crate::kind;
 
 /// Files of the C64. They are known by their length, as the SDK knows them; the extension only says
 /// which kind is meant.
-pub const C64: [&str; 9] = ["koa", "kla", "art", "ocp", "dd", "ddl", "bin", "pet", "prg"];
+pub const C64: [&str; 12] = ["koa", "kla", "art", "ocp", "dd", "ddl", "ami", "bml", "fli", "afl", "bin", "pet"];
 /// Photos and other pictures: they are converted.
 pub const PHOTOS: [&str; 7] = ["png", "jpg", "jpeg", "gif", "bmp", "webp", "tga"];
 /// The longest side a photo keeps before it is converted: more doesn't make the C64's 320 dots better.
@@ -29,10 +30,21 @@ pub enum Format {
     ArtStudio,
     /// Doodle, hires, 9218 bytes.
     Doodle,
-    /// The bitmap, the screen and the colour RAM, each in a file of its own, without a load address.
+    /// Amica Paint, multicolour: Koala's bytes, packed.
+    Amica,
+    /// FLI Graph 2.2, 17474 bytes: what the SDK's `fx::Fli` takes.
+    FliGraph,
+    /// AFLI-editor 2.0, 16386 bytes: the SDK's `fx::Fli` takes it, too.
+    Afli,
+    /// The bitmap, the screen and the colour RAM, each in a file of its own, without a load address. FLI: 8 screens in
+    /// one file, and the backgrounds of the lines.
     Raw,
     /// PETSCII: 1000 codes, 1000 colours, the border and the background.
     Petscii,
+    /// PETSCII as Rust: the codes and the colours as tables for a program of the SDK.
+    PetsciiRust,
+    /// A C64 program that shows the picture: LOAD and RUN.
+    Viewer,
     /// For sharing: 320 x 200 dots.
     Png,
 }
@@ -44,7 +56,12 @@ impl Format {
             Format::AdvancedArtStudio => "ocp",
             Format::ArtStudio => "art",
             Format::Doodle => "dd",
+            Format::Amica => "ami",
+            Format::FliGraph => "bml",
+            Format::Afli => "afl",
             Format::Raw | Format::Petscii => "bin",
+            Format::PetsciiRust => "rs",
+            Format::Viewer => "prg",
             Format::Png => "png",
         }
     }
@@ -52,11 +69,13 @@ impl Format {
     /// Which pictures it can hold.
     pub fn fits(self, mode: Mode) -> bool {
         match self {
-            Format::Koala | Format::AdvancedArtStudio => mode == Mode::Multicolor,
+            Format::Koala | Format::AdvancedArtStudio | Format::Amica => mode == Mode::Multicolor,
             Format::ArtStudio | Format::Doodle => mode == Mode::Hires,
+            Format::FliGraph => mode == Mode::Fli,
+            Format::Afli => mode == Mode::Afli,
             Format::Raw => mode != Mode::Petscii,
-            Format::Petscii => mode == Mode::Petscii,
-            Format::Png => true,
+            Format::Petscii | Format::PetsciiRust => mode == Mode::Petscii,
+            Format::Viewer | Format::Png => true,
         }
     }
 }
@@ -74,20 +93,80 @@ pub fn read(file: &str, data: &[u8]) -> Result<Found, String> {
     if PHOTOS.contains(&k.as_str()) {
         return photo(data);
     }
+    if k == "ami" {
+        return amica(data).map(Found::Picture);
+    }
     if let Some(p) = c64(data) {
         return Ok(Found::Picture(p));
     }
     if C64.contains(&k.as_str()) {
         return Err(format!(
-            "a file with {} bytes isn't a picture I know. Koala has 10003, Advanced Art Studio 10018, Art Studio 9009, Doodle 9218, a PETSCII screen 2002",
+            "a file with {} bytes isn't a picture I know. Koala has 10003, Advanced Art Studio 10018, Art Studio 9009, Doodle 9218, FLI Graph 17474, AFLI 16386, a PETSCII screen 2002",
             data.len()
         ));
     }
     Err(format!("these files can be read: {}, {}", C64.join(", "), PHOTOS.join(", ")))
 }
 
+/// Amica Paint: Koala's 10001 bytes after the load address, in runs: `$C2 count byte` is `count` times `byte`, every
+/// other byte stands for itself. A run of 0 ends the file.
+const AMICA_RUN: u8 = 0xC2;
+const AMICA_LOAD: [u8; 2] = [0x00, 0x40];
+const KOALA: usize = 10001;
+
+fn amica(d: &[u8]) -> Result<Picture, String> {
+    let mut out = Vec::with_capacity(KOALA);
+    let mut i = 2;
+    while out.len() < KOALA {
+        match d.get(i..) {
+            Some([AMICA_RUN, 0, ..]) => break,
+            Some([AMICA_RUN, n, b, ..]) => {
+                out.extend(std::iter::repeat_n(*b, *n as usize));
+                i += 3;
+            }
+            Some([b, ..]) => {
+                out.push(*b);
+                i += 1;
+            }
+            _ => break,
+        }
+    }
+    if out.len() < KOALA {
+        return Err(format!("this Amica Paint file ends after {} of the picture's {KOALA} bytes", out.len()));
+    }
+    out.truncate(KOALA);
+    c64(&[&[0x00, 0x60][..], &out, &[0, 0]].concat()[..10003]).ok_or_else(|| "this Amica Paint file can't be read".into())
+}
+
+fn amica_file(koala: &[u8]) -> Vec<u8> {
+    let mut f = AMICA_LOAD.to_vec();
+    let mut i = 0;
+    let data = &koala[2..];
+    while i < data.len() {
+        let b = data[i];
+        let n = data[i..].iter().take(255).take_while(|&&x| x == b).count();
+        if n > 3 || b == AMICA_RUN {
+            f.extend([AMICA_RUN, n as u8, b]);
+        } else {
+            f.extend(std::iter::repeat_n(b, n));
+        }
+        i += n;
+    }
+    f.extend([AMICA_RUN, 0]);
+    f
+}
+
 /// A picture of one of the C64's paint programs, known by its length.
 fn c64(d: &[u8]) -> Option<Picture> {
+    if let Some((kind, b)) = fli::read_file(d) {
+        let mode = if kind == fli::Kind::Fli { Mode::Fli } else { Mode::Afli };
+        let mut p = Picture::new(mode);
+        if mode == Mode::Fli {
+            p.backgrounds = b.backgrounds.clone();
+        }
+        p.dots = fli::decode(kind, &b);
+        return Some(p);
+    }
     let part = |at: usize, len: usize| d.get(at..at + len).map(<[u8]>::to_vec);
     let byte = |at: usize| d.get(at).copied().unwrap_or(0) & 15;
     let picture = |mode: Mode, background: u8, border: u8, b: Bytes| {
@@ -99,6 +178,7 @@ fn c64(d: &[u8]) -> Option<Picture> {
             lower: false,
             dots: bitmap::decode(m, background, &b),
             colors: vec![],
+            backgrounds: vec![],
         })
     };
     let hires = |dots: usize, screen: usize, border: u8| {
@@ -124,6 +204,7 @@ fn c64(d: &[u8]) -> Option<Picture> {
             lower: false,
             dots: part(0, CELLS)?,
             colors: part(CELLS, CELLS)?.into_iter().map(|c| c & 15).collect(),
+            backgrounds: vec![],
         }),
         _ => None,
     }
@@ -151,10 +232,18 @@ pub fn write(p: &Picture, f: Format, palette: &Palette, characters: Option<&[u8]
         bitmap::encode(p.mode.bitmap().expect("fits() said so"), p.background as u8, &p.dots)
             .map_err(|bad| format!("{} fields have more colors than the C64 can show there: Picture > Fix Colors makes them right", bad.len()))
     };
+    let fli_bytes = |kind| {
+        fli::encode(kind, &p.backgrounds, &p.dots)
+            .map_err(|bad| format!("{} pieces of lines have colors that the C64 can't show there: Picture > Fix Colors makes them right", bad.len()))
+    };
+    let file = || match p.mode.fli() {
+        Some(kind) => fli_bytes(kind).map(|b| fli::file(kind, &b)),
+        None => p.c64_file().map_err(|_| bytes().err().unwrap_or_default()),
+    };
     let (bg, border) = (p.background as u8, p.border as u8);
     Ok(match f {
-        Format::Koala => vec![("", p.c64_file().map_err(|_| bytes().err().unwrap_or_default())?)],
-        Format::ArtStudio => vec![("", p.c64_file().map_err(|_| bytes().err().unwrap_or_default())?)],
+        Format::Koala | Format::ArtStudio | Format::FliGraph | Format::Afli => vec![("", file()?)],
+        Format::Amica => vec![("", amica_file(&file()?))],
         Format::AdvancedArtStudio => {
             let b = bytes()?;
             vec![("", [&[0x00, 0x20][..], &b.bitmap, &b.screen, &[border, bg], &[0; 14], &b.colors].concat())]
@@ -162,6 +251,16 @@ pub fn write(p: &Picture, f: Format, palette: &Palette, characters: Option<&[u8]
         Format::Doodle => {
             let b = bytes()?;
             vec![("", [&[0x00, 0x5C][..], &b.screen, &[0; 24], &b.bitmap, &[0; 192]].concat())]
+        }
+        Format::Raw if p.mode.fli().is_some() => {
+            let kind = p.mode.fli().expect("checked");
+            let b = fli_bytes(kind)?;
+            let mut all = vec![("-bitmap", b.bitmap), ("-screens", b.screens.concat())];
+            if kind == fli::Kind::Fli {
+                all.push(("-colors", b.colors));
+                all.push(("-backgrounds", b.backgrounds));
+            }
+            all
         }
         Format::Raw => {
             let b = bytes()?;
@@ -172,6 +271,22 @@ pub fn write(p: &Picture, f: Format, palette: &Palette, characters: Option<&[u8]
             all
         }
         Format::Petscii => vec![("", [&p.dots[..], &p.colors, &[border, bg]].concat())],
+        Format::PetsciiRust => vec![("", petscii_rust(p).into_bytes())],
+        Format::Viewer => {
+            use crate::viewer::{Data, program};
+            let bytes = match p.mode.fli() {
+                _ if p.mode == Mode::Petscii => (p.colors.clone(), vec![p.dots.clone()], vec![]),
+                Some(kind) => {
+                    let b = fli_bytes(kind)?;
+                    (b.colors, b.screens, b.bitmap)
+                }
+                None => {
+                    let b = bytes()?;
+                    (b.colors, vec![b.screen], b.bitmap)
+                }
+            };
+            vec![("", program(p, &Data { colors: &bytes.0, screens: &bytes.1, bitmap: &bytes.2 })?)]
+        }
         Format::Png => vec![("", png(p, palette, characters)?)],
     })
 }
@@ -203,6 +318,22 @@ pub fn render(p: &Picture, palette: &Palette, characters: Option<&[u8]>) -> Resu
     })
 }
 
+/// PETSCII for a program of the SDK: the tables and the colours, ready for `c64::screen` and `c64::color_ram`.
+fn petscii_rust(p: &Picture) -> String {
+    let table = |name: &str, what: &str, bytes: &[u8]| {
+        let rows: Vec<String> = bytes.chunks(40).map(|r| format!("    {},", r.iter().map(|b| format!("0x{b:02X}")).collect::<Vec<_>>().join(", "))).collect();
+        format!("/// {what}, row by row, 40 in each.\npub static {name}: [u8; {}] = [\n{}\n];\n", bytes.len(), rows.join("\n"))
+    };
+    format!(
+        "// A PETSCII picture from ClockCycleIDE.\n\nuse c64::Color;\n\n{}\n{}\npub const BACKGROUND: Color = Color::{:?};\npub const BORDER: Color = Color::{:?};\n/// The set with small letters and capitals; else the one with capitals and graphics.\npub const LOWER: bool = {};\n",
+        table("CODES", "The screen codes", &p.dots),
+        table("COLORS", "The colour of each character", &p.colors),
+        p.background,
+        p.border,
+        p.lower
+    )
+}
+
 fn png(p: &Picture, palette: &Palette, characters: Option<&[u8]>) -> Result<Vec<u8>, String> {
     let rgb = render(p, palette, characters)?;
     let mut file = vec![];
@@ -232,6 +363,9 @@ mod tests {
     use cc_vic::COLODORE;
 
     fn sample(mode: Mode) -> Picture {
+        if let Some(kind) = mode.fli() {
+            return fli_sample(kind);
+        }
         let mut p = Picture::new(mode);
         let w = mode.width();
         p.border = Color::Cyan;
@@ -252,6 +386,24 @@ mod tests {
         p
     }
 
+    /// Every line with colours of its own: from bytes that follow a pattern.
+    fn fli_sample(kind: fli::Kind) -> Picture {
+        let n = |i: usize, k: usize| ((i * k + i / 7) % 256) as u8;
+        let fli = kind == fli::Kind::Fli;
+        let b = fli::Bytes {
+            bitmap: (0..DOTS_BYTES).map(|i| n(i, 37)).collect(),
+            screens: (0..8).map(|s| (0..CELLS).map(|i| n(i + s * 1000, 11)).collect()).collect(),
+            colors: (0..CELLS).map(|i| if fli { n(i, 5) & 15 } else { 0 }).collect(),
+            backgrounds: (0..200).map(|y| if fli { (y % 16) as u8 } else { 0 }).collect(),
+        };
+        let mut p = Picture::new(if fli { Mode::Fli } else { Mode::Afli });
+        if fli {
+            p.backgrounds = b.backgrounds.clone();
+        }
+        p.dots = fli::decode(kind, &b);
+        p
+    }
+
     fn read_picture(name: &str, data: &[u8]) -> Picture {
         match read(name, data) {
             Ok(Found::Picture(p)) => p,
@@ -268,19 +420,24 @@ mod tests {
             (Mode::Hires, Format::ArtStudio, 9009),
             (Mode::Hires, Format::Doodle, 9218),
             (Mode::Petscii, Format::Petscii, 2002),
+            (Mode::Fli, Format::FliGraph, 17474),
+            (Mode::Afli, Format::Afli, 16386),
+            (Mode::Multicolor, Format::Amica, 0),
         ] {
             let p = sample(mode);
             let files = write(&p, format, &COLODORE, None).unwrap();
             let data = &files[0].1;
-            assert_eq!(data.len(), len, "{format:?}");
+            if len > 0 {
+                assert_eq!(data.len(), len, "{format:?}");
+            }
             let mut back = read_picture(&format!("x.{}", format.extension()), data);
             assert_eq!(back.dots, p.dots, "{format:?}");
             assert_eq!(back.colors, p.colors);
-            // Koala and Doodle don't keep the border; hires has no background.
-            if matches!(format, Format::Koala | Format::Doodle) {
+            // Koala, Amica, Doodle and FLI don't keep the border; hires has no background.
+            if matches!(format, Format::Koala | Format::Doodle | Format::Amica | Format::FliGraph | Format::Afli) {
                 back.border = p.border;
             }
-            if mode == Mode::Hires {
+            if matches!(mode, Mode::Hires | Mode::Fli | Mode::Afli) {
                 back.background = p.background;
             }
             assert_eq!(back, p, "{format:?}");
@@ -306,6 +463,66 @@ mod tests {
         assert!(write(&bad, Format::Koala, &COLODORE, None).unwrap_err().contains("Fix Colors"));
         assert!(read("x.koa", &[0; 10]).unwrap_err().contains("10 bytes"));
         assert!(read("x.doc", &[0; 10]).unwrap_err().contains("can be read"));
+    }
+
+    #[test]
+    fn amica_packs() {
+        // Runs of more than 3 bytes, and every $C2, become `$C2 count byte`; the end is `$C2 0`.
+        let mut koala = vec![0x00, 0x60];
+        koala.extend([1, 1, 1, 2, 2, 2, 2, 2, 0xC2, 3]);
+        koala.resize(10003, 0);
+        let f = amica_file(&koala);
+        assert_eq!(&f[..12], &[0x00, 0x40, 1, 1, 1, 0xC2, 5, 2, 0xC2, 1, 0xC2, 3]);
+        assert_eq!(&f[f.len() - 2..], &[0xC2, 0]);
+        // 9991 zeros: 39 runs of 255 and one of 46.
+        assert_eq!(f.len(), 12 + 40 * 3 + 2);
+        let back = amica(&f).unwrap();
+        assert_eq!(back.background, Color::Black);
+        assert!(amica(&f[..20]).unwrap_err().contains("ends after"));
+        // A run over 255 bytes, or one that goes past the end, is cut.
+        let long = [&[0x00, 0x40][..], &[0xC2, 255, 7].repeat(40)].concat();
+        assert!(amica(&long).is_ok());
+    }
+
+    #[test]
+    fn fli_raw_and_rust() {
+        let p = sample(Mode::Fli);
+        let raw = write(&p, Format::Raw, &COLODORE, None).unwrap();
+        assert_eq!(
+            raw.iter().map(|(n, b)| (*n, b.len())).collect::<Vec<_>>(),
+            [("-bitmap", 8000), ("-screens", 8000), ("-colors", 1000), ("-backgrounds", 200)]
+        );
+        assert_eq!(raw[3].1, p.backgrounds);
+        let raw = write(&sample(Mode::Afli), Format::Raw, &COLODORE, None).unwrap();
+        assert_eq!(raw.len(), 2);
+        // A wrong piece stops the file.
+        let mut bad = p.clone();
+        bad.dots[50 * 160 + 20..][..4].copy_from_slice(&[1, 3, 4, 5]);
+        assert!(write(&bad, Format::FliGraph, &COLODORE, None).unwrap_err().contains("pieces of lines"));
+        assert!(write(&p, Format::Koala, &COLODORE, None).is_err());
+
+        let mut t = sample(Mode::Petscii);
+        t.lower = true;
+        let rust = String::from_utf8(write(&t, Format::PetsciiRust, &COLODORE, None).unwrap().remove(0).1).unwrap();
+        assert!(rust.contains("pub static CODES: [u8; 1000] = [\n    0x00, 0x07, 0x0E,"), "{rust}");
+        assert!(rust.contains("pub const BACKGROUND: Color = Color::Blue;\npub const BORDER: Color = Color::Cyan;\n"));
+        assert!(rust.contains("pub const LOWER: bool = true;"));
+        assert_eq!(rust.matches("\n    0x").count(), 50);
+    }
+
+    #[test]
+    fn programs_that_show_pictures() {
+        // A BASIC line with SYS 2061, the viewer, then the data from $3C00: up to the bitmap's end, or the codes'.
+        for (mode, end) in [(Mode::Multicolor, 0x7F40), (Mode::Hires, 0x7F40), (Mode::Fli, 0x7F40), (Mode::Afli, 0x7F40), (Mode::Petscii, 0x43E8)] {
+            let prg = write(&sample(mode), Format::Viewer, &COLODORE, None).unwrap().remove(0).1;
+            assert_eq!(&prg[..13], &[0x01, 0x08, 0x0B, 0x08, 0x0A, 0x00, 0x9E, b'2', b'0', b'6', b'1', 0, 0], "{mode:?}");
+            assert_eq!(0x0801 + prg.len() - 2, end, "{mode:?}");
+        }
+        let p = sample(Mode::Petscii);
+        let prg = write(&p, Format::Viewer, &COLODORE, None).unwrap().remove(0).1;
+        let at = |a: usize| 2 + a - 0x0801;
+        assert_eq!(&prg[at(0x4000)..at(0x43E8)], &p.dots[..]);
+        assert_eq!(&prg[at(0x3C00)..at(0x3FE8)], &p.colors[..]);
     }
 
     #[test]

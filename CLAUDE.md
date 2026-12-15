@@ -33,12 +33,13 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-sid` | reSID with a 6502 in front: runs a player, records its SID writes, makes the sound. `file.rs`: PSID and RSID, `c64.rs`: a small C64 for them, `analyse.rs`: what a player does |
 | `crates/cc-audio` | the music engine on its own thread, the sound device (`cpal`), MIDI (`midir`) |
 | `c64/cc64-player` | the music player in 6502 assembly, MIT or Apache-2.0. The IDE assembles it with each song |
+| `c64/cc64-viewer` | the program that shows an exported picture, MIT or Apache-2.0. FLI exact to the cycle; `cc-formats/tests/viewer.rs` checks every dot in VICE (`CC_VICE`; `CC_VIEWER_CALIBRATE` measures its waits) |
 | `crates/cc-dwarf` | reads a program's debug information: lines, functions, variables, types |
 | `crates/cc-debug` | the debugger: breakpoints, steps, values. A `Session` is its own thread. `testdata/` is the program its tests debug. `vice.rs` and `ultimate.rs` are its targets, `views.rs` the chips, graphics, history and modules, `chips.rs` what their registers mean |
-| `crates/cc-vic` | what the VIC can show: colours, sprites. `bitmap.rs`: the rules of hires and multicolor fields, and their bytes. `convert.rs`: photos become pictures |
-| `crates/cc-paint` | drawing tools: only dots, no colours |
+| `crates/cc-vic` | what the VIC can show: colours, sprites. `bitmap.rs`: the rules of hires and multicolor fields, and their bytes. `fli.rs`: the same for FLI and AFLI. `convert.rs`: photos become pictures |
+| `crates/cc-paint` | drawing tools: only dots, no colours. Curves, polygons, gradients and their dithers |
 | `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage. `world.rs` and `world_edit.rs`: the same for `*.tiles.ron` (characters, tiles, maps, objects). `picture.rs`: `*.picture.ron`. `song.rs` and `song_edit.rs`: `*.song.ron`, and the player with the song's tables. `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
-| `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1; `tiles.rs`: character sets and pictures of maps; `bitmap.rs`: Koala, Art Studio, Doodle, photos; `goattracker.rs`, `sidfactory.rs`, `cheesecutter.rs`: other trackers' songs. `tests/`: their songs with their player and with ours, with `CC_GOATTRACKER`, `CC_SIDFACTORY`, `CC_CHEESECUTTER` (`*_SHOW=name:voice` shows the frames that differ) |
+| `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1; `tiles.rs`: character sets and pictures of maps; `bitmap.rs`: Koala, Art Studio, Doodle, Amica, FLI Graph, AFLI, photos; `viewer.rs`: a picture as a program of its own; `goattracker.rs`, `sidfactory.rs`, `cheesecutter.rs`: other trackers' songs. `tests/`: their songs with their player and with ours, with `CC_GOATTRACKER`, `CC_SIDFACTORY`, `CC_CHEESECUTTER` (`*_SHOW=name:voice` shows the frames that differ) |
 | `crates/cc-plan` | the memory map and its conflicts. The SDK's places at run time are only here |
 | `crates/cc-web` | `cc-assets` and `cc-paint` as WebAssembly for the window |
 | `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
@@ -110,6 +111,14 @@ started, and nothing else.
 - The compiler folds constant arguments into a function and gives parameters places only after the prologue: `testdata` uses
   `black_box`, and its test stops inside the function, not at its first line.
 - An Ultimate's `readmem` takes the address in hex and the length in decimal; `writemem` with POST takes the bytes as the body.
+- VICE 3.10's `DISPLAY_GET` says the inner part begins one line lower than it does. `cc-vice` subtracts it.
+- `AUTOSTART` through the monitor in a test typed RUN without Enter: `cc-formats/tests/viewer.rs` starts a VICE for each program with
+  the file on its command line.
+- A PAL frame is 19656 cycles, a multiple of 9: a main loop of 9 cycles puts the interrupt at the same jitter in every frame, and a
+  wrong wait passes. Measure raster code with a loop that doesn't divide it (the viewer's has 11).
+- The SDK's `fx::Fli` needs $C000 to $FFFF: such a program starts with `c64::main!(start, stack_top = 0xC000)`. The tool host reads
+  `c64_stack_top` from the ELF; the memory map warns.
+- The SDK's `fli.s` is GPL-2.0: our viewer must not copy it.
 - The SDK writes a sprite's shape number only behind the screen that is shown. A map scrolls on two screens: the generated code copies the
   numbers before each step.
 
@@ -130,3 +139,4 @@ the program doesn't compile at `opt-level = 0`.
 - M6 SID engine, tracker, effects: done, approved 2026-12-15. Open: multispeed, two SIDs; the sound needs the user's ears
 - M7 tracker formats, SID player, presets: done, approved 2026-12-15. Open: SID-Wizard, songs too big for our 254 table steps
 - M8 debugger v2: done, approved 2026-12-15. Open: the Ultimate only against a pretend device
+- M9 image editor v2: done, approved 2026-12-15. Open: layers, IFLI, character modes as pictures, VICE's palettes, the viewer's FLI on NTSC

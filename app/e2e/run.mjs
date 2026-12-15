@@ -953,7 +953,7 @@ fn start() {
     return [r.x + ((x + 0.5) * r.width) / 160, r.y + ((y + 0.5) * r.height) / 200];
   };
   await page.keyboard.press("l");
-  await page.getByRole("button", { name: "White" }).click();
+  await page.getByRole("group", { name: "Colors" }).getByRole("button", { name: "White", exact: true }).click();
   await drag(await dotOf(0, 20), await dotOf(159, 20));
   const savedPicture = async () => {
     await page.keyboard.press("Control+s");
@@ -984,7 +984,7 @@ fn start() {
   const imageMenu = page.getByRole("menu", { name: "Image", exact: true });
   once(await letters(imageMenu), "Image");
   const imageShortcuts = (await imageMenu.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
-  for (const name of ["Tool", "Mirror"]) {
+  for (const name of ["Tool", "Mirror", "Stencil", "Brush"]) {
     await imageMenu.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
     const sub = page.getByRole("menu", { name, exact: true });
     await sub.waitFor();
@@ -1038,6 +1038,94 @@ fn start() {
   await menu(page, "View", "Memory Map");
   await page.getByRole("cell", { name: /picture/i }).first().waitFor();
   await shot(page, "25-picture-map");
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.keyboard.press("Shift+F5");
+  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+
+  step("the image editor: FLI with a background for each line, a gradient, a program of its own, shown by the SDK");
+  await page.locator(".tab", { hasText: "title.picture.ron" }).locator("button").first().click();
+  await menu(page, "Image", "Convert to Another Mode…");
+  const fliBox = page.locator("dialog[open]");
+  await fliBox.locator("label", { hasText: /^Mode/ }).locator("select").selectOption("fli");
+  await fliBox.getByRole("status").filter({ hasText: "On the C64" }).waitFor();
+  await page.waitForTimeout(300);
+  await fliBox.getByRole("button", { name: "Take it" }).click();
+  await fliBox.waitFor({ state: "detached" });
+  pictureText = await savedPicture();
+  assert(pictureText.includes("mode: Fli,") && pictureRows(pictureText)[0].length === 160, "FLI now");
+  assert.match(pictureText, /^ {4}backgrounds: "[0-9A-F]{200}",$/m, "a background for each line");
+  await page.getByText("The C64 shows the 24 dots on the left").waitFor();
+  // A black box at the top, then a gradient in it from black to white; then lines 50 to 60 get a blue background.
+  await image.focus();
+  await page.keyboard.press("b");
+  await page.getByRole("group", { name: "Colors" }).getByRole("button", { name: "Black", exact: true }).click();
+  await drag(await dotOf(0, 0), await dotOf(159, 40));
+  await page.keyboard.press("Shift+F");
+  await page.getByRole("group", { name: "Colors" }).getByRole("button", { name: "White", exact: true }).click({ button: "right" });
+  await drag(await dotOf(12, 20), await dotOf(159, 20));
+  await page.keyboard.press("k");
+  await page.getByRole("group", { name: "Colors" }).getByRole("button", { name: "Blue", exact: true }).click();
+  await drag(await dotOf(80, 50), await dotOf(80, 60));
+  pictureText = await savedPicture();
+  const top = pictureRows(pictureText).slice(0, 41).join("");
+  assert(new Set(top).size > 4 && top.includes("1") && top.includes("0"), "the gradient");
+  assert.equal(pictureText.match(/backgrounds: "([0-9A-F]+)"/)[1].slice(50, 61), "6".repeat(11), "the lines' background");
+  await page.getByText("Every field keeps to the C64's rules.").waitFor();
+  await shot(page, "26-fli");
+  // A program of its own, and the file for the SDK.
+  const viewer = join(dir, "title.prg");
+  await invoke("picture_export", { contents: pictureText, format: "viewer", palette: "colodore", file: viewer });
+  assert.equal(readFileSync(viewer).length, 2 + 0x7f40 - 0x0801, "the viewer with the picture up to $7F40");
+  const bml = join(dir, "title.bml");
+  await invoke("picture_export", { contents: pictureText, format: "fliGraph", palette: "colodore", file: bml });
+  const bmlBytes = [...readFileSync(bml)];
+  assert.equal(bmlBytes.length, 17474);
+  // The SDK's fx::Fli needs the memory from $C000 on: the stack goes below it.
+  writeFileSync(
+    main,
+    `#![no_std]
+#![no_main]
+mod assets;
+c64::main!(start, stack_top = 0xC000);
+fn start() {
+    assets::title::PICTURE.show();
+    loop {}
+}
+`,
+  );
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.locator(".view-line", { hasText: "stack_top = 0xC000" }).waitFor();
+  await page.keyboard.press("F5");
+  await status(page, "The program runs", 120_000);
+  const fliShown = Date.now() + 60_000;
+  const fliRows = pictureRows(pictureText);
+  for (;;) {
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Break All" }).click();
+    await status(page, "Stopped");
+    const io = await read("io", 0xd000, 0x2f);
+    const bitmap = await read("ram", 0xe000, 8000);
+    if ((io[0x11] & 0x20) === 0 || bitmap.join() !== bmlBytes.slice(0x2502, 0x2502 + 8000).join()) {
+      assert(Date.now() < fliShown, "the FLI picture isn't shown");
+      await page.keyboard.press("F5");
+      await status(page, "The program runs");
+      continue;
+    }
+    assert.deepEqual(await read("ram", 0xc000, 0x2000), bmlBytes.slice(0x502, 0x2502), "the 8 screens");
+    // What the C64 shows: every dot, every line with its own colors.
+    const screen = await invoke("debug_screen", {});
+    const [ix, iy] = screen.inner;
+    const wrong = [];
+    for (let y = 0; y < 200; y++)
+      for (let x = 0; x < 320; x++)
+        if (screen.dots[(iy + y) * screen.width + ix + x] !== parseInt(fliRows[y][x >> 1], 16)) wrong.push([x, y]);
+    assert.equal(wrong.length, 0, `dots that differ, the first: ${JSON.stringify(wrong.slice(0, 8))}`);
+    break;
+  }
+  await menu(page, "View", "Memory Map");
+  await page.getByRole("cell", { name: /FLI picture/ }).first().waitFor();
+  await shot(page, "27-fli-map");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.keyboard.press("Shift+F5");
   await page.getByRole("button", { name: "Start Debugging" }).waitFor();

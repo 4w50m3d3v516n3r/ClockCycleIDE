@@ -124,11 +124,13 @@ fn memory(p: &Program) -> R<Memory> {
     let file = std::fs::read(&p.elf).map_err(|e| format!("cannot read {}: {e}", p.elf.display()))?;
     let elf = Elf::parse(&file)?;
     let r = &p.report;
+    let top = stack_top(&elf, &file);
     Ok(Memory {
         start: r.program.0,
         file_end: r.program.1,
         end: r.end,
-        limit: TOP - STACK,
+        limit: top - STACK,
+        stack_top: top,
         high: r.high,
         zero_page: r.zero_page,
         zero_page_size: ZERO_PAGE,
@@ -136,6 +138,17 @@ fn memory(p: &Program) -> R<Memory> {
         symbols: symbols(&elf),
         problem: r.problem(),
     })
+}
+
+/// Where the stack begins: `c64::main!(start, stack_top = ..)` writes it into `c64_stack_top` (as `cargo_c64::stack::top`
+/// reads it, which older SDKs don't have), else $D000.
+fn stack_top(elf: &Elf, file: &[u8]) -> u32 {
+    let chosen = elf.symbols.iter().find(|s| s.name == "c64_stack_top").and_then(|s| {
+        let section = &elf.sections[s.section?];
+        let at = (section.offset + s.addr.checked_sub(section.addr)?) as usize;
+        file.get(at..at + 2).map(|b| u16::from_le_bytes([b[0], b[1]]) as u32)
+    });
+    chosen.filter(|top| (0x0800..=TOP).contains(top)).unwrap_or(TOP)
 }
 
 fn symbols(elf: &Elf) -> Vec<Symbol> {
@@ -171,5 +184,16 @@ mod tests {
         };
         let v = symbols(&elf);
         assert_eq!(v.iter().map(|s| (s.name.as_str(), s.size)).collect::<Vec<_>>(), [("core::fmt::write", 50), ("small", 1)]);
+    }
+
+    #[test]
+    fn where_the_stack_begins() {
+        let mut file = vec![0; 16];
+        file[4..6].copy_from_slice(&0xC000u16.to_le_bytes());
+        let section = Section { name: ".rodata".into(), addr: 0x900, size: 16, alloc: true, in_file: true, exec: false, offset: 0 };
+        let mut elf = Elf { sections: vec![section], symbols: vec![ElfSymbol { name: "c64_stack_top".into(), addr: 0x904, size: 2, section: Some(0) }] };
+        assert_eq!(stack_top(&elf, &file), 0xC000);
+        elf.symbols.clear();
+        assert_eq!(stack_top(&elf, &file), 0xD000);
     }
 }

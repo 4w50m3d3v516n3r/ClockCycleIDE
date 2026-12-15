@@ -211,12 +211,28 @@ assets::world::LEVEL_1.show(0, 0)               // a Scroller: scroll_to, place,
 assets::world::LEVEL_1_ENEMY                    // [Enemy; 3]: the objects of a kind on a map
 assets::world::flags::SOLID                     // the flags of characters
 assets::title::PICTURE.show()                   // a Koala or Art Studio file in the program, shown with the SDK's Picture
+assets::sunset::PICTURE.show()                  // FLI or AFLI: an FLI Graph or AFLI-editor file, shown with the SDK's fx::Fli
 ```
 
 A picture in multicolor or hires becomes the bytes of a Koala or Art Studio file, which the SDK's `gfx::Picture` knows by their length;
 the generated `Bitmap` adds the border. PETSCII isn't in the SDK (G-09): the generated `Petscii` copies 1000 characters to $0400 and
 1000 colours to the colour RAM. A field with too many colours is an error at its line, and the build stops. `a_photo_from_the_editor_is_shown`
 converts a photo, draws on it, and compares the chip's memory in VICE with the file's bytes.
+
+**FLI and AFLI (M9).** The SDK has them since its commit 2a53b72: `c64::fx::Fli` takes an FLI Graph 2.2 or AFLI-editor 2.0 file, copies it
+to bank 3 (8 screens at $C000, the bitmap at $E000), and a raster entry `fx::fli()` makes a bad line in each line. So G-09 is closed by
+the SDK, and the IDE writes those two files. The generated `FliPicture` adds the border and a table with only that entry; a program with
+a table of its own calls `place()`. The program must keep $C000 to $FFFF free: the tool host reads `c64_stack_top` from the ELF (as
+`cargo-c64` does), and the memory planner says when the stack is still at $D000. The rules are those of the C64 with the SDK's routine,
+in `cc-vic::fli`: per piece of a line (4 or 8 dots) two colours of a screen, in FLI also the colour RAM's and the line's background; the
+left 24 dots of lines 1 to 199 (the FLI bug) show the background (FLI) or light grey (AFLI), and lines 197 to 199 keep line 196's
+screens. The end-to-end test compares every dot that VICE shows with the picture.
+
+**A picture as a program of its own (M9).** `c64/cc64-viewer` (MIT or Apache-2.0) is ours, not the SDK's: it must work without a compiler
+and comes into files people give away. Bitmaps and PETSCII only copy bytes. FLI and AFLI have their own interrupt, exact to the cycle,
+with a double interrupt and a look at `$D012` for the last cycle; after line 51 the bad lines time the code themselves. Its two waits were
+measured in VICE (`cc-formats/tests/viewer.rs`): a main loop of 9 cycles hid a wrong wait, since a PAL frame is a multiple of 9 cycles;
+the viewer's loop has 11. VICE 3.10's `DISPLAY_GET` puts the inner part one line lower than it is; `cc-vice` corrects it.
 
 Tiles of any even size become the SDK's tiles of 2 × 2 characters with one colour (`c64::tiles`), each different one once; at most 256.
 So the SDK's smooth scrolling works for them as it is. The SDK writes sprite pointers only behind the screen that is shown; the
@@ -355,10 +371,13 @@ paint first, then let `cc-vic` check the touched cells and either repair or mark
 
 **Estimate:** roughly 2,000 lines carry over, about a fifth of the image editor's engine work. Worth doing.
 
-**What happened in M5:** nothing was copied yet. What version 1 needs, lines, rectangles, ellipses, fill, spray and flips, was small in
+**What happened in M5 and M9:** nothing was copied. What version 1 needs, lines, rectangles, ellipses, fill, spray and flips, was small in
 `cc-paint` (under 300 lines with tests, mostly from M3). Cell rules (`cc-vic::bitmap`) and the photo conversion (`cc-vic::convert`, OKLab,
-all the dithers of the spec, a colour set chosen per field) are our own, as planned. The parts of Deluxe Pixel that are worth the work,
-gradients, stencil, shear, bend and outline, come with M9, which needs them.
+all the dithers of the spec, a colour set chosen per field) are our own, as planned. In M9 Deluxe Pixel isn't on this PC, and its parts
+turned out small against what the C64 needs around them: curve and polygon (even-odd rule) are 60 lines in `cc-paint`, gradients with
+the spec's four dithers and three shapes (along a line, around a point, a chamfer distance from the area's edge) 150. The stencil and
+drawing without seams are options of every edit in `cc-assets`, so the C64's rules apply after them as after any tool. Shear, bend and
+outline aren't in M9's list and wait.
 
 ## 11. Testing and CI
 

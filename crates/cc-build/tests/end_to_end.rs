@@ -191,7 +191,7 @@ fn start() {
     // The memory plan knows what is there.
     let program = cc_dwarf::Program::load(&std::fs::read(host.to_local(&b.elf)).unwrap(), "").unwrap();
     let uses = cc_plan::Uses::of(&program);
-    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false, maps: false });
+    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false, maps: false, fli: false });
     let plan = cc_plan::plan(&b.memory, uses);
     assert_eq!((plan.shapes, plan.problems.as_slice()), (9, &[][..]));
     assert!(plan.areas.iter().any(|a| (a.from, a.to) == (0xD000, 0xD000 + 9 * 64)), "{:#?}", plan.areas);
@@ -354,7 +354,7 @@ fn start() {
     // The memory plan knows both screens.
     let program = cc_dwarf::Program::load(&std::fs::read(host.to_local(&b.elf)).unwrap(), "").unwrap();
     let uses = cc_plan::Uses::of(&program);
-    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false, maps: true });
+    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false, maps: true, fli: false });
     let plan = cc_plan::plan(&b.memory, uses);
     let graphics: Vec<_> = plan.areas.iter().filter(|a| a.kind == cc_plan::Kind::Graphics).map(|a| (a.from, a.to)).collect();
     assert_eq!(graphics, [(0xC000, 0xC3E8), (0xC400, 0xC7E8), (0xD000, 0xD040), (0xD800, 0xE000)]);
@@ -391,16 +391,38 @@ fn a_photo_from_the_editor_is_shown() {
     let Some(Converted::Bitmap { background, dots, .. }) = convert(&Photo { width: w, height: h, rgb: &rgb }, &s, &cc_vic::COLODORE, None, &|| false) else {
         panic!("converted")
     };
-    let mut title = Picture { mode: Mode::Multicolor, background: Color::from_nibble(background), border: Color::Red, lower: false, dots, colors: vec![] };
+    let mut title = Picture {
+        mode: Mode::Multicolor,
+        background: Color::from_nibble(background),
+        border: Color::Red,
+        lower: false,
+        dots,
+        colors: vec![],
+        backgrounds: vec![],
+    };
     // Cleaned up: a white line over everything.
-    let line = PictureEdit::Draw { tool: cc_paint::Tool::Line, points: vec![(0, 10), (159, 10)], color: Some(1), code: None, mirror: Mirror::default() };
+    let line = PictureEdit::Draw {
+        tool: cc_paint::Tool::Line,
+        points: vec![(0, 10), (159, 10)],
+        color: Some(1),
+        code: None,
+        mirror: Mirror::default(),
+        stencil: vec![],
+    };
     title.edit(&line).unwrap();
     assert!(title.clashes().is_empty());
     let koala = title.c64_file().unwrap();
 
     let mut logo = Picture::new(Mode::Petscii);
-    logo.edit(&PictureEdit::Draw { tool: cc_paint::Tool::Box, points: vec![(2, 2), (9, 4)], color: Some(7), code: Some(0xA0), mirror: Mirror::default() })
-        .unwrap();
+    logo.edit(&PictureEdit::Draw {
+        tool: cc_paint::Tool::Box,
+        points: vec![(2, 2), (9, 4)],
+        color: Some(7),
+        code: Some(0xA0),
+        mirror: Mirror::default(),
+        stencil: vec![],
+    })
+    .unwrap();
     std::fs::create_dir(project.join("assets")).unwrap();
     std::fs::write(project.join("assets/title.picture.ron"), title.write()).unwrap();
     std::fs::write(project.join("assets/logo.picture.ron"), logo.write()).unwrap();

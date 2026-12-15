@@ -318,6 +318,44 @@ impl Bitmap {
     }
 }
 
+/// An FLI or AFLI picture from the image editor: the SDK's `fx::Fli`, and the colour of the border. It needs the memory
+/// from $C000 on, so the program starts its stack below:
+///
+/// ```ignore
+/// c64::main!(start, stack_top = 0xC000);
+///
+/// fn start() {
+///     assets::sunset::PICTURE.show();
+///     loop {}
+/// }
+/// ```
+///
+/// The VIC shows the colours of every line only while FLI's entry of the raster table runs. It takes lines 43 to 250, two
+/// thirds of the processor's time on PAL; no sprites there.
+pub struct FliPicture {
+    pub picture: fx::Fli<'static>,
+    pub border: Color,
+}
+
+/// The raster table of [`FliPicture::show`].
+static FLI_TABLE: [irq::Raster; 1] = [fx::fli()];
+
+impl FliPicture {
+    /// Shows it, and starts a raster table with only FLI's entry.
+    pub fn show(&self) {
+        self.place();
+        irq::start_stable_timer();
+        irq::set_rasters(&FLI_TABLE);
+    }
+
+    /// Shows it without a raster table: for a program with its own, which has `fx::fli()` as its first entry and
+    /// has called `irq::start_stable_timer()`. Its next entry can come from line 252 on.
+    pub fn place(&self) {
+        vic::BORDER.write(self.border);
+        self.picture.show();
+    }
+}
+
 /// A PETSCII picture from the image editor: a character and a colour for each place of the text screen.
 pub struct Petscii {
     pub codes: &'static [u8; 1000],

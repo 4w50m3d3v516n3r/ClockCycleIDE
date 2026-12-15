@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { imageKeys, imageToolbar } from "../lib/commands";
   import { keyText, plain, strokeOf } from "../lib/menu";
-  import { options, render, rom, tallOf, wideOf, type PictureDesigner, type Put } from "../lib/picture.svelte";
+  import { CORNERS, hasBug, options, render, rom, tallOf, TWO_POINTS, wideOf, type GradientDither, type GradientShape, type PictureDesigner, type Put } from "../lib/picture.svelte";
   import { shared, type Point } from "../lib/sprites.svelte";
   import { t } from "../lib/strings";
   import Convert from "./Convert.svelte";
@@ -12,6 +12,7 @@
   let root: HTMLElement;
   let canvas = $state<HTMLCanvasElement>();
   let overview = $state<HTMLCanvasElement>();
+  let magnifier = $state<HTMLCanvasElement>();
   let characters = $state<HTMLCanvasElement>();
   /** The dot under the mouse, or that the arrow keys have chosen. */
   let cursor = $state<Point | null>(null);
@@ -55,13 +56,26 @@
       for (let y = 8; y < 200; y += 8) g.moveTo(0, y * z + 0.5), g.lineTo(320 * z, y * z + 0.5);
       g.stroke();
     }
+    if (hasBug(d.mode)) {
+      // The FLI bug: lines over the 24 dots on the left, where the C64 shows its own colors.
+      g.save();
+      g.beginPath();
+      g.rect(0, z, 24 * z, 199 * z);
+      g.clip();
+      g.strokeStyle = "#ffffff50";
+      g.beginPath();
+      for (let k = -200 * z; k < 24 * z; k += 6) g.moveTo(k, z), g.lineTo(k + 200 * z, 201 * z);
+      g.stroke();
+      g.restore();
+    }
     if (options.clashes && p.clashes.length) {
       g.fillStyle = "#ff303040";
       g.strokeStyle = "#ff3030";
+      const tallField = p.clashHeight || 8;
       for (const c of p.clashes) {
-        const [x, y] = [(c % 40) * 8 * z, Math.floor(c / 40) * 8 * z];
-        g.fillRect(x, y, 8 * z, 8 * z);
-        g.strokeRect(x + 0.5, y + 0.5, 8 * z - 1, 8 * z - 1);
+        const [x, y] = [(c % 40) * 8 * z, Math.floor(c / 40) * tallField * z];
+        g.fillRect(x, y, 8 * z, tallField * z);
+        g.strokeRect(x + 0.5, y + 0.5, 8 * z - 1, tallField * z - 1);
       }
     }
     if (selectFrom && cursor) {
@@ -82,6 +96,24 @@
     overview.width = 320;
     overview.height = 200;
     overview.getContext("2d")!.putImageData(image, 0, 0);
+  });
+
+  // The magnifier: 40 x 25 small dots around the mouse, 5 times as big.
+  $effect(() => {
+    if (!magnifier || !options.magnifier || !image) return;
+    const [mw, mh, by] = [40, 25, 5];
+    magnifier.width = mw * by;
+    magnifier.height = mh * by;
+    const g = magnifier.getContext("2d")!;
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = shared.colors[p?.border ?? 0]!;
+    g.fillRect(0, 0, magnifier.width, magnifier.height);
+    base.getContext("2d")!.putImageData(image, 0, 0);
+    const [cx, cy] = cursor ? [cursor[0] * wide + wide / 2, cursor[1] * tall + tall / 2] : [160, 100];
+    const [x0, y0] = [Math.round(cx - mw / 2), Math.round(cy - mh / 2)];
+    g.drawImage(base, x0, y0, mw, mh, 0, 0, mw * by, mh * by);
+    g.strokeStyle = "#fff8";
+    g.strokeRect(Math.floor(mw / 2) * by + 0.5, Math.floor(mh / 2) * by + 0.5, by - 1, by - 1);
   });
 
   // The PETSCII characters to choose from, in the colors of the left button and the background.
@@ -136,6 +168,13 @@
     } else if (options.tool === "select") {
       pressed = { right };
       selectFrom = c;
+    } else if (CORNERS.includes(options.tool)) {
+      // A corner with each click; the last point follows the mouse.
+      if (!pressed) {
+        pressed = { right };
+        points = [c, c];
+      } else points.push(c);
+      d.draw(points, pressed.right);
     } else {
       pressed = { right };
       points = [c];
@@ -144,7 +183,14 @@
   }
 
   function down(e: PointerEvent) {
-    if (pressed || (e.button !== 0 && e.button !== 2)) return;
+    if (e.button !== 0 && e.button !== 2) return;
+    if (pressed && CORNERS.includes(options.tool) && !d.brush) {
+      cursor = at(e);
+      if (e.detail >= 2) finishCorners();
+      else start(cursor, pressed.right);
+      return;
+    }
+    if (pressed) return;
     canvas!.setPointerCapture(e.pointerId);
     cursor = at(e);
     start(cursor, e.button === 2);
@@ -163,6 +209,9 @@
         places.push(a);
         d.stamp(places);
       }
+    } else if (CORNERS.includes(options.tool)) {
+      points[points.length - 1] = c;
+      d.draw(points, pressed.right);
     } else if (options.tool !== "select") {
       // Quick movements come as several points in one message.
       const all = e.getCoalescedEvents?.().map(at) ?? [];
@@ -170,8 +219,18 @@
       d.draw(points, pressed.right);
     }
   }
-  function finish() {
+  /** The polygon is complete: the point under the mouse is its last corner. */
+  function finishCorners() {
     if (!pressed) return;
+    const right = pressed.right;
+    pressed = null;
+    // A double click puts the same corner twice.
+    const corners = points.filter((q, i) => i === 0 || !same(q, points[i - 1]!));
+    d.finish(corners, right);
+    points = [];
+  }
+  function finish() {
+    if (!pressed || (CORNERS.includes(options.tool) && !d.brush)) return;
     const right = pressed.right;
     pressed = null;
     if (d.brush) d.finishStamp(places);
@@ -209,17 +268,23 @@
       const [x, y] = cursor ?? [0, 0];
       const [dx, dy] = cursor ? step[stroke] : [0, 0];
       cursor = [Math.max(0, Math.min(d.width - 1, x + dx)), Math.max(0, Math.min(d.height - 1, y + dy))];
-      if (pressed && !d.brush && options.tool !== "select") {
+      if (pressed && !d.brush && CORNERS.includes(options.tool)) {
+        points[points.length - 1] = cursor;
+        d.draw(points, pressed.right);
+      } else if (pressed && !d.brush && options.tool !== "select") {
         points.push(cursor);
         d.draw(points, pressed.right);
       } else if (d.brush) d.stamp([anchor(cursor)]);
     } else if (onCanvas && stroke === " " && cursor) {
-      // Space: like a click; for tools with two points the first and the second.
-      const two = ["line", "rectangle", "box", "ellipse", "disc", "select"].includes(options.tool) && !d.brush;
-      if (!pressed) {
+      // Space: like a click; for tools with two points the first and the second, for polygons a corner.
+      const two = (TWO_POINTS.includes(options.tool) || options.tool === "curve") && !d.brush;
+      if (CORNERS.includes(options.tool) && !d.brush) start(cursor, false);
+      else if (!pressed) {
         start(cursor, false);
         if (!two) finish();
       } else finish();
+    } else if (onCanvas && stroke === "enter" && pressed && CORNERS.includes(options.tool)) {
+      finishCorners();
     } else if (stroke === "escape" && (pressed || selectFrom)) {
       cancel();
     } else if (stroke === "escape" && d.brush) {
@@ -290,6 +355,7 @@
         <span class="quiet">{d.width} x {d.height}</span>
         <button title={t.convertModeTip} onclick={() => d.convertSelf()}>{t.convertMode}</button>
       </p>
+      {#if hasBug(p.mode)}<p class="quiet small">{t.fliBug}</p>{/if}
 
       <div class="buttons" title={t.buttonsTip}>
         <span><i style:background={shared.colors[d.ink]}></i>{t.leftButton}: {colorName(d.ink)}</span>
@@ -309,8 +375,8 @@
         {/each}
       </div>
 
-      {#if p.mode !== "Hires"}
-        <label>{t.background}
+      {#if p.mode !== "Hires" && p.mode !== "Afli"}
+        <label title={p.mode === "Fli" ? t.allLinesTip : undefined}>{p.mode === "Fli" ? t.allLines : t.background}
           <select value={p.background} onchange={(e) => d.setColors({ background: Number(e.currentTarget.value) })}>
             {#each t.colorNames as n, i (i)}<option value={i}>{n}</option>{/each}
           </select>
@@ -343,10 +409,32 @@
       {#if options.tool === "spray" && !d.petscii}
         <label>{t.sprayRadius}<input type="range" min="2" max="24" value={options.radius} oninput={(e) => (options.radius = Number(e.currentTarget.value))} /></label>
       {/if}
+      {#if options.tool === "gradient" && !d.petscii}
+        <label>{t.gradientShape}
+          <select value={options.shape} onchange={(e) => (options.shape = e.currentTarget.value as GradientShape)}>
+            {#each Object.entries(t.shapes) as [id, name] (id)}<option value={id}>{name}</option>{/each}
+          </select>
+        </label>
+        <label>{t.dither}
+          <select value={options.dither} onchange={(e) => (options.dither = e.currentTarget.value as GradientDither)}>
+            {#each Object.entries(t.gradientDithers) as [id, name] (id)}<option value={id}>{name}</option>{/each}
+          </select>
+        </label>
+        <p class="quiet small">{t.gradientHint}</p>
+      {/if}
+      {#if options.tool === "lines" && p.mode === "Fli"}<p class="quiet small">{t.linesHint}</p>{/if}
+      {#if !d.petscii}
+        <div class="stencil" role="group" aria-label={t.stencil} title={t.stencilTip}>
+          <span class="small">{t.stencil}</span>
+          {#each shared.colors as c, i (i)}
+            <button style:background={c} class:on={options.stencil.includes(i)} aria-pressed={options.stencil.includes(i)} aria-label={t.keepColor(colorName(i))} title={t.keepColor(colorName(i))} onclick={() => d.toggleStencil(i)}></button>
+          {/each}
+        </div>
+      {/if}
 
       <div class="state" role="status">
         {#if p.clashes.length}
-          <p class="bad">{t.clashes(p.clashes.length)} {t.clashesHint}</p>
+          <p class="bad">{p.clashHeight === 1 ? t.lineClashes(p.clashes.length) : t.clashes(p.clashes.length)} {t.clashesHint}</p>
           <button onclick={() => d.fix()}>{t.fixNow}</button>
         {:else if !d.petscii}<p class="quiet">{t.noClashes}</p>{/if}
       </div>
@@ -356,6 +444,12 @@
         <canvas class="overview" bind:this={overview} style:border-color={shared.colors[p.border]}></canvas>
         <figcaption class="quiet small">{t.realSize}</figcaption>
       </figure>
+      {#if options.magnifier}
+        <figure>
+          <canvas class="magnifier" bind:this={magnifier}></canvas>
+          <figcaption class="quiet small">{t.magnifierHint}</figcaption>
+        </figure>
+      {/if}
     </div>
   {/if}
   {#if d.converting}<Convert {d} />{/if}
@@ -391,5 +485,10 @@
   .small { font-size: 12px; }
   figure { margin: 0; display: grid; gap: 4px; justify-items: start; }
   .overview { width: 200px; border: 6px solid; image-rendering: pixelated; }
+  .magnifier { width: 200px; image-rendering: pixelated; border: 1px solid var(--line); }
+  .stencil { display: grid; grid-template-columns: auto repeat(16, 1fr); gap: 2px; align-items: center; }
+  .stencil span { margin-right: 4px; }
+  .stencil button { padding: 0; height: 12px; border-radius: 2px; opacity: 0.35; }
+  .stencil button.on { opacity: 1; box-shadow: 0 0 0 2px #fff; }
   .message { grid-column: 1 / -1; grid-row: 2; align-self: center; justify-self: center; text-align: center; display: grid; gap: 8px; padding: 20px; }
 </style>

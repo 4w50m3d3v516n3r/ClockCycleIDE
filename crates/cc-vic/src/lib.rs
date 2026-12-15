@@ -2,6 +2,7 @@
 
 pub mod bitmap;
 pub mod convert;
+pub mod fli;
 pub mod sprite;
 
 use serde::{Deserialize, Serialize};

@@ -99,6 +99,11 @@ pub struct Built {
     pub milliseconds: u64,
 }
 
+/// Where the compiler's stack begins without `stack_top`: tool hosts from before it know only this one.
+fn stack_top() -> u32 {
+    0xD000
+}
+
 /// Where the program is in the C64's memory. Ends are the address behind the last byte.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -110,6 +115,9 @@ pub struct Memory {
     pub end: u32,
     /// The program must end here.
     pub limit: u32,
+    /// Where the stack begins: $D000, or what `c64::main!(start, stack_top = ..)` chose.
+    #[serde(default = "stack_top")]
+    pub stack_top: u32,
     /// Bytes from $E000 on.
     pub high: u32,
     pub zero_page: u32,

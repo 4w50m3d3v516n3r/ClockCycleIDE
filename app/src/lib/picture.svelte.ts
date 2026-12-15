@@ -9,7 +9,7 @@ import { ask, EngineError } from "./engine";
 import { shared, type Change, type Point } from "./sprites.svelte";
 import { t } from "./strings";
 
-export type PictureMode = "Hires" | "Multicolor" | "Petscii";
+export type PictureMode = "Hires" | "Multicolor" | "Petscii" | "Fli" | "Afli";
 /** A picture as the engine shows it: dots as hexadecimal digits, two for each PETSCII code. */
 export interface Shown {
   mode: PictureMode;
@@ -18,11 +18,52 @@ export interface Shown {
   lower: boolean;
   dots: string;
   colors: string;
-  /** Fields with more colors than the C64 can show there. */
+  /** FLI: the background of each line, a digit for each. */
+  backgrounds: string;
+  /** Fields with more colors than the C64 can show there, 40 in a row; FLI and AFLI: pieces of a line. */
   clashes: number[];
+  /** How many lines a field of `clashes` has: 8, in FLI and AFLI 1. */
+  clashHeight: number;
 }
-export type PictureTool = "pencil" | "line" | "rectangle" | "box" | "ellipse" | "disc" | "fill" | "spray" | "picker" | "select";
-export const PICTURE_TOOLS: PictureTool[] = ["pencil", "line", "rectangle", "box", "ellipse", "disc", "fill", "spray", "picker", "select"];
+export type PictureTool =
+  | "pencil"
+  | "line"
+  | "curve"
+  | "rectangle"
+  | "box"
+  | "ellipse"
+  | "disc"
+  | "polygon"
+  | "filledPolygon"
+  | "fill"
+  | "gradient"
+  | "spray"
+  | "lines"
+  | "picker"
+  | "select";
+export const PICTURE_TOOLS: PictureTool[] = [
+  "pencil",
+  "line",
+  "curve",
+  "rectangle",
+  "box",
+  "ellipse",
+  "disc",
+  "polygon",
+  "filledPolygon",
+  "fill",
+  "gradient",
+  "spray",
+  "lines",
+  "picker",
+  "select",
+];
+/** Tools whose corners come one click after the other; a double click or Enter ends them. */
+export const CORNERS: PictureTool[] = ["polygon", "filledPolygon"];
+/** Tools that take only the first and the last point of a stroke. */
+export const TWO_POINTS: PictureTool[] = ["line", "rectangle", "box", "ellipse", "disc", "select", "gradient", "lines"];
+export type GradientShape = "linear" | "radial" | "contour";
+export type GradientDither = "none" | "bayer" | "checker" | "floydSteinberg" | "atkinson";
 /** What is drawn on a PETSCII picture. */
 export type Put = "both" | "character" | "color";
 /** A part of a picture to draw with. null: nothing there. PETSCII: `dots` are codes, `colors` theirs. */
@@ -34,9 +75,11 @@ export interface Brush {
 }
 const COLORS = ["Black", "White", "Red", "Cyan", "Purple", "Green", "Blue", "Yellow", "Orange", "Brown", "LightRed", "DarkGray", "Gray", "LightGreen", "LightBlue", "LightGray"];
 
-export const size = (mode: PictureMode) => (mode === "Petscii" ? { width: 40, height: 25 } : { width: mode === "Hires" ? 320 : 160, height: 200 });
+export const size = (mode: PictureMode) => (mode === "Petscii" ? { width: 40, height: 25 } : { width: 320 / wideOf(mode), height: 200 });
 /** How many small dots wide a dot is; a PETSCII place is 8. */
-export const wideOf = (mode: PictureMode) => (mode === "Petscii" ? 8 : mode === "Multicolor" ? 2 : 1);
+export const wideOf = (mode: PictureMode) => (mode === "Petscii" ? 8 : mode === "Multicolor" || mode === "Fli" ? 2 : 1);
+/** FLI and AFLI: the C64 shows the left 24 dots of each line but the first in colors of its own (the FLI bug). */
+export const hasBug = (mode: PictureMode) => mode === "Fli" || mode === "Afli";
 export const tallOf = (mode: PictureMode) => (mode === "Petscii" ? 8 : 1);
 
 /** What stays when another file is opened. */
@@ -50,6 +93,13 @@ class Options {
   radius = $state(6);
   put = $state<Put>("both");
   copied = $state.raw<Brush | null>(null);
+  /** Colors that drawing leaves as they are. */
+  stencil = $state<number[]>([]);
+  /** What goes out on one side comes in on the other. */
+  wrap = $state(false);
+  shape = $state<GradientShape>("linear");
+  dither = $state<GradientDither>("bayer");
+  magnifier = $state(false);
 }
 export const options = new Options();
 
@@ -103,7 +153,7 @@ export function render(p: Pick<Shown, "mode" | "background" | "lower" | "dots" |
       }
     }
   } else {
-    const wide = p.mode === "Multicolor" ? 2 : 1;
+    const wide = wideOf(p.mode);
     const w = 320 / wide;
     for (let i = 0; i < 64000; i++) {
       const [x, y] = [i % 320, Math.floor(i / 320)];
@@ -206,16 +256,23 @@ export class PictureDesigner {
 
   #stroke(points: Point[], right: boolean): { op: string } & Record<string, unknown> {
     const tool = options.tool;
-    const mirror = { across: options.across, down: options.down };
+    const mirror = { across: options.across, down: options.down, wrap: options.wrap };
     const color = right ? this.paper : this.ink;
-    if (tool === "spray") return { op: "spray", points, color, radius: options.radius, seed: this.#seed, mirror };
+    const stencil = options.stencil;
+    if (tool === "spray") return { op: "spray", points, color, radius: options.radius, seed: this.#seed, mirror, stencil };
+    if (tool === "gradient") {
+      // From the left button's color to the right one's; the right button the other way round.
+      const [from, to] = right ? [this.paper, this.ink] : [this.ink, this.paper];
+      return { op: "gradient", shape: options.shape, points: [points[0], points.at(-1)], from, to, dither: options.dither, palette: palette(), mirror, stencil };
+    }
+    if (tool === "lines") return { op: "lineBackgrounds", from: points[0]![1], to: points.at(-1)![1], color: COLORS[color] };
     if (this.petscii) {
       const put = options.put;
       // The right button draws spaces.
       const code = put === "color" ? null : right ? 32 : this.code;
       return { op: "draw", tool, points, code, color: put === "character" ? null : color, mirror };
     }
-    return { op: "draw", tool, points, color, mirror };
+    return { op: "draw", tool, points, color, mirror, stencil };
   }
 
   /** Shows what the tool does. */
@@ -283,7 +340,7 @@ export class PictureDesigner {
   #stamp(places: Point[]): ({ op: string } & Record<string, unknown>) | null {
     const b = this.brush;
     if (!b) return null;
-    return { op: "stamp", places, width: b.width, dots: b.dots, colors: b.colors, palette: palette() };
+    return { op: "stamp", places, width: b.width, dots: b.dots, colors: b.colors, palette: palette(), stencil: options.stencil };
   }
   /** The brush with its top left corner at these places. */
   stamp(places: Point[]): void {
@@ -303,6 +360,19 @@ export class PictureDesigner {
       const r = ask<{ width: number; dots: (number | null)[]; colors: number[] }>({ ask: "turnBrush", width: b.width, dots: b.dots, colors: b.colors, turn: how, wide: this.petscii ? 1 : wideOf(this.mode) });
       this.brush = { ...b, ...r };
     } else if (how !== "quarter") this.edit({ op: "turn", turn: how });
+  }
+  /** The brush in another size: twice as big, or half. Its colors are chosen anew. */
+  scaleBrush(by: number): void {
+    const b = this.brush;
+    if (!b) return;
+    const height = Math.ceil(b.dots.length / b.width);
+    const [w, h] = [Math.max(1, Math.round(b.width * by)), Math.max(1, Math.round(height * by))];
+    const r = ask<{ width: number; dots: (number | null)[]; colors: number[] }>({ ask: "scaleBrush", width: b.width, dots: b.dots, colors: b.colors, newWidth: w, newHeight: h, palette: palette() });
+    this.brush = { ...b, ...r };
+  }
+  /** The right button's color is kept from now on, or not any more. */
+  toggleStencil(color = this.paper): void {
+    options.stencil = options.stencil.includes(color) ? options.stencil.filter((c) => c !== color) : [...options.stencil, color].sort((a, b) => a - b);
   }
   clear(): void {
     this.edit({ op: "turn", turn: "clear" });
@@ -357,7 +427,7 @@ export class PictureDesigner {
     const file = await open({
       title: t.importPicture,
       filters: [
-        { name: t.pictureFiles, extensions: ["png", "jpg", "jpeg", "gif", "bmp", "webp", "tga", "koa", "kla", "art", "ocp", "dd", "ddl", "bin", "prg", "pet"] },
+        { name: t.pictureFiles, extensions: ["png", "jpg", "jpeg", "gif", "bmp", "webp", "tga", "koa", "kla", "art", "ocp", "dd", "ddl", "ami", "bml", "fli", "afl", "bin", "pet"] },
       ],
     });
     if (file) await this.takeFile(file);
@@ -406,8 +476,13 @@ export class PictureDesigner {
         { format: "advancedArtStudio", name: t.formats.advancedArtStudio, extensions: ["ocp"] },
         { format: "artStudio", name: t.formats.artStudio, extensions: ["art"] },
         { format: "doodle", name: t.formats.doodle, extensions: ["dd"] },
+        { format: "amica", name: t.formats.amica, extensions: ["ami"] },
+        { format: "fliGraph", name: t.formats.fliGraph, extensions: ["bml"] },
+        { format: "afli", name: t.formats.afli, extensions: ["afl"] },
         { format: "petscii", name: t.formats.petscii, extensions: ["bin"] },
+        { format: "petsciiRust", name: t.formats.petsciiRust, extensions: ["rs"] },
         { format: "raw", name: t.formats.raw, extensions: ["bin"] },
+        { format: "viewer", name: t.formats.viewer, extensions: ["prg"] },
         { format: "png", name: t.formats.png, extensions: ["png"] },
       ] as const
     ).filter((f) => fits(f.format, this.mode));
@@ -428,14 +503,21 @@ export function fits(format: PictureFormat, mode: PictureMode): boolean {
   switch (format) {
     case "koala":
     case "advancedArtStudio":
+    case "amica":
       return mode === "Multicolor";
     case "artStudio":
     case "doodle":
       return mode === "Hires";
+    case "fliGraph":
+      return mode === "Fli";
+    case "afli":
+      return mode === "Afli";
     case "raw":
       return mode !== "Petscii";
     case "petscii":
+    case "petsciiRust":
       return mode === "Petscii";
+    case "viewer":
     case "png":
       return true;
   }

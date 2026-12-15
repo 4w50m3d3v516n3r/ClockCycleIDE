@@ -59,6 +59,14 @@
     voice2: { line: "M2 9.5l2.5-5l2.5 9l2.5-9l2.5 9l2-4.5", fill: "M12.5 1.5h2v1.2h-2z M12.5 3.3h2v1.2h-2z" },
     voice3: { line: "M2 9.5l2.5-5l2.5 9l2.5-9l2.5 9l2-4.5", fill: "M12.5 1h2v1h-2z M12.5 2.5h2v1h-2z M12.5 4h2v1h-2z" },
     fix: { line: "M2 2h12v12h-12z M8 2v12 M2 8h12 M9.5 5l1.5 1.5L13.5 3", color: "var(--good)" },
+    curve: { line: "M2.5 13.5Q4 2.5 13.5 2.5" },
+    polygon: { line: "M3 13.5l-1.5-6l6.5-5l6.5 4l-2 7z" },
+    filledPolygon: { fill: "M3 13.5l-1.5-6l6.5-5l6.5 4l-2 7z" },
+    gradient: { line: "M2.5 2.5h11v11h-11z", fill: "M2.5 2.5h2v11h-2z M5.5 2.5h1.5v11H5.5z M8 2.5h1v11H8z M10 2.5h.6v11H10z" },
+    lines: { line: "M1.5 3.5h13 M1.5 6.5h13 M1.5 9.5h13 M1.5 12.5h13", fill: "M1.5 5.5h13v2h-13z" },
+    wrap: { line: "M2.5 2.5h11v11h-11z M1 8h4 M11 8h4", fill: "M3.5 6.5l2 1.5l-2 1.5z M12.5 6.5l2 1.5l-2 1.5z" },
+    stencil: { line: "M2.5 2.5h11v11h-11z", fill: "M5 5h6v6h-6z" },
+    magnifier: { line: "M10.5 10.5L14 14 M11 6.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0z", fill: "M5 5h3v3h-3z" },
   };
   let { name }: { name: string } = $props();
   const icon = $derived(ICONS[name]);

@@ -9,6 +9,7 @@ use std::fmt::Write;
 
 use cc_paint::{Point, Tool};
 use cc_vic::bitmap::{self, CELLS, COLUMNS, HEIGHT, ROWS};
+use cc_vic::fli;
 use cc_vic::{COLODORE, Color, PEPTO, Palette};
 use serde::{Deserialize, Serialize};
 
@@ -26,6 +27,9 @@ pub enum Mode {
     Multicolor,
     /// The C64's own characters, 40 x 25.
     Petscii,
+    /// Colours for every line: multicolour with a background for each line, and hires.
+    Fli,
+    Afli,
 }
 
 impl Mode {
@@ -33,13 +37,25 @@ impl Mode {
         match self {
             Mode::Hires => Some(bitmap::Mode::Hires),
             Mode::Multicolor => Some(bitmap::Mode::Multicolor),
-            Mode::Petscii => None,
+            _ => None,
+        }
+    }
+
+    pub fn fli(self) -> Option<fli::Kind> {
+        match self {
+            Mode::Fli => Some(fli::Kind::Fli),
+            Mode::Afli => Some(fli::Kind::Afli),
+            _ => None,
         }
     }
 
     /// Dots in a row; characters for PETSCII.
     pub fn width(self) -> usize {
-        self.bitmap().map_or(COLUMNS, bitmap::Mode::width)
+        match (self.bitmap(), self.fli()) {
+            (Some(m), _) => m.width(),
+            (_, Some(k)) => k.width(),
+            _ => COLUMNS,
+        }
     }
 
     pub fn height(self) -> usize {
@@ -48,7 +64,12 @@ impl Mode {
 
     /// How many times a dot is as wide as high.
     pub fn wide(self) -> usize {
-        if self == Mode::Multicolor { 2 } else { 1 }
+        if matches!(self, Mode::Multicolor | Mode::Fli) { 2 } else { 1 }
+    }
+
+    /// The height of what [`Picture::clashes`] counts: fields of 8 lines, or pieces of one (FLI).
+    pub fn clash_height(self) -> usize {
+        if self.fli().is_some() { 1 } else { 8 }
     }
 }
 
@@ -65,6 +86,8 @@ pub struct Picture {
     pub dots: Vec<u8>,
     /// PETSCII: the colour of each character. Empty for bitmaps.
     pub colors: Vec<u8>,
+    /// FLI: the background of each of the 200 lines. Empty for the others.
+    pub backgrounds: Vec<u8>,
 }
 
 impl Picture {
@@ -78,19 +101,69 @@ impl Picture {
                 lower: false,
                 dots: vec![SPACE; CELLS],
                 colors: vec![Color::LightBlue as u8; CELLS],
+                backgrounds: vec![],
             },
-            _ => Picture { mode, background: Color::Black, border: Color::Black, lower: false, dots: vec![0; mode.width() * HEIGHT], colors: vec![] },
+            _ => {
+                let mut p = Picture {
+                    mode,
+                    background: Color::Black,
+                    border: Color::Black,
+                    lower: false,
+                    dots: vec![0; mode.width() * HEIGHT],
+                    colors: vec![],
+                    backgrounds: if mode == Mode::Fli { vec![0; HEIGHT] } else { vec![] },
+                };
+                p.mend();
+                p
+            }
         }
     }
 
-    /// The fields with more colours than the C64 can show there.
+    /// FLI and AFLI: the dots of the bug as the C64 shows them.
+    fn mend(&mut self) {
+        if let Some(k) = self.mode.fli() {
+            fli::mend_bug(k, &self.backgrounds, &mut self.dots);
+        }
+    }
+
+    /// The fields with more colours than the C64 can show there; for FLI and AFLI the pieces of a line (40
+    /// in each line, [`Mode::clash_height`]).
     pub fn clashes(&self) -> Vec<usize> {
-        self.mode.bitmap().map(|m| bitmap::clashes(m, self.background as u8, &self.dots)).unwrap_or_default()
+        match (self.mode.bitmap(), self.mode.fli()) {
+            (Some(m), _) => bitmap::clashes(m, self.background as u8, &self.dots),
+            (_, Some(k)) => fli::clashes(k, &self.backgrounds, &self.dots),
+            _ => vec![],
+        }
+    }
+
+    /// After a change from `old`: fields with too many colours keep `ink` (drawing) or get the nearest ones.
+    fn follow_rules(&mut self, old: &[u8], ink: Option<u8>, palette: &Palette) {
+        match (self.mode.bitmap(), self.mode.fli()) {
+            (Some(m), _) => {
+                let touched = bitmap::changed(m, old, &self.dots);
+                match ink {
+                    Some(ink) => bitmap::keep(m, self.background as u8, &mut self.dots, &touched, ink),
+                    None => bitmap::fix(m, self.background as u8, &mut self.dots, &touched, palette),
+                }
+            }
+            (_, Some(k)) => {
+                let touched = fli::changed(k, old, &self.dots);
+                match ink {
+                    Some(ink) => fli::keep(k, &self.backgrounds, &mut self.dots, &touched, ink),
+                    None => fli::fix(k, &self.backgrounds, &mut self.dots, &touched, palette),
+                }
+            }
+            _ => {}
+        }
     }
 
     /// The bytes of a file that the SDK's `Picture` shows: Koala for multicolour, Art Studio for hires.
     /// Err: the fields with too many colours; or nothing, for PETSCII.
+    /// FLI: FLI Graph 2.2, AFLI: AFLI-editor 2.0, which the SDK's `fx::Fli` shows.
     pub fn c64_file(&self) -> Result<Vec<u8>, Vec<usize>> {
+        if let Some(k) = self.mode.fli() {
+            return fli::encode(k, &self.backgrounds, &self.dots).map(|b| fli::file(k, &b));
+        }
         let Some(mode) = self.mode.bitmap() else { return Err(vec![]) };
         let b = bitmap::encode(mode, self.background as u8, &self.dots)?;
         Ok(match mode {
@@ -120,13 +193,16 @@ impl PaletteName {
     }
 }
 
-/// Draw also mirrored: left and right, top and bottom, or both.
+/// Draw also mirrored: left and right, top and bottom, or both. `wrap`: what goes out on one side comes in on the
+/// other, for pictures that are tiles without seams.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 pub struct Mirror {
     #[serde(default)]
     pub across: bool,
     #[serde(default)]
     pub down: bool,
+    #[serde(default)]
+    pub wrap: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -150,6 +226,9 @@ pub enum PictureEdit {
         code: Option<u8>,
         #[serde(default)]
         mirror: Mirror,
+        /// Colours that stay as they are: the stencil.
+        #[serde(default)]
+        stencil: Vec<u8>,
     },
     /// Dots by chance, `radius` small dots around each point.
     Spray {
@@ -159,6 +238,24 @@ pub enum PictureEdit {
         seed: u32,
         #[serde(default)]
         mirror: Mirror,
+        #[serde(default)]
+        stencil: Vec<u8>,
+    },
+    /// The area that has the colour of the first point there: from `from` to `to`, over the colours whose
+    /// brightness lies between theirs, darkest or brightest first as they are.
+    Gradient {
+        shape: cc_paint::Shape,
+        points: Vec<Point>,
+        from: u8,
+        to: u8,
+        #[serde(default)]
+        dither: cc_paint::Dither,
+        #[serde(default)]
+        palette: PaletteName,
+        #[serde(default)]
+        mirror: Mirror,
+        #[serde(default)]
+        stencil: Vec<u8>,
     },
     /// A brush, row by row, with its top left corner at each of the places. None: nothing there.
     /// PETSCII: `dots` are codes, `colors` their colours.
@@ -170,11 +267,19 @@ pub enum PictureEdit {
         colors: Vec<u8>,
         #[serde(default)]
         palette: PaletteName,
+        #[serde(default)]
+        stencil: Vec<u8>,
     },
-    /// In multicolour the dots of the background change with it, as on the C64.
+    /// In multicolour the dots of the background change with it, as on the C64. FLI: all lines get it.
     Colors {
         background: Color,
         border: Color,
+    },
+    /// FLI: the lines `from` to `to` get this background; their dots of the old one change with it.
+    LineBackgrounds {
+        from: usize,
+        to: usize,
+        color: Color,
     },
     Lower {
         on: bool,
@@ -203,24 +308,46 @@ impl Picture {
         all
     }
 
+    /// The colours from `from` to `to` in the order of their brightness, with all between them.
+    pub fn ramp(from: u8, to: u8, palette: &Palette) -> Vec<u8> {
+        let light = |c: u8| cc_vic::oklab(palette[c as usize & 15])[0];
+        let mut all: Vec<u8> = (0..16).collect();
+        all.sort_by(|a, b| light(*a).total_cmp(&light(*b)).then(a.cmp(b)));
+        let (i, j) = (all.iter().position(|c| *c == from & 15).unwrap_or(0), all.iter().position(|c| *c == to & 15).unwrap_or(0));
+        if i <= j { all[i..=j].to_vec() } else { all[j..=i].iter().rev().copied().collect() }
+    }
+
+    /// Dots of the colours of the stencil stay as they were.
+    fn keep_stencil(&mut self, old: &[u8], stencil: &[u8]) {
+        if stencil.is_empty() || self.mode == Mode::Petscii {
+            return;
+        }
+        for (d, o) in self.dots.iter_mut().zip(old) {
+            if stencil.contains(o) {
+                *d = *o;
+            }
+        }
+    }
+
     pub fn edit(&mut self, e: &PictureEdit) -> Result<(), String> {
         let (w, h) = (self.mode.width(), self.mode.height());
-        let bits = self.mode.bitmap();
+        // Dots that are colours: all but PETSCII.
+        let bits = self.mode != Mode::Petscii;
         let check = |c: u8| if c < 16 { Ok(c) } else { Err(format!("there is no colour {c}")) };
         match e {
-            PictureEdit::Draw { tool, points, color, code, mirror } => {
+            PictureEdit::Draw { tool, points, color, code, mirror, stencil } => {
                 let strokes = self.mirrored(points, *mirror);
                 match bits {
-                    Some(m) => {
+                    true => {
                         let Some(ink) = color.map(check).transpose()? else { return Err("drawing needs a colour".into()) };
                         let old = self.dots.clone();
-                        let mut p = cc_paint::Picture::new(w, std::mem::take(&mut self.dots));
+                        let mut p = cc_paint::Picture::new(w, std::mem::take(&mut self.dots)).wrapping(mirror.wrap);
                         strokes.iter().for_each(|s| p.draw(*tool, s, ink));
                         self.dots = p.dots;
-                        let touched = bitmap::changed(m, &old, &self.dots);
-                        bitmap::keep(m, self.background as u8, &mut self.dots, &touched, ink);
+                        self.keep_stencil(&old, stencil);
+                        self.follow_rules(&old, Some(ink), &COLODORE);
                     }
-                    None => {
+                    false => {
                         let color = color.map(check).transpose()?;
                         for s in &strokes {
                             self.characters(*tool, s, *code, color);
@@ -228,25 +355,43 @@ impl Picture {
                     }
                 }
             }
-            PictureEdit::Spray { points, color, radius, seed, mirror } => {
+            PictureEdit::Spray { points, color, radius, seed, mirror, stencil } => {
                 let ink = check(*color)?;
-                let Some(m) = bits else { return Err("PETSCII pictures have no dots to spray".into()) };
+                if !bits {
+                    return Err("PETSCII pictures have no dots to spray".into());
+                }
                 let old = self.dots.clone();
-                let mut p = cc_paint::Picture::new(w, std::mem::take(&mut self.dots));
+                let mut p = cc_paint::Picture::new(w, std::mem::take(&mut self.dots)).wrapping(mirror.wrap);
                 for (i, s) in self.mirrored(points, *mirror).iter().enumerate() {
                     p.spray(s, *radius as i32, self.mode.wide(), seed.wrapping_add(i as u32 * 7919), ink);
                 }
                 self.dots = p.dots;
-                let touched = bitmap::changed(m, &old, &self.dots);
-                bitmap::keep(m, self.background as u8, &mut self.dots, &touched, ink);
+                self.keep_stencil(&old, stencil);
+                self.follow_rules(&old, Some(ink), &COLODORE);
             }
-            PictureEdit::Stamp { places, width, dots, colors, palette } => {
+            PictureEdit::Gradient { shape, points, from, to, dither, palette, mirror, stencil } => {
+                let (from, to) = (check(*from)?, check(*to)?);
+                if !bits {
+                    return Err("PETSCII pictures have no dots for a gradient".into());
+                }
+                let (Some(&a), Some(&b)) = (points.first(), points.last()) else { return Ok(()) };
+                let old = self.dots.clone();
+                let ramp = Picture::ramp(from, to, palette.colors());
+                for s in self.mirrored(&[a, b], *mirror) {
+                    let mut p = cc_paint::Picture::new(w, std::mem::take(&mut self.dots)).wrapping(mirror.wrap);
+                    p.gradient(&cc_paint::Gradient { shape: *shape, from: s[0], to: s[1], ramp: ramp.clone(), dither: *dither, wide: self.mode.wide() });
+                    self.dots = p.dots;
+                }
+                self.keep_stencil(&old, stencil);
+                self.follow_rules(&old, None, palette.colors());
+            }
+            PictureEdit::Stamp { places, width, dots, colors, palette, stencil } => {
                 let old = self.dots.clone();
                 for (i, d, (x, y)) in places.iter().flat_map(|p| dots.iter().enumerate().map(move |(i, d)| (i, d, p))) {
                     let (px, py) = (x + (i % width.max(&1)) as i32, y + (i / width.max(&1)) as i32);
                     let (Some(d), true) = (d, (0..w as i32).contains(&px) && (0..h as i32).contains(&py)) else { continue };
                     let at = py as usize * w + px as usize;
-                    if bits.is_some() {
+                    if bits {
                         self.dots[at] = check(*d)?;
                     } else {
                         self.dots[at] = *d;
@@ -255,17 +400,28 @@ impl Picture {
                         }
                     }
                 }
-                if let Some(m) = bits {
-                    let touched = bitmap::changed(m, &old, &self.dots);
-                    bitmap::fix(m, self.background as u8, &mut self.dots, &touched, palette.colors());
-                }
+                self.keep_stencil(&old, stencil);
+                self.follow_rules(&old, None, palette.colors());
             }
             PictureEdit::Colors { background, border } => {
                 if self.mode == Mode::Multicolor {
                     let old = self.background as u8;
                     self.dots.iter_mut().filter(|d| **d == old).for_each(|d| *d = *background as u8);
                 }
+                if self.mode == Mode::Fli {
+                    self.line_backgrounds(0, HEIGHT - 1, *background);
+                }
                 (self.background, self.border) = (*background, *border);
+            }
+            PictureEdit::LineBackgrounds { from, to, color } => {
+                if self.mode != Mode::Fli {
+                    return Err("only FLI pictures have a background for each line".into());
+                }
+                let (from, to) = ((*from).min(*to), (*from).max(*to));
+                if to >= HEIGHT {
+                    return Err(format!("a picture has the lines 0 to {}", HEIGHT - 1));
+                }
+                self.line_backgrounds(from, to, *color);
             }
             PictureEdit::Lower { on } => self.lower = *on,
             PictureEdit::Turn { turn } => {
@@ -277,24 +433,56 @@ impl Picture {
                     };
                 };
                 match turn {
-                    Turn::Clear if bits.is_some() => self.dots.fill(self.background as u8),
+                    Turn::Clear if self.mode == Mode::Fli => {
+                        for (y, row) in self.dots.chunks_mut(w).enumerate() {
+                            row.fill(self.backgrounds[y]);
+                        }
+                    }
+                    Turn::Clear if bits => self.dots.fill(self.background as u8),
                     Turn::Clear => self.dots.fill(SPACE),
                     t => {
+                        let old = self.dots.clone();
                         flip(&mut self.dots, *t);
                         if !self.colors.is_empty() {
                             flip(&mut self.colors, *t);
                         }
+                        if *t == Turn::FlipVertically {
+                            self.backgrounds.reverse();
+                        }
+                        // What comes into the bug or the last lines must follow their rules.
+                        if self.mode.fli().is_some() {
+                            self.mend();
+                            self.follow_rules(&old, None, &COLODORE);
+                        }
                     }
                 }
+                self.mend();
             }
             PictureEdit::Fix { palette } => {
-                if let Some(m) = bits {
-                    let bad = self.clashes();
-                    bitmap::fix(m, self.background as u8, &mut self.dots, &bad, palette.colors());
+                let all: Vec<usize> = (0..CELLS).collect();
+                match (self.mode.bitmap(), self.mode.fli()) {
+                    (Some(m), _) => {
+                        let bad = self.clashes();
+                        bitmap::fix(m, self.background as u8, &mut self.dots, &bad, palette.colors());
+                    }
+                    (_, Some(k)) => fli::fix(k, &self.backgrounds, &mut self.dots, &all, palette.colors()),
+                    _ => {}
                 }
             }
         }
         Ok(())
+    }
+
+    /// FLI: new backgrounds for lines; their dots of the old background change with it, as on the C64.
+    fn line_backgrounds(&mut self, from: usize, to: usize, color: Color) {
+        let w = self.mode.width();
+        for y in from..=to {
+            let old = self.backgrounds[y];
+            self.dots[y * w..(y + 1) * w].iter_mut().filter(|d| **d == old).for_each(|d| *d = color as u8);
+            self.backgrounds[y] = color as u8;
+        }
+        // A dot of the new colour that was a colour of its own: now it is the background. Nothing to do.
+        self.mend();
     }
 
     /// A tool on the text screen: characters, colours, or both.
@@ -366,6 +554,9 @@ struct File {
     border: Color,
     #[serde(default)]
     lower: bool,
+    /// FLI: a digit for the background of each line.
+    #[serde(default)]
+    backgrounds: String,
     rows: Vec<String>,
 }
 
@@ -394,7 +585,19 @@ impl Picture {
         if f.rows.len() != h {
             return Err(problem(f.rows.len(), format!("a picture has {h} rows, and here are {}", f.rows.len())));
         }
-        let mut p = Picture { mode: f.mode, background: f.background, border: f.border, lower: f.lower, dots: vec![], colors: vec![] };
+        let mut p = Picture { mode: f.mode, background: f.background, border: f.border, lower: f.lower, dots: vec![], colors: vec![], backgrounds: vec![] };
+        if f.mode == Mode::Fli {
+            let line = text.lines().position(|l| l.contains("backgrounds:")).map_or(1, |i| i + 1);
+            let wrong = |text: String| Problem { line, column: 1, text };
+            if f.backgrounds.is_empty() {
+                return Err(wrong("an FLI picture needs `backgrounds`: a digit for each of its 200 lines".into()));
+            }
+            p.backgrounds =
+                f.backgrounds.bytes().map(hex).collect::<Option<Vec<u8>>>().ok_or_else(|| wrong("a background is a digit from 0 to F, its color".into()))?;
+            if p.backgrounds.len() != h {
+                return Err(wrong(format!("an FLI picture has a background for each of its {h} lines, and here are {}", p.backgrounds.len())));
+            }
+        }
         for (r, row) in f.rows.iter().enumerate() {
             let bad = |what: &str| problem(r, format!("row {}: {what}", r + 1));
             if f.mode == Mode::Petscii {
@@ -430,6 +633,10 @@ impl Picture {
         let w = &mut t;
         // Writing to a String can't fail.
         let _ = writeln!(w, "    format: {FORMAT},\n    mode: {:?},\n    background: {:?},\n    border: {:?},", self.mode, self.background, self.border);
+        if self.mode == Mode::Fli {
+            let digits: String = self.backgrounds.iter().map(|d| HEX[*d as usize & 15] as char).collect();
+            let _ = writeln!(w, "    // The background of each line, from the top.\n    backgrounds: \"{digits}\",");
+        }
         if self.mode == Mode::Petscii {
             let _ = writeln!(w, "    lower: {},", self.lower);
             w.push_str("    // Each character: two digits for its screen code, one for its color.\n    rows: [\n");
@@ -464,17 +671,23 @@ pub(crate) mod tests {
             }
             _ => p.dots.iter_mut().enumerate().for_each(|(i, d)| *d = [0, 2, 7, 1][i % w / (w / 4)]),
         }
+        if mode == Mode::Fli {
+            p.backgrounds = (0..HEIGHT).map(|y| [0, 6, 11][y % 3]).collect();
+        }
+        p.mend();
         p
     }
 
     #[test]
     fn there_and_back() {
-        for mode in [Mode::Hires, Mode::Multicolor, Mode::Petscii] {
+        for mode in [Mode::Hires, Mode::Multicolor, Mode::Petscii, Mode::Fli, Mode::Afli] {
             let p = sample(mode);
             let t = p.write();
             assert_eq!(Picture::read(&t), Ok(p.clone()), "{mode:?}");
-            assert_eq!(t.lines().count(), mode.height() + 10 + (mode == Mode::Petscii) as usize);
+            assert_eq!(t.lines().count(), mode.height() + 10 + (mode == Mode::Petscii) as usize + 2 * (mode == Mode::Fli) as usize);
         }
+        let t = sample(Mode::Fli).write();
+        assert!(t.contains("    backgrounds: \"06B06B"), "{t}");
         assert_eq!(Picture::read(" \n"), Ok(Picture::new(Mode::Multicolor)));
         let t = sample(Mode::Petscii).write();
         assert!(t.contains("        \"000 010 020 030 040 050 060 070 080 090 0A0 0B0"), "{t}");
@@ -497,25 +710,99 @@ pub(crate) mod tests {
         assert!(Picture::read(&short).unwrap_err().text.contains("200 rows, and here are 199"));
         let t = sample(Mode::Petscii).write();
         assert!(Picture::read(&t.replacen("000 ", "00 ", 1)).unwrap_err().text.contains("\"00\" isn't a character"));
+        let t = sample(Mode::Fli).write();
+        let p = Picture::read(&t.replacen("backgrounds: \"06B", "backgrounds: \"6B", 1)).unwrap_err();
+        assert_eq!((p.line, p.text.contains("200 lines, and here are 199")), (line_of(&t, "backgrounds:"), true));
+        assert!(Picture::read(&t.replacen("backgrounds: \"06B", "backgrounds: \"X6B", 1)).unwrap_err().text.contains("digit"));
+    }
+
+    fn line_of(t: &str, what: &str) -> usize {
+        t.lines().position(|l| l.contains(what)).unwrap() + 1
+    }
+
+    #[test]
+    fn colours_for_every_line() {
+        for mode in [Mode::Fli, Mode::Afli] {
+            let k = mode.fli().unwrap();
+            let mut p = Picture::new(mode);
+            let w = mode.width();
+            // An empty picture: FLI all background, AFLI light grey in the bug.
+            assert!(p.clashes().is_empty());
+            assert_eq!(p.dots[w], k.bug_color(&p.backgrounds, 1));
+            // Lines in three colours down one piece: each line may have them, an 8 x 8 field couldn't.
+            for (y, c) in (0..8).zip([2, 5, 7, 2, 5, 7, 3, 4]) {
+                p.edit(&PictureEdit::Draw {
+                    tool: Tool::Line,
+                    points: vec![(40, y), (40 + k.piece() as i32 - 1, y)],
+                    color: Some(c),
+                    code: None,
+                    mirror: Mirror::default(),
+                    stencil: vec![],
+                })
+                .unwrap();
+            }
+            assert!(p.clashes().is_empty(), "{mode:?}");
+            assert_eq!(p.dots[7 * w + 40], 4);
+            // Drawing in the bug changes nothing there.
+            p.edit(&PictureEdit::Draw { tool: Tool::Pencil, points: vec![(0, 10)], color: Some(9), code: None, mirror: Mirror::default(), stencil: vec![] })
+                .unwrap();
+            assert_eq!(p.dots[10 * w], k.bug_color(&p.backgrounds, 10));
+            // Flipped, what comes into the bug follows it; the file has the length the SDK wants.
+            p.edit(&PictureEdit::Turn { turn: Turn::FlipHorizontally }).unwrap();
+            assert!(p.clashes().is_empty(), "{mode:?}");
+            assert_eq!(p.c64_file().unwrap().len(), if mode == Mode::Fli { fli::FLI_FILE } else { fli::AFLI_FILE });
+            assert_eq!(p.mode.clash_height(), 1);
+        }
+        // Backgrounds of lines: their dots of the old background change with them.
+        let mut p = sample(Mode::Fli);
+        let before = p.dots[160 * 3 + 20];
+        assert_eq!(before, p.backgrounds[3]);
+        p.edit(&PictureEdit::LineBackgrounds { from: 5, to: 3, color: Color::Purple }).unwrap();
+        assert_eq!((p.backgrounds[2], p.backgrounds[3], p.backgrounds[5], p.dots[160 * 3 + 20]), (11, 4, 4, 4));
+        assert_eq!(p.dots[160 * 4], 4); // the bug shows the background
+        assert!(p.edit(&PictureEdit::LineBackgrounds { from: 0, to: 200, color: Color::Purple }).is_err());
+        assert!(sample(Mode::Afli).edit(&PictureEdit::LineBackgrounds { from: 0, to: 1, color: Color::Purple }).is_err());
+        p.edit(&PictureEdit::Colors { background: Color::Blue, border: Color::Red }).unwrap();
+        assert!(p.backgrounds.iter().all(|b| *b == 6));
+        p.edit(&PictureEdit::Turn { turn: Turn::Clear }).unwrap();
+        assert!(p.dots.iter().all(|d| *d == 6));
     }
 
     #[test]
     fn drawing_follows_the_rules() {
         let mut p = Picture::new(Mode::Hires);
         // White on black, then red in the same field: white becomes red, the field stays legal.
-        p.edit(&PictureEdit::Draw { tool: Tool::Line, points: vec![(0, 0), (3, 0)], color: Some(1), code: None, mirror: Mirror::default() }).unwrap();
-        p.edit(&PictureEdit::Draw { tool: Tool::Pencil, points: vec![(5, 0)], color: Some(2), code: None, mirror: Mirror { across: true, down: true } })
+        p.edit(&PictureEdit::Draw { tool: Tool::Line, points: vec![(0, 0), (3, 0)], color: Some(1), code: None, mirror: Mirror::default(), stencil: vec![] })
             .unwrap();
+        p.edit(&PictureEdit::Draw {
+            tool: Tool::Pencil,
+            points: vec![(5, 0)],
+            color: Some(2),
+            code: None,
+            mirror: Mirror { across: true, down: true, wrap: false },
+            stencil: vec![],
+        })
+        .unwrap();
         assert_eq!(p.dots[..6], [2, 2, 2, 2, 0, 2]);
         // Mirrored: at the right, the bottom, and both.
         assert_eq!((p.dots[314], p.dots[199 * 320 + 5], p.dots[199 * 320 + 314]), (2, 2, 2));
         assert!(p.clashes().is_empty());
-        assert!(p.edit(&PictureEdit::Draw { tool: Tool::Pencil, points: vec![(0, 0)], color: None, code: None, mirror: Mirror::default() }).is_err());
+        assert!(
+            p.edit(&PictureEdit::Draw { tool: Tool::Pencil, points: vec![(0, 0)], color: None, code: None, mirror: Mirror::default(), stencil: vec![] })
+                .is_err()
+        );
         // A brush with three colours in one field is made legal.
-        p.edit(&PictureEdit::Stamp { places: vec![(8, 0)], width: 3, dots: vec![Some(1), None, Some(15)], colors: vec![], palette: PaletteName::Colodore })
-            .unwrap();
+        p.edit(&PictureEdit::Stamp {
+            places: vec![(8, 0)],
+            width: 3,
+            dots: vec![Some(1), None, Some(15)],
+            colors: vec![],
+            palette: PaletteName::Colodore,
+            stencil: vec![],
+        })
+        .unwrap();
         assert_eq!(p.dots[8..11], [1, 0, 1]);
-        p.edit(&PictureEdit::Spray { points: vec![(100, 100)], color: 5, radius: 6, seed: 1, mirror: Mirror::default() }).unwrap();
+        p.edit(&PictureEdit::Spray { points: vec![(100, 100)], color: 5, radius: 6, seed: 1, mirror: Mirror::default(), stencil: vec![] }).unwrap();
         assert!(p.dots.contains(&5) && p.clashes().is_empty());
         p.edit(&PictureEdit::Turn { turn: Turn::FlipHorizontally }).unwrap();
         assert_eq!(p.dots[319], 2);
@@ -544,12 +831,80 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn gradients_stencils_and_seams() {
+        // Black to white over every colour by brightness; back the other way round.
+        let ramp = Picture::ramp(0, 1, &COLODORE);
+        assert_eq!((ramp.len(), ramp[0], ramp[15]), (16, 0, 1));
+        let light = |c: u8| cc_vic::oklab(COLODORE[c as usize])[0];
+        assert!(ramp.windows(2).all(|w| light(w[0]) <= light(w[1])), "{ramp:?}");
+        assert_eq!(Picture::ramp(1, 0, &COLODORE), ramp.iter().rev().copied().collect::<Vec<_>>());
+        assert_eq!(Picture::ramp(6, 6, &COLODORE), [6]);
+
+        // A gradient fills the area of the first point and keeps the rules.
+        for mode in [Mode::Multicolor, Mode::Hires, Mode::Fli, Mode::Afli] {
+            let mut p = Picture::new(mode);
+            let w = mode.width() as i32;
+            let g = PictureEdit::Gradient {
+                shape: cc_paint::Shape::Linear,
+                points: vec![(0, 0), (w - 1, 0)],
+                from: 0,
+                to: 1,
+                dither: cc_paint::Dither::Bayer,
+                palette: PaletteName::Colodore,
+                mirror: Mirror::default(),
+                stencil: vec![],
+            };
+            p.edit(&g).unwrap();
+            assert!(p.clashes().is_empty(), "{mode:?}");
+            let colours: std::collections::HashSet<u8> = p.dots.iter().copied().collect();
+            assert!(colours.len() > 4, "{mode:?}: {colours:?}");
+            assert!(Picture::new(Mode::Petscii).edit(&g).is_err());
+        }
+
+        // The stencil keeps its colours: a line over a red dot leaves it red. (The C64's rules come first: in a hires
+        // field with black, the red one would be a third colour.)
+        let mut p = Picture::new(Mode::Multicolor);
+        let line = |stencil: Vec<u8>, mirror: Mirror| PictureEdit::Draw {
+            tool: Tool::Line,
+            points: vec![(0, 0), (7, 0)],
+            color: Some(1),
+            code: None,
+            mirror,
+            stencil,
+        };
+        p.edit(&PictureEdit::Draw { tool: Tool::Pencil, points: vec![(3, 0)], color: Some(2), code: None, mirror: Mirror::default(), stencil: vec![] })
+            .unwrap();
+        p.edit(&line(vec![2], Mirror::default())).unwrap();
+        assert_eq!(&p.dots[..8], &[1, 1, 1, 2, 1, 1, 1, 1]);
+        // Without seams: what goes over the right edge comes in on the left.
+        let mut p = Picture::new(Mode::Hires);
+        let wrap = PictureEdit::Draw {
+            tool: Tool::Line,
+            points: vec![(318, 100), (321, 100)],
+            color: Some(1),
+            code: None,
+            mirror: Mirror { wrap: true, ..Mirror::default() },
+            stencil: vec![],
+        };
+        p.edit(&wrap).unwrap();
+        assert_eq!((p.dots[100 * 320], p.dots[100 * 320 + 1], p.dots[100 * 320 + 319], p.dots[100 * 320 + 2]), (1, 1, 1, 0));
+    }
+
+    #[test]
     fn characters() {
         let mut p = Picture::new(Mode::Petscii);
-        p.edit(&PictureEdit::Draw { tool: Tool::Box, points: vec![(0, 0), (1, 1)], color: Some(2), code: Some(0x51), mirror: Mirror::default() }).unwrap();
+        p.edit(&PictureEdit::Draw {
+            tool: Tool::Box,
+            points: vec![(0, 0), (1, 1)],
+            color: Some(2),
+            code: Some(0x51),
+            mirror: Mirror::default(),
+            stencil: vec![],
+        })
+        .unwrap();
         assert_eq!((p.dots[41], p.colors[41], p.dots[2]), (0x51, 2, SPACE));
         // Only the colour; filling what has the same colour.
-        p.edit(&PictureEdit::Draw { tool: Tool::Fill, points: vec![(5, 5)], color: Some(7), code: None, mirror: Mirror::default() }).unwrap();
+        p.edit(&PictureEdit::Draw { tool: Tool::Fill, points: vec![(5, 5)], color: Some(7), code: None, mirror: Mirror::default(), stencil: vec![] }).unwrap();
         assert_eq!((p.colors[0], p.colors[2], p.dots[2]), (2, 7, SPACE));
         p.edit(&PictureEdit::Stamp {
             places: vec![(39, 0), (0, 24)],
@@ -557,6 +912,7 @@ pub(crate) mod tests {
             dots: vec![Some(1), Some(2)],
             colors: vec![3, 3],
             palette: PaletteName::Colodore,
+            stencil: vec![],
         })
         .unwrap();
         assert_eq!((p.dots[39], p.colors[39], p.dots[40], p.dots[961]), (1, 3, 0x51, 2));

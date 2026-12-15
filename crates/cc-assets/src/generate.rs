@@ -151,7 +151,7 @@ fn module(name: &str) -> String {
 
 fn write(sources: &[Source]) -> String {
     let mut t = format!(
-        "{MARK}\n// You may use this code under the MIT license or the Apache License 2.0, as you like.\n#![allow(dead_code)]\n#![cfg_attr(rustfmt, rustfmt::skip)]\n\nuse c64::color_ram;\nuse c64::gfx::{{self, Actor, Characters, Picture, Shapes}};\nuse c64::mem::{{self, VideoLayout}};\nuse c64::sound::{{self, SidTune}};\nuse c64::tiles::{{Map, Tiles, View}};\nuse c64::vic::{{self, Color, Sprite}};\n\n"
+        "{MARK}\n// You may use this code under the MIT license or the Apache License 2.0, as you like.\n#![allow(dead_code)]\n#![cfg_attr(rustfmt, rustfmt::skip)]\n\nuse c64::color_ram;\nuse c64::fx;\nuse c64::gfx::{{self, Actor, Characters, Picture, Shapes}};\nuse c64::irq;\nuse c64::mem::{{self, VideoLayout}};\nuse c64::sound::{{self, SidTune}};\nuse c64::tiles::{{Map, Tiles, View}};\nuse c64::vic::{{self, Color, Sprite}};\n\n"
     );
     let w = &mut t;
     // Writing to a String can't fail.
@@ -223,14 +223,18 @@ fn picture(text: &str) -> Result<What, Vec<Problem>> {
             let first = text.lines().position(|l| l.contains("rows:")).map_or(1, |i| i + 2);
             let cell = bad[0];
             let (column, row) = (cell % cc_vic::bitmap::COLUMNS, cell / cc_vic::bitmap::COLUMNS);
-            let fields = if bad.len() == 1 { "1 field has".to_string() } else { format!("{} fields have", bad.len()) };
-            Err(vec![Problem {
-                line: first + row * 8,
-                column: 1,
-                text: format!(
+            let text = if p.mode.fli().is_some() {
+                let pieces = if bad.len() == 1 { "1 piece of a line has".to_string() } else { format!("{} pieces of lines have", bad.len()) };
+                format!(
+                    "{pieces} colors that the C64 can't show there, the first in column {column} of line {row} (counted from 0). The image editor's Fix Colors makes them right"
+                )
+            } else {
+                let fields = if bad.len() == 1 { "1 field has".to_string() } else { format!("{} fields have", bad.len()) };
+                format!(
                     "{fields} more colors than the C64 can show there, the first in column {column}, row {row} (counted from 0). The image editor's Fix Colors makes them right"
-                ),
-            }])
+                )
+            };
+            Err(vec![Problem { line: first + row * p.mode.clash_height(), column: 1, text }])
         }
     }
 }
@@ -285,6 +289,19 @@ fn picture_code(w: &mut String, p: &Picture, file: &[u8]) {
             );
             bytes(w, "CODES", &p.dots);
             bytes(w, "COLORS", &p.colors);
+        }
+        Mode::Fli | Mode::Afli => {
+            let what = if p.mode == Mode::Fli {
+                "FLI, 160 x 200 dots with colors for every line: an FLI Graph 2.2 file"
+            } else {
+                "AFLI, 320 x 200 dots with colors for every line: an AFLI-editor file"
+            };
+            let _ = writeln!(
+                w,
+                "\n    /// {what}. The program needs `c64::main!(start, stack_top = 0xC000)`.\n    pub static PICTURE: super::FliPicture = super::FliPicture {{ picture: super::fx::Fli::new(&FILE), border: super::Color::{:?} }};",
+                p.border
+            );
+            bytes(w, "FILE", file);
         }
         mode => {
             let what = if mode == Mode::Hires { "Hires, 320 x 200 dots: an Art Studio file" } else { "Multicolor, 160 x 200 dots: a Koala file" };
@@ -520,6 +537,28 @@ mod tests {
         assert_eq!(
             (e[0].problem.line, e[0].problem.text.contains("1 field has more colors than the C64 can show there, the first in column 9, row 3")),
             (first + 24, true),
+            "{e:?}"
+        );
+
+        // FLI: the SDK's fx::Fli with an FLI Graph file; a wrong piece is found at its line.
+        std::fs::write(p.join("assets/title.picture.ron"), sample(Mode::Fli).write()).unwrap();
+        std::fs::write(p.join("assets/sharp.picture.ron"), sample(Mode::Afli).write()).unwrap();
+        assert_eq!(update(p), Ok(true));
+        let t = std::fs::read_to_string(p.join(CODE)).unwrap();
+        assert!(t.contains("pub static PICTURE: super::FliPicture = super::FliPicture { picture: super::fx::Fli::new(&FILE), border: super::Color::Black };"));
+        assert!(t.contains("    static FILE: [u8; 17474] = [\n        0x00, 0x3B, ") && t.contains("    static FILE: [u8; 16386] = [\n        0x00, 0x40, "));
+        let mut bad = sample(Mode::Fli);
+        bad.dots[37 * 160 + 21] = 3;
+        bad.dots[37 * 160 + 22] = 4;
+        // Three of its own are allowed (two of the line, the colour RAM's): a fourth isn't.
+        bad.dots[37 * 160 + 23] = 5;
+        let text = bad.write();
+        std::fs::write(p.join("assets/title.picture.ron"), &text).unwrap();
+        let e = update(p).unwrap_err();
+        let first = text.lines().position(|l| l.contains("rows:")).unwrap() + 2;
+        assert_eq!(
+            (e[0].problem.line, e[0].problem.text.contains("1 piece of a line has colors that the C64 can't show there, the first in column 5 of line 37")),
+            (first + 37, true),
             "{e:?}"
         );
     }
