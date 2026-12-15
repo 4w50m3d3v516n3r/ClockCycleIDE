@@ -5,6 +5,7 @@ pub mod edit;
 pub mod generate;
 pub mod live;
 pub mod picture;
+pub mod presets;
 pub mod sheet;
 pub mod song;
 pub mod song_edit;

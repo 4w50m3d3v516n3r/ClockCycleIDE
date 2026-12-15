@@ -151,6 +151,7 @@
         {#each PRESETS as p (p)}<option value={p}>{t.menu.presets[p].replace("&", "")}</option>{/each}
       </select>
       <button onclick={() => d.newEffect(preset)}>{t.addEffect}</button>
+      <button title={t.randomTip} onclick={() => d.randomEffect()}>{t.random}</button>
     </div>
   </div>
   {#if fx}
@@ -167,6 +168,7 @@
         <label title={t.adsrTip}>{t.sustainRelease}<input class="mono" value={hex(fx.sustainRelease)} onchange={(e) => (wrong = d.setEffect({ sustainRelease: parseInt(e.currentTarget.value, 16) & 255 }))} /></label>
         <label title={t.framesTip}>{t.frames}<input type="number" min="1" max="250" value={fx.steps.length} onchange={(e) => frames(Number(e.currentTarget.value))} /></label>
         <button onclick={() => d.playEffect()}>{t.playEffectButton}</button>
+        <button title={t.mutateTip} onclick={() => d.mutateEffect()}>{t.mutate}</button>
         <button onclick={() => d.removeEffect()}>{t.remove}</button>
       </div>
       {#if wrong}<p class="bad small">{wrong}</p>{/if}

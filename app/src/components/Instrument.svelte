@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { noteName, options, type InstrumentShown, type MusicDesigner } from "../lib/music.svelte";
+  import { noteName, options, sound, INSTRUMENTS, type InstrumentShown, type MusicDesigner, type LibrarySound } from "../lib/music.svelte";
   import { t } from "../lib/strings";
 
   let { d }: { d: MusicDesigner } = $props();
@@ -28,6 +28,9 @@
             : { sustainRelease: (sr & 0xf0) | n };
     set("envelope", change);
   }
+
+  let preset = $state<LibrarySound>("hardRestartBass");
+  const listening = $derived(sound.owner === `preset:${preset}` && sound.playing);
 
   const table = (field: "wave" | "pulse" | "filter", text: string) => set(field, { [field]: text.split("\n").map((l) => l.trim()).filter(Boolean) });
 
@@ -69,6 +72,17 @@
       <label title={t.gateTip}>{t.gate}<input type="number" min="0" max="15" value={ins.gate} onchange={(e) => set("gate", { gate: Number(e.currentTarget.value) })} /></label>
       <label class="check" title={t.hardRestartTip}><input type="checkbox" checked={ins.hardRestart} onchange={(e) => set("gate", { hardRestart: e.currentTarget.checked })} />{t.hardRestart}</label>
     </div>
+    <label title={t.firstWaveTip}>{t.firstWave}
+      <input
+        class="mono"
+        value={hex(ins.firstWave)}
+        spellcheck="false"
+        onchange={(e) => {
+          const v = parseInt(e.currentTarget.value || "0", 16);
+          if (v >= 0 && v < 256) set("gate", { firstWave: v });
+        }}
+      />
+    </label>
     {#if wrong.gate}<p class="bad">{wrong.gate}</p>{/if}
     <div class="vibrato" title={t.vibratoTip}>
       <span>{t.vibrato}</span>
@@ -99,6 +113,19 @@
       {/each}
     </div>
     <p class="quiet small">{t.pianoHelp}</p>
+    <div class="library" title={t.libraryTip}>
+      <label>{t.library}
+        <select bind:value={preset}>
+          {#each INSTRUMENTS as s (s)}<option value={s}>{t.menu.sounds[s].replace("&", "")}</option>{/each}
+        </select>
+      </label>
+      <p class="quiet small">{t.soundNotes[preset]}</p>
+      <div class="buttons">
+        <button onclick={() => (listening ? sound.stop() : d.listen(preset))} disabled={d.playing}>{listening ? t.menu.stopMusic.replace("&", "") : t.listen}</button>
+        <button onclick={() => d.newPresetInstrument(preset, false)}>{t.addInstrument}</button>
+        <button title={t.addWithDemoTip} onclick={() => d.newPresetInstrument(preset, true)}>{t.addWithDemo}</button>
+      </div>
+    </div>
   </section>
 {/if}
 
@@ -127,6 +154,8 @@
   .white { flex: 1; background: #e8e8e8; border: 1px solid #555; height: 100%; }
   .black { width: 0; z-index: 1; position: relative; background: none; border: 0; }
   .black::after { content: ""; position: absolute; left: -6px; top: 0; width: 12px; height: 38px; background: #222; border: 1px solid #000; border-radius: 0 0 2px 2px; }
+  .library { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .buttons { display: flex; gap: 4px; flex-wrap: wrap; }
   .white.down { background: var(--accent); }
   .black.down::after { background: var(--accent); }
 </style>

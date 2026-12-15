@@ -14,6 +14,7 @@ cc-assets.workspace = true
 cc-audio.workspace = true
 cc-dwarf.workspace = true
 cc-formats.workspace = true
+cc-sid.workspace = true
 cc-plan.workspace = true
 cc-build.workspace = true
 cc-debug.workspace = true

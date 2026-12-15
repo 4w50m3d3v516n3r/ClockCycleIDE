@@ -13,6 +13,8 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use cc_assets::song::{self, Compiled};
+use cc_sid::c64::Player;
+use cc_sid::file::SidFile;
 use cc_sid::{Machine, Model, Video};
 use serde::Serialize;
 
@@ -42,6 +44,8 @@ pub enum Command {
     Effect(u8),
     /// Voices to silence: 1, 2 and 4.
     Mute(u8),
+    /// A SID file instead of a song; Play starts its tunes, from 0.
+    LoadSid(Box<SidFile>),
 }
 
 /// Where a voice is.
@@ -84,6 +88,8 @@ pub struct Status {
     pub scope: Vec<i16>,
     /// Bytes of the player, and of the song.
     pub size: (usize, usize),
+    /// How often the player was called in the last frame: more than once in multispeed tunes.
+    pub calls: u32,
     /// The player ran away: it didn't return within a frame.
     pub error: Option<String>,
 }
@@ -99,6 +105,10 @@ pub struct Engine {
     peak: u32,
     error: Option<String>,
     scope: Vec<i16>,
+    /// A SID file and, while one of its tunes plays, its player with its own C64.
+    sid: Option<Box<SidFile>>,
+    player: Option<Box<Player>>,
+    calls: u32,
 }
 
 impl Engine {
@@ -113,6 +123,9 @@ impl Engine {
             peak: 0,
             error: None,
             scope: vec![],
+            sid: None,
+            player: None,
+            calls: 0,
         }
     }
 
@@ -125,6 +138,29 @@ impl Engine {
     }
 
     fn init(&mut self, tune: u8) {
+        self.calls = 0;
+        if let Some(f) = &self.sid {
+            self.player = None;
+            self.tune = None;
+            self.positions = [None; 3];
+            self.cycles.clear();
+            self.peak = 0;
+            self.error = None;
+            if tune == 0xFF {
+                return;
+            }
+            let model = if f.model() == Some(Model::Mos8580) { Model::Mos8580 } else { Model::Mos6581 };
+            let video = f.video().unwrap_or(Video::Pal);
+            match Player::new(f, tune as u16 + 1, model, video, self.rate) {
+                Ok(mut p) => {
+                    p.machine.set_mute(self.machine.mute());
+                    self.player = Some(Box::new(p));
+                    self.tune = Some(tune);
+                }
+                Err(e) => self.error = Some(e),
+            }
+            return;
+        }
         let Some(s) = &self.song else { return };
         let init = s.init();
         // A number without a tune: silence, and the player is ready for notes and effects.
@@ -148,6 +184,7 @@ impl Engine {
                 self.machine.ram.fill(0);
                 self.machine.load(song::ADDRESS, &song.bytes);
                 self.song = Some(*song);
+                (self.sid, self.player) = (None, None);
                 self.error = None;
                 self.init(0xFF);
             }
@@ -167,19 +204,42 @@ impl Engine {
                 let n = self.label("req_fx");
                 self.machine.ram[n] = e;
             }
-            Command::Mute(voices) => self.machine.set_mute(voices),
+            Command::Mute(voices) => {
+                self.machine.set_mute(voices);
+                if let Some(p) = &mut self.player {
+                    p.machine.set_mute(voices);
+                }
+            }
+            Command::LoadSid(file) => {
+                self.song = None;
+                self.sid = Some(file);
+                self.init(0xFF);
+            }
             _ => {}
         }
     }
 
     /// The next frame's sound.
     pub fn frame(&mut self, out: &mut Vec<i16>) {
-        let frame = self.machine.video().frame();
         let first = out.len();
-        if self.song.is_some() && self.error.is_none() {
-            self.play(frame);
+        if let Some(p) = &mut self.player {
+            let f = p.frame(out);
+            self.calls = f.calls;
+            self.cycles.push_back(f.cycles);
+            if self.cycles.len() > 50 {
+                self.cycles.pop_front();
+            }
+            self.peak = self.peak.max(f.cycles);
+            if self.error.is_none() {
+                self.error = p.broken.clone();
+            }
+        } else {
+            let frame = self.machine.video().frame();
+            if self.song.is_some() && self.error.is_none() {
+                self.play(frame);
+            }
+            self.machine.render(frame, out);
         }
-        self.machine.render(frame, out);
         // 20 ms of the newest sound
         let keep = (self.rate / 50) as usize;
         self.scope.extend_from_slice(&out[first..]);
@@ -192,10 +252,16 @@ impl Engine {
         let Some(s) = &self.song else { return };
         let ram = &self.machine.ram;
         let at = |name: &str| s.label(name) as usize;
-        // A row comes in this frame: where each voice reads it, before the player moves on.
-        let rows = ram[at("tick")] == 0 && self.tune.is_some();
-        let before: [(bool, u16, u8, u8); 3] = std::array::from_fn(|v| {
-            (ram[at("v_on") + v] != 0, u16::from_le_bytes([ram[at("v_plo") + v], ram[at("v_phi") + v]]), ram[at("v_rest") + v], ram[at("v_opos") + v])
+        // Where each voice reads its row, if one comes in this frame, before the player moves on. Each voice has its
+        // own tempo.
+        let before: [(bool, bool, u16, u8, u8); 3] = std::array::from_fn(|v| {
+            (
+                ram[at("v_tick") + v] == 0,
+                ram[at("v_on") + v] != 0,
+                u16::from_le_bytes([ram[at("v_plo") + v], ram[at("v_phi") + v]]),
+                ram[at("v_rest") + v],
+                ram[at("v_opos") + v],
+            )
         });
         let play = s.play();
         let Some(cycles) = self.machine.call(play, 0, 0, 0, 0, frame) else {
@@ -207,12 +273,14 @@ impl Engine {
             self.cycles.pop_front();
         }
         self.peak = self.peak.max(cycles);
-        if !rows {
+        self.calls = 1;
+        if self.tune.is_none() {
             return;
         }
         let tune = self.tune.unwrap_or(0) as usize;
-        for (v, (on, address, rest, opos)) in before.into_iter().enumerate() {
-            if !on {
+        for (v, (row, on, address, rest, opos)) in before.into_iter().enumerate() {
+            if !row {
+            } else if !on {
                 self.positions[v] = None;
             } else if rest > 0 {
                 if let Some(p) = &mut self.positions[v] {
@@ -227,6 +295,7 @@ impl Engine {
 
     pub fn status(&self) -> Status {
         let effect = self.song.is_some() && self.machine.ram[self.label("fx_active")] != 0;
+        let machine = self.player.as_ref().map_or(&self.machine, |p| &p.machine);
         Status {
             tune: self.tune,
             positions: self.positions,
@@ -235,15 +304,112 @@ impl Engine {
                 average: if self.cycles.is_empty() { 0 } else { self.cycles.iter().sum::<u32>() / self.cycles.len() as u32 },
                 peak: self.peak,
             },
-            registers: self.machine.registers[..cc_sid::REGISTERS].to_vec(),
-            envelopes: self.machine.envelopes(),
+            registers: machine.registers[..cc_sid::REGISTERS].to_vec(),
+            envelopes: machine.envelopes(),
             effect,
             mute: self.machine.mute(),
             scope: self.scope.clone(),
             size: self.song.as_ref().map_or((0, 0), |s| (s.player, s.bytes.len() - s.player)),
+            calls: self.calls,
             error: self.error.clone(),
         }
     }
+}
+
+// --- to a file ------------------------------------------------------------------------------------------------
+
+/// Samples of the files the IDE writes.
+pub const RATE: u32 = 44_100;
+
+/// A tune of a song, until each voice comes back to where it was, or ends, then a second for the notes to fade.
+/// At most `seconds`.
+pub fn render_song(song: Compiled, model: song::Model, video: song::Video, tune: u8, seconds: u32) -> Result<Vec<i16>, String> {
+    let mut e = Engine::new(RATE);
+    e.command(Command::Load { song: Box::new(song), model, video });
+    e.command(Command::Play(tune));
+    let frames = seconds * video_rate(video);
+    let mut out = Vec::new();
+    let mut seen: [std::collections::HashSet<usize>; 3] = Default::default();
+    let mut played = [false; 3];
+    let mut done = [false; 3];
+    let mut before = [None; 3];
+    let mut tail = None;
+    for f in 0..frames {
+        e.frame(&mut out);
+        let s = e.status();
+        if let Some(error) = s.error {
+            return Err(error);
+        }
+        for (v, p) in s.positions.iter().enumerate() {
+            match p {
+                Some(p) if Some(*p) != before[v] => {
+                    played[v] = true;
+                    if p.row == 0
+                        && let Some(entry) = p.entry
+                        && !seen[v].insert(entry)
+                    {
+                        done[v] = true;
+                    }
+                }
+                None if played[v] => done[v] = true,
+                _ => {}
+            }
+            before[v] = *p;
+        }
+        if tail.is_none() && played.iter().any(|p| *p) && (0..3).all(|v| done[v] || !played[v]) {
+            tail = Some(f + video_rate(video));
+            // What comes back is the beginning again: it isn't played.
+            out.truncate(out.len() - (RATE / video_rate(video)) as usize);
+            e.command(Command::Stop);
+        }
+        if tail.is_some_and(|t| f >= t) {
+            break;
+        }
+    }
+    Ok(out)
+}
+
+/// A tune of a SID file (from 0) for `seconds`.
+pub fn render_sid(file: SidFile, tune: u8, seconds: u32) -> Result<Vec<i16>, String> {
+    let mut e = Engine::new(RATE);
+    e.command(Command::LoadSid(Box::new(file)));
+    e.command(Command::Play(tune));
+    let length = (seconds * RATE) as usize;
+    let mut out = Vec::with_capacity(length + RATE as usize / 50);
+    while out.len() < length {
+        e.frame(&mut out);
+        if let Some(error) = &e.error {
+            return Err(error.clone());
+        }
+    }
+    out.truncate(length);
+    Ok(out)
+}
+
+fn video_rate(video: song::Video) -> u32 {
+    if video == song::Video::Ntsc { 60 } else { 50 }
+}
+
+/// Sound as a WAV file: 16 bits, one channel.
+pub fn wav(samples: &[i16], rate: u32) -> Vec<u8> {
+    let data = samples.len() as u32 * 2;
+    let mut w = Vec::with_capacity(44 + data as usize);
+    w.extend(b"RIFF");
+    w.extend((36 + data).to_le_bytes());
+    w.extend(b"WAVEfmt ");
+    w.extend(16u32.to_le_bytes());
+    w.extend(1u16.to_le_bytes());
+    w.extend(1u16.to_le_bytes());
+    w.extend(rate.to_le_bytes());
+    w.extend((rate * 2).to_le_bytes());
+    w.extend(2u16.to_le_bytes());
+    w.extend(16u16.to_le_bytes());
+    w.extend(b"data");
+    w.extend(data.to_le_bytes());
+    for s in samples {
+        w.extend(s.to_le_bytes());
+    }
+    w
 }
 
 // --- the speakers -----------------------------------------------------------------------------------------------
@@ -545,6 +711,47 @@ mod tests {
         std::thread::sleep(Duration::from_millis(600));
         let row = a.status().positions[0].expect("voice 1 plays").row;
         assert!((4..=5).contains(&row), "row {row}");
+    }
+
+    #[test]
+    fn to_a_file() {
+        let song = Song::new();
+        let samples = render_song(song.compile(None).unwrap(), song.model, song.video, 0, 600).unwrap();
+        // The tune: voice 1 has 4 patterns of 16 rows of 6 frames, then it begins again; one second to fade.
+        let seconds = samples.len() as f64 / RATE as f64;
+        assert!((seconds - (64.0 * 6.0 / 50.0 + 1.0)).abs() < 0.05, "{seconds}");
+        assert!(loudness(&samples[..RATE as usize]) > 500.0);
+        let w = wav(&samples, RATE);
+        assert_eq!(&w[..4], b"RIFF");
+        assert_eq!(&w[8..16], b"WAVEfmt ");
+        assert_eq!(u32::from_le_bytes(w[24..28].try_into().unwrap()), RATE);
+        assert_eq!(w.len(), 44 + samples.len() * 2);
+    }
+
+    #[test]
+    fn a_sid_file() {
+        let song = Song::new();
+        let file = SidFile::read(&song.psid().unwrap()).unwrap();
+        let mut e = Engine::new(RATE);
+        e.command(Command::LoadSid(Box::new(file.clone())));
+        let mut out = vec![];
+        e.frame(&mut out);
+        assert_eq!(e.status().tune, None);
+        e.command(Command::Play(0));
+        for _ in 0..50 {
+            out.clear();
+            e.frame(&mut out);
+        }
+        let s = e.status();
+        assert_eq!((s.tune, s.calls, s.error.as_deref()), (Some(0), 1, None));
+        assert!(loudness(&out) > 500.0 && s.raster.peak > 300);
+        e.command(Command::Mute(7));
+        out.clear();
+        for _ in 0..10 {
+            e.frame(&mut out);
+        }
+        assert!(loudness(&out[out.len() / 2..]) < 100.0);
+        assert_eq!(render_sid(file, 0, 2).unwrap().len(), 2 * RATE as usize);
     }
 
     /// With the PC's sound device, all voices silent: somebody works at this PC.

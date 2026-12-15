@@ -153,7 +153,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={box} class="editor" style:visibility={ide.active && !ide.active.designing && ide.code !== "front" ? "visible" : "hidden"} oncontextmenu={context} onkeydowncapture={key}></div>
+<div bind:this={box} class="editor" style:visibility={ide.active && !ide.active.designing && ide.code !== "front" && !ide.player?.front ? "visible" : "hidden"} oncontextmenu={context} onkeydowncapture={key}></div>
 {#if menu}<ContextMenu items={menu.margin ? marginMenu : editorMenu} label={t.editor} at={menu} first={menu.first} onclose={close} />{/if}
 
 <style>

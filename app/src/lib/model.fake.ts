@@ -13,6 +13,11 @@ export class FakeModel {
   getLineCount = () => this.text.split("\n").length;
   getLineMaxColumn = (n: number) => this.text.split("\n")[n - 1]!.length + 1;
   onDidChangeContent = (f: () => void) => (this.#heard = f);
+  getFullModelRange = () => {
+    const n = this.getLineCount();
+    return { startLineNumber: 1, startColumn: 1, endLineNumber: n, endColumn: this.getLineMaxColumn(n) };
+  };
+  uri = { path: "/project/assets/tune.song.ron" };
   pushStackElement = () => {};
   pushEditOperations(_: unknown, [e]: [Edit]) {
     const at = (line: number, column: number) => this.text.split("\n").slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0) + column - 1;

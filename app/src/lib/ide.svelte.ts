@@ -16,7 +16,7 @@ import { fromBuild, fromPlan, merge, treeChanges, type Problem } from "./problem
 import { SpriteDesigner } from "./sprites.svelte";
 import { TileDesigner } from "./tiles.svelte";
 import { PictureDesigner } from "./picture.svelte";
-import { MusicDesigner } from "./music.svelte";
+import { MusicDesigner, sound } from "./music.svelte";
 import { t } from "./strings";
 
 export const SPRITES = ".sprites.ron";
@@ -99,6 +99,8 @@ class Ide {
   code = $state<"closed" | "behind" | "front">("closed");
   /** The instruction that is chosen there. */
   address = $state<number | null>(null);
+  /** A SID file in the player's tab, by its path on Windows, and whether that tab is in front. */
+  player = $state<{ file: string; front: boolean } | null>(null);
   view = $state.raw<View>({ toolbar: true, files: true, panels: true, ...JSON.parse(localStorage.getItem("view") ?? "{}") });
   /** What is chosen in the project explorer, and which folders are open there. */
   selected = $state<string | null>(null);
@@ -178,6 +180,23 @@ class Ide {
 
   showCode(): void {
     this.code = "front";
+    if (this.player) this.player.front = false;
+  }
+
+  /** A SID file in the player's tab: its own or another one. */
+  openSid(file: string): void {
+    this.player = { file, front: true };
+    if (this.code === "front") this.code = "behind";
+  }
+
+  async chooseSid(): Promise<void> {
+    const file = await choose({ title: t.openSid, filters: [{ name: t.sidFiles, extensions: ["sid", "sf2", "ct"] }] });
+    if (typeof file === "string") this.openSid(file);
+  }
+
+  closeSid(): void {
+    if (typeof this.player?.file === "string" && sound.owner === this.player.file) void sound.stop();
+    this.player = null;
   }
 
   closeCode(): void {
@@ -357,6 +376,7 @@ class Ide {
     if (!this.tabs.includes(doc)) this.tabs.push(doc);
     this.active = doc;
     if (this.code === "front") this.code = "behind";
+    if (this.player) this.player.front = false;
     // A place in the text: the text must be seen.
     if (at) doc.asCode = true;
     // The editor follows `active` a moment later.
@@ -370,6 +390,8 @@ class Ide {
   }
 
   async open(path: string, at?: IRange): Promise<void> {
+    // Not text: the player shows them.
+    if (/\.(sid|sf2|ct)$/i.test(path) && this.project) return this.openSid(join(this.project.dir, path));
     await this.openUri(this.#uri(path), at);
   }
 

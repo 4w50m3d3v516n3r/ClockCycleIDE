@@ -23,6 +23,8 @@ pub const EFFECTS: usize = 64;
 pub const ADDRESS: u16 = 0xA000;
 /// The player's source, MIT OR Apache-2.0.
 pub const PLAYER: &str = include_str!("../../../c64/cc64-player/player.s");
+/// The program around the player for a song on its own.
+const STANDALONE: &str = include_str!("../../../c64/cc64-player/standalone.s");
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Model {
@@ -75,6 +77,8 @@ pub enum Note {
     None,
     /// The gate goes off: the note fades with its release.
     Off,
+    /// The gate goes on again, without a new note: the envelope begins once more, the tables go on.
+    Gate,
     On(u8),
 }
 
@@ -93,6 +97,7 @@ impl Row {
         let note = match self.note {
             Note::None => "...".into(),
             Note::Off => "===".into(),
+            Note::Gate => "+++".into(),
             Note::On(n) => note_name(n),
         };
         let ins = if self.instrument == 0 { "..".into() } else { format!("{:02X}", self.instrument) };
@@ -106,6 +111,7 @@ impl Row {
         let note = match note {
             "..." => Note::None,
             "===" => Note::Off,
+            "+++" => Note::Gate,
             n => Note::On(parse_note(n).ok_or_else(|| format!("{n} isn't a note from C-0 to B-7"))?),
         };
         let instrument = match ins {
@@ -144,8 +150,13 @@ pub struct Tune {
     pub name: String,
     /// Frames for each row.
     pub tempo: u8,
+    /// Or frames for the rows in turn, 2 to 8 values: a groove, like funktempo. Empty: none.
+    pub groove: Vec<u8>,
     pub voices: [Vec<Order>; 3],
 }
+
+/// Values of a groove at most.
+pub const GROOVE: usize = 8;
 
 /// The pitch of a step of the wave table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -163,6 +174,11 @@ pub enum WaveStep {
     /// None: the waveform stays.
     Step {
         wave: Option<u8>,
+        pitch: Pitch,
+    },
+    /// Nothing changes for `frames` frames (1 to 15), then the pitch: the step lasts a frame more.
+    Wait {
+        frames: u8,
         pitch: Pitch,
     },
     Loop(usize),
@@ -193,6 +209,8 @@ pub enum FilterStep {
         speed: i8,
         frames: u8,
     },
+    /// Only the cutoff.
+    Cutoff(u8),
     Loop(usize),
 }
 
@@ -215,6 +233,9 @@ pub struct Instrument {
     pub gate: u8,
     /// Then also the envelope's values of the song's hard restart.
     pub hard_restart: bool,
+    /// The waveform of a note's first frame, before the wave table begins: usually $09, test bit and gate, so that
+    /// each note begins the same. $FF: the waveform stays, with the gate on. 0: none, the wave table begins at once.
+    pub first_wave: u8,
     pub wave: Vec<WaveStep>,
     pub pulse: Vec<PulseStep>,
     pub filter: Vec<FilterStep>,
@@ -229,6 +250,7 @@ impl Instrument {
             sustain_release: 0xA0,
             gate: 2,
             hard_restart: true,
+            first_wave: 0,
             wave: vec![WaveStep::Step { wave: Some(0x41), pitch: Pitch::Keep }],
             pulse: vec![PulseStep::Set(0x800)],
             filter: vec![],
@@ -261,6 +283,10 @@ pub struct Effect {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Song {
+    /// For SID files and other players; may be empty.
+    pub title: String,
+    pub author: String,
+    pub released: String,
     pub model: Model,
     pub video: Video,
     /// The envelope during hard restart.
@@ -284,6 +310,12 @@ struct File {
     #[allow(dead_code)]
     format: u32,
     #[serde(default)]
+    title: String,
+    #[serde(default)]
+    author: String,
+    #[serde(default)]
+    released: String,
+    #[serde(default)]
     model: Model,
     #[serde(default)]
     video: Video,
@@ -301,6 +333,8 @@ struct File {
 struct TuneFile {
     name: String,
     tempo: u8,
+    #[serde(default)]
+    groove: Vec<u8>,
     voices: Vec<String>,
 }
 
@@ -314,6 +348,8 @@ struct InstrumentFile {
     gate: u8,
     #[serde(default)]
     hard_restart: bool,
+    #[serde(default)]
+    first_wave: u8,
     #[serde(default)]
     wave: Vec<String>,
     #[serde(default)]
@@ -416,30 +452,36 @@ impl WaveStep {
         if let Some(l) = step_loop(&parts, len) {
             return l.map(WaveStep::Loop);
         }
-        let [w, p] = parts[..] else { return Err(format!("\"{t}\": a step is a waveform and a pitch, like \"41 +0\", or loop and a step")) };
-        let wave = if w == ".." { None } else { Some(hex(w, 0xFE, "the waveform")? as u8) };
-        let pitch = match p {
-            "=" => Pitch::Keep,
-            p if p.starts_with(['+', '-']) => {
-                Pitch::Relative(signed(p, "the step").and_then(|v| if (-32..=95).contains(&v) { Ok(v) } else { Err(format!("{p}: -32 to +95 semitones")) })?)
-            }
-            p => Pitch::Absolute(parse_note(p).filter(|n| *n > 0).ok_or_else(|| format!("{p}: a pitch is =, +n, -n or a note from C#0 to B-7"))?),
+        let pitch = |p: &str| -> Result<Pitch, String> {
+            Ok(match p {
+                "=" => Pitch::Keep,
+                p if p.starts_with(['+', '-']) => Pitch::Relative(
+                    signed(p, "the step").and_then(|v| if (-32..=95).contains(&v) { Ok(v) } else { Err(format!("{p}: -32 to +95 semitones")) })?,
+                ),
+                p => Pitch::Absolute(parse_note(p).filter(|n| *n > 0).ok_or_else(|| format!("{p}: a pitch is =, +n, -n or a note from C#0 to B-7"))?),
+            })
         };
-        Ok(WaveStep::Step { wave, pitch })
+        if let ["wait", n, p] = parts[..] {
+            let frames = n.parse::<u8>().ok().filter(|n| (1..=15).contains(n)).ok_or_else(|| format!("wait {n}: 1 to 15 frames"))?;
+            return Ok(WaveStep::Wait { frames, pitch: pitch(p)? });
+        }
+        let [w, p] = parts[..] else {
+            return Err(format!("\"{t}\": a step is a waveform and a pitch, like \"41 +0\", wait, frames and a pitch, or loop and a step"));
+        };
+        let wave = if w == ".." { None } else { Some(hex(w, 0xDF, "the waveform")? as u8) };
+        Ok(WaveStep::Step { wave, pitch: pitch(p)? })
     }
 
     pub fn text(&self) -> String {
+        let p = |pitch: &Pitch| match pitch {
+            Pitch::Keep => "=".into(),
+            Pitch::Relative(r) => format!("{r:+}"),
+            Pitch::Absolute(n) => note_name(*n),
+        };
         match self {
             WaveStep::Loop(n) => format!("loop {n}"),
-            WaveStep::Step { wave, pitch } => {
-                let w = wave.map_or("..".into(), |w| format!("{w:02X}"));
-                let p = match pitch {
-                    Pitch::Keep => "=".into(),
-                    Pitch::Relative(r) => format!("{r:+}"),
-                    Pitch::Absolute(n) => note_name(*n),
-                };
-                format!("{w} {p}")
-            }
+            WaveStep::Wait { frames, pitch } => format!("wait {frames} {}", p(pitch)),
+            WaveStep::Step { wave, pitch } => format!("{} {}", wave.map_or("..".into(), |w| format!("{w:02X}")), p(pitch)),
         }
     }
 }
@@ -494,7 +536,8 @@ impl FilterStep {
                 })
             }
             ["sweep", s, f] => Ok(FilterStep::Sweep { speed: signed(s, "the speed")?, frames: frames(f)? }),
-            _ => Err(format!("\"{t}\": a step is \"set low 80 F 1\", \"sweep -2 40\" or \"loop 1\"")),
+            ["cutoff", c] => Ok(FilterStep::Cutoff(hex(c, 0xFF, "the cutoff")? as u8)),
+            _ => Err(format!("\"{t}\": a step is \"set low 80 F 1\", \"sweep -2 40\", \"cutoff 40\" or \"loop 1\"")),
         }
     }
 
@@ -506,6 +549,7 @@ impl FilterStep {
                 format!("set {k} {cutoff:02X} {resonance:X} {voices:X}")
             }
             FilterStep::Sweep { speed, frames } => format!("sweep {speed:+} {frames}"),
+            FilterStep::Cutoff(c) => format!("cutoff {c:02X}"),
             FilterStep::Loop(n) => format!("loop {n}"),
         }
     }
@@ -550,8 +594,8 @@ impl Song {
             WaveStep::Step { wave: Some(0x81), pitch: Pitch::Absolute(parse_note("C-7").unwrap()) },
             WaveStep::Step { wave: Some(0x41), pitch: Pitch::Absolute(parse_note("C-3").unwrap()) },
             WaveStep::Step { wave: Some(0x41), pitch: Pitch::Absolute(parse_note("G-2").unwrap()) },
-            WaveStep::Step { wave: Some(0x80), pitch: Pitch::Absolute(parse_note("D-6").unwrap()) },
-            WaveStep::Step { wave: Some(0x80), pitch: Pitch::Keep },
+            WaveStep::Step { wave: Some(0x81), pitch: Pitch::Absolute(parse_note("D-6").unwrap()) },
+            WaveStep::Step { wave: Some(0x81), pitch: Pitch::Keep },
         ];
         let melody = rows(&[
             "E-4 01 ...",
@@ -610,6 +654,7 @@ impl Song {
         let tune = Tune {
             name: "TITLE".into(),
             tempo: 6,
+            groove: vec![],
             voices: [
                 vec![Order::Pattern(0), Order::Pattern(0), Order::Transpose(-2), Order::Pattern(0), Order::Transpose(0), Order::Pattern(0), Order::Loop(0)],
                 vec![Order::Pattern(1), Order::Loop(0)],
@@ -629,6 +674,9 @@ impl Song {
                 .collect(),
         };
         Song {
+            title: String::new(),
+            author: String::new(),
+            released: String::new(),
             model: Model::Mos6581,
             video: Video::Pal,
             hard_restart: (0x00, 0x00),
@@ -669,6 +717,9 @@ impl Song {
             if t.tempo == 0 {
                 return Err(at(seen, format!("{}: the tempo is 1 frame for each row, or more", t.name)));
             }
+            if t.groove.len() == 1 || t.groove.len() > GROOVE || t.groove.contains(&0) {
+                return Err(at(line_of(seen, "groove:"), format!("{}: a groove has 2 to {GROOVE} values of 1 frame or more", t.name)));
+            }
             if t.voices.len() != 3 {
                 return Err(at(seen, format!("{}: a tune has an orderlist for each of the 3 voices", t.name)));
             }
@@ -680,7 +731,7 @@ impl Song {
                     return Err(at(line, format!("{}, voice {}: there is no pattern {p:02X}", t.name, v + 1)));
                 }
             }
-            tunes.push(Tune { name: t.name, tempo: t.tempo, voices });
+            tunes.push(Tune { name: t.name, tempo: t.tempo, groove: t.groove, voices });
         }
 
         // Instruments
@@ -701,13 +752,7 @@ impl Song {
             if i.vibrato.depth > 15 {
                 return Err(problem("the vibrato's depth is 0 to 15".into()));
             }
-            let steps = |list: &[String], what: &str| -> Result<(), Problem> {
-                if list.is_empty() && what == "wave" {
-                    return Err(problem("the wave table needs a step, at least one".into()));
-                }
-                Ok(())
-            };
-            steps(&i.wave, "wave")?;
+            // An instrument without a wave program leaves the waveform as it is: one that command D starts.
             let wave =
                 i.wave.iter().enumerate().map(|(n, s)| WaveStep::parse(s, n).map_err(|e| problem(format!("wave {n}: {e}")))).collect::<Result<Vec<_>, _>>()?;
             if wave.first().is_some_and(|w| matches!(w, WaveStep::Loop(_))) {
@@ -740,6 +785,7 @@ impl Song {
                 sustain_release: i.sustain_release,
                 gate: i.gate,
                 hard_restart: i.hard_restart,
+                first_wave: i.first_wave,
                 wave,
                 pulse,
                 filter,
@@ -799,7 +845,18 @@ impl Song {
                 steps,
             });
         }
-        let song = Song { model: f.model, video: f.video, hard_restart: f.hard_restart, tunes, instruments, patterns, effects };
+        let song = Song {
+            title: f.title,
+            author: f.author,
+            released: f.released,
+            model: f.model,
+            video: f.video,
+            hard_restart: f.hard_restart,
+            tunes,
+            instruments,
+            patterns,
+            effects,
+        };
         // What only shows when everything is put together: too many steps, orderlists that are too long.
         song.data().map_err(|e| at(1, e))?;
         Ok(song)
@@ -810,12 +867,21 @@ impl Song {
         let mut t = String::from("// Music and sound effects for the C64. ClockCycleIDE's tracker writes this file.\n(\n");
         let w = &mut t;
         let _ = writeln!(w, "    format: {FORMAT},");
+        for (name, value) in [("title", &self.title), ("author", &self.author), ("released", &self.released)] {
+            if !value.is_empty() {
+                let _ = writeln!(w, "    {name}: {},", ron_string(value));
+            }
+        }
         let _ = writeln!(w, "    model: {:?},", self.model);
         let _ = writeln!(w, "    video: {:?},", self.video);
         let _ = writeln!(w, "    hard_restart: (0x{:02X}, 0x{:02X}),", self.hard_restart.0, self.hard_restart.1);
         w.push_str("    tunes: [\n");
         for tune in &self.tunes {
-            let _ = writeln!(w, "        (\n            name: \"{}\",\n            tempo: {},\n            voices: [", tune.name, tune.tempo);
+            let _ = writeln!(w, "        (\n            name: \"{}\",\n            tempo: {},", tune.name, tune.tempo);
+            if !tune.groove.is_empty() {
+                let _ = writeln!(w, "            groove: [{}],", tune.groove.iter().map(|g| g.to_string()).collect::<Vec<_>>().join(", "));
+            }
+            w.push_str("            voices: [\n");
             for v in &tune.voices {
                 let _ = writeln!(w, "                \"{}\",", orders_text(v));
             }
@@ -830,6 +896,9 @@ impl Song {
             let _ = writeln!(w, "            sustain_release: 0x{:02X},", i.sustain_release);
             let _ = writeln!(w, "            gate: {},", i.gate);
             let _ = writeln!(w, "            hard_restart: {},", i.hard_restart);
+            if i.first_wave != 0 {
+                let _ = writeln!(w, "            first_wave: 0x{:02X},", i.first_wave);
+            }
             let _ = writeln!(w, "            wave: [{}],", list(i.wave.iter().map(WaveStep::text).collect()));
             let _ = writeln!(w, "            pulse: [{}],", list(i.pulse.iter().map(PulseStep::text).collect()));
             let _ = writeln!(w, "            filter: [{}],", list(i.filter.iter().map(FilterStep::text).collect()));
@@ -862,6 +931,36 @@ impl Song {
         w.push_str(")\n");
         t
     }
+}
+
+/// A wave step's pitch for the player: $80 stays, $81 to $DF a note, else semitones up or down (7 bits).
+fn pitch_byte(pitch: &Pitch) -> u8 {
+    match pitch {
+        Pitch::Keep => 0x80,
+        Pitch::Relative(r) if *r < 0 => (*r as u8) & 0x7F,
+        Pitch::Relative(r) => *r as u8,
+        Pitch::Absolute(n) => 0x80 | n,
+    }
+}
+
+/// Where a program goes in a table: where it already stands, also within or at the end of others, or at the end.
+/// `encode` gives its rows for a start, since loops point to places in the table.
+fn place<R: PartialEq + Copy>(table: &mut Vec<R>, encode: impl Fn(usize) -> Vec<R>) -> usize {
+    for start in 1..table.len() {
+        let rows = encode(start);
+        if table.get(start..start + rows.len()) == Some(&rows[..]) {
+            return start;
+        }
+    }
+    let start = table.len();
+    let rows = encode(start);
+    table.extend(rows);
+    start
+}
+
+/// A string as RON writes it: quotes, and \\ and \" inside.
+fn ron_string(s: &str) -> String {
+    format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 // --- for the player ---------------------------------------------------------------------------------------------
@@ -922,6 +1021,20 @@ impl Song {
             self.hard_restart.1
         );
         bytes(w, "songtempo", &self.tunes.iter().map(|t| t.tempo).collect::<Vec<_>>());
+        // Each tune's groove: where it is in `grooves`, whose first byte is 0 for the tunes without one.
+        let mut grooves = vec![0u8];
+        let mut at_groove = vec![];
+        for t in &self.tunes {
+            if t.groove.is_empty() {
+                at_groove.push(0);
+            } else {
+                at_groove.push(grooves.len() as u8);
+                grooves.push(t.groove.len() as u8);
+                grooves.extend(&t.groove);
+            }
+        }
+        bytes(w, "songgroove", &at_groove);
+        bytes(w, "grooves", &grooves);
         let order_labels: Vec<String> = (0..3).flat_map(|v| (0..self.tunes.len()).map(move |s| format!("o_{v}_{s}"))).collect();
         let _ = writeln!(w, "songorder_lo: .byte {}", order_labels.iter().map(|l| format!("<{l}")).collect::<Vec<_>>().join(", "));
         let _ = writeln!(w, "songorder_hi: .byte {}", order_labels.iter().map(|l| format!(">{l}")).collect::<Vec<_>>().join(", "));
@@ -955,89 +1068,106 @@ impl Song {
         for (n, p) in self.patterns.iter().enumerate() {
             bytes(w, &format!("p_{n}"), &pattern_bytes(p).0);
         }
-        // The instruments' tables, one after another; entry 0 means none.
-        let (mut wave_w, mut wave_n) = (vec![0u8], vec![0u8]);
-        let (mut pulse_k, mut pulse_a, mut pulse_b) = (vec![0u8], vec![0u8], vec![0u8]);
-        let (mut filter_k, mut filter_a, mut filter_b) = (vec![0u8], vec![0u8], vec![0u8]);
+        // The instruments' tables. Entry 0 means none. Steps that are already there, also as the end of another
+        // instrument's program, are used again: GoatTracker's songs share theirs.
+        let mut wave: Vec<[u8; 2]> = vec![[0, 0]];
+        let mut pulse: Vec<[u8; 3]> = vec![[0, 0, 0]];
+        let mut filter: Vec<[u8; 3]> = vec![[0, 0, 0]];
         let mut columns: [Vec<u8>; 10] = Default::default();
         for c in &mut columns {
             c.push(0);
         }
         for i in &self.instruments {
-            let start = wave_w.len() as u8;
-            for s in &i.wave {
-                match s {
-                    WaveStep::Step { wave, pitch } => {
-                        wave_w.push(wave.unwrap_or(0));
-                        wave_n.push(match pitch {
-                            Pitch::Keep => 0x80,
-                            Pitch::Relative(r) if *r < 0 => (*r as u8) & 0x7F,
-                            Pitch::Relative(r) => *r as u8,
-                            Pitch::Absolute(n) => 0x80 | n,
-                        });
+            // Without a wave program the waveform stays: for command D, which starts an instrument's programs.
+            let start = if i.wave.is_empty() {
+                0
+            } else {
+                place(&mut wave, |start| {
+                    let mut out: Vec<[u8; 2]> = i
+                        .wave
+                        .iter()
+                        .map(|s| match s {
+                            // 01 to 0F are waits in the player: E0 to EF write those waveforms.
+                            WaveStep::Step { wave, pitch } => [
+                                match wave.unwrap_or(0) {
+                                    w @ 0x01..=0x0F => 0xE0 | w,
+                                    w => w,
+                                },
+                                pitch_byte(pitch),
+                            ],
+                            WaveStep::Wait { frames, pitch } => [*frames, pitch_byte(pitch)],
+                            WaveStep::Loop(n) => [0xFF, (start + n) as u8],
+                        })
+                        .collect();
+                    if !matches!(i.wave.last(), Some(WaveStep::Loop(_))) {
+                        out.push([0xFF, 0]);
                     }
-                    WaveStep::Loop(n) => {
-                        wave_w.push(0xFF);
-                        wave_n.push(start + *n as u8);
+                    out
+                })
+            };
+            let pulse_start = if i.pulse.is_empty() {
+                0
+            } else {
+                place(&mut pulse, |start| {
+                    let mut out: Vec<[u8; 3]> = i
+                        .pulse
+                        .iter()
+                        .map(|s| match s {
+                            PulseStep::Set(v) => [0x80, (v >> 8) as u8, *v as u8],
+                            PulseStep::Sweep { speed, frames } => [*frames, *speed as u8, 0],
+                            PulseStep::Loop(n) => [0xFF, (start + n) as u8, 0],
+                        })
+                        .collect();
+                    if !matches!(i.pulse.last(), Some(PulseStep::Loop(_))) {
+                        out.push([0xFF, 0, 0]);
                     }
-                }
-            }
-            if !matches!(i.wave.last(), Some(WaveStep::Loop(_))) {
-                wave_w.push(0xFF);
-                wave_n.push(0);
-            }
-            let pulse_start = if i.pulse.is_empty() { 0 } else { pulse_k.len() as u8 };
-            for s in &i.pulse {
-                let (k, a, b) = match s {
-                    PulseStep::Set(v) => (0x80, (v >> 8) as u8, *v as u8),
-                    PulseStep::Sweep { speed, frames } => (*frames, *speed as u8, 0),
-                    PulseStep::Loop(n) => (0xFF, pulse_start + *n as u8, 0),
-                };
-                pulse_k.push(k);
-                pulse_a.push(a);
-                pulse_b.push(b);
-            }
-            if !i.pulse.is_empty() && !matches!(i.pulse.last(), Some(PulseStep::Loop(_))) {
-                pulse_k.extend([0xFF]);
-                pulse_a.push(0);
-                pulse_b.push(0);
-            }
-            let filter_start = if i.filter.is_empty() { 0 } else { filter_k.len() as u8 };
-            for s in &i.filter {
-                let (k, a, b) = match s {
-                    FilterStep::Set { kind, cutoff, resonance, voices } => (0x80 | kind << 4, *cutoff, resonance << 4 | voices),
-                    FilterStep::Sweep { speed, frames } => (*frames, *speed as u8, 0),
-                    FilterStep::Loop(n) => (0xFF, filter_start + *n as u8, 0),
-                };
-                filter_k.push(k);
-                filter_a.push(a);
-                filter_b.push(b);
-            }
-            if !i.filter.is_empty() && !matches!(i.filter.last(), Some(FilterStep::Loop(_))) {
-                filter_k.push(0xFF);
-                filter_a.push(0);
-                filter_b.push(0);
-            }
-            if wave_w.len() > TABLE + 1 || pulse_k.len() > TABLE + 1 || filter_k.len() > TABLE + 1 {
-                return Err(format!("the instruments have more than {TABLE} steps in their wave, pulse or filter tables together"));
+                    out
+                })
+            };
+            let filter_start = if i.filter.is_empty() {
+                0
+            } else {
+                place(&mut filter, |start| {
+                    let mut out: Vec<[u8; 3]> = i
+                        .filter
+                        .iter()
+                        .map(|s| match s {
+                            FilterStep::Set { kind, cutoff, resonance, voices } => [0x80 | kind << 4, *cutoff, resonance << 4 | voices],
+                            FilterStep::Sweep { speed, frames } => [*frames, *speed as u8, 0],
+                            FilterStep::Cutoff(c) => [0x00, *c, 0],
+                            FilterStep::Loop(n) => [0xFF, (start + n) as u8, 0],
+                        })
+                        .collect();
+                    if !matches!(i.filter.last(), Some(FilterStep::Loop(_))) {
+                        out.push([0xFF, 0, 0]);
+                    }
+                    out
+                })
+            };
+            if wave.len() > TABLE + 1 || pulse.len() > TABLE + 1 || filter.len() > TABLE + 1 {
+                return Err(format!("the instruments have more than {TABLE} different steps in their wave, pulse or filter tables together"));
             }
             let v = i.vibrato;
             for (c, x) in columns.iter_mut().zip([
                 i.attack_decay,
                 i.sustain_release,
-                start,
-                pulse_start,
-                filter_start,
+                start as u8,
+                pulse_start as u8,
+                filter_start as u8,
                 v.delay,
                 v.speed,
                 v.depth,
                 i.gate | if i.hard_restart { 0x80 } else { 0 },
-                0,
+                i.first_wave,
             ]) {
                 c.push(x);
             }
         }
-        for (name, c) in ["i_ad", "i_sr", "i_wave", "i_pulse", "i_filter", "i_vdelay", "i_vspeed", "i_vdepth", "i_gate"].iter().zip(&columns) {
+        let column = |t: &[[u8; 3]], k: usize| t.iter().map(|r| r[k]).collect::<Vec<u8>>();
+        let (wave_w, wave_n): (Vec<u8>, Vec<u8>) = wave.iter().map(|r| (r[0], r[1])).unzip();
+        let (pulse_k, pulse_a, pulse_b) = (column(&pulse, 0), column(&pulse, 1), column(&pulse, 2));
+        let (filter_k, filter_a, filter_b) = (column(&filter, 0), column(&filter, 1), column(&filter, 2));
+        for (name, c) in ["i_ad", "i_sr", "i_wave", "i_pulse", "i_filter", "i_vdelay", "i_vspeed", "i_vdepth", "i_gate", "i_first"].iter().zip(&columns) {
             bytes(w, name, c);
         }
         for (name, c) in [
@@ -1114,8 +1244,10 @@ impl Song {
         let source =
             format!("{PLAYER}\n; --- the song -------------------------------------------------------------------------------------------------\n{data}");
         let p = cc_6502::asm::assemble(&source, ADDRESS, &[]).map_err(|e| format!("the player: {e}"))?;
-        if ADDRESS as usize + p.bytes.len() > 0xC000 {
-            return Err(format!("the song and its player are {} bytes; from $A000 there is room for 8192", p.bytes.len()));
+        // Up to the chips at $D000. Above $C000 the SDK keeps its screen when there are sprites or pictures: the memory
+        // map says so.
+        if ADDRESS as usize + p.bytes.len() > 0xD000 {
+            return Err(format!("the song and its player are {} bytes; from $A000 to $CFFF there is room for 12288", p.bytes.len()));
         }
         let rows = self
             .patterns
@@ -1134,8 +1266,9 @@ impl Song {
 }
 
 impl Song {
-    /// A PSID file, version 2: SID players on the PC and on the C64 play it. `title` and `author` are cut to 32 characters.
-    pub fn psid(&self, title: &str, author: &str) -> Result<Vec<u8>, String> {
+    /// A PSID file (version 2, "v2NG") with the player and the song: for SID players on the PC and the C64. Its name is the
+    /// song's title, or the first tune's.
+    pub fn psid(&self) -> Result<Vec<u8>, String> {
         let c = self.compile(None)?;
         let mut h = vec![0u8; 0x7C];
         h[..4].copy_from_slice(b"PSID");
@@ -1148,21 +1281,58 @@ impl Song {
         word(&mut h, 0x0C, c.play());
         word(&mut h, 0x0E, self.tunes.len() as u16);
         word(&mut h, 0x10, 1);
-        // 0x12: each tune at 50 or 60 Hz, as the video's frame.
+        // 0x12: each tune once a frame, at 50 or 60 Hz.
+        // Texts in ISO 8859-1.
         let text = |h: &mut Vec<u8>, at: usize, t: &str| {
-            for (i, b) in t.bytes().filter(|b| (0x20..0x7F).contains(b)).take(32).enumerate() {
-                h[at + i] = b;
+            for (i, c) in t.chars().filter(|c| (*c as u32) < 256 && !c.is_control()).take(32).enumerate() {
+                h[at + i] = c as u8;
             }
         };
+        let title = if self.title.is_empty() { &self.tunes[0].name } else { &self.title };
         text(&mut h, 0x16, title);
-        text(&mut h, 0x36, author);
-        text(&mut h, 0x56, "");
+        text(&mut h, 0x36, &self.author);
+        text(&mut h, 0x56, &self.released);
         let clock: u16 = if self.video == Video::Pal { 1 } else { 2 };
         let chip: u16 = if self.model == Model::Mos6581 { 1 } else { 2 };
         word(&mut h, 0x76, clock << 2 | chip << 4);
+        // Free for a player of the file: $0400 to $9FFF. The tune only takes $A000 on, and $FB to $FD.
+        (h[0x78], h[0x79]) = (0x04, 0x9C);
         h.extend_from_slice(&ADDRESS.to_le_bytes());
         h.extend_from_slice(&c.bytes);
         Ok(h)
+    }
+
+    /// A program for the C64 that plays the song on its own: LOAD and RUN. Keys 1 to 9 choose the tune.
+    pub fn prg(&self) -> Result<Vec<u8>, String> {
+        let c = self.compile(None)?;
+        // The C64's characters after a reset: capitals, digits and signs as in ASCII.
+        let petscii = |t: &str| -> Vec<u8> {
+            t.chars().map(|c| c.to_ascii_uppercase()).map(|c| if (' '..='Z').contains(&c) && c != '\\' { c as u8 } else { b'?' }).take(39).collect()
+        };
+        let mut text = vec![0x93, 0x05, 0x0D];
+        let title = if self.title.is_empty() { &self.tunes[0].name } else { &self.title };
+        for line in [title.as_str(), &self.author, &self.released] {
+            if !line.is_empty() {
+                text.extend(petscii(line));
+                text.push(0x0D);
+            }
+        }
+        if self.tunes.len() > 1 {
+            text.push(0x0D);
+            text.extend(petscii(&format!("KEYS 1 TO {}: THE TUNES", self.tunes.len().min(9))));
+            text.push(0x0D);
+        }
+        let bytes = text.iter().map(|b| b.to_string()).collect::<Vec<_>>().join(", ");
+        let source = format!("{STANDALONE}\ntext:   .byte {bytes}\ntext_end:\ndata:\n");
+        let p = cc_6502::asm::assemble(&source, 0x0801, &[("song_len", c.bytes.len() as u16), ("songs", self.tunes.len().min(9) as u16)])
+            .map_err(|e| format!("the program around the player: {e}"))?;
+        if 0x0801 + p.bytes.len() + c.bytes.len() > ADDRESS as usize {
+            return Err("the program and the song don't fit below $A000, where the song goes".into());
+        }
+        let mut out = 0x0801u16.to_le_bytes().to_vec();
+        out.extend(p.bytes);
+        out.extend(&c.bytes);
+        Ok(out)
     }
 }
 
@@ -1183,10 +1353,11 @@ fn pattern_bytes(rows: &[Row]) -> (Vec<u8>, Vec<usize>) {
         match r.note {
             Note::On(n) => b.push(n),
             Note::Off => b.push(0x60),
+            Note::Gate => b.push(0x7F),
             Note::None => {
-                // Empty rows after it are one rest, up to 31 rows.
+                // Empty rows after it are one rest, up to 30 rows: $7F is +++.
                 let mut n = 1;
-                while r.command.is_none() && i + n < rows.len() && n < 31 && rows[i + n].is_empty() {
+                while r.command.is_none() && i + n < rows.len() && n < 30 && rows[i + n].is_empty() {
                     starts.push(starts[starts.len() - 1]);
                     n += 1;
                 }
@@ -1220,10 +1391,15 @@ pub(crate) mod tests {
             assert_eq!(Row::parse(t).unwrap().text(), t);
         }
         assert!(Row::parse("H-4 01 ...").is_err() && Row::parse("C-8 .. ...").is_err() && Row::parse("C-4 40 ...").is_err());
-        for t in ["41 +0", ".. -12", "81 C-7", "41 =", "loop 0"] {
+        for t in ["41 +0", ".. -12", "81 C-7", "41 =", "wait 3 +12", "wait 15 =", "08 =", "loop 0"] {
             assert_eq!(WaveStep::parse(t, 2).unwrap().text(), t);
         }
-        assert!(WaveStep::parse("loop 3", 2).is_err());
+        assert!(
+            WaveStep::parse("loop 3", 2).is_err()
+                && WaveStep::parse("wait 0 =", 2).is_err()
+                && WaveStep::parse("wait 16 =", 2).is_err()
+                && WaveStep::parse("E1 =", 2).is_err()
+        );
         for t in ["set 800", "sweep +20 30", "sweep -128 127", "loop 1"] {
             assert_eq!(PulseStep::parse(t, 2).unwrap().text(), t);
         }
@@ -1258,12 +1434,47 @@ pub(crate) mod tests {
 
     #[test]
     fn psid() {
-        let f = Song::new().psid("A TUNE OF OURS", "ClockCycleIDE").unwrap();
+        let mut song = Song::new();
+        let f = song.psid().unwrap();
+        assert_eq!(&f[0x16..0x1C], b"TITLE\0", "the first tune's name");
+        (song.title, song.author, song.released) = ("A TUNE OF OURS".into(), "Jürgen".into(), "2026 ClockCycleIDE".into());
+        let f = song.psid().unwrap();
         assert_eq!(&f[..8], b"PSID\x00\x02\x00\x7C");
         assert_eq!(&f[0x0A..0x10], [0xA0, 0x00, 0xA0, 0x03, 0x00, 0x01]);
         assert_eq!(&f[0x16..0x24], b"A TUNE OF OURS");
-        assert_eq!(&f[0x76..0x78], [0x00, 0x14]);
+        assert_eq!(&f[0x36..0x3C], b"J\xFCrgen");
+        assert_eq!(&f[0x56..0x68], b"2026 ClockCycleIDE");
+        assert_eq!(&f[0x76..0x7A], [0x00, 0x14, 0x04, 0x9C]);
         assert_eq!(&f[0x7C..0x81], [0x00, 0xA0, 0x4C, 0x10, 0xA0]);
+    }
+
+    #[test]
+    fn a_program_of_its_own() {
+        let mut song = Song::new();
+        song.title = "Über alles".into();
+        let p = song.prg().unwrap();
+        let c = song.compile(None).unwrap();
+        // LOAD"…",8 puts it at $0801: 10 SYS2061.
+        assert_eq!(&p[..2], [0x01, 0x08]);
+        assert_eq!(&p[6..11], b"\x9e2061");
+        assert!(p.ends_with(&c.bytes));
+        // It runs up to the loop that waits for keys: the KERNAL's routines only return here.
+        let mut m = cc_sid::Machine::new(cc_sid::Model::Mos6581, cc_sid::Video::Pal, 44100);
+        m.load(0x0801, &p[2..]);
+        m.ram[0xFFD2] = 0x60;
+        m.ram[0xFFE4] = 0x60;
+        assert!(m.call(0x080D, 0, 0, 0, 0, 2_000_000).is_none(), "it waits for keys");
+        // The song at $A000; only the player's state changed, as it plays.
+        let state = (c.label("state") - ADDRESS) as usize..(c.label("state_end") - ADDRESS) as usize;
+        let differs = (0..c.bytes.len()).filter(|i| m.ram[0xA000 + i] != c.bytes[*i] && !state.contains(i)).count();
+        assert_eq!(differs, 0, "the song at $A000");
+        assert_eq!(m.ram[0x01], 0x36, "BASIC's ROM switched off");
+        let irq = u16::from_le_bytes([m.ram[0x314], m.ram[0x315]]);
+        assert!((0x080D..0x0A00).contains(&irq), "{irq:04X}");
+        assert_eq!(m.ram[c.label("volume") as usize], 15, "the player's init ran");
+        // The title in capitals, what the C64 can't show as ?.
+        let text = String::from_utf8_lossy(&p);
+        assert!(text.contains("?BER ALLES\r"), "{text}");
     }
 
     #[test]
@@ -1340,7 +1551,9 @@ pub(crate) mod tests {
         let pulse = |f: usize| u16::from_le_bytes([r.frames[f].0[2], r.frames[f].0[3]]);
         assert_eq!((pulse(0), pulse(1), pulse(2)), (0x400, 0x418, 0x430));
         assert_eq!(r.freq(24, 0), note("A-4"));
-        assert_ne!(r.freq(24 + 12, 0), note("A-4"), "vibrato");
+        // Its delay counts the frames between rows, as slides and vibrato run only in them.
+        assert_eq!(r.freq(24 + 12, 0), note("A-4"));
+        assert!((24 + 13..24 + 18).any(|f| r.freq(f, 0) != note("A-4")), "vibrato");
         // Key off in row 14: the gate goes off and stays so.
         assert_eq!(r.control(14 * 6 + 1, 0) & 1, 0);
         // The second time with -2: D-4.
@@ -1384,5 +1597,75 @@ pub(crate) mod tests {
         r.m.ram[jam as usize] = 0xFF;
         r.play(1);
         assert_eq!(r.control(2, 1), 0x40);
+    }
+
+    #[test]
+    fn first_frame_and_cutoff() {
+        let mut song = Song::new();
+        song.instruments[0].first_wave = 0x09;
+        song.instruments[0].filter = vec![FilterStep::Set { kind: 1, cutoff: 0x20, resonance: 4, voices: 1 }, FilterStep::Cutoff(0x60)];
+        song.instruments[1].first_wave = 0xFF;
+        let mut r = Run::new(&song);
+        r.play(3);
+        // Voice 1: test bit and gate first, then the wave table.
+        assert_eq!((r.control(0, 0), r.control(1, 0)), (0x09, 0x41));
+        // Voice 2: the waveform stays, with the gate: before the first note it is 0.
+        assert_eq!((r.control(0, 1), r.control(1, 1)), (0x01, 0x41));
+        // The filter: set in the first frame, only the cutoff in the second.
+        assert_eq!((r.frames[0].0[0x16], r.frames[0].0[0x17], r.frames[0].0[0x18] & 0x70), (0x20, 0x41, 0x10));
+        assert_eq!((r.frames[1].0[0x16], r.frames[1].0[0x17]), (0x60, 0x41));
+        // The text keeps both.
+        let back = Song::read(&song.write()).unwrap();
+        assert_eq!(back, song);
+        assert!(song.write().contains("first_wave: 0x09,") && song.write().contains("\"cutoff 60\""));
+    }
+
+    #[test]
+    fn gate_again_and_long_rests() {
+        // 31 empty rows: a rest of 30 and one of 1, as $7F is +++.
+        let mut rows = vec![Row::parse("C-4 01 ...").unwrap()];
+        rows.extend(vec![Row::default(); 31]);
+        assert_eq!(pattern_bytes(&rows).0, [0x81, 48, 0x7E, 0x61, 0xFF]);
+        // Key off, then +++: the gate on again, the same note, its tables not from the beginning.
+        let mut song = Song::new();
+        song.patterns[0] = ["C-4 01 ...", "=== .. ...", "+++ .. ...", "... .. ..."].iter().map(|r| Row::parse(r).unwrap()).collect();
+        song.tunes[0].voices = [vec![Order::Pattern(0), Order::End], vec![Order::End], vec![Order::End]];
+        song.instruments[0].hard_restart = false;
+        let mut r = Run::new(&song);
+        r.play(20);
+        let note = frequency(parse_note("C-4").unwrap(), Video::Pal);
+        assert_eq!(r.control(7, 0) & 1, 0);
+        // The gate on again; the note goes on, with its vibrato.
+        assert_eq!(r.control(13, 0) & 1, 1);
+        assert!((r.freq(13, 0) as i32 - note as i32).abs() < 64, "{}", r.freq(13, 0));
+        assert_eq!(Row::parse("+++ .. 105").unwrap().text(), "+++ .. 105");
+    }
+
+    #[test]
+    fn a_groove() {
+        let mut song = Song::new();
+        song.tunes[0].groove = vec![4, 4, 8];
+        let text = song.write();
+        assert!(text.contains("groove: [4, 4, 8],"), "{text}");
+        assert_eq!(Song::read(&text).unwrap(), song);
+        // Rows of 4, 4 and 8 frames: voice 1's notes in rows 0, 2 and 4 at frames 0, 8 and 16.
+        let mut r = Run::new(&song);
+        r.play(40);
+        let note = |n: &str| frequency(parse_note(n).unwrap(), Video::Pal);
+        assert_eq!((r.freq(7, 0), r.freq(8, 0)), (note("E-4"), note("G-4")));
+        assert_eq!((r.freq(19, 0), r.freq(20, 0)), (note("G-4"), note("A-4")));
+        for bad in ["groove: [4],", "groove: [4, 0],", "groove: [1, 2, 3, 4, 5, 6, 7, 8, 9],"] {
+            let e = Song::read(&text.replace("groove: [4, 4, 8],", bad)).unwrap_err();
+            assert!(e.text.contains("a groove has 2 to 8"), "{bad}: {e:?}");
+        }
+    }
+
+    #[test]
+    fn title_and_author() {
+        let mut song = Song::new();
+        (song.title, song.author, song.released) = ("Über \"Alles\"".into(), "Somebody".into(), "2026".into());
+        let text = song.write();
+        assert!(text.contains(r#"title: "Über \"Alles\"","#), "{text}");
+        assert_eq!(Song::read(&text).unwrap(), song);
     }
 }

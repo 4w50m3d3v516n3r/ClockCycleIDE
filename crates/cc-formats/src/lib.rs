@@ -2,8 +2,11 @@
 //! says why not; nothing is left out in silence.
 
 pub mod bitmap;
+pub mod cheesecutter;
+pub mod goattracker;
 mod picture;
 mod raw;
+pub mod sidfactory;
 mod spritepad;
 pub mod tiles;
 

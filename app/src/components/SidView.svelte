@@ -1,15 +1,15 @@
 <script lang="ts">
   // What the SID does now: the sound, the voices' loudness, the registers, and the time the player needs.
-  import { sound, type MusicDesigner } from "../lib/music.svelte";
+  import type { MusicStatus } from "../lib/api";
+  import type { Video } from "../lib/music.svelte";
   import { t } from "../lib/strings";
 
-  let { d }: { d: MusicDesigner } = $props();
+  let { s, video, mute = 0 }: { s: MusicStatus | null; video: Video; mute?: number } = $props();
   let scope = $state<HTMLCanvasElement>();
 
-  const s = $derived(sound.owner === d ? sound.status : null);
   /** Cycles of a frame, and of a raster line. */
-  const frame = $derived(d.song?.video === "Ntsc" ? 263 * 65 : 312 * 63);
-  const line = $derived(d.song?.video === "Ntsc" ? 65 : 63);
+  const frame = $derived(video === "Ntsc" ? 263 * 65 : 312 * 63);
+  const line = $derived(video === "Ntsc" ? 65 : 63);
   const lines = (c: number) => (c / line).toFixed(1);
   const hex = (v: number) => v.toString(16).toUpperCase().padStart(2, "0");
   const NAMES = ["FL", "FH", "PL", "PH", "CR", "AD", "SR"];
@@ -44,7 +44,7 @@
   <canvas bind:this={scope} width="276" height="56" aria-label={t.scope}></canvas>
   <div class="levels" title={t.envelopesTip}>
     {#each [0, 1, 2] as v (v)}
-      <span><i style:width="{((s?.envelopes[v] ?? 0) / 255) * 100}%" class:muted={(d.mute >> v) & 1}></i></span>
+      <span><i style:width="{((s?.envelopes[v] ?? 0) / 255) * 100}%" class:muted={(mute >> v) & 1}></i></span>
     {/each}
   </div>
   <dl>
@@ -54,8 +54,8 @@
         {t.rasterValues(s.raster.average, lines(s.raster.average), s.raster.peak, lines(s.raster.peak), ((s.raster.peak / frame) * 100).toFixed(1))}
       {:else}<span class="quiet">{t.notPlaying}</span>{/if}
     </dd>
-    <dt title={t.sizeTip}>{t.memoryUse}</dt>
-    <dd>{s && s.size[0] ? t.sizeValues(s.size[0], s.size[1]) : "–"}</dd>
+    {#if (s?.calls ?? 1) > 1}<dt title={t.callsTip}>{t.calls}</dt><dd>{s!.calls}</dd>{/if}
+    {#if s?.size[0]}<dt title={t.sizeTip}>{t.memoryUse}</dt><dd>{t.sizeValues(s.size[0], s.size[1])}</dd>{/if}
   </dl>
   <table class="registers" aria-label={t.registers}>
     <tbody>

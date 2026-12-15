@@ -56,6 +56,10 @@ enum Question {
         text: String,
         edit: SongEdit,
     },
+    /// The text of a song with only an instrument of the library and its demo, to listen to it.
+    PresetSong {
+        sound: cc_assets::presets::Sound,
+    },
     /// A picture for the whole screen.
     ReadPicture {
         text: String,
@@ -284,6 +288,7 @@ fn answer(q: Question) -> Result<Value, Value> {
             s.edit(edit).map_err(|e| json!({ "text": e }))?;
             json!(difference(&text, &s.write()))
         }
+        Question::PresetSong { sound } => json!(cc_assets::presets::demo_song(sound).write()),
         Question::ReadPicture { text } => json!(shown_picture(&read_picture(&text)?)),
         Question::EditPicture { text, edit } => {
             let mut p = read_picture(&text)?;
@@ -424,6 +429,7 @@ mod tests {
         let e = get(json!({ "ask": "editSong", "text": text, "edit": { "op": "addEffect", "preset": "explosion" } }));
         assert!(e["ok"]["text"].as_str().unwrap().contains("EXPLOSION"));
         assert!(get(json!({ "ask": "readSong", "text": "(" }))["error"]["line"].is_number());
+        assert!(get(json!({ "ask": "presetSong", "sound": "majorChord" }))["ok"].as_str().unwrap().contains("MAJOR_CHORD"));
     }
 
     #[test]

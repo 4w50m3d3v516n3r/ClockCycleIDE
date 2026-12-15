@@ -88,11 +88,11 @@ flowchart TD
 | `cc-build` | tool host client, incremental asset build, size report |
 | `cc-assets` | source formats, conversion, generation of Rust modules |
 | `cc-plan` | the 64 KB: what a program takes, where the SDK puts graphics, what can't work |
-| `cc-formats` | files of other programs: PNG, bytes and SPD since M3; Koala, CTM, SNG, SID and others to come |
+| `cc-formats` | files of other programs: PNG, bytes and SPD since M3; CTM, Koala, Art Studio, Doodle since M4 and M5; GoatTracker 2, SID Factory II and CheeseCutter songs since M7 |
 | `cc-vic` | VIC-II modes, palettes, cell rules. The one place that knows what is legal |
 | `cc-paint` | drawing engine: only dots, no colours |
 | `cc-web` | the editors' engine as WebAssembly: `cc-assets` and `cc-paint` behind one function |
-| `cc-6502`, `cc-sid`, `cc-audio` | CPU core with every opcode and its cycles, and an assembler; SID with register log; the engine, output through `cpal`, MIDI through `midir` |
+| `cc-6502`, `cc-sid`, `cc-audio` | CPU core with every opcode and its cycles, and an assembler; SID with register log, a small C64 for SID files (`c64.rs`), PSID and RSID (`file.rs`), what a player does (`analyse.rs`); the engine, output through `cpal`, MIDI through `midir`, WAV |
 | `cc-dwarf`, `cc-vice`, `cc-debug` | DWARF reader (`gimli`), monitor client, debugger logic |
 | `cc-dap`, `cc-mcp`, `cc-cli` | thin programs around the core |
 | `cc-learn` | courses, checks, progress |
@@ -298,7 +298,18 @@ flowchart LR
 | A new file: 3 patterns of 16 rows | 3.5 KB, 135 lines | 0.6 ms | 4.7 ms | 2,353 |
 | 33 patterns of 64 rows | 54 KB, 2,115 lines | 3.1 ms | 6.2 ms | 5,323 |
 
-The room from $A000 to $BFFF is 8 KB; the compiler says so when a song needs more.
+A song may reach $CFFF: 12 KB. The memory map warns when it goes past $BFFF, where the SDK's own things can be.
+
+**Other trackers' songs** (`cc-formats`: `goattracker.rs`, `sidfactory.rs`, `cheesecutter.rs`) become a song text: each importer reads
+the other format into memory and turns its instruments, tables and sequences into ours, with a report of what didn't come over. Where the
+other player works differently, the importer follows it frame by frame: SID Factory II's arpeggios run beside the wave table and
+CheeseCutter's chords at the wave table's pace, so each instrument with a chord becomes an instrument of its own whose wave table is the two
+played together until they repeat. Tests (`crates/cc-formats/tests/`, the songs aren't in the repository) play each song with its own
+player in `cc-sid` and, imported, with ours, and compare the SID's registers frame by frame: GoatTracker 99.4 %, SID Factory II 92.7 %,
+CheeseCutter 94.8 %. The SID player plays SID files and those songs as they are, with their own player, in `cc-sid`'s small C64.
+
+**The player's groove.** Each voice counts its own rows. A tune's tempo can be a groove of 2 to 8 values, which the rows take in turn;
+GoatTracker's funktempo (command E) is a groove of two. SID Factory II's tempo programs and CheeseCutter's swing tempo come over as one.
 
 ## 9. Licences
 

@@ -15,6 +15,9 @@
 ; Zero page: $FB to $FD, which the SDK leaves to tunes.
 ;
 ; Everything that goes to the SID is written with STA $D4xx,Y (also absolute), so the SDK's with_effects() finds it.
+;
+; A pattern's bytes: $00-$5F a note, $60 key off, $61-$7E a rest of 1 to 30 rows, $7F +++ (the gate on again),
+; $80-$BF an instrument before a note, $C0-$CF a command and its value, $FF the end.
 
 ptr     = $fb           ; and $fc: a pointer into orderlists, patterns and effects
 tmp     = $fd
@@ -31,13 +34,19 @@ sidoff: .byte 0, 7, 14
 
 ; --- init ----------------------------------------------------------------------------------------------------
 init:   pha
-        ldx #state_end-state-1
+        ldx #state_end-state    ; up to 256 bytes
         lda #0
-in_clr: sta state,x
+in_clr: sta state-1,x
         dex
-        bpl in_clr
+        bne in_clr
         lda #15
         sta volume
+        lda #9                  ; funktempo as in GoatTracker, until command E or the tune's groove says otherwise
+        sta groove
+        lda #6
+        sta groove+1
+        lda #2
+        sta groove_len
         lda #$ff
         sta gatemask
         sta gatemask+1
@@ -47,7 +56,30 @@ in_clr: sta state,x
         bcs in_done             ; no such song: silence
         tay
         lda songtempo,y
-        sta tempo
+        sta v_tempo
+        sta v_tempo+1
+        sta v_tempo+2
+        tya                     ; the tune's groove: its rows' frames in turn, if it has one
+        pha
+        ldx songgroove,y
+        lda grooves,x           ; how many, 0 for none
+        beq in_nogroove
+        sta groove_len
+        sta tmp
+        ldy #0
+in_g:   inx
+        lda grooves,x
+        sta groove,y
+        iny
+        dec tmp
+        bne in_g
+        lda #1
+        sta v_funk
+        sta v_funk+1
+        sta v_funk+2
+in_nogroove:
+        pla
+        tay
         ldx #0
 in_v:   lda songorder_lo,y
         sta v_olo,x
@@ -125,13 +157,16 @@ play:   lda req_fx
 pl_jam: lda req_jam
         beq pl_tick
         jsr jam
+; Each voice has its own tempo, as in GoatTracker. First the rows of all voices that have one now, then their new
+; counters: a tempo that a row sets counts already for the rows of this frame.
 pl_tick:
-        lda tick
-        bne pl_frame
-        lda tempo
-        sta tick
         ldx #0
 pl_rows:
+        lda #0
+        sta v_still,x
+        lda v_tick,x
+        bne pl_nrow
+        inc v_still,x           ; a row: slides and vibrato wait, as in GoatTracker
         lda v_on,x
         beq pl_nrow
         jsr row
@@ -139,8 +174,32 @@ pl_nrow:
         inx
         cpx #3
         bne pl_rows
+        ldx #2
+pl_count:
+        lda v_tick,x
+        bne pl_dec
+        lda v_funk,x            ; a groove: the value at this place, from 1, then the next, in turn
+        beq pl_tempo
+        tay
+        lda groove-1,y
+        sta tmp
+        iny
+        tya
+        cmp groove_len
+        bcc pl_gnext
+        beq pl_gnext
+        lda #1
+pl_gnext:
+        sta v_funk,x
+        lda tmp
+        jmp pl_set
+pl_tempo:
+        lda v_tempo,x
+pl_set: sta v_tick,x
+pl_dec: dec v_tick,x            ; what is left after this frame
+        dex
+        bpl pl_count
 pl_frame:
-        dec tick
         ldx #0
 pl_voice:
         lda v_on,x
@@ -175,6 +234,8 @@ rw_next:
         cmp #$60
         bcc rw_note
         beq rw_off
+        cmp #$7f
+        beq rw_gate
         cmp #$80
         bcc rw_rest
         cmp #$c0
@@ -201,6 +262,11 @@ rw_rest:
         jsr rw_commands
         jmp rw_done
 rw_off: lda #$fe
+        sta gatemask,x
+        jsr rw_commands
+        jmp rw_done
+rw_gate:
+        lda #$ff                ; +++: the gate on again, the note and its tables go on
         sta gatemask,x
         jsr rw_commands
         jmp rw_done
@@ -266,9 +332,9 @@ cm_jump:
         jmp $ffff
 
 cmd_lo: .byte <c_none, <c_slide, <c_slide, <c_porta, <c_vibrato, <c_ad, <c_sr, <c_wave
-        .byte <c_pulse, <c_cutoff, <c_resonance, <c_type, <c_volume, <c_none, <c_none, <c_tempo
+        .byte <c_pulse, <c_cutoff, <c_resonance, <c_type, <c_volume, <c_tables, <c_funk, <c_tempo
 cmd_hi: .byte >c_none, >c_slide, >c_slide, >c_porta, >c_vibrato, >c_ad, >c_sr, >c_wave
-        .byte >c_pulse, >c_cutoff, >c_resonance, >c_type, >c_volume, >c_none, >c_none, >c_tempo
+        .byte >c_pulse, >c_cutoff, >c_resonance, >c_type, >c_volume, >c_tables, >c_funk, >c_tempo
 
 c_none: lda #0
         sta v_cmd,x
@@ -348,11 +414,73 @@ c_volume:
         and #$0f
         sta volume
         rts
+; F: tempo, frames for each row. $80 added: only for this voice. 0: funktempo again.
 c_tempo:
-        cmp #1
-        bcs ct_ok
+        tay
+        bmi ct_one
+        ldy #2
+ct_all: jsr ct_set
+        dey
+        bpl ct_all
+        rts
+ct_one: txa
+        tay
+ct_set: lda rw_par
+        and #$7f
+        sta v_tempo,y
+        lda #0
+        sta v_funk,y
+        lda v_tempo,y
+        bne cs_done
         lda #1
-ct_ok:  sta tempo
+        sta v_funk,y
+cs_done:
+        rts
+; D: the tables of instrument XY go on from their beginning, those it has; the note stays.
+c_tables:
+        tay
+        lda i_wave,y
+        beq ct_nowave
+        sta v_wptr,x
+        lda #0
+        sta v_wtime,x
+ct_nowave:
+        lda i_pulse,y
+        beq ct_nopulse
+        sta v_pptr,x
+        lda #0
+        sta v_ptime,x
+ct_nopulse:
+        lda i_filter,y
+        beq ct_done
+        sta f_ptr
+        lda #0
+        sta f_time
+ct_done:
+        rts
+; E: funktempo for all voices, rows of X frames and of Y frames in turn, from this row on. 0 for X or Y: 16;
+; E00: the last ones again.
+c_funk: cmp #0
+        beq cf_on
+        pha
+        lsr
+        lsr
+        lsr
+        lsr
+        bne cf_a
+        lda #16
+cf_a:   sta groove
+        pla
+        and #$0f
+        bne cf_b
+        lda #16
+cf_b:   sta groove+1
+        lda #2
+        sta groove_len
+cf_on:  lda #1
+        sta v_funk
+        sta v_funk+1
+        sta v_funk+2
         rts
 
 ; A * 4 into v_slo, v_shi
@@ -392,6 +520,8 @@ start_note:
         sta v_sr,x
         lda i_wave,y
         sta v_wptr,x
+        lda #0
+        sta v_wtime,x
         lda i_pulse,y
         beq sn_nopulse
         sta v_pptr,x
@@ -412,6 +542,18 @@ sn_nofilter:
         jsr vib_step
         lda #$ff
         sta gatemask,x
+        ldy v_ins,x
+        lda i_first,y           ; a first frame before the wave table: usually test bit and gate
+        beq sn_done
+        cmp #$ff
+        bne sn_wave
+        lda v_wave,x            ; $FF: the waveform stays, with the gate on
+        ora #1
+sn_wave:
+        sta v_wave,x
+        lda #1
+        sta v_first,x
+sn_done:
         rts
 
 ; The step of vibrato for depth A and the note's frequency: A * (high byte + 1) / 2
@@ -435,7 +577,9 @@ vs_nc:  dec tmp
 vs_done:
         lda v_vspeed,x
         lsr
-        sta v_vphase,x          ; it begins in the middle
+        sec
+        sbc #1
+        sta v_vphase,x          ; it begins in the middle: half the frames of a way up, then down
         lda #0
         sta v_vdir,x
         rts
@@ -449,7 +593,7 @@ hard_restart:
         beq hr_no
         sec                     ; tick is what is left after this frame
         sbc #1
-        cmp tick
+        cmp v_tick,x
         bne hr_no
         lda v_rest,x
         bne hr_no
@@ -486,7 +630,13 @@ hr_yes: lda #$fe
 hr_no:  rts
 
 ; --- voice: X = voice, one frame of its tables and commands -------------------------------------------------
-voice:  ldy v_wptr,x
+voice:  lda v_first,x
+        beq vo_table
+        lda #0                  ; the note's first frame: the tables wait
+        sta v_first,x
+        rts
+vo_table:
+        ldy v_wptr,x
         beq vo_pulse
         lda wave_w,y
         cmp #$ff
@@ -497,8 +647,21 @@ voice:  ldy v_wptr,x
         beq vo_pulse
         lda wave_w,y
 vo_wave:
-        cmp #0
-        beq vo_keep
+        cmp #$10
+        bcs vo_newwave
+        cmp v_wtime,x           ; 0 to 15: wait so many frames, then the pitch without a new waveform
+        beq vo_waited
+        inc v_wtime,x
+        jmp vo_pulse
+vo_waited:
+        lda #0
+        sta v_wtime,x
+        jmp vo_keep
+vo_newwave:
+        cmp #$e0
+        bcc vo_store
+        and #$0f                ; $E0 to $EF: the waveforms 0 to F, the test bit and the gate alone
+vo_store:
         sta v_wave,x
 vo_keep:
         lda wave_n,y
@@ -524,6 +687,8 @@ vo_nok: lda freq_lo,y
         sta v_flo,x
         lda freq_hi,y
         sta v_fhi,x
+        lda #1                  ; a pitch from the wave table: no slide or vibrato in this frame
+        sta v_still,x
 vo_wnext:
         inc v_wptr,x
 vo_pulse:
@@ -575,7 +740,10 @@ vo_pdone:
         dec v_ptime,x
         bne vo_cmd
         inc v_pptr,x
-vo_cmd: lda v_cmd,x
+vo_cmd: lda v_still,x
+        beq vo_go
+        rts
+vo_go:  lda v_cmd,x
         cmp #1
         beq vo_up1
         cmp #2
@@ -698,6 +866,7 @@ filter: ldy f_ptr
         lda #0
         sta f_time
 fi_k:   lda filter_k,y
+        beq fi_cut
         bpl fi_mod
         and #$70                ; set: type, cutoff, resonance and voices
         sta f_type
@@ -707,6 +876,10 @@ fi_k:   lda filter_k,y
         sta f_res
         inc f_ptr
 fi_done:
+        rts
+fi_cut: lda filter_a,y           ; only the cutoff
+        sta f_cut
+        inc f_ptr
         rts
 fi_mod: lda f_time
         bne fi_run
@@ -855,8 +1028,7 @@ wr_music:
         sta $d400,y
         lda v_fhi,x
         sta $d401,y
-        lda v_wave,x
-        ora #1
+        lda v_wave,x            ; the waveform as the tables give it, with its gate bit
         and gatemask,x
         sta $d404,y
 wr_next:
@@ -882,8 +1054,6 @@ rw_cmd: .byte 0
 rw_par: .byte 0
 rw_ins: .byte 0
 state:
-tick:   .byte 0
-tempo:  .byte 0
 volume: .byte 0
 f_ptr:  .byte 0
 f_time: .byte 0
@@ -901,6 +1071,8 @@ fx_wave: .byte 0
 fx_flo: .byte 0
 fx_fhi: .byte 0
 fx_pwhi: .byte 0
+groove: .fill 8
+groove_len: .byte 0
 gatemask: .fill 3
 v_on:   .fill 3
 v_olo:  .fill 3
@@ -933,4 +1105,10 @@ v_vphase: .fill 3
 v_vdir: .fill 3
 v_vlo:  .fill 3
 v_vhi:  .fill 3
+v_first: .fill 3
+v_wtime: .fill 3
+v_tick: .fill 3
+v_tempo: .fill 3
+v_funk: .fill 3
+v_still: .fill 3
 state_end:

@@ -408,7 +408,9 @@ name = "cc-formats"
 version = "0.2.0"
 dependencies = [
  "cc-assets",
+ "cc-sid",
  "cc-vic",
+ "flate2",
  "image",
  "png",
  "serde",
@@ -533,6 +535,7 @@ dependencies = [
  "cc-plan",
  "cc-project",
  "cc-proto",
+ "cc-sid",
  "cc-vic",
  "cc-vice",
  "serde",

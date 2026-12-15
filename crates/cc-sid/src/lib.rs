@@ -1,6 +1,11 @@
 //! The C64's sound chip through reSID, and a small machine for players: 64 KB of RAM, a 6502, and the SID at $D400.
 //! A routine runs; what it writes to the SID is recorded with its cycle, and the sound follows these writes in their
-//! time. The rest of the C64 isn't there: a player that needs more doesn't belong in a tracker.
+//! time. `c64` adds what SID files need: interrupts, timers and banking. `analyse` tells a tune's techniques from what
+//! it writes.
+
+pub mod analyse;
+pub mod c64;
+pub mod file;
 
 use cc_6502::cpu::{Bus, Cpu};
 use resid::{ChipModel, SamplingMethod};

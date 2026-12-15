@@ -533,10 +533,14 @@ fn start() {
     assert_eq!(ram(0xA000, 0xA000 + code - 1), c.bytes[..code as usize], "the player");
     // It plays: the voices move through their patterns, and voice 1 has a note of the melody.
     let label = |n: &str| c.label(n);
+    // The new song's voices all repeat after 96 frames: samples at different gaps can't all fall on the same place.
     let first = ram(label("v_plo"), label("v_phi") + 2);
-    std::thread::sleep(Duration::from_millis(1500));
-    let later = ram(label("v_plo"), label("v_phi") + 2);
-    assert_ne!(first, later, "the patterns go on");
+    let mut later = vec![];
+    for wait in [500, 900] {
+        std::thread::sleep(Duration::from_millis(wait));
+        later.push(ram(label("v_plo"), label("v_phi") + 2));
+    }
+    assert!(later.iter().any(|l| *l != first), "the patterns go on: {first:?} {later:?}");
     let f = ram(label("v_flo"), label("v_fhi") + 2);
     let melody: Vec<u16> =
         ["E-4", "G-4", "A-4", "B-4", "D-5", "D-4", "F-4", "G-4", "A-4", "C-5"].iter().map(|n| frequency(parse_note(n).unwrap(), song.video)).collect();

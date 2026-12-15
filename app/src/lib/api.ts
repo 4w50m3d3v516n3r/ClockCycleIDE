@@ -213,11 +213,60 @@ export interface MusicStatus {
   envelopes: [number, number, number];
   effect: boolean;
   mute: number;
+  /** How often the player was called in the last frame: more than 1 is multispeed. */
+  calls: number;
   /** The last 20 ms of sound. */
   scope: number[];
   /** Bytes of the player, and of the song. */
   size: [number, number];
   error: string | null;
+}
+/** A SID file's header. */
+export interface SidShown {
+  rsid: boolean;
+  version: number;
+  name: string;
+  author: string;
+  released: string;
+  load: number;
+  end: number;
+  init: number;
+  play: number;
+  tunes: number;
+  /** From 0. */
+  start: number;
+  video: "Pal" | "Ntsc" | null;
+  model: "Mos6581" | "Mos8580" | null;
+  timer: boolean[];
+  secondSid: number;
+  thirdSid: number;
+  problem: string | null;
+}
+export type Technique =
+  | "hardRestart"
+  | "testBit"
+  | "arpeggio"
+  | "vibrato"
+  | "slide"
+  | "pulseSweep"
+  | "filterSweep"
+  | "drum"
+  | "ringModulation"
+  | "sync"
+  | "combinedWaves"
+  | "multispeed"
+  | "samples";
+/** What a tune's player was seen doing. */
+export interface Analysis {
+  frames: number;
+  /** Calls of the player in a frame. */
+  speed: number;
+  /** Notes begun in each voice, and frames in which it sounded. */
+  notes: [number, number, number];
+  sounding: [number, number, number];
+  found: { kind: Technique; voices: [number, number, number]; unit: "notes" | "frames"; of: [number, number, number] }[];
+  filterTypes: number[];
+  waveforms: number[];
 }
 export interface MidiNote {
   /** MIDI's number: 60 is middle C. */
@@ -291,7 +340,13 @@ export const api = {
     effect: (song: string, effect: number) => invoke<void>("music_effect", { song, effect }),
     mute: (voices: number) => invoke<void>("music_mute", { voices }),
     status: () => invoke<MusicStatus>("music_status"),
-    export: (song: string, file: string, title: string, author: string) => invoke<void>("music_export", { song, file, title, author }),
+    /** By the file's extension: .sid, .prg, .wav or .sng. What didn't come over. */
+    export: (song: string, file: string, tune: number) => invoke<string[]>("music_export", { song, file, tune }),
+    import: (file: string) => invoke<{ text: string; report: string[] }>("music_import", { file }),
+    readSid: (file: string) => invoke<SidShown>("sid_read", { file }),
+    playSid: (file: string, tune: number) => invoke<void>("sid_play", { file, tune }),
+    analyseSid: (file: string, tune: number, seconds: number) => invoke<Analysis>("sid_analyse", { file, tune, seconds }),
+    exportSid: (file: string, tune: number, seconds: number, to: string) => invoke<void>("sid_export", { file, tune, seconds, to }),
     midiInputs: () => invoke<string[]>("midi_inputs"),
     midiOpen: (name: string | null, on: (n: MidiNote) => void) => invoke<void>("midi_open", { name, on: channel(on) }),
   },

@@ -15,6 +15,12 @@ reSID, in the program that the SDK's `SidTune` plays, and in a PSID file (Music,
 | `$A009` | a sound effect from 1 that a program wants; the next play starts it |
 | `$A00A` | a note from 1 to play at once, `$FF` ends it; `$A00B` its instrument, `$A00C` its voice from 0 |
 
+`standalone.s` is the start of a C64 program that plays a song by itself (Music, Export as a `.prg`): RUN copies the player and the song
+to `$A000`, switches BASIC's ROM off, shows the title, and a raster interrupt calls play each frame. Keys 1 to 9 choose the tune.
+
+A pattern's bytes: `$00`-`$5F` a note, `$60` key off, `$61`-`$7E` a rest of 1 to 30 rows, `$7F` `+++` (the gate on again), `$80`-`$BF` an
+instrument before a note, `$C0`-`$CF` a command and its value, `$FF` the end.
+
 Zero page: `$FB` to `$FD`. Everything for the SID is written with `STA $D4xx` (also with `,Y`).
 
 The song's formats, the pattern commands and the tables are in the manual's chapter on music (`docs/manual/`).

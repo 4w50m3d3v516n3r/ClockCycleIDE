@@ -2,8 +2,13 @@
 
 use std::sync::Mutex;
 
+use std::path::{Path, PathBuf};
+
 use cc_assets::song::Song;
 use cc_audio::{Audio, Command, Midi, MidiNote, Status};
+use cc_sid::analyse::Analysis;
+use cc_sid::file::SidFile;
+use serde::Serialize;
 use tauri::ipc::Channel;
 
 use crate::commands::{R, S, text};
@@ -118,10 +123,186 @@ pub fn midi_open(s: S, name: Option<String>, on: Channel<MidiNote>) -> R<()> {
     Ok(())
 }
 
-/// A file that other players play: PSID, with the player and the song.
+fn read_song(song: &str) -> R<Song> {
+    Song::read(song).map_err(|p| format!("line {}: {}", p.line, p.text))
+}
+
+fn extension(file: &Path) -> String {
+    file.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
+}
+
+/// The song as another file, by its extension: `.sid` (PSID), `.prg` (a program that plays it), `.wav` (a tune's sound,
+/// until it begins again), `.sng` (GoatTracker 2). What didn't come over is given back.
 #[tauri::command(async)]
-pub fn music_export(song: String, file: std::path::PathBuf, title: String, author: String) -> R<()> {
-    let s = Song::read(&song).map_err(|p| format!("line {}: {}", p.line, p.text))?;
-    let bytes = s.psid(&title, &author)?;
-    cc_project::write_safely(&file, &bytes).map_err(text)
+pub fn music_export(song: String, file: PathBuf, tune: Option<u8>) -> R<Vec<String>> {
+    let s = read_song(&song)?;
+    let (bytes, report) = match extension(&file).as_str() {
+        "sid" => (s.psid()?, vec![]),
+        "prg" => (s.prg()?, vec![]),
+        "wav" => {
+            let samples = cc_audio::render_song(s.compile(None)?, s.model, s.video, tune.unwrap_or(0), 10 * 60)?;
+            (cc_audio::wav(&samples, cc_audio::RATE), vec![])
+        }
+        "sng" => cc_formats::goattracker::export(&s)?,
+        e => return Err(format!("the tracker can't write .{e} files")),
+    };
+    cc_project::write_safely(&file, &bytes).map_err(text)?;
+    Ok(report)
+}
+
+#[derive(Serialize)]
+pub struct Imported {
+    text: String,
+    report: Vec<String>,
+}
+
+/// Another tracker's song as the text of ours, and what didn't come over.
+#[tauri::command(async)]
+pub fn music_import(file: PathBuf) -> R<Imported> {
+    let bytes = std::fs::read(&file).map_err(text)?;
+    let i = match extension(&file).as_str() {
+        "sng" => cc_formats::goattracker::import(&bytes)?,
+        "sf2" => cc_formats::sidfactory::import(&bytes)?,
+        "ct" => cc_formats::cheesecutter::import(&bytes)?,
+        e => return Err(format!("the tracker can't read .{e} files")),
+    };
+    Ok(Imported { text: i.song.write(), report: i.report })
+}
+
+/// A SID file's header, for the window.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SidShown {
+    rsid: bool,
+    version: u16,
+    name: String,
+    author: String,
+    released: String,
+    load: u16,
+    end: u32,
+    init: u16,
+    play: u16,
+    tunes: u16,
+    /// From 0.
+    start: u16,
+    /// PAL, NTSC or both; 6581, 8580 or both; None: not known.
+    video: Option<cc_sid::Video>,
+    model: Option<cc_sid::Model>,
+    /// For each tune: CIA timer instead of the picture.
+    timer: Vec<bool>,
+    second_sid: u16,
+    third_sid: u16,
+    /// Why it can't play here.
+    problem: Option<String>,
+}
+
+/// A SID file, or a song of SID Factory II or CheeseCutter with its own player, which plays as a SID file would.
+fn read_sid(file: &Path) -> R<SidFile> {
+    let bytes = std::fs::read(file).map_err(text)?;
+    let name = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    if extension(file) == "ct" {
+        use cc_formats::cheesecutter::{Ct, INIT, LOAD, PLAY};
+        let ct = Ct::read(&bytes)?;
+        return Ok(SidFile {
+            rsid: false,
+            version: 2,
+            load: LOAD,
+            init: INIT,
+            play: PLAY,
+            songs: 1,
+            start: 1,
+            speed: 0,
+            name: if ct.title.is_empty() { name } else { ct.title.clone() },
+            author: ct.author.clone(),
+            released: if ct.released.is_empty() { "CheeseCutter".into() } else { ct.released.clone() },
+            flags: SidFile::flags_for(
+                if ct.video == cc_assets::song::Video::Pal { cc_sid::Video::Pal } else { cc_sid::Video::Ntsc },
+                if ct.model == cc_assets::song::Model::Mos6581 { cc_sid::Model::Mos6581 } else { cc_sid::Model::Mos8580 },
+            ),
+            start_page: 0,
+            pages: 0,
+            second_sid: 0,
+            third_sid: 0,
+            data: ct.program(),
+        });
+    }
+    if extension(file) != "sf2" {
+        return SidFile::read(&bytes);
+    }
+    let sf = cc_formats::sidfactory::Sf2::read(&bytes)?;
+    Ok(SidFile {
+        rsid: false,
+        version: 2,
+        load: sf.load,
+        init: sf.init,
+        play: sf.update,
+        songs: 1,
+        start: 1,
+        speed: 0,
+        name,
+        author: String::new(),
+        released: format!("SID Factory II, driver {}", sf.driver),
+        flags: 0,
+        start_page: 0,
+        pages: 0,
+        second_sid: 0,
+        third_sid: 0,
+        data: sf.program().to_vec(),
+    })
+}
+
+#[tauri::command(async)]
+pub fn sid_read(file: PathBuf) -> R<SidShown> {
+    let f = read_sid(&file)?;
+    let problem = if f.mus() {
+        Some("this SID file is for Compute!'s Sidplayer, which isn't here".to_string())
+    } else if f.basic() {
+        Some("this tune needs C64 BASIC, which isn't here".to_string())
+    } else {
+        None
+    };
+    let address = |b: u8| if b == 0 { 0 } else { 0xD000 | (b as u16) << 4 };
+    Ok(SidShown {
+        rsid: f.rsid,
+        version: f.version,
+        name: f.name.clone(),
+        author: f.author.clone(),
+        released: f.released.clone(),
+        load: f.load,
+        end: f.end(),
+        init: f.init,
+        play: f.play,
+        tunes: f.songs,
+        start: f.start.saturating_sub(1),
+        video: f.video(),
+        model: f.model(),
+        timer: (1..=f.songs.min(256)).map(|n| f.timer(n)).collect(),
+        second_sid: address(f.second_sid),
+        third_sid: address(f.third_sid),
+        problem,
+    })
+}
+
+/// Plays a tune (from 0) of a SID file. The tracker's song is loaded again when it plays next.
+#[tauri::command(async)]
+pub fn sid_play(s: S, file: PathBuf, tune: u8) -> R<()> {
+    let f = read_sid(&file)?;
+    *s.music.loaded.lock().unwrap() = None;
+    s.music.with(|a| {
+        a.send(Command::LoadSid(Box::new(f)));
+        a.send(Command::Play(tune));
+    })
+}
+
+/// What the tune's player does in its first `seconds`.
+#[tauri::command(async)]
+pub fn sid_analyse(file: PathBuf, tune: u8, seconds: u32) -> R<Analysis> {
+    cc_sid::analyse::analyse_sid(&read_sid(&file)?, tune, seconds.min(600))
+}
+
+/// A tune of a SID file as a WAV file.
+#[tauri::command(async)]
+pub fn sid_export(file: PathBuf, tune: u8, seconds: u32, to: PathBuf) -> R<()> {
+    let samples = cc_audio::render_sid(read_sid(&file)?, tune, seconds.clamp(1, 30 * 60))?;
+    cc_project::write_safely(&to, &cc_audio::wav(&samples, cc_audio::RATE)).map_err(text)
 }

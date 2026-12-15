@@ -434,10 +434,12 @@ their orderlists; on the right the instrument and what the SID does.
 ### Patterns
 
 A row has three parts: `C-4 01 425` is the note C in octave 4 with instrument 01 and command 4 with the value 25. `...` is nothing,
-`===` ends the note: the gate goes off and the note fades with its release.
+`===` ends the note: the gate goes off and the note fades with its release. `+++` switches the gate on again without a new note: the
+envelope begins once more, the pitch and the instrument's tables go on.
 
 Click into a pattern, or press Tab to go from voice to voice. In the note's column the keys of the PC are a piano: Z to M are the
-octave that the bar shows, S, D, G, H, J the black keys between them, and Q to P with 2, 3, 5, 6, 7, 9, 0 the octave above. 1 ends a note.
+octave that the bar shows, S, D, G, H, J the black keys between them, and Q to P with 2, 3, 5, 6, 7, 9, 0 the octave above. 1 ends a note,
+Shift+1 writes `+++`.
 The note sounds while you hold the key. In the other columns type hexadecimal digits. The cursor goes on by **Step** rows.
 
 | Command | What it does with the value XY |
@@ -452,7 +454,12 @@ The note sounds while you hold the key. In the other columns type hexadecimal di
 | A | Resonance (X) and the voices that go through the filter (Y: 1, 2, 4 added) |
 | B | Filter: 10 low pass, 20 band pass, 40 high pass, added for a mix |
 | C | Volume, 0 to F |
-| F | Tempo: frames for each row |
+| D | The wave, pulse and filter tables of instrument XY begin, those it has; the note stays. For a chord or a pulse sweep in the middle of a note |
+| E | Funktempo for all voices: rows of X frames and of Y frames in turn, from this row on. E00: the last ones again |
+| F | Tempo: frames for each row. With 80 added only for this voice (F86: this voice 6 frames); F00: funktempo again |
+
+**Tempo and groove.** Each voice counts its own rows, so command F with 80 added gives one voice a tempo of its own. A tune's **Tempo**
+can also be a **groove**: several values that the rows take in turn, like `4 4 6` (2 to 8 values). Funktempo (command E) is a groove of two.
 
 **Orderlists.** `00 01 +5 02 loop 0`: pattern 00, then 01, then 02 five semitones higher, then again from the first entry. `-3` and `+0`
 transpose the patterns after them, `end` lets the voice stop. Click an entry to see its pattern; **New Pattern** puts an empty one after it,
@@ -465,18 +472,26 @@ transpose the patterns after them, `end` lets the voice stop. Click an entry to 
 | Attack, decay, sustain, release | The envelope, 0 to F each: how fast a note begins, falls to its loudness and fades when it ends |
 | Gate off | Frames before the next note in which the gate is off, so that the release is heard |
 | Hard restart | In those frames the envelope also gets the song's **Hard restart** values (usually 00 00), so that each note begins clean. Without it, notes can stumble on a real SID |
+| First frame | The waveform of each note's first frame, before the wave table begins: 09 resets the oscillator with the test bit, so that each note begins the same; FF keeps the waveform with the gate on; 00 is nothing |
 | Vibrato | After **Delay** frames the pitch goes up and down, **Speed** frames each way, **Depth** 0 to F |
-| Wave | One step each frame: the waveform (11 triangle, 21 saw, 41 pulse, 81 noise, with the gate) and the pitch: `+0` the note, `+12` an octave higher, `=` as before, or a note like `C-7` for drums. `..` keeps the waveform. `loop 1` goes back to step 1. An arpeggio: `41 +0`, `41 +4`, `41 +7`, `loop 0` |
+| Wave | One step each frame: the waveform (11 triangle, 21 saw, 41 pulse, 81 noise, with the gate) and the pitch: `+0` the note, `+12` an octave higher, `=` as before, or a note like `C-7` for drums. `..` keeps the waveform. `wait 3 +12`: 3 frames without a change, then the pitch. `loop 1` goes back to step 1. An arpeggio: `41 +0`, `41 +4`, `41 +7`, `loop 0` |
 | Pulse | `set 800` the pulse width (000 to FFF), `sweep +20 30` changes it for 30 frames, `loop 1` |
-| Filter | `set low 80 F 1`: low, band, high, a mix like `low+high`, or `off`; the cutoff, the resonance, and the voices. `sweep -2 40` |
+| Filter | `set low 80 F 1`: low, band, high, a mix like `low+high`, or `off`; the cutoff, the resonance, and the voices. `cutoff 60` only the cutoff. `sweep -2 40` |
+
+**Music > New Instrument from Library** adds an instrument made for one technique, also with a pattern that shows it: the hard-restart
+bass, chords as fast arpeggios (major, minor), the pulse-width lead, the filter bass, drums from the noise and a pitch that falls (kick,
+snare), a flute with a vibrato that waits, and a lead that glides. The **Library** part of the instrument tells what each one does and who
+made the technique known; **Listen** plays its pattern. None of them copies a song.
 
 The piano below the instrument plays it on the voice of the cursor. A MIDI keyboard works like the keys of the PC: **Music > MIDI Input**.
 
 ### Sound effects
 
 **Sound Effects** (above the patterns, or Music > New Sound Effect) shows the designer. An effect has one step for each frame: its
-frequency, its waveform and its pulse width. Begin with one of the presets (blip, coin, jump, laser, shot, explosion, hit, power-up), then
-draw the frequency with the mouse and click the waveforms on and off. **Play** plays it as your program will.
+frequency, its waveform and its pulse width. Begin with one of the presets (blip, coin, jump, laser, shot, explosion, hit, power-up, alarm,
+engine, teleport, menu select, kick, snare, hi-hat), then draw the frequency with the mouse and click the waveforms on and off. **Play** plays
+it as your program will. **Random** (Music > Random Sound Effect) makes a new one; **Mutate** (Ctrl+Shift+M) changes the shown one a little,
+each time differently: press it until you like what you hear, Ctrl+Z goes back.
 
 ![The sound effect designer](pictures/effects.png)
 
@@ -502,7 +517,41 @@ c64::sound::stop_tune();
 The SDK's `SidTune` puts the player and the song at $A000 when the tune begins, and calls it 50 times a second. Your program must end
 before $A000; the **Memory Map** shows the place and says so if it doesn't. A sound effect starts the player in silence if no tune plays.
 
-**Music > Export as SID…** writes a PSID file, which SID players on the PC and on the C64 play.
+### Import and export
+
+**Music > Import Song…** reads a song of GoatTracker 2 (`.sng`), SID Factory II (`.sf2`, its standard driver 11) or CheeseCutter 2 (`.ct`) into
+the song file that is open; it takes its place, and Ctrl+Z brings the old one back. What couldn't come over, or only nearly, is listed
+afterwards. **Music > Export Song…** writes the song as:
+
+| Ending | What |
+|---|---|
+| `.sid` | A PSID file (version 2NG) with all tunes, which SID players on the PC and on the C64 play |
+| `.prg` | A C64 program that plays the song by itself: load it and RUN |
+| `.wav` | The sound of the tune that is shown, ten minutes at most, ending where it begins again |
+| `.sng` | A GoatTracker 2 song |
+
+**Music > Song Formats…** shows what each format can do, and how near the songs that were tried sound after the import:
+
+| Format | Import | Export | SID player | How near |
+|---|---|---|---|---|
+| GoatTracker 2 | yes | yes | — | 99.4 % of GoatTracker's 14 examples; there and back 99.5 % |
+| SID Factory II | driver 11 | — | every driver | 92.7 % of 48 songs; 6 songs too big for ours |
+| CheeseCutter 2 | the tune that was open | — | yes | 94.8 % of 10 songs; 2 too big, 2 multispeed songs not compared |
+| SID-Wizard | not yet | — | — | — |
+
+"How near" is measured by playing a song for a minute with its own player and, imported, with ours, and comparing the SID's registers frame
+by frame: the share of the frames in which a voice sounds the same note, one frame earlier or later allowed. What differs: ours has one
+vibrato depth for all notes; it slides between rows, not in a row's first frame (imports make the slides a little faster to make up for it);
+filter sweeps finer than ours, tempo programs of more than 8 rows and commands that ours doesn't have (SID Factory II's fret slide,
+CheeseCutter's detune) are left out. A song whose instruments need more than 254 steps in one of the three tables doesn't fit and is
+refused.
+
+### The SID player
+
+**File > Open SID File…** plays a `.sid` file, and songs of SID Factory II and CheeseCutter with their own player. It shows what the file
+says (name, author, addresses, PAL or NTSC, the SID), plays each tune, and shows the voices and registers as the tracker does. **Analyse**
+lists the techniques the player uses in a tune (hard restart, arpeggios, pulse and filter sweeps, vibrato, slides, samples) and on which
+voices; **Save as WAV** records it. A `.sid` file in the project opens here, too.
 
 ### The text behind it
 
@@ -523,6 +572,7 @@ Each row is a line, each table step a string. F7 shows the text, Shift+F7 the tr
 | Scroll Lock | The cursor follows the music |
 | Z to M, Q to P | Notes |
 | 1 | End the note (`===`) |
+| Shift+1 | The gate on again (`+++`) |
 | 0 to 9, A to F | Instrument and command |
 | Arrows, Page Up, Page Down, Home, End | Move; with Shift choose rows |
 | Tab, Shift+Tab | Next voice, previous voice |
@@ -537,7 +587,7 @@ Each row is a line, each table step a string. F7 shows the text, Shift+F7 the tr
 | Ctrl+Enter | Play the sound effect |
 | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A | Cut, copy, paste rows, choose the whole pattern |
 
-Not there yet: several calls each frame (multispeed), two SIDs, importing GoatTracker files, and a tempo that changes with each row.
+Not there yet: several calls each frame (multispeed), two SIDs, and songs of SID-Wizard.
 
 ## Size
 

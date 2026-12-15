@@ -56,6 +56,8 @@ opt-level = 3
 # The same for sound: reSID computes every cycle of the C64, about a million per second.
 [profile.dev.package.resid-rs]
 opt-level = 3
+# reSID lets its envelope counter wrap, as the chip does: a check in debug builds would stop the sound.
+overflow-checks = false
 [profile.dev.package.cc-6502]
 opt-level = 3
 [profile.dev.package.cc-sid]

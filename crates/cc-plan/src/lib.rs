@@ -161,6 +161,13 @@ pub fn plan(m: &Memory, uses: Uses) -> Plan {
                 m.end - MUSIC
             ));
         }
+        if (moved || uses.picture) && MUSIC + size > SCREEN.0 {
+            problems.push(format!(
+                "The music goes up to ${:04X}, but the SDK puts its screen at $C000. The songs of a file must be {} bytes smaller",
+                MUSIC + size - 1,
+                MUSIC + size - SCREEN.0
+            ));
+        }
     }
     areas.retain(|a| a.to > a.from);
     Plan { areas, shapes, problems }
@@ -209,5 +216,11 @@ mod tests {
         let p = plan(&m, Uses::default());
         assert!(p.areas.contains(&Area { kind: Kind::Graphics, from: 0xA000, to: 0xA000 + 3000, name: "Music: the player and the song" }));
         assert!(p.problems.join("").contains("256 bytes smaller"), "{:?}", p.problems);
+        // 10 KB of music: without sprites and pictures it fits, with them it reaches their screen.
+        let mut m = memory(0x3000, 0, 0);
+        m.symbols.push(Symbol { name: "game::assets::music::_BYTES".into(), address: 0x2000, size: 10_002 });
+        assert!(plan(&m, Uses::default()).problems.is_empty());
+        let p = plan(&m, Uses { shapes: true, ..Uses::default() });
+        assert!(p.problems.join("").contains("$C70F") && p.problems.join("").contains("1808 bytes smaller"), "{:?}", p.problems);
     }
 }

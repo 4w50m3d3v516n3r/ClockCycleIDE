@@ -13,6 +13,9 @@ use crate::song::{
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Shown {
+    pub title: String,
+    pub author: String,
+    pub released: String,
     pub model: Model,
     pub video: Video,
     pub hard_restart: [u8; 2],
@@ -27,6 +30,8 @@ pub struct Shown {
 pub struct TuneShown {
     pub name: String,
     pub tempo: u8,
+    #[serde(default)]
+    pub groove: Vec<u8>,
     pub voices: [String; 3],
 }
 
@@ -38,6 +43,8 @@ pub struct InstrumentShown {
     pub sustain_release: u8,
     pub gate: u8,
     pub hard_restart: bool,
+    #[serde(default)]
+    pub first_wave: u8,
     pub wave: Vec<String>,
     pub pulse: Vec<String>,
     pub filter: Vec<String>,
@@ -68,16 +75,46 @@ pub enum Preset {
     Explosion,
     Hit,
     PowerUp,
+    Alarm,
+    Engine,
+    Teleport,
+    Select,
+    Kick,
+    Snare,
+    HiHat,
 }
 
-pub const PRESETS: [Preset; 8] = [Preset::Blip, Preset::Coin, Preset::Jump, Preset::Laser, Preset::Shot, Preset::Explosion, Preset::Hit, Preset::PowerUp];
+pub const PRESETS: [Preset; 15] = [
+    Preset::Blip,
+    Preset::Select,
+    Preset::Coin,
+    Preset::Jump,
+    Preset::Laser,
+    Preset::Shot,
+    Preset::Explosion,
+    Preset::Hit,
+    Preset::PowerUp,
+    Preset::Alarm,
+    Preset::Engine,
+    Preset::Teleport,
+    Preset::Kick,
+    Preset::Snare,
+    Preset::HiHat,
+];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum SongEdit {
     Song {
+        #[serde(default)]
+        title: String,
+        #[serde(default)]
+        author: String,
+        #[serde(default)]
+        released: String,
         model: Model,
         video: Video,
+        #[serde(rename = "hardRestart")]
         hard_restart: [u8; 2],
     },
     Tune {
@@ -108,8 +145,13 @@ pub enum SongEdit {
         index: usize,
         value: InstrumentShown,
     },
+    /// A new one at the end: empty, a copy, or a preset with, if `demo`, a pattern that shows it.
     AddInstrument {
         copy: Option<usize>,
+        #[serde(default)]
+        preset: Option<crate::presets::Sound>,
+        #[serde(default)]
+        demo: bool,
     },
     /// Only when no row uses it; the numbers of those after it go down.
     RemoveInstrument {
@@ -122,6 +164,17 @@ pub enum SongEdit {
     AddEffect {
         preset: Preset,
     },
+    /// The effect, changed a little: its pitch, length and waveforms, by `amount` from 0 to 1. The same seed gives the
+    /// same change.
+    MutateEffect {
+        index: usize,
+        seed: u32,
+        amount: f64,
+    },
+    /// A new effect at the end, from a preset changed much.
+    RandomEffect {
+        seed: u32,
+    },
     RemoveEffect {
         index: usize,
     },
@@ -131,10 +184,17 @@ impl Song {
     pub fn shown(&self) -> Shown {
         let lines = |v: Vec<String>| v;
         Shown {
+            title: self.title.clone(),
+            author: self.author.clone(),
+            released: self.released.clone(),
             model: self.model,
             video: self.video,
             hard_restart: [self.hard_restart.0, self.hard_restart.1],
-            tunes: self.tunes.iter().map(|t| TuneShown { name: t.name.clone(), tempo: t.tempo, voices: t.voices.clone().map(|v| orders_text(&v)) }).collect(),
+            tunes: self
+                .tunes
+                .iter()
+                .map(|t| TuneShown { name: t.name.clone(), tempo: t.tempo, groove: t.groove.clone(), voices: t.voices.clone().map(|v| orders_text(&v)) })
+                .collect(),
             instruments: self
                 .instruments
                 .iter()
@@ -144,6 +204,7 @@ impl Song {
                     sustain_release: i.sustain_release,
                     gate: i.gate,
                     hard_restart: i.hard_restart,
+                    first_wave: i.first_wave,
                     wave: lines(i.wave.iter().map(WaveStep::text).collect()),
                     pulse: lines(i.pulse.iter().map(PulseStep::text).collect()),
                     filter: lines(i.filter.iter().map(FilterStep::text).collect()),
@@ -170,16 +231,25 @@ impl Song {
     pub fn edit(&mut self, edit: SongEdit) -> Result<(), String> {
         let at = |i: usize, len: usize, what: &str| if i < len { Ok(()) } else { Err(format!("there is no {what} {i}")) };
         match edit {
-            SongEdit::Song { model, video, hard_restart } => {
+            SongEdit::Song { title, author, released, model, video, hard_restart } => {
+                for (what, text) in [("title", &title), ("author", &author), ("released", &released)] {
+                    if text.chars().count() > 32 || text.chars().any(|c| c as u32 > 255 || c.is_control()) {
+                        return Err(format!("the {what} is up to 32 letters, without signs that SID files can't hold"));
+                    }
+                }
+                (self.title, self.author, self.released) = (title, author, released);
                 (self.model, self.video, self.hard_restart) = (model, video, (hard_restart[0], hard_restart[1]));
             }
             SongEdit::Tune { index, value } => {
                 at(index, self.tunes.len(), "tune")?;
+                if value.tempo == 0 || value.groove.len() == 1 || value.groove.len() > crate::song::GROOVE || value.groove.contains(&0) {
+                    return Err(format!("the tempo is 1 to 255 frames for each row, or a groove of 2 to {} such values", crate::song::GROOVE));
+                }
                 let mut voices: [Vec<Order>; 3] = Default::default();
                 for (v, t) in value.voices.iter().enumerate() {
                     voices[v] = parse_orders(t).map_err(|e| format!("voice {}: {e}", v + 1))?;
                 }
-                self.tunes[index] = Tune { name: value.name, tempo: value.tempo, voices };
+                self.tunes[index] = Tune { name: value.name, tempo: value.tempo, groove: value.groove, voices };
             }
             SongEdit::AddTune { copy } => {
                 let mut t = match copy {
@@ -193,7 +263,12 @@ impl Song {
                         for _ in 0..3 {
                             self.patterns.push(vec![Row::default(); 32]);
                         }
-                        Tune { name: "TUNE".into(), tempo: 6, voices: std::array::from_fn(|v| vec![Order::Pattern((first + v) as u8), Order::Loop(0)]) }
+                        Tune {
+                            name: "TUNE".into(),
+                            tempo: 6,
+                            groove: vec![],
+                            voices: std::array::from_fn(|v| vec![Order::Pattern((first + v) as u8), Order::Loop(0)]),
+                        }
                     }
                 };
                 t.name = free_name(&t.name, self.tunes.iter().map(|t| t.name.as_str()).chain(self.effects.iter().map(|e| e.name.as_str())));
@@ -248,22 +323,27 @@ impl Song {
                     sustain_release: value.sustain_release,
                     gate: value.gate,
                     hard_restart: value.hard_restart,
+                    first_wave: value.first_wave,
                     wave,
                     pulse,
                     filter,
                     vibrato: value.vibrato,
                 };
             }
-            SongEdit::AddInstrument { copy } => {
-                let mut i = match copy {
-                    Some(i) => {
+            SongEdit::AddInstrument { copy, preset, demo } => {
+                let mut i = match (copy, preset) {
+                    (Some(i), _) => {
                         at(i, self.instruments.len(), "instrument")?;
                         self.instruments[i].clone()
                     }
-                    None => Instrument::new("INSTRUMENT".into()),
+                    (None, Some(p)) => crate::presets::instrument(p),
+                    (None, None) => Instrument::new("INSTRUMENT".into()),
                 };
                 i.name = free_name(&i.name, self.instruments.iter().map(|i| i.name.as_str()));
                 self.instruments.push(i);
+                if let (Some(p), true) = (preset, demo) {
+                    self.patterns.push(crate::presets::demo(p, self.instruments.len() as u8));
+                }
             }
             SongEdit::RemoveInstrument { index } => {
                 at(index, self.instruments.len(), "instrument")?;
@@ -307,6 +387,17 @@ impl Song {
                 at(index, self.effects.len(), "effect")?;
                 self.effects.remove(index);
             }
+            SongEdit::MutateEffect { index, seed, amount } => {
+                at(index, self.effects.len(), "effect")?;
+                self.effects[index] = self.effects[index].mutated(seed, amount.clamp(0.0, 1.0));
+            }
+            SongEdit::RandomEffect { seed } => {
+                let mut r = Random::new(seed);
+                let preset = PRESETS[r.below(PRESETS.len())];
+                let mut e = Effect::preset(preset, self.video).mutated(r.next(), 1.0);
+                e.name = free_name(&format!("{}_X", e.name), self.effects.iter().map(|e| e.name.as_str()).chain(self.tunes.iter().map(|t| t.name.as_str())));
+                self.effects.push(e);
+            }
         }
         // The reader checks everything; its words are those of the file.
         Song::read(&self.write()).map(|_| ()).map_err(|p| p.text)
@@ -349,8 +440,124 @@ impl Effect {
                     .chain([step(0x10, note("G-6"), 0)])
                     .collect(),
             ),
+            // Two tones in turn, three times.
+            Preset::Alarm => (
+                "ALARM",
+                0x00,
+                0xF0,
+                3,
+                2,
+                (0..6).flat_map(|k| vec![step(0x41, note(if k % 2 == 0 { "A-5" } else { "E-5" }), 0x08); 8]).chain([step(0x40, note("E-5"), 0x08)]).collect(),
+            ),
+            // A low pulse that throbs: its width and pitch move a little.
+            Preset::Engine => (
+                "ENGINE",
+                0x00,
+                0xF0,
+                3,
+                0,
+                (0..48).map(|k| step(0x41, note("C-2") + if k % 4 < 2 { 0 } else { 40 }, (2 + (k % 6)) as u8)).chain([step(0x40, note("C-2"), 0x04)]).collect(),
+            ),
+            // Up and down, faster each time, then high and gone.
+            Preset::Teleport => (
+                "TELEPORT",
+                0x00,
+                0xA0,
+                3,
+                1,
+                [
+                    glide(0x11, note("C-4"), note("C-6"), 10, 0),
+                    glide(0x11, note("C-6"), note("C-5"), 6, 0),
+                    glide(0x11, note("C-5"), note("C-7"), 8, 0),
+                    vec![step(0x10, note("C-7"), 0); 3],
+                ]
+                .concat(),
+            ),
+            Preset::Select => (
+                "SELECT",
+                0x00,
+                0xA0,
+                3,
+                0,
+                [vec![step(0x41, note("G-5"), 0x08); 2], vec![step(0x41, note("D-6"), 0x08); 4], vec![step(0x40, note("D-6"), 0x08)]].concat(),
+            ),
+            // Drums for games without music: noise, then a falling tone.
+            Preset::Kick => (
+                "KICK",
+                0x00,
+                0xA0,
+                3,
+                1,
+                [vec![step(0x81, 0x6000, 0)], glide(0x11, note("C-3"), note("C-1"), 8, 0), vec![step(0x10, note("C-1"), 0)]].concat(),
+            ),
+            Preset::Snare => (
+                "SNARE",
+                0x00,
+                0xA0,
+                3,
+                1,
+                [vec![step(0x81, 0x5000, 0), step(0x41, note("D-3"), 0x08), step(0x81, 0x4000, 0)], glide(0x80, 0x3800, 0x2800, 6, 0)].concat(),
+            ),
+            Preset::HiHat => ("HIHAT", 0x00, 0x80, 3, 0, [vec![step(0x81, 0xE000, 0); 2], vec![step(0x80, 0xE000, 0); 2]].concat()),
         };
         Effect { name: name.into(), attack_decay: ad, sustain_release: sr, voice, priority, steps }
+    }
+}
+
+/// A small generator of numbers: the same seed, the same effect.
+struct Random(u32);
+
+impl Random {
+    fn new(seed: u32) -> Random {
+        Random(seed.wrapping_mul(2_654_435_761) | 1)
+    }
+    fn next(&mut self) -> u32 {
+        // xorshift32
+        let mut x = self.0;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        self.0 = x;
+        x
+    }
+    /// From -1 to 1.
+    fn signed(&mut self) -> f64 {
+        self.next() as f64 / u32::MAX as f64 * 2.0 - 1.0
+    }
+    fn below(&mut self, n: usize) -> usize {
+        self.next() as usize % n
+    }
+}
+
+impl Effect {
+    /// Changed by `amount` (0 to 1): up to 7 semitones higher or lower, up to 40 % longer or shorter, tones that may
+    /// become other tones, and a little of the release.
+    pub fn mutated(&self, seed: u32, amount: f64) -> Effect {
+        let mut r = Random::new(seed);
+        let pitch = 2f64.powf(r.signed() * amount * 7.0 / 12.0);
+        let length = (1.0 + r.signed() * amount * 0.4).max(0.3);
+        let tones = [0x11u8, 0x21, 0x41];
+        let swap = (r.signed().abs() < amount * 0.5).then(|| tones[r.below(3)]);
+        let n = ((self.steps.len() as f64 * length).round() as usize).clamp(1, 255);
+        let steps = (0..n)
+            .map(|k| {
+                let from = &self.steps[(k * self.steps.len() / n).min(self.steps.len() - 1)];
+                let mut wave = from.wave;
+                // Noise stays noise; a tone may become another, with its gate as it was.
+                if let Some(t) = swap
+                    && wave & 0x80 == 0
+                    && wave & 0x70 != 0
+                {
+                    wave = t & 0xF0 | wave & 0x0F;
+                }
+                let frequency = (from.frequency as f64 * pitch).round().clamp(1.0, 65535.0) as u16;
+                let pulse =
+                    if wave & 0x40 != 0 { (from.pulse.max(1) as f64 * (1.0 + r.signed() * amount * 0.5)).round().clamp(1.0, 15.0) as u8 } else { from.pulse };
+                EffectStep { wave, frequency, pulse }
+            })
+            .collect();
+        let release = (self.sustain_release & 0x0F) as f64 + r.signed() * amount * 3.0;
+        Effect { steps, sustain_release: self.sustain_release & 0xF0 | release.round().clamp(0.0, 15.0) as u8, ..self.clone() }
     }
 }
 
@@ -402,7 +609,11 @@ mod tests {
         assert!(edited(&s, SongEdit::Tune { index: 0, value: tune.clone() }).unwrap_err().contains("no pattern 07"));
         tune.voices[2] = "02 +3 02 loop 0".into();
         tune.tempo = 5;
-        assert_eq!(edited(&s, SongEdit::Tune { index: 0, value: tune }).unwrap().tunes[0].tempo, 5);
+        assert_eq!(edited(&s, SongEdit::Tune { index: 0, value: tune.clone() }).unwrap().tunes[0].tempo, 5);
+        tune.groove = vec![4, 4, 6];
+        assert_eq!(edited(&s, SongEdit::Tune { index: 0, value: tune.clone() }).unwrap().tunes[0].groove, [4, 4, 6]);
+        tune.groove = vec![4];
+        assert!(edited(&s, SongEdit::Tune { index: 0, value: tune }).unwrap_err().contains("groove of 2 to 8"));
 
         let t = edited(&s, SongEdit::AddTune { copy: None }).unwrap();
         assert_eq!((t.tunes[1].name.as_str(), t.patterns.len()), ("TUNE", 6));
@@ -420,7 +631,7 @@ mod tests {
         assert_eq!(t.tunes[0].voices[2], [Order::Pattern(2), Order::Loop(0)]);
 
         assert!(edited(&s, SongEdit::RemoveInstrument { index: 0 }).unwrap_err().contains("pattern 00, row 00"));
-        let mut t = edited(&s, SongEdit::AddInstrument { copy: Some(2) }).unwrap();
+        let mut t = edited(&s, SongEdit::AddInstrument { copy: Some(2), preset: None, demo: false }).unwrap();
         assert_eq!(t.instruments[3].name, "DRUM_2");
         let mut i = t.shown().instruments[3].clone();
         i.wave.push("loop 9".into());
@@ -431,7 +642,7 @@ mod tests {
         let mut rows = t.shown().patterns[2].clone();
         rows[0] = "C-4 04 ...".into();
         t.edit(SongEdit::Pattern { index: 2, rows }).unwrap();
-        t.edit(SongEdit::AddInstrument { copy: None }).unwrap();
+        t.edit(SongEdit::AddInstrument { copy: None, preset: None, demo: false }).unwrap();
         let mut rows = t.shown().patterns[2].clone();
         rows[0] = "C-4 05 ...".into();
         t.edit(SongEdit::Pattern { index: 2, rows }).unwrap();
@@ -446,6 +657,26 @@ mod tests {
         let mut e = t.shown().effects[1].clone();
         e.voice = 4;
         assert!(edited(&t, SongEdit::Effect { index: 1, value: e }).unwrap_err().contains("voice is 1, 2 or 3"));
+    }
+
+    #[test]
+    fn mutated_and_random() {
+        let s = edited(&Song::new(), SongEdit::AddEffect { preset: Preset::Laser }).unwrap();
+        let n = s.effects.len() - 1;
+        let a = edited(&s, SongEdit::MutateEffect { index: n, seed: 7, amount: 0.5 }).unwrap();
+        let b = edited(&s, SongEdit::MutateEffect { index: n, seed: 7, amount: 0.5 }).unwrap();
+        assert_eq!(a, b, "the same seed, the same change");
+        assert_ne!(a.effects[n], s.effects[n]);
+        assert_eq!(edited(&s, SongEdit::MutateEffect { index: n, seed: 7, amount: 0.0 }).unwrap().effects[n], s.effects[n]);
+        for seed in 0..50 {
+            let t = edited(&s, SongEdit::RandomEffect { seed }).unwrap();
+            assert!(t.compile(None).is_ok());
+            assert!(t.effects.last().unwrap().name.ends_with("_X") || t.effects.last().unwrap().name.contains("_X_"));
+        }
+        let t = edited(&s, SongEdit::AddInstrument { copy: None, preset: Some(crate::presets::Sound::Kick), demo: true }).unwrap();
+        assert_eq!(t.instruments.last().unwrap().name, "KICK");
+        assert_eq!(t.patterns.len(), s.patterns.len() + 1);
+        assert_eq!(t.patterns.last().unwrap()[0].instrument as usize, t.instruments.len());
     }
 
     #[test]

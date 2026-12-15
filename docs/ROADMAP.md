@@ -26,7 +26,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M4 | Map and charset editor ([manual](manual/README.md#maps)) | done, approved 2026-12-15 | G-08 | CTM files: none to test with yet |
 | M5 | Image editor v1 ([manual](manual/README.md#pictures)) | done, approved 2026-12-15 | G-09 (PETSCII) | quality of photo conversion |
 | M6 | SID engine, tracker, effects ([manual](manual/README.md#music)) | done, approved 2026-12-15 | G-10 | the 6502 player; nobody but you can judge the sound |
-| M7 | Tracker formats, presets | 5–7 | – | undocumented formats, see below |
+| M7 | Tracker formats, presets ([manual](manual/README.md#import-and-export)) | done, approved 2026-12-15 | – | SID-Wizard: nothing to test with yet |
 | M8 | Debugger v2 | 3–4 | – | call stack without frame information |
 | M9 | Image editor v2 | 6–8 | G-09 (FLI) | cycle-exact FLI display code |
 | M10 | Docs, gallery, demo effects | 8–12 | effects the SDK lacks | overlap with the SDK's own planned effects |
@@ -72,6 +72,12 @@ needs your ears.
 
 **M7 Formats and presets.** `.sng` first, since its format is documented. Then SWM, CT and SF2 by importance. PSID, PRG and WAV export.
 Register-log analysis of HVSC tunes on your PC, and an original preset library. *Done when* the compatibility matrix is filled and tested.
+*Done 2026-12-15.* Import of GoatTracker 2 (99.4 % of its 14 examples sound the same, frame by frame), SID Factory II's driver 11 (92.7 %
+of 48 songs; 6 too big for ours) and CheeseCutter 2 (94.8 % of 10; 2 too big, 2 multispeed); export as GoatTracker 2 (there and back
+99.5 %), PSID v2NG, a C64 program and WAV. A SID player for `.sid` files and those songs, with an analysis of the techniques a player uses.
+The player got commands D, E and a tempo for each voice, grooves, `+++`, a first frame and waits in the wave table. Nine library
+instruments with a demo pattern and the technique's history, seven more sound-effect presets, Random and Mutate. The matrix is in the
+manual and in Music > Song Formats. Not yet: SID-Wizard (no documentation or songs to test with here), multispeed, two SIDs.
 
 **M8 Debugger v2.** Structs, enums and slices shown as Rust values, call stack, chip views, sprite and charset viewers, CPU history,
 hardware targets. *Done when* a local variable of a running Rust function can be inspected, with gaps clearly marked.

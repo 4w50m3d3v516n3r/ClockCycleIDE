@@ -11,12 +11,12 @@ import type { Command, Item, Submenu } from "./menu";
 import { shared, SpriteDesigner, type Tool, type Turn } from "./sprites.svelte";
 import { options, TileDesigner, type MapTool } from "./tiles.svelte";
 import { options as po, PictureDesigner, type PictureTool } from "./picture.svelte";
-import { chooseMidi, MusicDesigner, options as mo, PRESETS, sound } from "./music.svelte";
+import { chooseMidi, MusicDesigner, options as mo, PRESETS, INSTRUMENTS, sound } from "./music.svelte";
 import { t } from "./strings";
 
 const m = t.menu;
 const open = () => !!ide.project && ide.page === "main";
-const file = () => open() && !!ide.active && ide.code !== "front";
+const file = () => open() && !!ide.active && ide.code !== "front" && !ide.player?.front;
 /** The sprite editor or the map editor, if it is in front. */
 const designer = () => (file() && ide.active!.designing ? ide.active!.designer : null);
 const sprites = () => {
@@ -132,7 +132,11 @@ const u = {
   mute1: mute(0),
   mute2: mute(1),
   mute3: mute(2),
-  exportSid: music(m.exportSid, (d) => d.exportSid()),
+  importSong: music(m.importSong, (d) => d.import(), { enabled: () => !!songs() }),
+  exportSong: music(m.exportSong, (d) => d.export()),
+  songFormats: { label: m.songFormats, run: () => dialogs.show(t.formatsTitle, t.formatsText, t.formatsTable) },
+  mutateEffect: music(m.mutateEffect, (d) => d.mutateEffect(), { keys: ["ctrl+shift+m"], enabled: () => !!songs()?.song?.effects.length }),
+  randomEffect: music(m.randomEffect, (d) => d.randomEffect()),
 } satisfies Record<string, Command>;
 
 /** What a command does while a song is in front. */
@@ -279,7 +283,13 @@ const w = {
 const c = {
   newProject: { label: m.newProject, keys: ["ctrl+shift+n"], icon: "newProject", enabled: () => ide.ready && !ide.busy, run: () => (ide.page = "new") },
   openProject: { label: m.openProject, keys: ["ctrl+shift+o"], icon: "open", enabled: () => ide.ready && !ide.busy, run: () => ide.chooseProject() },
-  close: { label: m.close, keys: ["ctrl+f4", "ctrl+w"], enabled: () => file() || (open() && ide.code === "front"), run: () => (ide.code === "front" ? ide.closeCode() : ide.closeTab(ide.active!)) },
+  openSid: { label: m.openSid, run: () => ide.chooseSid() },
+  close: {
+    label: m.close,
+    keys: ["ctrl+f4", "ctrl+w"],
+    enabled: () => file() || (open() && ide.code === "front") || !!ide.player?.front,
+    run: () => (ide.player?.front ? ide.closeSid() : ide.code === "front" ? ide.closeCode() : ide.closeTab(ide.active!)),
+  },
   closeProject: { label: m.closeProject, enabled: open, run: () => ide.closeProject() },
   save: { label: m.save, keys: ["ctrl+s"], icon: "save", enabled: () => file() && ide.active!.path !== null && ide.active!.dirty, run: () => ide.save() },
   saveAll: { label: m.saveAll, keys: ["ctrl+shift+s"], icon: "saveAll", enabled: () => open() && ide.tabs.some((d) => d.dirty), run: () => ide.saveAll() },
@@ -424,7 +434,7 @@ const spriteMenu: Submenu = {
 };
 
 const always: Submenu[] = [
-  { label: m.fileMenu, items: () => [c.newProject, c.openProject, recent, "-", c.close, c.closeProject, "-", c.save, c.saveAll, "-", c.exit] },
+  { label: m.fileMenu, items: () => [c.newProject, c.openProject, c.openSid, recent, "-", c.close, c.closeProject, "-", c.save, c.saveAll, "-", c.exit] },
   {
     label: m.editMenu,
     items: () => [
@@ -475,6 +485,10 @@ const presets: Submenu = {
   label: m.newEffect,
   items: () => PRESETS.map((p): Command => music(m.presets[p], (d) => d.newEffect(p))),
 };
+const library: Submenu = {
+  label: m.instrumentLibrary,
+  items: () => INSTRUMENTS.map((s): Command => music(m.sounds[s], (d) => d.newPresetInstrument(s, false))),
+};
 const midi: Submenu = {
   label: m.midiInput,
   items: () => [
@@ -494,8 +508,9 @@ const musicMenu: Submenu = {
     ...[u.play, u.playHere, u.stop, u.follow, "-", u.tracker, u.effects, "-", u.octaveUp, u.octaveDown, u.nextInstrument, u.previousInstrument, "-"] as const,
     ...[u.up, u.down, u.octaveHigher, u.octaveLower, u.insertRow, u.deleteRow, u.clear, "-"] as const,
     ...[u.nextPattern, u.previousPattern, u.newPattern, u.copyPattern, u.removeEntry, "-", u.newTune, u.copyTune, u.removeTune, "-"] as const,
-    ...[u.newInstrument, u.copyInstrument, u.removeInstrument, "-", presets, u.playEffect, u.removeEffect, "-"] as const,
-    ...[u.mute1, u.mute2, u.mute3, "-", midi, "-", u.exportSid] as const,
+    ...[u.newInstrument, library, u.copyInstrument, u.removeInstrument, "-"] as const,
+    ...[presets, u.randomEffect, u.mutateEffect, u.playEffect, u.removeEffect, "-"] as const,
+    ...[u.mute1, u.mute2, u.mute3, "-", midi, "-", u.importSong, u.exportSong, u.songFormats] as const,
   ],
 };
 

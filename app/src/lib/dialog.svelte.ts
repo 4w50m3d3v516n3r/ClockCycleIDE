@@ -6,6 +6,8 @@ export interface Question {
   text?: string;
   /** With a text field: what is in it at the beginning. */
   input?: string;
+  /** A table below the text. */
+  table?: { head: readonly string[]; rows: readonly (readonly string[])[] };
   /** The first is the usual one (Enter). Escape is always null. */
   buttons: { id: string; label: string; danger?: boolean }[];
   resolve: (answer: { id: string; input: string } | null) => void;
@@ -24,6 +26,11 @@ class Dialogs {
 
   tell(title: string, problem: unknown): Promise<unknown> {
     return this.#add({ title, text: String(problem), buttons: [{ id: "ok", label: t.ok }] });
+  }
+
+  /** A text and a table, to read. */
+  show(title: string, text: string, table: Question["table"]): Promise<unknown> {
+    return this.#add({ title, text, table, buttons: [{ id: "ok", label: t.ok }] });
   }
 
   #add(q: Omit<Question, "resolve">): Promise<{ id: string; input: string } | null> {

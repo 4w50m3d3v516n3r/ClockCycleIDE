@@ -1,7 +1,7 @@
 // The tracker's state: music and sound effects (`*.song.ron`). As in the other editors the file's text is the truth:
 // every change goes into it as an edit of some lines, and what is shown is read from it. What is heard comes from the
 // backend, where the C64's player runs with the song.
-import { save } from "@tauri-apps/plugin-dialog";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import type { editor } from "monaco-editor";
 import { api, type MidiNote, type MusicStatus } from "./api";
 import { dialogs } from "./dialog.svelte";
@@ -19,6 +19,8 @@ export interface Vibrato {
 export interface TuneShown {
   name: string;
   tempo: number;
+  /** Frames of the rows in turn, 2 to 8 values; empty: the tempo for each row. */
+  groove?: number[];
   voices: [string, string, string];
 }
 export interface InstrumentShown {
@@ -27,6 +29,8 @@ export interface InstrumentShown {
   sustainRelease: number;
   gate: number;
   hardRestart: boolean;
+  /** The waveform of the frame before a note, with its gate off; 0: none. */
+  firstWave: number;
   wave: string[];
   pulse: string[];
   filter: string[];
@@ -42,6 +46,9 @@ export interface EffectShown {
   steps: [number, number, number][];
 }
 export interface SongShown {
+  title: string;
+  author: string;
+  released: string;
   model: Model;
   video: Video;
   hardRestart: [number, number];
@@ -50,8 +57,27 @@ export interface SongShown {
   patterns: string[][];
   effects: EffectShown[];
 }
-export type Preset = "blip" | "coin" | "jump" | "laser" | "shot" | "explosion" | "hit" | "powerUp";
-export const PRESETS: Preset[] = ["blip", "coin", "jump", "laser", "shot", "explosion", "hit", "powerUp"];
+export const PRESETS = [
+  "blip",
+  "select",
+  "coin",
+  "jump",
+  "laser",
+  "shot",
+  "explosion",
+  "hit",
+  "powerUp",
+  "alarm",
+  "engine",
+  "teleport",
+  "kick",
+  "snare",
+  "hiHat",
+] as const;
+export type Preset = (typeof PRESETS)[number];
+/** Instruments to begin with, each for one technique (`cc-assets/src/presets.rs`). */
+export const INSTRUMENTS = ["hardRestartBass", "majorChord", "minorChord", "pulseLead", "filterBass", "kick", "snare", "flute", "glideLead"] as const;
+export type LibrarySound = (typeof INSTRUMENTS)[number];
 
 // --- notes and rows
 
@@ -65,6 +91,7 @@ export function parseNote(s: string): number | null {
 }
 export const EMPTY = "... .. ...";
 export const OFF = "===";
+export const GATE = "+++";
 
 /** A row's three parts: `C-4`, `01`, `425`. */
 export const parts = (row: string): [string, string, string] => [row.slice(0, 3), row.slice(4, 6), row.slice(7, 10)];
@@ -117,6 +144,8 @@ export const PIANO: Record<string, number> = {
 };
 /** The key that ends a note: `===`. */
 export const KEY_OFF = "Digit1";
+/** Shift with the key off's key: +++, the gate on again. */
+export const KEY_GATE = "Digit1";
 
 // --- orderlists
 
@@ -162,8 +191,8 @@ export const options = new Options();
 /** The engine in the backend, for all songs: one plays at a time. */
 class Sound {
   status = $state.raw<MusicStatus | null>(null);
-  /** The song that plays or was played last, and its tune. */
-  owner = $state.raw<MusicDesigner | null>(null);
+  /** The song that plays or was played last: a tracker, an instrument of the library, or a SID file by its path. */
+  owner = $state.raw<MusicDesigner | string | null>(null);
   error = $state<string | null>(null);
   #timer: ReturnType<typeof setInterval> | undefined;
   #until = 0;
@@ -220,6 +249,9 @@ export async function chooseMidi(name: string | null): Promise<void> {
     await dialogs.tell(t.midi, String(e));
   }
 }
+
+/** Another number each time, for mutations. */
+const seed = () => Math.floor(Math.random() * 0xffffffff);
 
 /** Rows copied with Copy, for Paste in any song. */
 let copied: string[] | null = null;
@@ -405,6 +437,11 @@ export class MusicDesigner {
     this.#put((r) => join([OFF, "..", parts(r)[2]]), options.step);
   }
 
+  /** +++: the gate on again, without a new note. */
+  keyOn(): void {
+    this.#put((r) => join([GATE, "..", parts(r)[2]]), options.step);
+  }
+
   digit(d: string): void {
     if (this.column === 0) return;
     const col = this.column;
@@ -512,6 +549,13 @@ export class MusicDesigner {
     return this.try({ op: "tune", index: this.tune, value: { ...tune, ...change } });
   }
 
+  /** "6": frames for each row; "4 4 6": a groove, the rows take them in turn. */
+  setTempo(text: string): string | null {
+    const values = text.trim().split(/[\s,]+/).map(Number);
+    if (!values.length || values.some((v) => !Number.isInteger(v) || v < 1 || v > 255)) return t.tempoWrong;
+    return this.setTune({ tempo: values[0]!, groove: values.length > 1 ? values : [] });
+  }
+
   setOrders(voice: number, text: string): string | null {
     const tune = this.song?.tunes[this.tune];
     if (!tune) return null;
@@ -580,6 +624,18 @@ export class MusicDesigner {
     if (this.edit({ op: "addInstrument", copy: copy ? this.instrument - 1 : null })) this.instrument = n + 1;
   }
 
+  /** An instrument of the library; with `demo` also a pattern that shows it, which the orderlists don't play yet. */
+  newPresetInstrument(preset: LibrarySound, demo: boolean): void {
+    const n = this.song?.instruments.length ?? 0;
+    if (this.edit({ op: "addInstrument", copy: null, preset, demo })) this.instrument = n + 1;
+  }
+
+  /** The library's demo of an instrument, before it is added. */
+  async listen(preset: LibrarySound): Promise<void> {
+    sound.owner = `preset:${preset}`;
+    await sound.run(api.music.play(ask<string>({ ask: "presetSong", sound: preset }), 0, null));
+  }
+
   removeInstrument(): void {
     if (this.edit({ op: "removeInstrument", index: this.instrument - 1 })) this.instrument = Math.max(1, this.instrument - 1);
   }
@@ -589,10 +645,11 @@ export class MusicDesigner {
     this.instrument = Math.max(1, Math.min(n, this.instrument + by));
   }
 
-  setSong(change: { model?: Model; video?: Video; hardRestart?: [number, number] }): void {
+  setSong(change: Partial<Pick<SongShown, "title" | "author" | "released" | "model" | "video" | "hardRestart">>): string | null {
     const s = this.song;
-    if (!s) return;
-    this.edit({ op: "song", model: change.model ?? s.model, video: change.video ?? s.video, hardRestart: change.hardRestart ?? s.hardRestart });
+    if (!s) return null;
+    const { title, author, released, model, video, hardRestart } = { ...s, ...change };
+    return this.try({ op: "song", title, author, released, model, video, hardRestart });
   }
 
   // --- sound effects
@@ -600,6 +657,21 @@ export class MusicDesigner {
   newEffect(preset: Preset): void {
     const n = this.song?.effects.length ?? 0;
     if (this.edit({ op: "addEffect", preset })) [this.effect, this.view] = [n, "effects"];
+  }
+
+  /** The effect, changed a little; each time another way. */
+  mutateEffect(amount = 0.3): void {
+    if (!this.song?.effects.length) return;
+    if (this.edit({ op: "mutateEffect", index: this.effect, seed: seed(), amount })) this.playEffect();
+  }
+
+  /** A new effect from a preset, changed much. */
+  randomEffect(): void {
+    const n = this.song?.effects.length ?? 0;
+    if (this.edit({ op: "randomEffect", seed: seed() })) {
+      [this.effect, this.view] = [n, "effects"];
+      this.playEffect();
+    }
   }
 
   removeEffect(): void {
@@ -690,14 +762,45 @@ export class MusicDesigner {
     if (p && p.row !== this.row) this.row = p.row;
   }
 
-  async exportSid(): Promise<void> {
-    const name = this.song?.tunes[0]?.name ?? "MUSIC";
-    const file = await save({ title: t.exportSid, defaultPath: `${name.toLowerCase()}.sid`, filters: [{ name: "PSID", extensions: ["sid"] }] });
-    if (!file) return;
+  /** Another tracker's song in place of this one, as one step to undo. */
+  async import(): Promise<void> {
+    const file = await open({ title: t.importSong, filters: [{ name: t.songFiles, extensions: ["sng", "sf2", "ct"] }] });
+    if (file) await this.importFile(file);
+  }
+  async importFile(file: string): Promise<void> {
     try {
-      await api.music.export(this.#text, file, name, "");
+      const { text, report } = await api.music.import(file);
+      this.model.pushStackElement();
+      this.model.pushEditOperations([], [{ range: this.model.getFullModelRange(), text }], () => null);
+      this.model.pushStackElement();
+      [this.tune, this.entries, this.row, this.instrument, this.effect] = [0, [0, 0, 0], 0, 1, 0];
+      if (report.length) await dialogs.tell(t.importSong, t.importReport(report));
     } catch (e) {
-      await dialogs.tell(t.exportSid, String(e));
+      await dialogs.tell(t.importSong, `${file}: ${e}`);
+    }
+  }
+
+  /** As a SID file, a program, a WAV file of the tune that is shown, or a GoatTracker song. */
+  async export(): Promise<void> {
+    const name = (this.model.uri.path.split("/").pop() ?? "music").replace(/\.song\.ron$/, "");
+    const file = await save({
+      title: t.exportSong,
+      defaultPath: `${name}.sid`,
+      filters: [
+        { name: t.songFormats.sid, extensions: ["sid"] },
+        { name: t.songFormats.prg, extensions: ["prg"] },
+        { name: t.songFormats.wav, extensions: ["wav"] },
+        { name: t.songFormats.sng, extensions: ["sng"] },
+      ],
+    });
+    if (file) await this.exportTo(file);
+  }
+  async exportTo(file: string): Promise<void> {
+    try {
+      const report = await api.music.export(this.#text, file, this.tune);
+      if (report.length) await dialogs.tell(t.exportSong, t.exportReport(report));
+    } catch (e) {
+      await dialogs.tell(t.exportSong, String(e));
     }
   }
 }

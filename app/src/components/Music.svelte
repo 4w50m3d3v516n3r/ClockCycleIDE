@@ -2,7 +2,7 @@
   import { onMount, tick } from "svelte";
   import { musicKeys, musicToolbar, refreshMidi } from "../lib/commands";
   import { keyText, plain, strokeOf } from "../lib/menu";
-  import { KEY_OFF, options, orderText, parts, PIANO, sound, type MusicDesigner } from "../lib/music.svelte";
+  import { KEY_GATE, KEY_OFF, options, orderText, parts, PIANO, sound, type MusicDesigner } from "../lib/music.svelte";
   import { t } from "../lib/strings";
   import Effects from "./Effects.svelte";
   import Icon from "./Icon.svelte";
@@ -61,6 +61,8 @@
       if (!e.repeat) d.note(PIANO[e.code]!, e.code);
     } else if (onGrid && plainKey && !e.shiftKey && d.column === 0 && e.code === KEY_OFF) {
       d.keyOff();
+    } else if (onGrid && plainKey && e.shiftKey && d.column === 0 && e.code === KEY_GATE) {
+      d.keyOn();
     } else if (onGrid && plainKey && d.column > 0 && /^[0-9a-f]$/i.test(e.key)) {
       d.digit(e.key);
     } else if (onGrid && ["arrowup", "arrowdown", "shift+arrowup", "shift+arrowdown"].includes(stroke)) {
@@ -147,7 +149,7 @@
           <input value={tune.name} onchange={(e) => (wrong[3] = d.setTune({ name: e.currentTarget.value.trim().toUpperCase() }))} spellcheck="false" />
         </label>
         <label title={t.tempoTip}>{t.tempo}
-          <input type="number" min="1" max="255" value={tune.tempo} onchange={(e) => (wrong[3] = d.setTune({ tempo: Number(e.currentTarget.value) }))} />
+          <input value={tune.groove?.length ? tune.groove.join(" ") : String(tune.tempo)} onchange={(e) => (wrong[3] = d.setTempo(e.currentTarget.value))} spellcheck="false" />
         </label>
         {#if wrong[3]}<p class="bad small">{wrong[3]}</p>{/if}
         <h3>{t.orderlists}</h3>
@@ -181,14 +183,19 @@
           </label>
         {/if}
         <h3>{t.songSettings}</h3>
+        {#each ["title", "author", "released"] as const as k (k)}
+          <label title={t.songInfoTip}>{t.songInfo[k]}
+            <input value={song[k]} maxlength="32" spellcheck="false" onchange={(e) => (wrong[3] = d.setSong({ [k]: e.currentTarget.value }))} />
+          </label>
+        {/each}
         <label title={t.chipTip}>{t.chip}
-          <select value={song.model} onchange={(e) => d.setSong({ model: e.currentTarget.value as "Mos6581" })}>
+          <select value={song.model} onchange={(e) => void d.setSong({ model: e.currentTarget.value as "Mos6581" })}>
             <option value="Mos6581">6581</option>
             <option value="Mos8580">8580</option>
           </select>
         </label>
         <label>{t.video}
-          <select value={song.video} onchange={(e) => d.setSong({ video: e.currentTarget.value as "Pal" })}>
+          <select value={song.video} onchange={(e) => void d.setSong({ video: e.currentTarget.value as "Pal" })}>
             <option value="Pal">PAL, 50 Hz</option>
             <option value="Ntsc">NTSC, 60 Hz</option>
           </select>
@@ -244,7 +251,7 @@
 
       <div class="side scroll">
         <Instrument {d} />
-        <SidView {d} />
+        <SidView s={status} video={song.video} mute={d.mute} />
       </div>
     {:else}
       <Effects {d} />

@@ -8,6 +8,8 @@
   import { PictureDesigner } from "../lib/picture.svelte";
   import Picture from "./Picture.svelte";
   import Music from "./Music.svelte";
+  import SidPlayer from "./SidPlayer.svelte";
+  import { baseName } from "../lib/format";
   import { MusicDesigner } from "../lib/music.svelte";
   import Breakpoints from "./Breakpoints.svelte";
   import CallStack from "./CallStack.svelte";
@@ -46,6 +48,8 @@
   ] as const);
 
   const panel = $derived(panels.some((p) => p.id === ide.panel) ? ide.panel : "problems");
+  /** A file's tab is in front: not the disassembly's, nor the player's. */
+  const fileInFront = $derived(ide.code !== "front" && !ide.player?.front);
 
   /** The arrows go from tab to tab. */
   function arrows<T extends string>(e: KeyboardEvent, all: readonly { id: T }[], now: T): T {
@@ -65,9 +69,9 @@
   <div class="middle">
     <div class="tabs">
       {#each ide.tabs as d (d)}
-        <div class={["tab", ide.active === d && ide.code !== "front" && "active"]}>
+        <div class={["tab", ide.active === d && fileInFront && "active"]}>
           <button
-            aria-current={ide.active === d && ide.code !== "front"}
+            aria-current={ide.active === d && fileInFront}
             title={d.path ?? d.model.uri.path}
             onclick={() => ide.choose(d)}
             onauxclick={(e) => e.button === 1 && ide.closeTab(d)}
@@ -81,10 +85,18 @@
           <button class="close" aria-label="{t.close} {t.disassembly}" onclick={() => ide.closeCode()}>×</button>
         </div>
       {/if}
+      {#if ide.player}
+        <div class={["tab", ide.player.front && "active"]}>
+          <button aria-current={ide.player.front} title={ide.player.file} onclick={() => ide.openSid(ide.player!.file)}>{baseName(ide.player.file)}<span class="quiet">&nbsp;({t.sidPlayer})</span></button>
+          <button class="close" aria-label="{t.close} {t.sidPlayer}" onclick={() => ide.closeSid()}>×</button>
+        </div>
+      {/if}
     </div>
     <div class="documents">
       <Editor />
-      {#if ide.code === "front"}<Disassembly />{:else if ide.active?.designing}
+      {#if ide.player?.front}
+        {#key ide.player.file}<SidPlayer file={ide.player.file} />{/key}
+      {:else if ide.code === "front"}<Disassembly />{:else if ide.active?.designing}
         {#key ide.active}
           {#if ide.active.designer instanceof TileDesigner}<Tiles d={ide.active.designer} />{:else if ide.active.designer instanceof PictureDesigner}<Picture
               d={ide.active.designer}
@@ -92,7 +104,7 @@
         {/key}
       {/if}
     </div>
-    {#if !ide.active && ide.code !== "front"}<p class="empty quiet">{t.noFile}</p>{/if}
+    {#if !ide.active && fileInFront}<p class="empty quiet">{t.noFile}</p>{/if}
   </div>
 
   {#if ide.view.panels}

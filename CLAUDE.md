@@ -30,7 +30,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-build` | runs the tool host through WSL, translates paths |
 | `crates/cc-vice` | finds, starts and controls VICE (binary monitor) |
 | `crates/cc-6502` | the processor's instructions: lengths, names, disassembly. `cpu.rs` runs them, `asm.rs` assembles the music player. `tests/suite.rs`: Dormann's and Harte's tests, with `CC_6502_SUITE` and `CC_6502_STEPS` |
-| `crates/cc-sid` | reSID with a 6502 in front: runs a player, records its SID writes, makes the sound |
+| `crates/cc-sid` | reSID with a 6502 in front: runs a player, records its SID writes, makes the sound. `file.rs`: PSID and RSID, `c64.rs`: a small C64 for them, `analyse.rs`: what a player does |
 | `crates/cc-audio` | the music engine on its own thread, the sound device (`cpal`), MIDI (`midir`) |
 | `c64/cc64-player` | the music player in 6502 assembly, MIT or Apache-2.0. The IDE assembles it with each song |
 | `crates/cc-dwarf` | reads a program's debug information: lines, functions, variables, types |
@@ -38,7 +38,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-vic` | what the VIC can show: colours, sprites. `bitmap.rs`: the rules of hires and multicolor fields, and their bytes. `convert.rs`: photos become pictures |
 | `crates/cc-paint` | drawing tools: only dots, no colours |
 | `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage. `world.rs` and `world_edit.rs`: the same for `*.tiles.ron` (characters, tiles, maps, objects). `picture.rs`: `*.picture.ron`. `song.rs` and `song_edit.rs`: `*.song.ron`, and the player with the song's tables. `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
-| `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1; `tiles.rs`: character sets and pictures of maps; `bitmap.rs`: Koala, Art Studio, Doodle, photos |
+| `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1; `tiles.rs`: character sets and pictures of maps; `bitmap.rs`: Koala, Art Studio, Doodle, photos; `goattracker.rs`, `sidfactory.rs`, `cheesecutter.rs`: other trackers' songs. `tests/`: their songs with their player and with ours, with `CC_GOATTRACKER`, `CC_SIDFACTORY`, `CC_CHEESECUTTER` (`*_SHOW=name:voice` shows the frames that differ) |
 | `crates/cc-plan` | the memory map and its conflicts. The SDK's places at run time are only here |
 | `crates/cc-web` | `cc-assets` and `cc-paint` as WebAssembly for the window |
 | `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
@@ -92,6 +92,13 @@ started, and nothing else.
 - The tracker plays on the PC's sound device. Tests set `CLOCKCYCLE_SILENT`: the engine runs without a device, nobody hears it.
 - reSID needs 0.4 s to start (its filter tables). Only samples from the engine count as played, or the display runs ahead.
 - The player's `init` must not trust X or Y: PSID players don't set them. "Play from here" changes the orderlists instead.
+- GoatTracker's `gt2reloc` fails on long paths: the test copies each song to a short one first.
+- reSID's Rust port overflows in debug builds: `Cargo.toml` turns its overflow checks off.
+- Other trackers' players differ in a frame here and there: GoatTracker runs effects in a row's first frame, SID Factory II and
+  CheeseCutter slide in every frame and add slides to the wave table's pitch, SID Factory II's commands and arpeggios last over notes.
+  The comparison tests find such things; read the other player's source before guessing.
+- Our pattern byte $7F is `+++`: a rest is 30 rows at most.
+- The window sends serde's names: a Rust field `hard_restart` needs `#[serde(rename = "hardRestart")]` where the window writes it.
 - The SDK writes a sprite's shape number only behind the screen that is shown. A map scrolls on two screens: the generated code copies the
   numbers before each step.
 
@@ -110,3 +117,4 @@ the program doesn't compile at `opt-level = 0`.
 - M4 character sets, tiles and maps: done, approved 2026-12-15. Open: CTM import needs CharPad files to test with
 - M5 image editor v1: done, approved 2026-12-15. Open: converting a colourful picture to hires loses much colour
 - M6 SID engine, tracker, effects: done, approved 2026-12-15. Open: multispeed, two SIDs; the sound needs the user's ears
+- M7 tracker formats, SID player, presets: done, approved 2026-12-15. Open: SID-Wizard, songs too big for our 254 table steps

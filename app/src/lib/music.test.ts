@@ -3,9 +3,11 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { startEngine } from "./engine";
 import { FakeModel } from "./model.fake";
+import { t } from "./strings";
 
 vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => undefined });
-vi.mock("@tauri-apps/plugin-dialog", () => ({ open: async () => null, save: async () => null }));
+const files = vi.hoisted(() => ({ open: vi.fn(async (): Promise<string | null> => null), save: vi.fn(async (): Promise<string | null> => null) }));
+vi.mock("@tauri-apps/plugin-dialog", () => files);
 const backend = vi.hoisted(() => ({
   music: {
     play: vi.fn(async () => undefined),
@@ -15,7 +17,8 @@ const backend = vi.hoisted(() => ({
     effect: vi.fn(async () => undefined),
     mute: vi.fn(async () => undefined),
     status: vi.fn(async () => null),
-    export: vi.fn(async () => undefined),
+    export: vi.fn(async (): Promise<string[]> => []),
+    import: vi.fn(async () => ({ text: "", report: [] as string[] })),
     midiInputs: vi.fn(async () => []),
     midiOpen: vi.fn(async () => undefined),
   },
@@ -87,6 +90,10 @@ describe("the tracker", () => {
     // Undo takes back one change at a time.
     d.undo();
     expect(d.song!.patterns[0]![3]).toBe("... .. 420");
+    // +++: the gate on again, without a new note.
+    d.goTo(0, 5, 0);
+    d.keyOn();
+    expect(d.song!.patterns[0]![5]).toBe("+++ .. ...");
   });
 
   test("rows: insert, delete, copy, paste and transpose", () => {
@@ -141,6 +148,53 @@ describe("the tracker", () => {
     d.playEffect();
     expect(backend.music.effect).toHaveBeenLastCalledWith(expect.any(String), 2);
     expect(d.setEffect({ voice: 5 })).toContain("voice is 1, 2 or 3");
+
+    const before = d.song!.effects[1]!;
+    d.mutateEffect();
+    expect(d.song!.effects[1]!.name).toBe("LASER");
+    expect(d.song!.effects[1]).not.toEqual(before);
+    d.randomEffect();
+    expect([d.effect, d.song!.effects.length]).toEqual([2, 3]);
+    expect(d.song!.effects[2]!.name).toMatch(/_X/);
+  });
+
+  test("instruments of the library", () => {
+    const { d } = begin();
+    const [patterns, n] = [d.song!.patterns.length, d.song!.instruments.length];
+    d.newPresetInstrument("majorChord", true);
+    expect([d.instrument, d.song!.instruments[n]!.name, d.song!.patterns.length]).toEqual([n + 1, "MAJOR_CHORD", patterns + 1]);
+    expect(d.song!.patterns[patterns]![0]).toBe(`C-4 0${n + 1} ...`);
+    void d.listen("kick");
+    expect(backend.music.play).toHaveBeenLastCalledWith(expect.stringContaining("KICK"), 0, null);
+    expect(m.sound.owner).toBe("preset:kick");
+  });
+
+  test("import, export and the song's title", async () => {
+    const { model, d } = begin();
+    expect(d.setSong({ title: "ÜBER ALLES", author: "SOMEONE" })).toBeNull();
+    expect([d.song!.title, d.song!.author, d.song!.model]).toEqual(["ÜBER ALLES", "SOMEONE", "Mos6581"]);
+    expect(d.setSong({ model: "Mos8580" })).toBeNull();
+    expect(d.song!.title).toBe("ÜBER ALLES");
+    // A groove: the rows take the values in turn.
+    expect(d.setTempo("4 4 6")).toBeNull();
+    expect([d.song!.tunes[0]!.tempo, d.song!.tunes[0]!.groove]).toEqual([4, [4, 4, 6]]);
+    expect(d.setTempo("5")).toBeNull();
+    expect([d.song!.tunes[0]!.tempo, d.song!.tunes[0]!.groove]).toEqual([5, []]);
+    expect(d.setTempo("0")).toBe(t.tempoWrong);
+
+    files.save.mockResolvedValueOnce("C:/out/tune.prg");
+    backend.music.export.mockResolvedValueOnce(["something stayed behind"]);
+    await d.export();
+    expect(backend.music.export).toHaveBeenLastCalledWith(model.getValue(), "C:/out/tune.prg", 0);
+    expect(told).toHaveBeenLastCalledWith(expect.any(String), expect.stringContaining("something stayed behind"));
+
+    const other = model.getValue().replace("ÜBER ALLES", "OTHER");
+    files.open.mockResolvedValueOnce("C:/in/other.sng");
+    backend.music.import.mockResolvedValueOnce({ text: other, report: [] });
+    await d.import();
+    expect(d.song!.title).toBe("OTHER");
+    model.undo();
+    expect(d.song!.title).toBe("ÜBER ALLES");
   });
 
   test("play and follow", async () => {
@@ -157,6 +211,7 @@ describe("the tracker", () => {
       mute: 0,
       scope: [],
       size: [1800, 600],
+      calls: 1,
       error: null,
     };
     d.follow();

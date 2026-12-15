@@ -1065,7 +1065,7 @@ fn start() {
   assert(songText.includes('name: "EXPLOSION",'));
   // The game: the tune, and the explosion every second.
   const sid = join(dir, "music.sid");
-  await invoke("music_export", { song: songText, file: sid, title: "TITLE", author: "" });
+  await invoke("music_export", { song: songText, file: sid });
   const program = [...readFileSync(sid)].slice(0x7c + 2);
   assert(program.length > sizes[0] + sizes[1], "the explosion is in the exported program");
   writeFileSync(
@@ -1108,6 +1108,40 @@ fn start() {
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.keyboard.press("Shift+F5");
   await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+
+  step("other formats: export, import, the SID player");
+  // The backend, as the menu's file dialogs would call it.
+  const sng = join(dir, "music.sng");
+  const prg = join(dir, "music.prg");
+  const wav = join(dir, "music.wav");
+  for (const file of [sng, prg, wav]) await invoke("music_export", { song: songText, file, tune: 0 });
+  assert.equal(readFileSync(wav).subarray(0, 4).toString(), "RIFF");
+  assert.equal(readFileSync(prg).readUInt16LE(0), 0x0801, "a program that RUN starts");
+  const back = await invoke("music_import", { file: sng });
+  assert(back.text.includes("tunes:") && ["C-5", "E-5", "G-5"].every((n) => back.text.includes(n)), "the GoatTracker song comes back with its melody");
+  const header = await invoke("sid_read", { file: sid });
+  assert.equal(header.name, "TITLE");
+  const analysis = await invoke("sid_analyse", { file: sid, tune: 0, seconds: 5 });
+  assert(analysis.frames > 0 && analysis.notes.some((n) => n > 0), "the analysis heard notes");
+  // A SID file in the project opens in the SID player, which plays it.
+  writeFileSync(join(projects, "hello-c64/music.sid"), readFileSync(sid));
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.getByRole("treeitem", { name: "music.sid" }).click();
+  const player = page.locator(".tab.active", { hasText: "music.sid" });
+  await player.waitFor();
+  await page.getByRole("button", { name: "Play Tune", exact: true }).click();
+  await page.getByRole("button", { name: "Stop", exact: true }).first().waitFor();
+  await page.getByRole("button", { name: "Analyse", exact: true }).click();
+  await page.getByRole("region", { name: "What the player does" }).waitFor({ timeout: 30_000 });
+  await shot(page, "29-sid-player");
+  await player.locator(".close").click();
+  await player.waitFor({ state: "detached" });
+  // The formats, from the tracker's menu.
+  await page.locator(".tab", { hasText: "music.song.ron" }).locator("button").first().click();
+  await menu(page, "Music", "Song Formats…");
+  await page.locator("dialog").getByRole("cell", { name: "CheeseCutter 2 (.ct)" }).waitFor();
+  await shot(page, "30-song-formats");
+  await page.locator("dialog").getByRole("button", { name: "OK" }).click();
 
   step("a build can be stopped");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
