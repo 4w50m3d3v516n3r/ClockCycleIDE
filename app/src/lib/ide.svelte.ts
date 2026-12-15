@@ -77,8 +77,10 @@ interface View {
   toolbar: boolean;
   files: boolean;
   panels: boolean;
+  /** The cycles of each line of a `.s` file, in the margin. */
+  cycles: boolean;
 }
-type Busy = null | "building" | "starting" | "installing";
+type Busy = null | "building" | "starting" | "installing" | "documenting";
 const LINES = 5000;
 /** What the Rust side answers when a job was stopped. */
 const STOPPED = "cancelled";
@@ -101,7 +103,7 @@ class Ide {
   address = $state<number | null>(null);
   /** A SID file in the player's tab, by its path on Windows, and whether that tab is in front. */
   player = $state<{ file: string; front: boolean } | null>(null);
-  view = $state.raw<View>({ toolbar: true, files: true, panels: true, ...JSON.parse(localStorage.getItem("view") ?? "{}") });
+  view = $state.raw<View>({ toolbar: true, files: true, panels: true, cycles: true, ...JSON.parse(localStorage.getItem("view") ?? "{}") });
   /** What is chosen in the project explorer, and which folders are open there. */
   selected = $state<string | null>(null);
   readonly folders = new SvelteSet(["src"]);
@@ -751,6 +753,31 @@ class Ide {
     }
   }
 
+  /** Help > SDK Reference: the tool host builds rustdoc's pages of the SDK, the browser shows them. */
+  async reference(): Promise<void> {
+    if (this.busy) return;
+    this.busy = "documenting";
+    this.status = t.documenting;
+    this.#stop = false;
+    this.output = [];
+    this.#progress = false;
+    try {
+      await api.sdkReference((e) => this.#hear(e));
+      this.status = t.documented;
+    } catch (e) {
+      if (e === STOPPED || this.#stop) {
+        this.status = t.stopped;
+        return;
+      }
+      this.status = "";
+      this.output = [...this.output, "", String(e)];
+      this.showPanel("output");
+      await dialogs.tell(t.menu.sdkReference.replace("&", ""), e);
+    } finally {
+      this.busy = null;
+    }
+  }
+
   /** The dialog that chooses a C64 to debug on is open. */
   attaching = $state(false);
 
@@ -786,7 +813,7 @@ class Ide {
   /** Also in the first moment, when the files are still being saved and nothing runs yet. */
   async cancel(): Promise<void> {
     this.#stop = true;
-    while (this.busy === "building" || this.busy === "installing") {
+    while (this.busy === "building" || this.busy === "installing" || this.busy === "documenting") {
       await api.cancel();
       await new Promise((r) => setTimeout(r, 100));
     }

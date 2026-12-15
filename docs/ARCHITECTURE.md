@@ -16,6 +16,8 @@ Approved on 2026-12-14. The SDK is used unchanged (spec, rule 9). Evidence for t
 | 6502 assembly | own two-pass assembler in `cc-6502` for the music player, not the SDK's `llvm-mc` in WSL | the IDE joins the player and a song's tables in 5 ms, also in the window's engine, without WSL. Only the player's simple syntax is needed (decided in M6) |
 | Licence | **IDE: GPL-3.0-or-later.** C64-side player: MIT or Apache-2.0 | both SID engines are GPL, see §9 |
 | Build tool | use `cargo-c64` as a library, don't replace it | one way to build, the same as on the command line |
+| Help | in the browser, as Visual Studio's: the manual and the hardware reference rendered from Markdown (`pulldown-cmark`); the SDK's reference from the PC's rustdoc in WSL | rust-mos has no rustdoc; the SDK builds its own docs the same way (decided in M10) |
+| Examples | complete projects in `examples/`, built into the IDE by `cc-examples`; tested in stock VICE with `-limitcycles` and `-exitscreenshot` | the same picture on every run, no monitor needed (decided in M10) |
 
 ## 2. Processes
 
@@ -72,7 +74,9 @@ flowchart TD
   formats --> vic["cc-vic"]
   assets --> vic
   web["cc-web (WebAssembly)"] --> assets & paint["cc-paint"]
+  web --> cpu
   app --> web
+  app --> examples["cc-examples"] --> project
   app --> plan["cc-plan"] --> elf
   dbg["cc-debug"] --> elf["cc-dwarf"]
   dbg --> vice["cc-vice"]
@@ -91,8 +95,9 @@ flowchart TD
 | `cc-formats` | files of other programs: PNG, bytes and SPD since M3; CTM, Koala, Art Studio, Doodle since M4 and M5; GoatTracker 2, SID Factory II and CheeseCutter songs since M7 |
 | `cc-vic` | VIC-II modes, palettes, cell rules. The one place that knows what is legal |
 | `cc-paint` | drawing engine: only dots, no colours |
-| `cc-web` | the editors' engine as WebAssembly: `cc-assets` and `cc-paint` behind one function |
-| `cc-6502`, `cc-sid`, `cc-audio` | CPU core with every opcode and its cycles, and an assembler; SID with register log, a small C64 for SID files (`c64.rs`), PSID and RSID (`file.rs`), what a player does (`analyse.rs`); the engine, output through `cpal`, MIDI through `midir`, WAV |
+| `cc-web` | the editors' engine as WebAssembly: `cc-assets`, `cc-paint` and the cycle counts behind one function |
+| `cc-examples` | the gallery: `examples/*/` with their `example.toml`, into a new project with the disk's files in `Cargo.toml` and `small` in `project.toml`; `tests/vice.rs` builds and runs each |
+| `cc-6502`, `cc-sid`, `cc-audio` | CPU core with every opcode and its cycles, an assembler, the cycles of each line of a `.s` file for the editor's margin (`timing.rs`); SID with register log, a small C64 for SID files (`c64.rs`), PSID and RSID (`file.rs`), what a player does (`analyse.rs`); the engine, output through `cpal`, MIDI through `midir`, WAV |
 | `cc-dwarf`, `cc-vice`, `cc-debug` | DWARF reader (`gimli`), monitor client, debugger logic |
 | `cc-dap`, `cc-mcp`, `cc-cli` | thin programs around the core |
 | `cc-learn` | courses, checks, progress |
@@ -384,8 +389,8 @@ outline aren't in M9's list and wait.
 | Level | What |
 |---|---|
 | Unit, property | formats round-trip; `cc-vic` rules; the 6502 core |
-| SDK | generated modules, doc snippets and examples compile with the current SDK |
-| VICE | headless, `-debugcart` and `-limitcycles`; pictures compared on a fixed frame, as the SDK does |
+| SDK | generated modules and examples compile with the current SDK; each line of Rust in an example's README is a line of its program (`cc-examples`); the cycle counts agree with the SDK's comments (`cc-6502/tests/sdk_cycles.rs`) |
+| VICE | headless, `-debugcart` and `-limitcycles`; pictures compared on a fixed frame, as the SDK does. The examples: `-limitcycles`, `-exitscreenshot`, `-seed 1`, and the WAV sound device, because without sound VICE doesn't compute the SID that a program reads |
 | Debugger | a fixed program: stop on a line, check known variable values |
 | UI | `app/e2e/run.mjs` drives the real window through WebView2's debugging port, with the real compiler and VICE; it also makes the screenshots for the manual |
 

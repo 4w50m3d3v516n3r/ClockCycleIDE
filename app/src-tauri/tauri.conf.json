@@ -39,7 +39,9 @@
     "category": "DeveloperTool",
     "shortDescription": "An IDE for the Commodore 64",
     "resources": {
-      "resources/cc-toolhost": "cc-toolhost"
+      "resources/cc-toolhost": "cc-toolhost",
+      "../../docs/manual": "help/manual",
+      "../../docs/hardware": "help/hardware"
     },
     "icon": [
       "icons/32x32.png",

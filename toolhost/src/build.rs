@@ -3,8 +3,8 @@
 //! adds what only it knows: the report, the disk, and better words for some errors.
 
 use std::io::{BufRead, BufReader};
-use std::path::Path;
-use std::process::Stdio;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::time::Instant;
 
 use cargo_c64::elf::Elf;
@@ -21,25 +21,78 @@ const TOP: u32 = 0xD000;
 const ZERO_PAGE: u32 = 0x90 - 0x22;
 const SYMBOLS: usize = 200;
 
-pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool) -> R<Built> {
-    let began = Instant::now();
-    let project = Project::open(&t, dir, None)?;
-
-    // The same place and contents that `cargo-c64` uses: cargo would otherwise build anew.
+/// The same place and contents that `cargo-c64` uses: cargo would otherwise build anew.
+fn config_for(project: &Project, sdk: &Path) -> R<PathBuf> {
     let config = project.out().join("cargo-config.toml");
     let wanted = std::fs::read_to_string(cargo_config(sdk)).map_err(|e| format!("{}: {e}", cargo_config(sdk).display()))?;
     if std::fs::read_to_string(&config).ok().as_deref() != Some(wanted.as_str()) {
         std::fs::create_dir_all(project.out()).map_err(|e| format!("cannot make the folder {}: {e}", project.out().display()))?;
         write(&config, &wanted)?;
     }
-    let mut child = t
-        .cargo()
-        .current_dir(&project.dir)
-        .args(["build", "--release", "-p", &project.name, "--bins", "--message-format", "json", "--config"])
-        .arg(&config)
-        .stdout(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("cannot start the C64's cargo: {e}"))?;
+    Ok(config)
+}
+
+/// The SDK's reference, built as the SDK builds it itself (its xtask, ADR 0042): with the PC's rustdoc,
+/// because rust-mos has none, for the PC, from outside `c64-rs` so that its settings for the 6502 stay out.
+/// With the toolchain that the SDK pins, and `--locked`: nothing in the SDK changes, everything built goes
+/// into our cache. Only llvm-mos comes from the C64's toolchain, for the build scripts' assembler. Gives the
+/// page of the crate `c64`.
+pub fn doc(t: &Toolchain, sdk: &Path) -> R<PathBuf> {
+    let home = std::env::var_os("HOME").ok_or("the environment variable HOME isn't set")?;
+    let rustup = Path::new(&home).join(".cargo/bin");
+    let channel = std::fs::read_to_string(sdk.join("../rust-toolchain.toml")).ok().and_then(|t| channel_of(&t));
+    let target = crate::cache::folder()?.join("reference");
+    std::fs::create_dir_all(&target).map_err(|e| format!("cannot make the folder {}: {e}", target.display()))?;
+    let mut path = rustup.clone().into_os_string();
+    path.push(":");
+    path.push(std::env::var_os("PATH").unwrap_or_default());
+    path.push(":");
+    path.push(t.sdk.join("bin"));
+    let cargo = rustup.join("cargo");
+    let mut c = Command::new(if cargo.exists() { cargo } else { "cargo".into() });
+    if let Some(ch) = &channel {
+        c.arg(format!("+{ch}"));
+    }
+    c.current_dir(&target).env("PATH", path).env("CARGO_TARGET_DIR", &target).env_remove("RUSTUP_TOOLCHAIN");
+    c.args(["doc", "--no-deps", "--locked", "--target", "x86_64-unknown-linux-gnu", "--workspace", "--exclude", "c64-tests", "--exclude", "c64-test"]);
+    c.arg("--manifest-path").arg(sdk.join("Cargo.toml"));
+    // Its words go to standard error, which the IDE shows; standard output is for our messages.
+    let done = c.stdout(Stdio::null()).status();
+    let pc = channel.as_deref().unwrap_or("stable");
+    match done {
+        Err(e) => return Err(format!("the SDK's reference needs Rust for Linux in WSL as well (rustup, with the toolchain {pc}): {e}")),
+        Ok(s) if !s.success() => {
+            return Err(format!(
+                "cargo doc failed: the Output window says why. It needs Rust for Linux in WSL (rustup) with the toolchain {pc}: rustup toolchain install {pc}"
+            ));
+        }
+        Ok(_) => {}
+    }
+    let page = target.join("x86_64-unknown-linux-gnu/doc/c64/index.html");
+    if page.is_file() { Ok(page) } else { Err(format!("cargo doc wrote no page for the crate c64: {} is missing", page.display())) }
+}
+
+/// `channel = "nightly-2026-11-29"` of a `rust-toolchain.toml`.
+fn channel_of(text: &str) -> Option<String> {
+    let line = text.lines().find(|l| l.trim_start().starts_with("channel"))?;
+    let value = line.split_once('=')?.1.trim();
+    Some(value.trim_matches('"').to_string()).filter(|v| !v.is_empty() && !v.contains(['"', ' ']))
+}
+
+/// `small`: as `cargo c64 build --small`, with this program before the compiler and the linker.
+pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool, small: bool) -> R<Built> {
+    let began = Instant::now();
+    let project = Project::open(&t, dir, None)?;
+    let config = config_for(&project, sdk)?;
+    let mut c = t.cargo();
+    c.current_dir(&project.dir).args(["build", "--release", "-p", &project.name, "--bins", "--message-format", "json", "--config"]).arg(&config);
+    if small {
+        // What cargo-c64 does for --small: errors become a call of `abort`, and repeated code subroutines.
+        c.env("CARGO_UNSTABLE_BUILD_STD_FEATURES", "optimize_for_size,panic_immediate_abort");
+        let me = std::env::current_exe().map_err(|e| format!("where is the tool host? {e}"))?;
+        cargo_c64::shrink::use_for(&mut c, &me);
+    }
+    let mut child = c.stdout(Stdio::piped()).spawn().map_err(|e| format!("cannot start the C64's cargo: {e}"))?;
     let (mut errors, mut elsewhere) = (0, 0);
     let mut linker = false;
     for line in BufReader::new(child.stdout.take().expect("piped")).lines() {
@@ -76,7 +129,7 @@ pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool) -> R<Built> {
             n => format!("the program wasn't built: there are {n} errors in it"),
         });
     }
-    let programs = Project::build.programs(&project, &t)?;
+    let programs = Project::build.programs(&project, &t, small)?;
     // With several programs: the one with the project's name.
     let p = programs.iter().find(|p| p.name == project.name).or(programs.first()).ok_or("nothing was built")?;
     let memory = memory(p)?;
@@ -103,20 +156,22 @@ pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool) -> R<Built> {
 }
 
 /// `Project::build` of the SDKs up to ac7f060, and of those since 6afea99, which can also leave
-/// out the texts of errors. The compiler finds out which one is there.
+/// out the texts of errors. The compiler finds out which one is there. With the same settings as
+/// the build before it, so cargo has nothing more to do: the SDK's small build starts this
+/// program before the compiler, too.
 trait Build<Arguments> {
-    fn programs(&self, p: &Project, t: &Toolchain) -> R<Vec<Program>>;
+    fn programs(&self, p: &Project, t: &Toolchain, small: bool) -> R<Vec<Program>>;
 }
 
 impl<F: Fn(&Project, &Toolchain, &What) -> R<Vec<Program>>> Build<()> for F {
-    fn programs(&self, p: &Project, t: &Toolchain) -> R<Vec<Program>> {
+    fn programs(&self, p: &Project, t: &Toolchain, _small: bool) -> R<Vec<Program>> {
         self(p, t, &What::Programs)
     }
 }
 
 impl<F: Fn(&Project, &Toolchain, &What, bool) -> R<Vec<Program>>> Build<bool> for F {
-    fn programs(&self, p: &Project, t: &Toolchain) -> R<Vec<Program>> {
-        self(p, t, &What::Programs, false)
+    fn programs(&self, p: &Project, t: &Toolchain, small: bool) -> R<Vec<Program>> {
+        self(p, t, &What::Programs, small)
     }
 }
 
@@ -167,6 +222,13 @@ fn symbols(elf: &Elf) -> Vec<Symbol> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_sdks_pinned_toolchain() {
+        let file = "[toolchain]\n# Pinned nightly\nchannel = \"nightly-2026-11-29\"\ncomponents = [\"rust-src\"]\n";
+        assert_eq!(super::channel_of(file).as_deref(), Some("nightly-2026-11-29"));
+        assert_eq!(super::channel_of("[toolchain]\n"), None);
+    }
+
     use super::*;
     use cargo_c64::elf::{Section, Symbol as ElfSymbol};
 

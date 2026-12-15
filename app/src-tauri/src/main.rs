@@ -5,6 +5,7 @@ mod assets;
 mod commands;
 mod config;
 mod debugger;
+mod help;
 mod language_server;
 mod music;
 
@@ -71,7 +72,11 @@ fn main() {
             commands::config_get,
             commands::config_set,
             commands::install_compiler,
+            commands::help_show,
+            commands::sdk_reference,
             commands::project_create,
+            commands::project_create_example,
+            commands::examples_list,
             commands::project_open,
             commands::project_close,
             commands::project_tree,

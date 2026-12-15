@@ -1,0 +1,7 @@
+title = "Open borders"
+about = "Sprites in the border above and below the text"
+order = 4
+level = 2
+
+[test]
+seconds = 5

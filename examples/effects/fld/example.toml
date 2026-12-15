@@ -1,0 +1,7 @@
+title = "FLD"
+about = "A logo that bounces without a byte moving"
+order = 3
+level = 2
+
+[test]
+seconds = 5

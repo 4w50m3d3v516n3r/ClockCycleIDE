@@ -8,6 +8,7 @@ publish.workspace = true
 
 [dependencies]
 cc-assets.workspace = true
+cc-project.workspace = true
 cc-proto.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

@@ -1,7 +1,7 @@
 # ClockCycleIDE manual
 
 ClockCycleIDE is for writing Commodore 64 programs in Rust, with the C64 SDK. This manual describes what is there today: projects,
-the editor, building, running in VICE, the debugger, and the editors for sprites, maps and pictures. The editor for music comes later.
+the editor, building, running in VICE, the debugger, the editors for sprites, maps, pictures and music, and the examples.
 
 ## Setup
 
@@ -32,6 +32,40 @@ built, too. Run it again, and it starts in the same VICE window. The finished pr
 
 **Stop** in the toolbar or Ctrl+Break ends a build that takes too long.
 
+## Examples
+
+**File > New Project** also offers 16 examples: complete projects that build and run as they are. Each comes with a `README.md`
+that opens with it: why it works, where things are in memory, which functions of the SDK it uses, and what to try next.
+**Build it and start it in VICE** below the list does that at once, as Ctrl+F5 would.
+
+![The examples in the New Project page](pictures/gallery.png)
+
+| Examples: the SDK step by step | What it shows |
+|---|---|
+| Hello C64 | Text, the 16 colours, the border and the background |
+| Keyboard and joystick | A square that the joystick or the cursor keys move, and what somebody types |
+| Sprites | Sprites from the sprite editor: flying, animated, bouncing, colliding |
+| Maps and smooth scrolling | A map from the map editor: one screen, then the whole map scrolls by |
+| A picture | A multicolor picture from the image editor, shown by the SDK |
+| Music and sound effects | A tune and three sound effects from the tracker |
+| Raster interrupts | One screen in three parts, and bars that stand still to the dot |
+| Disk I/O | Levels loaded from the disk, a high score saved on it |
+| Coin cave | A small game made with every editor: picture, map, sprites and music |
+
+| Examples: demo effects | Level | What it shows |
+|---|---|---|
+| Raster bars | ●○○ | Colour bars, colour cycling and a waving line of text from a copper list |
+| Smooth scroller | ●○○ | One line of text that glides by a dot at a time |
+| FLD | ●●○ | A logo that bounces without a byte moving |
+| Open borders | ●●○ | Sprites in the border above and below the text |
+| Sprite multiplexer | ●●○ | 24 balls on the VIC's 8 sprites |
+| A demo part | ●●○ | Music, bars, a logo and a scroller at once |
+| FLI picture | ●●● | A picture with colours of its own in every line |
+
+The demo effects explain with a timing diagram what happens in which line, and which part needs assembly that is exact to the
+cycle (the SDK has it) and where Rust is enough. More effects come when the SDK has them: DYCP, sine scrollers, tech-tech,
+plasma, VSP and AGSP, vector lines.
+
 ## The editor
 
 rust-analyzer helps with Rust while you type: it completes names, explains what is under the mouse, and shows mistakes. It
@@ -40,6 +74,16 @@ needs some seconds after a project was opened. The status bar at the bottom says
 ![An explanation of println from the SDK](pictures/hover.png)
 
 F12 jumps to where a name comes from, also into the SDK. Such files are to look at only.
+
+**Cycles.** In a `.s` file the margin shows how many cycles each instruction takes, as the SDK's comments count them: `4`, `4+`
+when an index can cross a page (one cycle more then), `2/3` for a branch (3 when it jumps, 4 into another page). Select lines,
+and the status bar adds them up: the fewest and the most. **View > Cycle Counts** switches the margin off and on.
+
+![Cycles in the margin of a .s file, and their sum in the status bar](pictures/cycles.png)
+
+The count of a line comes from the line alone. An address is in the zero page if it is a number below 256, one of llvm-mos'
+registers, declared with `.zeropage`, a label in a `.zp` section, or a constant that is one of those. An address from a macro's
+argument could be either: such a line shows nothing.
 
 ## When something is wrong
 
@@ -702,6 +746,8 @@ format = 1
 [target]
 # "prg": a program. "d64": also a disk with it, which Run then starts.
 output = ["prg"]
+# true: a third smaller, but an error stops the program without saying why.
+small = false
 
 [vice]
 # "pal" (Europe, 50 pictures per second) or "ntsc" (America, 60).
@@ -709,7 +755,23 @@ model = "pal"
 ```
 
 The disk's name and the files on it are in `Cargo.toml`, with explanations. Projects also build without the IDE, with
-`cargo c64 build`.
+`cargo c64 build` (`--small` for `small = true`).
+
+`small` leaves the texts of error messages out and puts code that repeats into subroutines: the example *game* needs it to fit
+below its music at `$A000`.
+
+## Help
+
+As in Visual Studio, help opens in the browser.
+
+- **Help > View Help** (Ctrl+F1): this manual.
+- **Help > C64 Hardware Reference**: memory, the processor, the VIC, the SID, the CIAs, interrupts and their times; what the
+  examples use.
+- **Help > SDK Reference**: every function of the SDK, with its explanation and a sample, as rustdoc makes it from the SDK you
+  have chosen. The first time it is built, which takes some seconds; Output shows what happens. The compiler for the C64 has no
+  rustdoc, so this needs Rust for Linux in WSL as well, with the version the SDK names in its `rust-toolchain.toml`: in Ubuntu,
+  install `rustup` (rustup.rs) and then `rustup toolchain install` with that version. The IDE only reads the SDK; what it
+  builds stays in WSL, in `~/.cache/clockcycle/reference`.
 
 ## Menus, toolbar and windows
 
@@ -722,7 +784,7 @@ button to see its name.
 |---|---|
 | **File** | Projects, also the last ones; saving and closing |
 | **Edit** | Undo, clipboard, search, and what helps with code: going to a definition, renaming, formatting, comments |
-| **View** | Code or designer of a file with sprites, maps, a picture or music; brings back a window you have closed with ×; next and previous error; toolbar on and off |
+| **View** | Code or designer of a file with sprites, maps, a picture or music; brings back a window you have closed with ×; next and previous error; toolbar and cycle counts on and off |
 | **Project** | New sprites, maps, pictures, music, files and folders, the project's settings |
 | **Sprite** | Only while the sprite editor is in front: everything for sprites and their frames |
 | **Map** | Only while the map editor is in front: characters, tiles, maps, objects, tools, preview |
@@ -732,6 +794,7 @@ button to see its name.
 | **Debug** | Starting a program with and without the debugger, steps, breakpoints, and the debugger's windows |
 | **Tools** | Setup, starting the Rust help anew |
 | **Window** | The open files |
+| **Help** | This manual, the C64's hardware, the SDK's reference: in the browser |
 
 With the keyboard: Alt and the underlined letter open a menu, for example Alt+F for **File**. Then the underlined letters or the
 arrow keys go on, Enter chooses, and Escape closes. Alt alone goes to the menu bar. A click with the right button on a file or
@@ -767,3 +830,4 @@ Those of the debugger are in [its chapter](#the-debugger), those of the sprite e
 | F7, Shift+F7 | Sprites, maps, pictures, music: show the text, show the editor |
 | F8, Shift+F8 | Next error, previous error |
 | F2, Delete | In the project explorer: rename, move to the recycle bin |
+| Ctrl+F1 | This manual |

@@ -1,0 +1,8 @@
+title = "Keyboard and joystick"
+about = "A square that the joystick or the cursor keys move, and what somebody types"
+order = 2
+level = 1
+
+[test]
+seconds = 4
+keys = "rust"

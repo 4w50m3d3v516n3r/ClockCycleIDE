@@ -1,0 +1,7 @@
+title = "Smooth scroller"
+about = "One line of text that glides by a dot at a time"
+order = 2
+level = 1
+
+[test]
+seconds = 6

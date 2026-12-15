@@ -1,0 +1,160 @@
+//! The Help menu: the manual and the C64's hardware reference as pages in the browser, made from their
+//! Markdown, which the installer brings along; the SDK's reference from rustdoc, which the tool host builds.
+//! As in Visual Studio, help opens in the browser.
+
+use std::path::{Path, PathBuf};
+
+use pulldown_cmark::{CowStr, Event, Options, Parser, Tag, TagEnd, html};
+
+/// What the Help menu shows from its own files.
+pub const BOOKS: [(&str, &str); 2] = [("manual", "ClockCycleIDE"), ("hardware", "The C64's hardware")];
+
+const STYLE: &str = "
+:root { color-scheme: light dark; --line: #8884; --quiet: #888; }
+body { margin: 0; font: 16px/1.55 'Segoe UI', system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 28px 80px; }
+h1, h2, h3 { line-height: 1.25; margin: 1.6em 0 0.5em; }
+h1 { margin-top: 0.4em; }
+h2 { border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+img { max-width: 100%; image-rendering: pixelated; }
+code { font: 0.9em 'Cascadia Mono', Consolas, monospace; background: #8882; padding: 1px 4px; border-radius: 3px; }
+pre { background: #8881; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+table { border-collapse: collapse; margin: 12px 0; }
+th, td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; vertical-align: top; }
+th { background: #8882; }
+kbd { font: 0.85em 'Segoe UI', sans-serif; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+a { color: #3b82f6; }
+";
+
+/// The name GitHub gives a heading, so that `[...](#the-debugger)` works here too: small letters, spaces as
+/// `-`, other signs left out.
+pub fn anchor(text: &str) -> String {
+    text.trim()
+        .to_lowercase()
+        .chars()
+        .filter_map(|c| match c {
+            ' ' => Some('-'),
+            c if c.is_alphanumeric() || c == '-' || c == '_' => Some(c),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A Markdown file as a page of its own. Its pictures and links are found in `base`, the folder of the file.
+pub fn page(title: &str, markdown: &str, base: &str) -> String {
+    let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
+    let events: Vec<Event> = Parser::new_ext(markdown, options).collect();
+    // Each heading gets the id that GitHub would give it; the same name twice gets -1, -2 ...
+    let mut used = std::collections::HashMap::<String, usize>::new();
+    let mut out = Vec::with_capacity(events.len());
+    let mut i = 0;
+    while i < events.len() {
+        if let Event::Start(Tag::Heading { level, id: None, classes, attrs }) = &events[i] {
+            let end = events[i..].iter().position(|e| matches!(e, Event::End(TagEnd::Heading(_)))).map_or(events.len(), |n| i + n);
+            let text: String = events[i + 1..end]
+                .iter()
+                .filter_map(|e| match e {
+                    Event::Text(t) | Event::Code(t) => Some(t.as_ref()),
+                    _ => None,
+                })
+                .collect();
+            let mut id = anchor(&text);
+            let n = used.entry(id.clone()).or_default();
+            if *n > 0 {
+                id = format!("{id}-{n}");
+            }
+            *n += 1;
+            out.push(Event::Start(Tag::Heading { level: *level, id: Some(CowStr::from(id)), classes: classes.clone(), attrs: attrs.clone() }));
+        } else {
+            out.push(events[i].clone());
+        }
+        i += 1;
+    }
+    let mut body = String::new();
+    html::push_html(&mut body, out.into_iter());
+    let title = escape(title);
+    let base = escape(base);
+    format!(
+        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{title}</title><base href=\"{base}\">\
+         <meta name=\"viewport\" content=\"width=device-width\"><style>{STYLE}</style></head>\n<body><main>\n{body}</main></body></html>\n"
+    )
+}
+
+fn escape(s: &str) -> String {
+    s.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;")
+}
+
+/// A folder as a `file:` address that ends in `/`, for `<base>`.
+pub fn folder_url(dir: &Path) -> String {
+    let text = dir.to_string_lossy().replace('\\', "/");
+    let text = text.trim_end_matches('/');
+    // \\wsl.localhost\... and other shares: file://wsl.localhost/...
+    let address = match text.strip_prefix("//") {
+        Some(share) => format!("file://{share}/"),
+        None if text.starts_with('/') => format!("file://{text}/"),
+        None => format!("file:///{text}/"),
+    };
+    address.replace(' ', "%20").replace('#', "%23")
+}
+
+/// Writes the page of a book into `cache` and gives its file. `resources` holds `help/<book>/README.md`.
+pub fn write_book(book: &str, resources: &Path, cache: &Path) -> Result<PathBuf, String> {
+    let (_, title) = BOOKS.iter().find(|(b, _)| *b == book).ok_or_else(|| format!("no help called {book}"))?;
+    let folder = resources.join("help").join(book);
+    let file = folder.join("README.md");
+    let markdown = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+    std::fs::create_dir_all(cache).map_err(|e| format!("{}: {e}", cache.display()))?;
+    let out = cache.join(format!("{book}.html"));
+    std::fs::write(&out, page(title, &markdown, &folder_url(&folder))).map_err(|e| format!("{}: {e}", out.display()))?;
+    Ok(out)
+}
+
+/// Opens a page in the browser that Windows uses for it.
+pub fn show(file: &Path) -> Result<(), String> {
+    // explorer.exe answers 1 also when all went well.
+    std::process::Command::new("explorer.exe").arg(file).spawn().map(drop).map_err(|e| format!("cannot open {}: {e}", file.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn headings_get_githubs_names() {
+        assert_eq!(anchor("The debugger"), "the-debugger");
+        assert_eq!(anchor("Keys in the sprite editor"), "keys-in-the-sprite-editor");
+        assert_eq!(anchor("The file `project.toml`"), "the-file-projecttoml");
+        let p = page("T", "# A & B\n\n## Keys\n\n## Keys\n\n[up](#keys)\n\n| a | b |\n|---|---|\n| 1 | 2 |\n", "file:///C:/x/");
+        assert!(p.contains("<h1 id=\"a--b\">A &amp; B</h1>"), "{p}");
+        assert!(p.contains("<h2 id=\"keys\">") && p.contains("<h2 id=\"keys-1\">"), "{p}");
+        assert!(p.contains("<a href=\"#keys\">up</a>") && p.contains("<table>"), "{p}");
+        assert!(p.contains("<base href=\"file:///C:/x/\">"), "{p}");
+    }
+
+    #[test]
+    fn folders_as_addresses() {
+        assert_eq!(folder_url(Path::new(r"C:\Program Files\ClockCycleIDE\help\manual")), "file:///C:/Program%20Files/ClockCycleIDE/help/manual/");
+        assert_eq!(folder_url(Path::new(r"\\wsl.localhost\Ubuntu-24.04\home\x\doc\")), "file://wsl.localhost/Ubuntu-24.04/home/x/doc/");
+    }
+
+    /// The books the installer brings, from the repository.
+    #[test]
+    fn every_book_becomes_a_page() {
+        let resources = tempfile::tempdir().unwrap();
+        let cache = tempfile::tempdir().unwrap();
+        let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+        for (book, _) in BOOKS {
+            let to = resources.path().join("help").join(book);
+            std::fs::create_dir_all(&to).unwrap();
+            std::fs::copy(docs.join(book).join("README.md"), to.join("README.md")).unwrap();
+            let page = std::fs::read_to_string(write_book(book, resources.path(), cache.path()).unwrap()).unwrap();
+            assert!(page.contains("<h1 id="), "{book}");
+            // Every link to a heading has one.
+            for link in page.split("href=\"#").skip(1) {
+                let name = &link[..link.find('"').unwrap()];
+                assert!(page.contains(&format!("id=\"{name}\"")), "{book}: no heading for #{name}");
+            }
+        }
+    }
+}

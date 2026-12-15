@@ -164,6 +164,24 @@ pub fn install_compiler(app: AppHandle, s: S, on: Channel<Event>) -> R<()> {
     host.install(&job, &|e| _ = on.send(e)).map_err(text)
 }
 
+/// Help > View Help and C64 Hardware Reference: the page of a book in the browser.
+#[tauri::command(async)]
+pub fn help_show(app: AppHandle, book: String) -> R<()> {
+    let resources = app.path().resource_dir().map_err(text)?;
+    let cache = app.path().app_cache_dir().map_err(text)?.join("help");
+    crate::help::show(&crate::help::write_book(&book, &resources, &cache)?)
+}
+
+/// Help > SDK Reference: rustdoc's pages, built by the tool host, in the browser. Its words go to Output.
+#[tauri::command(async)]
+pub fn sdk_reference(app: AppHandle, s: S, on: Channel<Event>) -> R<()> {
+    let host = host(&app, &s)?;
+    let job = begin(&s)?;
+    let _end = Ends(&s);
+    let page = host.doc(&job, &|e| _ = on.send(e)).map_err(text)?;
+    crate::help::show(&page)
+}
+
 #[tauri::command]
 pub fn cancel(s: S) {
     if let Some(j) = &*s.job.lock().unwrap() {
@@ -188,9 +206,65 @@ pub fn project_create(app: AppHandle, s: S, parent: PathBuf, name: String, templ
     let dir = host.create(&parent, &name, &template, &Job::default()).map_err(text)?;
     // The template for programs with files on their disk needs the disk.
     let output: &[Output] = if template == "app" { &[Output::Prg, Output::D64] } else { &[Output::Prg] };
-    Settings::create(&dir, output).map_err(text)?;
+    Settings::create(&dir, output, false).map_err(text)?;
     s.config.change(|c| c.projects = Some(parent))?;
     Ok(dir)
+}
+
+/// An example of the gallery, as the window shows it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExampleShown {
+    name: String,
+    group: cc_examples::Group,
+    title: String,
+    about: String,
+    level: u8,
+    /// A PNG in base64, as the templates' pictures.
+    picture: String,
+}
+
+#[tauri::command(async)]
+pub fn examples_list() -> R<Vec<ExampleShown>> {
+    let all = cc_examples::all().map_err(text)?;
+    Ok(all
+        .into_iter()
+        .map(|e| ExampleShown {
+            picture: e.picture().map(base64).unwrap_or_default(),
+            name: e.name,
+            group: e.group,
+            title: e.title,
+            about: e.about,
+            level: e.level,
+        })
+        .collect())
+}
+
+/// A new project with an example in it: the SDK's template "hello", then the example's files.
+#[tauri::command(async)]
+pub fn project_create_example(app: AppHandle, s: S, parent: PathBuf, name: String, example: String) -> R<PathBuf> {
+    let e = cc_examples::find(&example).map_err(text)?;
+    let host = host(&app, &s)?;
+    let dir = host.create(&parent, &name, "hello", &Job::default()).map_err(text)?;
+    e.write_into(&dir).map_err(text)?;
+    let output: &[Output] = if e.disk { &[Output::Prg, Output::D64] } else { &[Output::Prg] };
+    Settings::create(&dir, output, e.small).map_err(text)?;
+    // `mod assets;` needs the file before the first build, for rust-analyzer.
+    let _ = cc_assets::generate::update(&dir);
+    s.config.change(|c| c.projects = Some(parent))?;
+    Ok(dir)
+}
+
+fn base64(bytes: &[u8]) -> String {
+    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for c in bytes.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            out.push(if i <= c.len() { ABC[(n >> (18 - 6 * i)) as usize & 63] as char } else { '=' });
+        }
+    }
+    out
 }
 
 #[tauri::command(async)]
@@ -395,4 +469,20 @@ pub fn language_send(s: S, message: String) -> R<()> {
 #[tauri::command(async)]
 pub fn language_stop(s: S) {
     s.language.stop();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base64_as_everywhere() {
+        assert_eq!([base64(b""), base64(b"M"), base64(b"Ma"), base64(b"Man"), base64(b"Many")], ["", "TQ==", "TWE=", "TWFu", "TWFueQ=="]);
+    }
+
+    #[test]
+    fn the_gallery_has_its_pictures() {
+        let all = examples_list().unwrap();
+        assert!(all.iter().all(|e| e.picture.starts_with("iVBOR")), "every example has a PNG");
+    }
 }

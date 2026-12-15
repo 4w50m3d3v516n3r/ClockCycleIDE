@@ -1,0 +1,7 @@
+title = "Maps and smooth scrolling"
+about = "A map from the map editor: one screen, then the whole map scrolls by"
+order = 4
+level = 1
+
+[test]
+seconds = 7

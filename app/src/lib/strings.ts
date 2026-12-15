@@ -18,6 +18,16 @@ const en = {
   noRecent: "Your projects will be listed here.",
 
   template: "Start with",
+  templates: "A template of the SDK",
+  basicExamples: "Examples: the SDK step by step",
+  effectExamples: "Examples: demo effects",
+  levels: ["", "Easy", "Harder", "For those who know the C64"],
+  readmeTip: "Its README.md opens with it: why it works, its memory and the SDK's functions it uses.",
+  runExample: "Build it and start it in VICE (Ctrl+F5)",
+  /** The status bar, for the lines selected in a `.s` file. */
+  cycleSum: (least: number, most: number, lines: number) =>
+    `${least === most ? least : `${least}–${most}`} cycles in ${lines} ${lines === 1 ? "line" : "lines"}`,
+  cycleTip: "The cycles of the selected lines: the fewest, and the most with branches taken and pages crossed.",
   name: "Name",
   nameHint: "Small letters, digits and -. It is also the program's name on the disk.",
   badName: "Use small letters, digits and -, and begin with a letter. For example: my-game",
@@ -44,6 +54,9 @@ const en = {
   compilerWaits: "Waits for Linux",
   install: "Download and install",
   installing: "Installing…",
+  help: "Help",
+  documenting: "Building the SDK's reference…",
+  documented: "The SDK's reference is open in the browser",
   vice: "VICE",
   viceNone: "VICE is the emulator that runs your programs. Download version 3.10 or newer from vice-emu.sourceforge.io, unpack it anywhere, and choose its folder here.",
   viceOld: (v: string, p: string) => `VICE ${v} in ${p} is too old: the IDE needs 3.10 or newer. Your old one can stay; unpack the new one beside it and choose its folder.`,
@@ -96,6 +109,7 @@ const en = {
     nextProblem: "&Next Error",
     previousProblem: "P&revious Error",
     toolbar: "&Toolbar",
+    cycles: "C&ycle Counts",
 
     projectMenu: "&Project",
     newFile: "Add New &File…",
@@ -312,6 +326,9 @@ const en = {
     songFormats: "Song Formats…",
 
     helpMenu: "&Help",
+    viewHelp: "View &Help",
+    hardware: "C64 Hard&ware Reference",
+    sdkReference: "&SDK Reference",
     about: "&About ClockCycleIDE",
   },
   menuBar: "Menu bar",

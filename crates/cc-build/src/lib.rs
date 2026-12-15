@@ -152,9 +152,21 @@ impl Host {
             }
             return Err(Error::Failed("there is a mistake in the files in `assets`".into()));
         }
-        let args = [("sdk", &*self.to_host(&self.sdk)?), ("dir", &self.to_host(dir)?), ("d64", if d64 { "yes" } else { "no" })];
+        // A project without settings, or with ones the IDE can't read, is built as usual: opening it says why.
+        let small = cc_project::Settings::load(dir).is_ok_and(|s| s.target.small);
+        let yes = |b: bool| if b { "yes" } else { "no" };
+        let args = [("sdk", &*self.to_host(&self.sdk)?), ("dir", &self.to_host(dir)?), ("d64", yes(d64)), ("small", yes(small))];
         match self.run("build", &args, job, on)? {
             Outcome::Built(b) => Ok(*b),
+            o => Err(unexpected(&o)),
+        }
+    }
+
+    /// The SDK's reference, from rustdoc: the page of the crate `c64`, as Windows names it.
+    pub fn doc(&self, job: &Job, on: &(dyn Fn(Event) + Sync)) -> Result<PathBuf> {
+        let args = [("sdk", &*self.to_host(&self.sdk)?)];
+        match self.run("doc", &args, job, on)? {
+            Outcome::Documented { page } => Ok(self.to_local(&page)),
             o => Err(unexpected(&o)),
         }
     }

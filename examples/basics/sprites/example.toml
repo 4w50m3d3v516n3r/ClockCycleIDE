@@ -1,0 +1,7 @@
+title = "Sprites"
+about = "Sprites from the sprite editor: flying, animated, bouncing, colliding"
+order = 3
+level = 1
+
+[test]
+seconds = 6

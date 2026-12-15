@@ -13,6 +13,7 @@ tauri-build = { version = "2", features = [] }
 cc-assets.workspace = true
 cc-audio.workspace = true
 cc-dwarf.workspace = true
+cc-examples.workspace = true
 cc-formats.workspace = true
 cc-sid.workspace = true
 cc-plan.workspace = true
@@ -26,6 +27,7 @@ serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+pulldown-cmark = { version = "0.13.6", default-features = false, features = ["html"] }
 
 [dev-dependencies]
 tempfile.workspace = true

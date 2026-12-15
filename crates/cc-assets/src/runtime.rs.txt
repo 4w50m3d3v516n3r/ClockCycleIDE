@@ -37,6 +37,11 @@ pub struct LoadedArt {
 }
 
 impl LoadedArt {
+    /// The SDK's shapes: for `fx::Multiplexer::set_shape`, which shows many figures with them.
+    pub fn shapes(self) -> Shapes {
+        self.shapes
+    }
+
     /// A figure with these shapes, shown by this sprite. With an overlay it also takes the next one:
     /// `Sprite::S0` and `Sprite::S1`. You don't see it before `show` or `show_at`.
     pub fn figure(self, sprite: Sprite) -> Figure {
@@ -263,9 +268,9 @@ impl<const N: usize> Scroller<N> {
         // The VIC finds the shapes of the sprites behind the screen, and the screen changes: both get them.
         let [a, b] = SCREENS.map(|s| s.screen() + 0x3F8);
         let (from, to) = if VideoLayout::current().screen() == SCREENS[0].screen() { (a, b) } else { (b, a) };
-        let mut shapes = [0; 8];
-        mem::ram_copy_out(from, &mut shapes);
-        mem::ram_copy_in(to, &shapes);
+        // SAFETY: both screens are ours, at $C000 to $C7FF: RAM with no ROM and no chip in front
+        // of it. 8 bytes at once: mem::ram_copy_in would cost a tenth of a frame in each one.
+        unsafe { core::ptr::copy_nonoverlapping(from as *const u8, to as *mut u8, 8) };
         self.view.scroll_to(x, y);
     }
 

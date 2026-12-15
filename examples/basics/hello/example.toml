@@ -1,0 +1,7 @@
+title = "Hello C64"
+about = "Text, the 16 colours, the border and the background"
+order = 1
+level = 1
+
+[test]
+seconds = 4

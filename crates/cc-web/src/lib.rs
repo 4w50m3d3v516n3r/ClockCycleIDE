@@ -96,6 +96,10 @@ enum Question {
         #[serde(default)]
         palette: cc_assets::picture::PaletteName,
     },
+    /// The cycles of each line of a `.s` file, for the editor's margin: `[least, most, "text"]` or null.
+    Cycles {
+        text: String,
+    },
     /// What a tool would do to a map's cells, while the mouse moves.
     Paint {
         width: usize,
@@ -335,6 +339,9 @@ fn answer(q: Question) -> Result<Value, Value> {
             json!(digits(&p.dots))
         }
         Question::Name { text } => json!(cc_assets::to_name(&text)),
+        Question::Cycles { text } => {
+            json!(cc_6502::timing::of_lines(&text).iter().map(|c| c.map(|c| json!([c.least, c.most(), c.to_string()]))).collect::<Vec<_>>())
+        }
         Question::ReadWorld { text } => {
             let w = read_world(&text)?;
             world(&w)
@@ -479,6 +486,12 @@ mod tests {
         let p = get(json!({ "ask": "paint", "width": 3, "cells": [0, 0, 0, 0, 0, 0], "tool": "box", "points": [[1, 0], [2, 1]], "brush": [[5]] }));
         assert_eq!(p["ok"], json!([0, 5, 5, 0, 5, 5]));
         assert!(get(json!({ "ask": "editWorld", "text": empty, "edit": { "op": "removeMap", "map": 0 } }))["error"]["text"].is_string());
+    }
+
+    #[test]
+    fn cycles_for_the_margin() {
+        let c = get(json!({ "ask": "cycles", "text": "loop:\n  lda table,x ; why\n  bne loop" }));
+        assert_eq!(c["ok"], json!([null, [4, 5, "4+"], [2, 4, "2/3"]]));
     }
 
     #[test]

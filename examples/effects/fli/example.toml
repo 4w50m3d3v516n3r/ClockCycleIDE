@@ -1,0 +1,7 @@
+title = "FLI picture"
+about = "A picture with colours of its own in every line"
+order = 7
+level = 3
+
+[test]
+seconds = 5

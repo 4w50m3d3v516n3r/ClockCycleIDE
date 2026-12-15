@@ -1,0 +1,7 @@
+title = "Music and sound effects"
+about = "A tune and three sound effects from the tracker"
+order = 6
+level = 1
+
+[test]
+seconds = 4

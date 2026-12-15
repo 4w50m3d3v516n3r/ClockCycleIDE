@@ -1,0 +1,9 @@
+title = "Coin cave"
+about = "A small game made with every editor: picture, map, sprites and music"
+order = 9
+level = 2
+# Pictures, a map, sprites and music: a third smaller, or it doesn't fit.
+small = true
+
+[test]
+seconds = 9

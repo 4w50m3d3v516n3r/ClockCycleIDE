@@ -1,0 +1,7 @@
+title = "Sprite multiplexer"
+about = "24 balls on the VIC's 8 sprites"
+order = 5
+level = 2
+
+[test]
+seconds = 5

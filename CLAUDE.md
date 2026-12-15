@@ -29,7 +29,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-project` | `project.toml`, files, recovery of unsaved work |
 | `crates/cc-build` | runs the tool host through WSL, translates paths |
 | `crates/cc-vice` | finds, starts and controls VICE (binary monitor) |
-| `crates/cc-6502` | the processor's instructions: lengths, names, disassembly. `cpu.rs` runs them, `asm.rs` assembles the music player. `tests/suite.rs`: Dormann's and Harte's tests, with `CC_6502_SUITE` and `CC_6502_STEPS` |
+| `crates/cc-6502` | the processor's instructions: lengths, names, disassembly. `cpu.rs` runs them, `asm.rs` assembles the music player, `timing.rs` counts each line of a `.s` file for the editor's margin (`CC_6502_SDK` compares with the SDK's comments). `tests/suite.rs`: Dormann's and Harte's tests, with `CC_6502_SUITE` and `CC_6502_STEPS` |
 | `crates/cc-sid` | reSID with a 6502 in front: runs a player, records its SID writes, makes the sound. `file.rs`: PSID and RSID, `c64.rs`: a small C64 for them, `analyse.rs`: what a player does |
 | `crates/cc-audio` | the music engine on its own thread, the sound device (`cpal`), MIDI (`midir`) |
 | `c64/cc64-player` | the music player in 6502 assembly, MIT or Apache-2.0. The IDE assembles it with each song |
@@ -40,6 +40,8 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-paint` | drawing tools: only dots, no colours. Curves, polygons, gradients and their dithers |
 | `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage. `world.rs` and `world_edit.rs`: the same for `*.tiles.ron` (characters, tiles, maps, objects). `picture.rs`: `*.picture.ron`. `song.rs` and `song_edit.rs`: `*.song.ron`, and the player with the song's tables. `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
 | `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1; `tiles.rs`: character sets and pictures of maps; `bitmap.rs`: Koala, Art Studio, Doodle, Amica, FLI Graph, AFLI, photos; `viewer.rs`: a picture as a program of its own; `goattracker.rs`, `sidfactory.rs`, `cheesecutter.rs`: other trackers' songs. `tests/`: their songs with their player and with ours, with `CC_GOATTRACKER`, `CC_SIDFACTORY`, `CC_CHEESECUTTER` (`*_SHOW=name:voice` shows the frames that differ) |
+| `crates/cc-examples` | the gallery: `examples/basics` and `examples/effects`, each a project with `example.toml`, `README.md` and `picture.png`. `tests/vice.rs` builds each and compares its picture in VICE (`CC_EXAMPLES=a,b`, `CC_EXAMPLES_BLESS=1` writes the pictures, `CC_EXAMPLES_KEEP` keeps the projects) |
+| `docs/hardware` | the C64's hardware for Help; the manual is the other book there. `app/src-tauri/src/help.rs` makes pages of them |
 | `crates/cc-plan` | the memory map and its conflicts. The SDK's places at run time are only here |
 | `crates/cc-web` | `cc-assets` and `cc-paint` as WebAssembly for the window |
 | `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
@@ -56,6 +58,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `cd app; npx tauri dev` | the IDE, with changes shown at once |
 | `cd app; npx tauri build` | the installer, in `target/release/bundle/nsis` |
 | `scripts/check.ps1` | all checks that CI does on Windows |
+| `scripts/manual-pictures.ps1 -Shots <folder>` | after `check.ps1 -All` with `CC_SHOTS=<folder>`: the manual's pictures from the test's |
 | `scripts/check.ps1 -All` | also with the compiler and VICE (`CC_VICE`: the folder of VICE 3.10). Before every commit that touches building or running |
 
 Tests start VICE minimised and silent, and the IDE outside of the screen: somebody works on this PC. They must end what they
@@ -121,6 +124,17 @@ started, and nothing else.
 - The SDK's `fli.s` is GPL-2.0: our viewer must not copy it.
 - The SDK writes a sprite's shape number only behind the screen that is shown. A map scrolls on two screens: the generated code copies the
   numbers before each step.
+- An example's test is stock VICE: `-limitcycles` and `-exitscreenshot` give the same picture each time. With `-sounddev dummy` VICE
+  computes no SID, and a program that reads voice 3 gets nothing: the test uses `-sounddev wav`. VICE 3.10 has no `-virtualdev8`, and
+  autostart through the true drive takes 90 s: the test puts the program into memory and the disk in drive 8.
+- A song is at $A000: the program, with its variables and heap, must end below, or `SidTune::play_song` stops it. `small = true` in
+  `project.toml` (`cargo c64 build --small`) saves a third.
+- The SDK's map scrolling prepares the next step in the frames before it, only while 120 lines are left before the map's end: a loop
+  that calls `scroll_to` later than line 85 or so does all of it in the step's frame and needs two.
+- `mem::ram_write` and `ram_copy_in` write the RAM below the chips, and slowly. `Scroller::place` only moves a figure: `show()` it first.
+- The tool host takes the end of its standard input as "cancel": started by hand, it needs one that stays open (`< <(sleep 900)`).
+- rust-mos has no rustdoc. The SDK's reference comes from rustup's nightly in WSL, for the PC, as the SDK's `xtask` does it; run from
+  outside `c64-rs`, or its 6502 settings come along, and with `--locked`, or cargo writes the SDK's `Cargo.lock`.
 
 ## Building C64 programs
 
@@ -140,3 +154,4 @@ the program doesn't compile at `opt-level = 0`.
 - M7 tracker formats, SID player, presets: done, approved 2026-12-15. Open: SID-Wizard, songs too big for our 254 table steps
 - M8 debugger v2: done, approved 2026-12-15. Open: the Ultimate only against a pretend device
 - M9 image editor v2: done, approved 2026-12-15. Open: layers, IFLI, character modes as pictures, VICE's palettes, the viewer's FLI on NTSC
+- M10 docs, gallery, demo effects: done 2026-12-15, waiting for approval. Effects only where the SDK has them (decided 2026-12-15). Open: DYCP, sine scroller, tech-tech, plasma, rotozoomer, vector lines, demo framework, VSP, AGSP

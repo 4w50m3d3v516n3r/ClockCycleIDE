@@ -28,8 +28,8 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M6 | SID engine, tracker, effects ([manual](manual/README.md#music)) | done, approved 2026-12-15 | G-10 | the 6502 player; nobody but you can judge the sound |
 | M7 | Tracker formats, presets ([manual](manual/README.md#import-and-export)) | done, approved 2026-12-15 | – | SID-Wizard: nothing to test with yet |
 | M8 | Debugger v2 ([manual](manual/README.md#the-debugger)) | done, approved 2026-12-15 | – | call stack without frame information; the Ultimate is tested against a pretend device only |
-| M9 | Image editor v2 | 6–8 | G-09 (FLI) | cycle-exact FLI display code |
-| M10 | Docs, gallery, demo effects | 8–12 | effects the SDK lacks | overlap with the SDK's own planned effects |
+| M9 | Image editor v2 ([manual](manual/README.md#pictures)) | done, approved 2026-12-15 | G-09 (FLI) | cycle-exact FLI display code |
+| M10 | Docs, gallery, demo effects ([manual](manual/README.md#examples)) | done 2026-12-15, waiting for approval | G-07, G-12, G-13 | effects the SDK doesn't have yet |
 | M11 | Learning module, MCP | 6–8 | – | amount of content to write |
 | M12 | Installer, polish, release | 4–6 | G-03 | WSL2 on a clean PC |
 | | **Total** | **61–82** | | |
@@ -102,6 +102,14 @@ IFLI, the character modes as pictures, VICE's palettes, the viewer's FLI on NTSC
 
 **M10 Docs and gallery.** Nine basic examples, the demo effects in three difficulty groups, manual, hardware reference.
 Write the basic examples along the way from M3 on. *Done when* all examples pass in VICE.
+Decided 2026-12-15: effects only where the SDK has them; the rest waits for the SDK (G-13). Done 2026-12-15: 9 basic examples and
+7 effects (`examples/`), in **File > New Project** with their pictures, each opening its README (why, memory, the SDK's functions,
+"Try this"); the effects with a timing diagram and where Rust is enough and where the SDK's assembly does the work. Each builds and runs
+in stock VICE 3.10 and must give its picture on a fixed cycle (`cc-examples/tests/vice.rs`), and each line of Rust in a README is a
+line of its program. Cycle counts in the margin of `.s` files and their sum in the status bar, checked against the 4,441 counts in
+the SDK's own comments. Help as in Visual Studio, in the browser: the manual, a C64 hardware reference, and the SDK's reference
+from rustdoc (G-12). `small = true` in `project.toml` for `cargo c64 build --small`. `scripts/manual-pictures.ps1` copies the
+manual's pictures from the end-to-end test. Not yet: the effects of G-13, VSP and AGSP.
 
 **M11 Learning and MCP.** Course player, automatic checks, five courses, drift check. A read-only MCP server (inventory, build, run,
 screenshot) is small and useful to us earlier, so it can come with M2. *Done when* an exercise is checked automatically and Claude can update a lesson.

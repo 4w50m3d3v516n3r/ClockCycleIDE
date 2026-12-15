@@ -2,6 +2,18 @@
 import type { Change } from "./sprites.svelte";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
+/** An example of the gallery: a complete project. */
+export interface ExampleInfo {
+  name: string;
+  group: "basics" | "effects";
+  title: string;
+  about: string;
+  /** 1 easy, 2 harder, 3 for those who know the C64 well. */
+  level: number;
+  /** What VICE shows: a PNG in base64. */
+  picture: string;
+}
+
 export interface Template {
   name: string;
   about: string;
@@ -397,7 +409,13 @@ export const api = {
   config: () => invoke<Config>("config_get"),
   setConfig: (config: Config) => invoke<Config>("config_set", { config }),
   installCompiler: (on: (e: BuildEvent) => void) => invoke<void>("install_compiler", { on: channel(on) }),
+  /** The manual or the hardware reference, as a page in the browser. */
+  helpShow: (book: "manual" | "hardware") => invoke<void>("help_show", { book }),
+  /** rustdoc's pages of the SDK, built by the tool host, in the browser. */
+  sdkReference: (on: (e: BuildEvent) => void) => invoke<void>("sdk_reference", { on: channel(on) }),
   createProject: (parent: string, name: string, template: string) => invoke<string>("project_create", { parent, name, template }),
+  examples: () => invoke<ExampleInfo[]>("examples_list"),
+  createExample: (parent: string, name: string, example: string) => invoke<string>("project_create_example", { parent, name, example }),
   openProject: (dir: string) => invoke<Opened>("project_open", { dir }),
   closeProject: () => invoke<void>("project_close"),
   tree: () => invoke<Entry[]>("project_tree"),

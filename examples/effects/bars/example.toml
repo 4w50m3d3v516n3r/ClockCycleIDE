@@ -1,0 +1,7 @@
+title = "Raster bars"
+about = "Colour bars, colour cycling and a waving line of text from a copper list"
+order = 1
+level = 1
+
+[test]
+seconds = 5

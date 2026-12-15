@@ -190,9 +190,14 @@ fn run(args: &[String]) -> R<Outcome> {
             cache::use_for(&dir, "program")?;
             let t = with_lines(compiler()?)?;
             let cleaning = std::thread::spawn(cache::clean);
-            let built = build::build(t, &dir, &o.path("sdk")?, o.get("d64").is_ok_and(|v| v == "yes"));
+            let yes = |k: &str| o.get(k).is_ok_and(|v| v == "yes");
+            let built = build::build(t, &dir, &o.path("sdk")?, yes("d64"), yes("small"));
             let _ = cleaning.join();
             built.map(|b| Outcome::Built(Box::new(b)))
+        }
+        "doc" => {
+            let page = build::doc(&compiler()?, &o.path("sdk")?)?;
+            Ok(Outcome::Documented { page: page.to_string_lossy().into_owned() })
         }
         "ra" => ra(&o),
         _ => Err(format!("unknown command {command}")),
@@ -217,6 +222,15 @@ fn cancel_with_stdin() {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if std::env::var_os(cargo_c64::shrink::VARIABLE).is_some() {
+        // A small build: cargo has started this instead of rustc, or rustc instead of the linker,
+        // as with `cargo c64 build --small`.
+        if let Err(e) = cargo_c64::shrink::between(&args) {
+            eprintln!("error: {e}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let (event, code) = match run(&args) {
         Ok(result) => (Event::Done { result }, 0),
         Err(message) => (Event::Failed { message }, 1),

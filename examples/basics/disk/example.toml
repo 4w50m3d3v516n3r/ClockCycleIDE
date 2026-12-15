@@ -1,0 +1,15 @@
+title = "Disk I/O"
+about = "Levels loaded from the disk, a high score saved on it"
+order = 8
+level = 2
+
+[disk]
+name = "levels"
+files = [
+    { path = "levels/level1.txt", name = "level1", type = "data" },
+    { path = "levels/level2.txt", name = "level2", type = "data" },
+    { path = "levels/level3.txt", name = "level3", type = "data" },
+]
+
+[test]
+seconds = 12

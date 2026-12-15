@@ -1,0 +1,7 @@
+title = "A picture"
+about = "A multicolor picture from the image editor, shown by the SDK"
+order = 5
+level = 1
+
+[test]
+seconds = 4

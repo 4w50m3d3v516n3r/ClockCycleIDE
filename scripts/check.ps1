@@ -32,6 +32,11 @@ if ($All) {
     Invoke-Step "Compiler and VICE" "." { cargo test -p cc-build --test end_to_end -- --ignored --test-threads 1 }
     Invoke-Step "Debugger, compiler and VICE" "." { cargo test -p cc-debug --test with_vice -- --ignored }
     Invoke-Step "Debug adapter, compiler and VICE" "." { cargo test -p cc-dap --test with_vice -- --ignored }
+    Invoke-Step "The examples in VICE, each on its fixed picture" "." { cargo test -p cc-examples --test vice -- --ignored --nocapture }
+    Invoke-Step "Cycle counts as the SDK's comments have them" "." {
+        $env:CC_6502_SDK = Join-Path (Split-Path $root) "c64power\c64-rs"
+        cargo test -p cc-6502 --test sdk_cycles -- --ignored
+    }
     Invoke-Step "The IDE itself: build" "app" { npx tauri build --no-bundle }
     Invoke-Step "The IDE itself: everything a user does" "app" { npm run e2e }
 }

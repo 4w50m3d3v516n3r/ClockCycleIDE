@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Raised with every change that an older program wouldn't understand.
-pub const VERSION: u32 = 1;
+pub const VERSION: u32 = 2;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "camelCase")]
@@ -29,8 +29,14 @@ pub enum Event {
 pub enum Outcome {
     Check(Check),
     Installed,
-    Created { dir: String },
+    Created {
+        dir: String,
+    },
     Built(Box<Built>),
+    /// The SDK's reference is built: the page of its crate `c64`, as the tool host names it.
+    Documented {
+        page: String,
+    },
 }
 
 /// What the IDE needs to know before it can build something.

@@ -1,0 +1,7 @@
+title = "Raster interrupts"
+about = "One screen in three parts, and bars that stand still to the dot"
+order = 7
+level = 2
+
+[test]
+seconds = 4

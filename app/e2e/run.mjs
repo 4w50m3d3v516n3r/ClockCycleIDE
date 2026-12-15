@@ -132,6 +132,12 @@ try {
   await menu(page, "File", "New Project");
   await page.locator("label:has(input[value=hello]) img").waitFor();
   await shot(page, "2-new");
+  // The gallery: the examples in two groups, each with its picture.
+  await page.getByText("Examples: demo effects").scrollIntoViewIfNeeded();
+  await page.locator("label:has(input[value='example:fli'])").waitFor().catch(() => {});
+  assert((await page.locator("fieldset label:has(img)").count()) >= 16 + 1, "the gallery's examples");
+  await shot(page, "2b-gallery");
+  await page.locator("label:has(input[value=hello])").click();
   await page.locator("#project-name").fill("Bad Name");
   assert(await page.getByRole("button", { name: "Create project" }).isDisabled());
   await page.locator("#project-name").fill("hello-c64");
@@ -498,6 +504,54 @@ try {
   await page.keyboard.press("Enter");
   await page.locator(".tab.active", { hasText: "raster.s" }).waitFor();
   assert(existsSync(join(projects, "hello-c64/src/raster.s")) && !existsSync(join(projects, "hello-c64/src/irq.s")));
+
+  step("cycles in the margin of a .s file, and their sum for a selection");
+  // Written by another program, so that the editor's indentation doesn't change it.
+  const assembly = join(projects, "hello-c64/src/raster.s");
+  writeFileSync(
+    assembly,
+    [
+      "; waits for a raster line, then changes the border's colour",
+      "        .globl  wait_line",
+      "wait_line:",
+      "        lda     #$80",
+      "1:      cmp     $d012           ; the line",
+      "        bne     1b",
+      "        ldx     #8",
+      "2:      dex                     ; a moment: the colour changes at the edge",
+      "        bne     2b",
+      "        inc     $d020",
+      "        rts",
+      "",
+    ].join("\n"),
+  );
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.locator(".view-line", { hasText: "wait_line:" }).waitFor();
+  await editor().focus();
+  await page.locator(".cycles.cyc-2s3").first().waitFor();
+  assert.equal(await page.locator(".cycles").count(), 8);
+  await page.keyboard.press("Control+a");
+  // A branch: 3 when it jumps, 4 into another page.
+  await page.locator("#cycles", { hasText: "26–30 cycles in 8 lines" }).waitFor();
+  await shot(page, "8b-cycles");
+  const cycleCounts = async (checked) => {
+    await menu(page, "View");
+    const entry = page.getByRole("menubar").getByRole("menuitemcheckbox", { name: "Cycle Counts" });
+    assert.equal(await entry.getAttribute("aria-checked"), String(checked));
+    await entry.click();
+  };
+  await cycleCounts(true);
+  await page.locator(".cycles").first().waitFor({ state: "detached" });
+  await cycleCounts(false);
+  await page.locator(".cycles").first().waitFor();
+  // Empty again, as it was: the builds later on don't see it.
+  await editor().focus();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await page.keyboard.press("Control+s");
+  await page.locator("#cycles").waitFor({ state: "detached" });
+  for (let i = 0; i < 50 && readFileSync(assembly, "utf8") !== ""; i++) await page.waitForTimeout(100);
+  assert.equal(readFileSync(assembly, "utf8"), "");
   step("a second file: rename works in both, formatting too");
   // Written by another program; the window sees it when it gets the focus.
   writeFileSync(join(projects, "hello-c64/src/level.rs"), "pub fn  apples( ) -> u8 {3}\n");

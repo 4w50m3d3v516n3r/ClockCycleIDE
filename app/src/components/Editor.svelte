@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import { editorMenu, marginMenu } from "../lib/commands";
+  import { countCycles, selected, styleFor, sum, type LineCycles } from "../lib/cycles.svelte";
   import { debug } from "../lib/debug.svelte";
   import { ide, type Doc } from "../lib/ide.svelte";
   import type { Command } from "../lib/menu";
@@ -12,6 +13,10 @@
   let shown: Doc | null = null;
   let menu = $state.raw<{ x: number; y: number; first: boolean; margin: boolean } | null>(null);
   let marks: ReturnType<NonNullable<typeof ide.editor>["createDecorationsCollection"]> | undefined;
+  /** The cycles of a `.s` file's lines, in the margin. */
+  let cycleMarks: typeof marks;
+  let counted: LineCycles[] = [];
+  let countLater = 0;
 
   onMount(() => {
     const editor = monaco.editor.create(box, {
@@ -28,6 +33,14 @@
       glyphMargin: true,
     });
     marks = editor.createDecorationsCollection();
+    cycleMarks = editor.createDecorationsCollection();
+    // Counted again a moment after typing stops, and at once for another file.
+    const typed = editor.onDidChangeModelContent(() => {
+      clearTimeout(countLater);
+      countLater = window.setTimeout(count, 150);
+    });
+    const other = editor.onDidChangeModel(() => count());
+    const selection = editor.onDidChangeCursorSelection(() => showSum());
     const click = editor.onMouseDown((e) => {
       const line = e.target.position?.lineNumber;
       if (e.target.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN || !line || !e.event.leftButton || !shown) return;
@@ -48,6 +61,11 @@
       ide.editor = null;
       opener.dispose();
       click.dispose();
+      typed.dispose();
+      other.dispose();
+      selection.dispose();
+      clearTimeout(countLater);
+      selected.sum = null;
       editor.dispose();
     };
   });
@@ -134,6 +152,45 @@
     untrack(() => marks?.set(all));
   });
 
+  function count() {
+    const editor = ide.editor;
+    const model = editor?.getModel();
+    const on = !!model && model.getLanguageId() === "mos-asm" && ide.view.cycles;
+    try {
+      counted = on ? countCycles(model.getValue()) : [];
+    } catch {
+      counted = [];
+    }
+    editor?.updateOptions({ lineDecorationsWidth: on ? 32 : 10 });
+    cycleMarks?.set(
+      counted.flatMap((c, i) =>
+        c ? [{ range: { startLineNumber: i + 1, startColumn: 1, endLineNumber: i + 1, endColumn: 1 }, options: { linesDecorationsClassName: `cycles ${styleFor(c[2])}` } }] : [],
+      ),
+    );
+    showSum();
+  }
+
+  /** The selected lines' cycles, for the status bar. A selection that ends at a line's start leaves that line out. */
+  function showSum() {
+    const all = ide.editor?.getSelections() ?? [];
+    const total = { least: 0, most: 0, lines: 0 };
+    for (const s of all) {
+      if (!counted.length || s.isEmpty()) continue;
+      const last = s.endColumn === 1 && s.endLineNumber > s.startLineNumber ? s.endLineNumber - 1 : s.endLineNumber;
+      const x = sum(counted, s.startLineNumber, last);
+      total.least += x.least;
+      total.most += x.most;
+      total.lines += x.lines;
+    }
+    selected.sum = total.lines ? total : null;
+  }
+
+  // View > Cycle Counts.
+  $effect(() => {
+    void ide.view.cycles;
+    untrack(count);
+  });
+
   // The value of what is under the mouse.
   onMount(() => {
     const hover = monaco.languages.registerHoverProvider(["rust", "mos-asm"], {
@@ -163,6 +220,7 @@
   .editor :global(.breakpoint.conditional::after) { content: "+"; position: absolute; color: #fff; font: 700 11px/12px "Segoe UI", sans-serif; }
   .editor :global(.breakpoint.off::before), .editor :global(.breakpoint.problem::before) { background: none; border: 2px solid #e0485a; }
   .editor :global(.breakpoint.problem::after) { content: "!"; position: absolute; color: var(--warning); font: 700 10px/12px "Segoe UI", sans-serif; }
+  .editor :global(.cycles) { color: var(--quiet); font: 11px "Cascadia Mono", Consolas, monospace; text-align: right; padding-right: 6px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; }
   .editor :global(.debug-line) { background: #6b591d80; }
   .editor :global(.debug-caller) { background: #2c5a3280; }
   .editor :global(.debug-line-arrow), .editor :global(.debug-caller-arrow) { display: grid; place-items: center; }

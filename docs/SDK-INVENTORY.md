@@ -115,6 +115,9 @@ The SDK tests its own documentation, examples and pictures in VICE. The IDE shou
   `mos-c64-clang` and called as `extern "C"`. 8-bit arguments arrive in A, then X; pointers in `__rc2/3`.
 - A cycle counter can therefore be exact for `.s` files (with ranges for page crossings and branches), and can only annotate
   the *disassembly* of compiled Rust.
+- *Measured in M10:* the SDK's `.s` files write the cycles of 4,441 lines in their comments (`; 3`, `; 2/3`). The editor's counts
+  (`cc-6502/src/timing.rs`) agree with all of them but one: `cpx LEN ; 2` in `c64-crunch/asm/check.s`, twice. `LEN` is `__rc8`,
+  in the zero page, and `CPX` there takes 3 cycles. `crates/cc-6502/tests/sdk_cycles.rs` lists it as known.
 
 ## 7. Assets the SDK takes today
 
@@ -199,11 +202,13 @@ C64 crates on top of its public API (`c64/` in this repository, see [ARCHITECTUR
 | G-04 | Template has no `dev` profile | Our own project templates contain it | M1 |
 | G-05 | SDK assembly has no line info | A small wrapper named `mos-c64-clang`, first in `PATH`, adds `-g` for `.s` files. *Measured:* the program stays byte-identical | M2 |
 | G-06 | Assets can't be linked at fixed addresses | The planner shows and checks. Assets are copied at run time, as the SDK does it | M3 |
-| G-07 | Sprites have no colours, overlays or multiplexer | Colours, overlays and animation: in the generated `src/assets.rs` (M3). Multiplexer: own crate | M3, M10 |
+| G-07 | Sprites have no colours, overlays or multiplexer | Colours, overlays and animation: in the generated `src/assets.rs` (M3). Multiplexer: closed by the SDK itself (`c64::fx::Multiplexer`); the generated `LoadedArt::shapes` hands it a sprite set | M3, M10 |
 | G-08 | Tiles are 2×2 with one colour; no flags or entities | The generator cuts bigger tiles into the SDK's 2×2 tiles (up to 256 different ones) and writes flags and objects beside them, so the SDK's scrolling stays. Sprite pointers are copied to the second screen at each step | M4 |
 | G-09 | No PETSCII, FLI or AFLI pictures | PETSCII: closed in M5, in the generated code (`Petscii`, 20 lines). FLI and AFLI: closed by the SDK itself (`c64::fx::Fli`, its commit 2a53b72); M9 writes its files and checks the stack's place | M5, M9 |
 | G-10 | No tracker player | Closed in M6: our player (`c64/cc64-player`, MIT or Apache-2.0) with the song at $A000, played by the SDK's `SidTune::from_prg`. Sound effects through a request byte at $A009, because `SidTune` has no call for them | M6 |
 | G-11 | Assets can't be reloaded while running | The debugger patches every copy in memory | M3 |
+| G-12 | rust-mos has no rustdoc | The SDK's reference is built as the SDK's own `xtask` builds it (its ADR 0042): with the PC's rustdoc in WSL, for the PC, with the toolchain the SDK pins and `--locked`, into `~/.cache/clockcycle/reference`. Needs rustup in WSL | M10 |
+| G-13 | DYCP, DYSP, sine scrollers, tech-tech, plasma, rotozoomer, vector lines, a demo framework | Wait for the SDK (decided 2026-12-15). VSP and AGSP are in the SDK now, with its warning that VSP can corrupt memory on some C64s: no example yet | M10 |
 
 If the SDK gains one of these later, our crate becomes a thin layer over it, or goes away.
 

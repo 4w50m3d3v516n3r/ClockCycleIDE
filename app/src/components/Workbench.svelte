@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { selected } from "../lib/cycles.svelte";
   import { debug } from "../lib/debug.svelte";
   import { ide } from "../lib/ide.svelte";
   import { language } from "../lib/language.svelte";
@@ -146,6 +147,7 @@
 
   <footer class={[debug.on && "debugging"]}>
     <span role="status" id="status">{ide.status}</span>
+    {#if selected.sum}<output id="cycles" title={t.cycleTip}>{t.cycleSum(selected.sum.least, selected.sum.most, selected.sum.lines)}</output>{/if}
     <button class="plain" id="rust" title={language.message || t.rustTip} onclick={() => language.restart()}>{language.label}</button>
     <button class="plain" onclick={() => ide.showPanel("problems")}>✕ {errors}&ensp;⚠ {warnings}</button>
   </footer>
@@ -165,6 +167,7 @@
   footer.debugging { background: #8a4a12; border-color: #a65c1c; }
   footer span { margin-right: auto; }
   footer button { padding: 1px 8px; }
+  footer output { padding: 0 8px; }
   .tabs { display: flex; background: var(--raised); overflow-x: auto; flex: none; scrollbar-width: none; min-height: 32px; }
   .tab { display: flex; border-right: 1px solid var(--line); border-top: 2px solid transparent; flex: none; }
   .tab button { border: 0; border-radius: 0; background: none; padding: 5px 6px 6px 12px; color: var(--quiet); }

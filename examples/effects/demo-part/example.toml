@@ -1,0 +1,7 @@
+title = "A demo part"
+about = "Music, bars, a logo and a scroller at once"
+order = 6
+level = 2
+
+[test]
+seconds = 6

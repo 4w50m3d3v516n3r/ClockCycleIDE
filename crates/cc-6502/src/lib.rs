@@ -3,6 +3,7 @@
 
 pub mod asm;
 pub mod cpu;
+pub mod timing;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {

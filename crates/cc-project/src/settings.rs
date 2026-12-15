@@ -26,6 +26,9 @@ pub struct Settings {
 pub struct Target {
     /// What a build makes. With a disk in it, Run starts the disk.
     pub output: Vec<Output>,
+    /// `cargo c64 build --small`: without the texts of error messages, and repeated code only once.
+    #[serde(default)]
+    pub small: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,7 +55,7 @@ pub enum Model {
 
 impl Default for Target {
     fn default() -> Self {
-        Target { output: vec![Output::Prg] }
+        Target { output: vec![Output::Prg], small: false }
     }
 }
 
@@ -96,8 +99,8 @@ impl Settings {
         Ok(s)
     }
 
-    /// For a new project, with explanations.
-    pub fn create(dir: &Path, output: &[Output]) -> Result<()> {
+    /// For a new project, with explanations. `small`: see [`Target::small`].
+    pub fn create(dir: &Path, output: &[Output], small: bool) -> Result<()> {
         let output: Vec<&str> = output
             .iter()
             .map(|o| match o {
@@ -110,7 +113,9 @@ impl Settings {
              format = {FORMAT}\n\n\
              [target]\n\
              # \"prg\": a program. \"d64\": also a disk with it, which Run then starts.\n\
-             output = [{}]\n\n\
+             output = [{}]\n\
+             # true: a third smaller, but an error stops the program without saying why.\n\
+             small = {small}\n\n\
              [vice]\n\
              # \"pal\" (Europe, 50 pictures per second) or \"ntsc\" (America, 60).\n\
              model = \"pal\"\n",
@@ -132,14 +137,18 @@ mod tests {
     fn what_we_create_we_can_read() {
         let d = tempfile::tempdir().unwrap();
         assert_eq!(Settings::load(d.path()).unwrap(), Settings::default());
-        Settings::create(d.path(), &[Output::Prg, Output::D64]).unwrap();
+        Settings::create(d.path(), &[Output::Prg, Output::D64], false).unwrap();
         let s = Settings::load(d.path()).unwrap();
-        assert!(s.wants_disk() && s.vice.model == Model::Pal);
+        assert!(s.wants_disk() && s.vice.model == Model::Pal && !s.target.small);
+        // Older files have no line for it.
+        let old = Settings::parse("format = 1\n[target]\noutput = [\"prg\"]\n").unwrap();
+        assert!(!old.target.small);
+        assert!(Settings::parse("format = 1\n[target]\noutput = [\"prg\"]\nsmall = true\n").unwrap().target.small);
     }
 
     #[test]
     fn round_trip() {
-        let s = Settings { format: 1, target: Target { output: vec![Output::D64] }, vice: Vice { model: Model::Ntsc } };
+        let s = Settings { format: 1, target: Target { output: vec![Output::D64], small: false }, vice: Vice { model: Model::Ntsc } };
         assert_eq!(Settings::parse(&toml::to_string(&s).unwrap()).unwrap(), s);
         assert_eq!(Settings::parse("format = 1").unwrap(), Settings::default());
     }
