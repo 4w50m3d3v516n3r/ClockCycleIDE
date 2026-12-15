@@ -7,6 +7,8 @@
   import { TileDesigner } from "../lib/tiles.svelte";
   import { PictureDesigner } from "../lib/picture.svelte";
   import Picture from "./Picture.svelte";
+  import Music from "./Music.svelte";
+  import { MusicDesigner } from "../lib/music.svelte";
   import Breakpoints from "./Breakpoints.svelte";
   import CallStack from "./CallStack.svelte";
   import Disassembly from "./Disassembly.svelte";
@@ -86,7 +88,7 @@
         {#key ide.active}
           {#if ide.active.designer instanceof TileDesigner}<Tiles d={ide.active.designer} />{:else if ide.active.designer instanceof PictureDesigner}<Picture
               d={ide.active.designer}
-            />{:else}<Sprites d={ide.active.designer!} />{/if}
+            />{:else if ide.active.designer instanceof MusicDesigner}<Music d={ide.active.designer} />{:else}<Sprites d={ide.active.designer!} />{/if}
         {/key}
       {/if}
     </div>

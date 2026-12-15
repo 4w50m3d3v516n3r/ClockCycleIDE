@@ -343,3 +343,50 @@ impl Petscii {
         }
     }
 }
+
+/// A tune of a song file, from the IDE's tracker:
+///
+/// ```ignore
+/// assets::music::TITLE.play();
+/// ```
+///
+/// The player and the song go to $A000 when it begins, as with the SDK's `SidTune`, which plays it; `sound::stop_tune`
+/// ends it.
+pub struct Song {
+    pub tune: &'static SidTune,
+    /// From 1.
+    pub number: u16,
+}
+
+impl Song {
+    pub fn play(&self) {
+        self.tune.play_song(self.number);
+    }
+}
+
+/// A sound effect of a song file. It takes its voice for as long as it sounds; the tune goes on there afterwards.
+///
+/// ```ignore
+/// assets::music::COIN.play();
+/// ```
+///
+/// It needs the player of its file: if no tune plays, the player begins in silence. One that is playing is only
+/// interrupted by one with the same or a higher priority.
+pub struct SoundEffect {
+    pub tune: &'static SidTune,
+    /// From 1.
+    pub number: u8,
+}
+
+impl SoundEffect {
+    /// The player looks here once per frame (`c64/cc64-player`).
+    const REQUEST: u16 = 0xA009;
+
+    pub fn play(&self) {
+        if !sound::is_tune_playing() {
+            // A song that isn't there: the player begins in silence.
+            self.tune.play_song(255);
+        }
+        mem::ram_write(Self::REQUEST, self.number);
+    }
+}

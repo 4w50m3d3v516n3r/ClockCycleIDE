@@ -415,6 +415,130 @@ The IDE knows a C64 picture by its length, so a `.prg` of one of these lengths w
 Not there yet: FLI and AFLI, layers, gradients, polygons, curves, a stencil, and Amica Paint and FLI Graph. They come with the second image
 editor.
 
+## Music
+
+**Project > Add New Music…** makes a song file in the folder `assets` (`music.song.ron`) and opens it in the tracker. A new file has a
+short tune of three voices, three instruments and a sound effect, so that **Music > Play Tune** (Space) has something to play. What you hear
+is the C64's own player, running on an emulated 6502 with reSID: the same bytes play in your program.
+
+![The tracker](pictures/tracker.png)
+
+A file holds **tunes**, **patterns**, **instruments** and **sound effects**. A tune has an **orderlist** for each of the C64's three
+voices: the patterns that voice plays, one after the other. A pattern is a list of **rows**; at the tune's **tempo** (frames for each row,
+6 is 125 rows a minute in Europe) the player goes from row to row. Each voice plays its own patterns, so a bass can repeat one pattern while
+the melody goes on.
+
+On the left are the tune, its orderlists and the song's settings; in the middle the patterns that the voices play at the chosen places of
+their orderlists; on the right the instrument and what the SID does.
+
+### Patterns
+
+A row has three parts: `C-4 01 425` is the note C in octave 4 with instrument 01 and command 4 with the value 25. `...` is nothing,
+`===` ends the note: the gate goes off and the note fades with its release.
+
+Click into a pattern, or press Tab to go from voice to voice. In the note's column the keys of the PC are a piano: Z to M are the
+octave that the bar shows, S, D, G, H, J the black keys between them, and Q to P with 2, 3, 5, 6, 7, 9, 0 the octave above. 1 ends a note.
+The note sounds while you hold the key. In the other columns type hexadecimal digits. The cursor goes on by **Step** rows.
+
+| Command | What it does with the value XY |
+|---|---|
+| 1, 2 | Slide up, down: XY times 4 each frame |
+| 3 | Tone portamento: the note isn't played again, the frequency glides to it by XY times 4 each frame. 300: at once, a tied note |
+| 4 | Vibrato: X frames up and down, Y deep |
+| 5, 6 | Attack/decay, sustain/release |
+| 7 | Waveform, until the next note |
+| 8 | Pulse width: XY0 |
+| 9 | Filter cutoff |
+| A | Resonance (X) and the voices that go through the filter (Y: 1, 2, 4 added) |
+| B | Filter: 10 low pass, 20 band pass, 40 high pass, added for a mix |
+| C | Volume, 0 to F |
+| F | Tempo: frames for each row |
+
+**Orderlists.** `00 01 +5 02 loop 0`: pattern 00, then 01, then 02 five semitones higher, then again from the first entry. `-3` and `+0`
+transpose the patterns after them, `end` lets the voice stop. Click an entry to see its pattern; **New Pattern** puts an empty one after it,
+**Remove Pattern from Orderlist** takes it away.
+
+### Instruments
+
+| Setting | What it does |
+|---|---|
+| Attack, decay, sustain, release | The envelope, 0 to F each: how fast a note begins, falls to its loudness and fades when it ends |
+| Gate off | Frames before the next note in which the gate is off, so that the release is heard |
+| Hard restart | In those frames the envelope also gets the song's **Hard restart** values (usually 00 00), so that each note begins clean. Without it, notes can stumble on a real SID |
+| Vibrato | After **Delay** frames the pitch goes up and down, **Speed** frames each way, **Depth** 0 to F |
+| Wave | One step each frame: the waveform (11 triangle, 21 saw, 41 pulse, 81 noise, with the gate) and the pitch: `+0` the note, `+12` an octave higher, `=` as before, or a note like `C-7` for drums. `..` keeps the waveform. `loop 1` goes back to step 1. An arpeggio: `41 +0`, `41 +4`, `41 +7`, `loop 0` |
+| Pulse | `set 800` the pulse width (000 to FFF), `sweep +20 30` changes it for 30 frames, `loop 1` |
+| Filter | `set low 80 F 1`: low, band, high, a mix like `low+high`, or `off`; the cutoff, the resonance, and the voices. `sweep -2 40` |
+
+The piano below the instrument plays it on the voice of the cursor. A MIDI keyboard works like the keys of the PC: **Music > MIDI Input**.
+
+### Sound effects
+
+**Sound Effects** (above the patterns, or Music > New Sound Effect) shows the designer. An effect has one step for each frame: its
+frequency, its waveform and its pulse width. Begin with one of the presets (blip, coin, jump, laser, shot, explosion, hit, power-up), then
+draw the frequency with the mouse and click the waveforms on and off. **Play** plays it as your program will.
+
+![The sound effect designer](pictures/effects.png)
+
+An effect borrows its **voice** from the music while it sounds, and gives it back afterwards. One that sounds is only interrupted by an
+effect with the same or a higher **priority**.
+
+### What it costs
+
+While something plays, the right side shows the **raster time**: how many of a frame's 19,656 cycles the player needs, on average and at
+most. A raster line has 63 cycles. **Memory** says how many bytes the player and the song take from $A000 on. The oscilloscope, the voices'
+loudness and the SID's registers show what the SID does. A click on a voice's name mutes it, Ctrl and a click hears only that one.
+
+### In your program
+
+For a song file `assets/music.song.ron`:
+
+```rust
+assets::music::TITLE.play();      // a tune: its name in the file
+assets::music::COIN.play();       // a sound effect
+c64::sound::stop_tune();
+```
+
+The SDK's `SidTune` puts the player and the song at $A000 when the tune begins, and calls it 50 times a second. Your program must end
+before $A000; the **Memory Map** shows the place and says so if it doesn't. A sound effect starts the player in silence if no tune plays.
+
+**Music > Export as SID…** writes a PSID file, which SID players on the PC and on the C64 play.
+
+### The text behind it
+
+```
+patterns: [
+    [ // 00
+        "E-4 01 ...",
+        "... .. ...",
+```
+
+Each row is a line, each table step a string. F7 shows the text, Shift+F7 the tracker again.
+
+### Keys in the tracker
+
+| Keys | What |
+|---|---|
+| Space, Shift+Space | Play the tune, play from the shown patterns on; Space again or Escape stops |
+| Scroll Lock | The cursor follows the music |
+| Z to M, Q to P | Notes |
+| 1 | End the note (`===`) |
+| 0 to 9, A to F | Instrument and command |
+| Arrows, Page Up, Page Down, Home, End | Move; with Shift choose rows |
+| Tab, Shift+Tab | Next voice, previous voice |
+| Delete, Insert, Shift+Delete | Clear, insert a row, delete the row |
+| Ctrl+Up, Ctrl+Down | Transpose a semitone: the chosen rows, or the whole pattern |
+| Ctrl+Shift+Up, Ctrl+Shift+Down | Transpose an octave |
+| \*, / | Octave up, down (on the number block) |
+| +, - | Next instrument, previous instrument |
+| Ctrl+Page Down, Ctrl+Page Up | The voices' next and previous patterns |
+| Ctrl+1, Ctrl+2, Ctrl+3 | Mute a voice |
+| Ctrl+Alt+1, Ctrl+Alt+2 | Tracker, sound effects |
+| Ctrl+Enter | Play the sound effect |
+| Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A | Cut, copy, paste rows, choose the whole pattern |
+
+Not there yet: several calls each frame (multispeed), two SIDs, importing GoatTracker files, and a tempo that changes with each row.
+
 ## Size
 
 A C64 has little memory. **Size** shows after each build:
@@ -464,11 +588,12 @@ button to see its name.
 |---|---|
 | **File** | Projects, also the last ones; saving and closing |
 | **Edit** | Undo, clipboard, search, and what helps with code: going to a definition, renaming, formatting, comments |
-| **View** | Code or designer of a file with sprites, maps or a picture; brings back a window you have closed with ×; next and previous error; toolbar on and off |
-| **Project** | New sprites, maps, files and folders, the project's settings |
+| **View** | Code or designer of a file with sprites, maps, a picture or music; brings back a window you have closed with ×; next and previous error; toolbar on and off |
+| **Project** | New sprites, maps, pictures, music, files and folders, the project's settings |
 | **Sprite** | Only while the sprite editor is in front: everything for sprites and their frames |
 | **Map** | Only while the map editor is in front: characters, tiles, maps, objects, tools, preview |
 | **Image** | Only while the image editor is in front: import, export, modes, tools, mirror, flips, clashes |
+| **Music** | Only while the tracker is in front: playing, patterns, tunes, instruments, sound effects, voices, MIDI, export |
 | **Build** | Build without running, stop a build |
 | **Debug** | Starting a program with and without the debugger, steps, breakpoints, and the debugger's windows |
 | **Tools** | Setup, starting the Rust help anew |
@@ -480,7 +605,7 @@ in the editor opens a menu with what fits there.
 
 ## Keys
 
-Those of the debugger are in [its chapter](#the-debugger), those of the sprite editor in [theirs](#keys-in-the-sprite-editor), those of the map editor [there](#keys-in-the-map-editor), those of the image editor [in its chapter](#keys-in-the-image-editor). They are those of Visual Studio. Ctrl+K, Ctrl+D means: one after the other.
+Those of the debugger are in [its chapter](#the-debugger), those of the sprite editor in [theirs](#keys-in-the-sprite-editor), those of the map editor [there](#keys-in-the-map-editor), those of the image editor [in its chapter](#keys-in-the-image-editor), those of the tracker [with the music](#keys-in-the-tracker). They are those of Visual Studio. Ctrl+K, Ctrl+D means: one after the other.
 
 | Keys | What |
 |---|---|
@@ -504,6 +629,6 @@ Those of the debugger are in [its chapter](#the-debugger), those of the sprite e
 | Ctrl+. | Suggestions for a mistake (light bulb) |
 | Ctrl+K, Ctrl+D | Format the file |
 | Ctrl+K, Ctrl+C and Ctrl+K, Ctrl+U | Make comments of the chosen lines, and take that back |
-| F7, Shift+F7 | Sprites, maps, pictures: show the text, show the editor |
+| F7, Shift+F7 | Sprites, maps, pictures, music: show the text, show the editor |
 | F8, Shift+F8 | Next error, previous error |
 | F2, Delete | In the project explorer: rename, move to the recycle bin |

@@ -1,6 +1,7 @@
 // Everything the IDE can do, once: the menus, the toolbar and the shortcuts are made from this.
 // The order of the menus and the keys are those of Visual Studio.
 import { getVersion } from "@tauri-apps/api/app";
+import { api } from "./api";
 import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
 import { baseName } from "./format";
@@ -10,6 +11,7 @@ import type { Command, Item, Submenu } from "./menu";
 import { shared, SpriteDesigner, type Tool, type Turn } from "./sprites.svelte";
 import { options, TileDesigner, type MapTool } from "./tiles.svelte";
 import { options as po, PictureDesigner, type PictureTool } from "./picture.svelte";
+import { chooseMidi, MusicDesigner, options as mo, PRESETS, sound } from "./music.svelte";
 import { t } from "./strings";
 
 const m = t.menu;
@@ -28,6 +30,10 @@ const tiles = () => {
 const pictures = () => {
   const d = designer();
   return d instanceof PictureDesigner ? d : null;
+};
+const songs = () => {
+  const d = designer();
+  return d instanceof MusicDesigner ? d : null;
 };
 const text = () => file() && !ide.active!.designing;
 const own = () => text() && ide.active!.path !== null;
@@ -80,6 +86,66 @@ function onPicture(c: Command, run: (d: PictureDesigner) => unknown, enabled: (d
     run: () => {
       const d = designer();
       return d instanceof PictureDesigner ? run(d) : d ? undefined : c.run();
+    },
+  };
+}
+
+/** For songs, when the tracker is in front. */
+function music(label: string, run: (d: MusicDesigner) => unknown, more: Partial<Command> & { icon?: string } = {}): Command {
+  return { label, ownKeys: true, enabled: () => !!songs()?.song, run: () => run(songs()!), ...more };
+}
+/** Only in the tracker's patterns. */
+const inPatterns = () => !!songs()?.song && songs()!.view === "tracker";
+const mute = (v: number) =>
+  music(m.muteVoice(v + 1), (d) => d.toggleMute(v), { keys: [`ctrl+${v + 1}`], icon: `voice${v + 1}`, checked: () => !!((songs()?.mute ?? 0) & (1 << v)) });
+const u = {
+  play: music(m.playTune, (d) => d.play(false), { keys: [" "], icon: "run", enabled: () => !!songs()?.song && !songs()!.playing }),
+  playHere: music(m.playFromHere, (d) => d.play(true), { keys: ["shift+ "], icon: "runOnly", enabled: () => inPatterns() && !songs()!.playing }),
+  stop: music(m.stopMusic, (d) => d.stop(), { keys: ["escape", " "], icon: "stop", enabled: () => !!songs()?.song && (songs()!.playing || !!sound.status?.effect) }),
+  follow: music(m.follow, () => (mo.follow = !mo.follow), { keys: ["scrolllock"], icon: "follow", checked: () => mo.follow }),
+  octaveUp: music(m.octaveUp, () => (mo.octave = Math.min(7, mo.octave + 1)), { keys: ["*", "shift+*"], icon: "octaveUp", enabled: () => !!songs()?.song && mo.octave < 7 }),
+  octaveDown: music(m.octaveDown, () => (mo.octave = Math.max(0, mo.octave - 1)), { keys: ["/", "shift+/"], icon: "octaveDown", enabled: () => !!songs()?.song && mo.octave > 0 }),
+  nextInstrument: music(m.nextInstrument, (d) => d.chooseInstrument(1), { keys: ["+", "shift++"] }),
+  previousInstrument: music(m.previousInstrument, (d) => d.chooseInstrument(-1), { keys: ["-"] }),
+  up: music(m.transposeUp, (d) => d.transpose(1), { keys: ["ctrl+arrowup"], icon: "transposeUp", enabled: inPatterns }),
+  down: music(m.transposeDown, (d) => d.transpose(-1), { keys: ["ctrl+arrowdown"], icon: "transposeDown", enabled: inPatterns }),
+  octaveHigher: music(m.octaveHigher, (d) => d.transpose(12), { keys: ["ctrl+shift+arrowup"], enabled: inPatterns }),
+  octaveLower: music(m.octaveLower, (d) => d.transpose(-12), { keys: ["ctrl+shift+arrowdown"], enabled: inPatterns }),
+  insertRow: music(m.insertRow, (d) => d.insertRow(), { keys: ["insert"], icon: "insertRow", enabled: inPatterns }),
+  deleteRow: music(m.deleteRow, (d) => d.deleteRow(), { keys: ["shift+delete"], icon: "deleteRow", enabled: inPatterns }),
+  clear: music(m.clearCell, (d) => d.clear(), { keys: ["delete"], enabled: inPatterns }),
+  nextPattern: music(m.nextPattern, (d) => d.nextEntries(1), { keys: ["ctrl+pagedown"], enabled: inPatterns }),
+  previousPattern: music(m.previousPattern, (d) => d.nextEntries(-1), { keys: ["ctrl+pageup"], enabled: inPatterns }),
+  newPattern: music(m.newPattern, (d) => d.newPattern(false), { enabled: inPatterns }),
+  copyPattern: music(m.copyPattern, (d) => d.newPattern(true), { enabled: inPatterns }),
+  removeEntry: music(m.removeEntry, (d) => d.removeEntry(), { enabled: inPatterns }),
+  newTune: music(m.newTune, (d) => d.newTune(false)),
+  copyTune: music(m.copyTune, (d) => d.newTune(true)),
+  removeTune: music(m.removeTune, (d) => d.removeTune(), { enabled: () => (songs()?.song?.tunes.length ?? 0) > 1 }),
+  newInstrument: music(m.newInstrument, (d) => d.newInstrument(false)),
+  copyInstrument: music(m.copyInstrument, (d) => d.newInstrument(true)),
+  removeInstrument: music(m.removeInstrument, (d) => d.removeInstrument(), { enabled: () => (songs()?.song?.instruments.length ?? 0) > 1 }),
+  tracker: music(m.trackerView, (d) => (d.view = "tracker"), { keys: ["ctrl+alt+1"], checked: () => songs()?.view === "tracker" }),
+  effects: music(m.effectsView, (d) => (d.view = "effects"), { keys: ["ctrl+alt+2"], checked: () => songs()?.view === "effects" }),
+  playEffect: music(m.playEffect, (d) => d.playEffect(), { keys: ["ctrl+enter"], icon: "play", enabled: () => !!songs()?.song?.effects.length }),
+  removeEffect: music(m.removeEffect, (d) => d.removeEffect(), { enabled: () => !!songs()?.song?.effects.length }),
+  mute1: mute(0),
+  mute2: mute(1),
+  mute3: mute(2),
+  exportSid: music(m.exportSid, (d) => d.exportSid()),
+} satisfies Record<string, Command>;
+
+/** What a command does while a song is in front. */
+function onSong(c: Command, run: (d: MusicDesigner) => unknown, enabled: (d: MusicDesigner) => boolean): Command {
+  return {
+    ...c,
+    enabled: () => {
+      const d = designer();
+      return d instanceof MusicDesigner ? enabled(d) : c.enabled!();
+    },
+    run: () => {
+      const d = designer();
+      return d instanceof MusicDesigner ? run(d) : c.run();
     },
   };
 }
@@ -219,12 +285,26 @@ const c = {
   saveAll: { label: m.saveAll, keys: ["ctrl+shift+s"], icon: "saveAll", enabled: () => open() && ide.tabs.some((d) => d.dirty), run: () => ide.saveAll() },
   exit: { label: m.exit, keys: ["alt+f4"], ownKeys: true, run: () => ide.exit() },
 
+  newSong: { label: m.newSong, enabled: open, run: () => ide.addAssets("song") },
+
   undo: both(inEditor(m.undo, "undo", { keys: ["ctrl+z"], ownKeys: true, icon: "undo", enabled: own }), (d) => d.undo(), () => true),
   redo: both(inEditor(m.redo, "redo", { keys: ["ctrl+y"], ownKeys: true, icon: "redo", enabled: own }), (d) => d.redo(), () => true),
-  cut: onPicture(inEditor(m.cut, "editor.action.clipboardCutAction", { keys: ["ctrl+x"], ownKeys: true, enabled: own }), (d) => d.cut(), (d) => !!d.brush && !!d.selection),
-  copy: both(inEditor(m.copy, "editor.action.clipboardCopyAction", { keys: ["ctrl+c"], ownKeys: true }), (d) => d.copy(), (d) => (d instanceof PictureDesigner ? !!d.brush : !!d.now)),
+  cut: onSong(
+    onPicture(inEditor(m.cut, "editor.action.clipboardCutAction", { keys: ["ctrl+x"], ownKeys: true, enabled: own }), (d) => d.cut(), (d) => !!d.brush && !!d.selection),
+    (d) => d.cut(),
+    (d) => !!d.here && d.view === "tracker",
+  ),
+  copy: both(
+    inEditor(m.copy, "editor.action.clipboardCopyAction", { keys: ["ctrl+c"], ownKeys: true }),
+    (d) => d.copy(),
+    (d) => (d instanceof PictureDesigner ? !!d.brush : d instanceof MusicDesigner ? !!d.here && d.view === "tracker" : !!d.now),
+  ),
   paste: both(inEditor(m.paste, "editor.action.clipboardPasteAction", { keys: ["ctrl+v"], ownKeys: true, enabled: own }), (d) => d.paste(), (d) => d.canPaste),
-  selectAll: onPicture(inEditor(m.selectAll, "editor.action.selectAll", { keys: ["ctrl+a"], ownKeys: true }), (d) => d.selectAll(), (d) => !!d.picture),
+  selectAll: onSong(
+    onPicture(inEditor(m.selectAll, "editor.action.selectAll", { keys: ["ctrl+a"], ownKeys: true }), (d) => d.selectAll(), (d) => !!d.picture),
+    (d) => d.selectAll(),
+    (d) => !!d.here && d.view === "tracker",
+  ),
   find: inEditor(m.find, "actions.find", { keys: ["ctrl+f"], icon: "find" }),
   replace: inEditor(m.replace, "editor.action.startFindReplaceAction", { keys: ["ctrl+h"], enabled: own }),
   goToLine: { label: m.goToLine, keys: ["ctrl+g"], enabled: text, run: () => ide.goToLine() },
@@ -353,7 +433,7 @@ const always: Submenu[] = [
     ],
   },
   { label: m.viewMenu, items: () => [c.viewCode, c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, "-", c.nextProblem, c.previousProblem, "-", c.toolbar] },
-  { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newPicture, c.newFile, c.newFolder, "-", c.settings, c.cargo] },
+  { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newPicture, c.newSong, c.newFile, c.newFolder, "-", c.settings, c.cargo] },
   { label: m.buildMenu, items: () => [c.build, c.stop] },
   {
     label: m.debugMenu,
@@ -391,8 +471,51 @@ const imageMenu: Submenu = {
   ],
 };
 
+const presets: Submenu = {
+  label: m.newEffect,
+  items: () => PRESETS.map((p): Command => music(m.presets[p], (d) => d.newEffect(p))),
+};
+const midi: Submenu = {
+  label: m.midiInput,
+  items: () => [
+    { label: m.none, checked: () => mo.midi === null, run: () => chooseMidi(null) },
+    ...midiInputs.map((name): Command => ({ label: name.replaceAll("&", "&&"), checked: () => mo.midi === name, run: () => chooseMidi(name) })),
+  ],
+};
+/** The MIDI inputs, as they were when the menu was opened last. */
+let midiInputs: string[] = [];
+export async function refreshMidi(): Promise<void> {
+  midiInputs = await api.music.midiInputs().catch(() => []);
+}
+/** The tracker's own menu. */
+const musicMenu: Submenu = {
+  label: m.musicMenu,
+  items: () => [
+    ...[u.play, u.playHere, u.stop, u.follow, "-", u.tracker, u.effects, "-", u.octaveUp, u.octaveDown, u.nextInstrument, u.previousInstrument, "-"] as const,
+    ...[u.up, u.down, u.octaveHigher, u.octaveLower, u.insertRow, u.deleteRow, u.clear, "-"] as const,
+    ...[u.nextPattern, u.previousPattern, u.newPattern, u.copyPattern, u.removeEntry, "-", u.newTune, u.copyTune, u.removeTune, "-"] as const,
+    ...[u.newInstrument, u.copyInstrument, u.removeInstrument, "-", presets, u.playEffect, u.removeEffect, "-"] as const,
+    ...[u.mute1, u.mute2, u.mute3, "-", midi, "-", u.exportSid] as const,
+  ],
+};
+
 export const menus = (): Submenu[] =>
-  sprites() ? always.toSpliced(4, 0, spriteMenu) : tiles() ? always.toSpliced(4, 0, mapMenu) : pictures() ? always.toSpliced(4, 0, imageMenu) : always;
+  sprites()
+    ? always.toSpliced(4, 0, spriteMenu)
+    : tiles()
+      ? always.toSpliced(4, 0, mapMenu)
+      : pictures()
+        ? always.toSpliced(4, 0, imageMenu)
+        : songs()
+          ? always.toSpliced(4, 0, musicMenu)
+          : always;
+
+/** The tracker's own bar. */
+export const musicToolbar = (): (Command | "-")[] => [
+  ...[u.play, u.playHere, u.stop, u.follow, "-", u.octaveDown, u.octaveUp, "-", u.down, u.up, "-", u.insertRow, u.deleteRow, "-"] as const,
+  ...[u.mute1, u.mute2, u.mute3] as const,
+];
+export const musicKeys = (): Command[] => [...Object.values(u), c.undo, c.redo, c.cut, c.copy, c.paste, c.selectAll];
 
 /** The sprite editor's own bar. */
 export const spriteTools = (): (Command | "-")[] => [

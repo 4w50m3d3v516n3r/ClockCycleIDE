@@ -32,17 +32,18 @@ export function parts(label: string): [string, string, string] {
 /** The label without the mark, and without the dots: for buttons. */
 export const plain = (label: string): string => label.replace("&", "").replace(/…$/, "");
 
-/** "ctrl+k ctrl+d" -> "Ctrl+K, Ctrl+D" */
+/** Keys whose names aren't what they write. */
+const NAMES: Record<string, string> = { cancel: "Break", " ": "Space", scrolllock: "Scroll Lock", pageup: "PgUp", pagedown: "PgDn", escape: "Esc" };
+
+/** "ctrl+k ctrl+d" -> "Ctrl+K, Ctrl+D". The key itself can be "+" or " ". */
 export const keyText = (keys: string): string =>
   keys
-    .split(" ")
-    .map((stroke) =>
-      stroke
-        .split("+")
-        .map((k) => (k === "cancel" ? "Break" : k.replace("arrow", "")))
-        .map((k) => k.charAt(0).toUpperCase() + k.slice(1))
-        .join("+"),
-    )
+    .split(/ (?=\S)/)
+    .map((stroke) => {
+      const [, mods, key] = /^((?:ctrl\+|alt\+|shift\+)*)(.+)$/.exec(stroke) ?? ["", "", stroke];
+      const name = NAMES[key!] ?? key!.replace("arrow", "");
+      return [...mods!.split("+").filter(Boolean), name].map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join("+");
+    })
     .join(", ");
 
 type Stroke = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "shiftKey"> & { code?: string };

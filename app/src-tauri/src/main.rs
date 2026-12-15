@@ -6,6 +6,7 @@ mod commands;
 mod config;
 mod debugger;
 mod language_server;
+mod music;
 
 use std::sync::Mutex;
 
@@ -30,6 +31,7 @@ pub struct State {
     pub converting: std::sync::atomic::AtomicU64,
     /// The C64's characters, from VICE, once they were needed.
     pub characters: Mutex<Option<Vec<u8>>>,
+    pub music: music::Music,
 }
 
 fn main() {
@@ -54,6 +56,7 @@ fn main() {
                 photo: Mutex::default(),
                 converting: Default::default(),
                 characters: Mutex::default(),
+                music: music::Music::default(),
             });
             // Without clipboard access, WebView2 asks the person for permission when they choose Paste in a menu.
             let mut window = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?.enable_clipboard_access();
@@ -93,6 +96,16 @@ fn main() {
             assets::picture_take,
             assets::picture_forget,
             assets::picture_export,
+            music::music_play,
+            music::music_stop,
+            music::music_jam,
+            music::music_release,
+            music::music_effect,
+            music::music_mute,
+            music::music_status,
+            music::music_export,
+            music::midi_inputs,
+            music::midi_open,
             commands::entry_create,
             commands::entry_rename,
             commands::entry_delete,
@@ -132,6 +145,7 @@ fn main() {
                 // VICE stays open: somebody may still be playing.
                 let s = app.state::<State>();
                 s.language.stop();
+                s.music.stop();
                 // The C64 runs on without the debugger.
                 *s.debugger.lock().unwrap() = None;
                 if let Some(j) = s.job.lock().unwrap().take() {

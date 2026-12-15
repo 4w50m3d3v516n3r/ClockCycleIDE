@@ -13,6 +13,7 @@ Approved on 2026-12-14. The SDK is used unchanged (spec, rule 9). Evidence for t
 | Compiler | behind a *toolchain host* interface: WSL2 now, native later | the compiler is Linux-only today |
 | Emulator | VICE 3.10 or newer, as its own process | CPU history is new in 3.10; its GPL code stays separate |
 | SID sound | `resid-rs` first, `libresidfp` as the alternative | pure Rust, 6581 and 8580, simple build |
+| 6502 assembly | own two-pass assembler in `cc-6502` for the music player, not the SDK's `llvm-mc` in WSL | the IDE joins the player and a song's tables in 5 ms, also in the window's engine, without WSL. Only the player's simple syntax is needed (decided in M6) |
 | Licence | **IDE: GPL-3.0-or-later.** C64-side player: MIT or Apache-2.0 | both SID engines are GPL, see §9 |
 | Build tool | use `cargo-c64` as a library, don't replace it | one way to build, the same as on the command line |
 
@@ -76,6 +77,7 @@ flowchart TD
   dbg["cc-debug"] --> elf["cc-dwarf"]
   dbg --> vice["cc-vice"]
   audio["cc-audio"] --> sid["cc-sid"]
+  audio --> assets
   sid --> cpu["cc-6502"]
   learn["cc-learn"] --> build
 ```
@@ -90,7 +92,7 @@ flowchart TD
 | `cc-vic` | VIC-II modes, palettes, cell rules. The one place that knows what is legal |
 | `cc-paint` | drawing engine: only dots, no colours |
 | `cc-web` | the editors' engine as WebAssembly: `cc-assets` and `cc-paint` behind one function |
-| `cc-6502`, `cc-sid`, `cc-audio` | CPU core, SID with register log, output through `cpal` |
+| `cc-6502`, `cc-sid`, `cc-audio` | CPU core with every opcode and its cycles, and an assembler; SID with register log; the engine, output through `cpal`, MIDI through `midir` |
 | `cc-dwarf`, `cc-vice`, `cc-debug` | DWARF reader (`gimli`), monitor client, debugger logic |
 | `cc-dap`, `cc-mcp`, `cc-cli` | thin programs around the core |
 | `cc-learn` | courses, checks, progress |
@@ -262,12 +264,41 @@ A stub in the C64's memory could do more later. VICEBOOT speaks VICE's protocol,
 ## 8. Music engine
 
 The editor never synthesises a note itself. It writes song data, and the **real 6502 player** runs in `cc-6502` with `cc-sid`
-behind it, on the audio thread. Cycles per frame are counted there, which gives the raster-time display for free.
+behind it. Cycles per frame are counted there, which gives the raster-time display for free.
 
-- The player is our own crate (`c64/cc64-player`), assembled by the SDK's toolchain. The IDE loads the resulting binary.
-- `cc-6502` is checked with public 6502 test suites and against register logs from VICE.
-- First export path: a `.prg` or `.sid` at $A000, which the SDK's `SidTune` can play today. A native crate with step-table effects follows.
-- The audio thread never allocates or waits. Edits reach it through a lock-free queue.
+```mermaid
+flowchart LR
+  text["*.song.ron"] --> song["cc-assets::song: read, compile"]
+  player["c64/cc64-player/player.s"] --> song
+  song -- "bytes for $A000" --> engine["cc-audio: Engine (its own thread)"]
+  engine -- "samples, lock-free ring" --> device["cpal callback"]
+  song -- "bytes for $A000" --> code["src/assets.rs: SidTune::from_prg"]
+  song --> sid[".sid (PSID)"]
+```
+
+- **The player** (`c64/cc64-player/player.s`, MIT or Apache-2.0) is plain 6502 assembly. The IDE appends a song's tables to it as
+  `.byte` lines and assembles both with its own assembler (`cc_6502::asm`) for $A000. The same bytes play in the tracker, in the
+  program and in an exported PSID. Init at $A000 (A = tune), play at $A003, the requests for effects and notes at $A009–$A00C.
+- **In the program** the generated code hands the bytes to the SDK's `SidTune::from_prg`, which copies them to $A000 and calls play each
+  frame. A sound effect writes its number to $A009 (`mem::ram_write`); the player starts it in the next frame, borrows the effect's voice
+  and gives it back. The memory planner shows $A000 and the biggest song there.
+- **In the IDE** `cc-audio`'s engine runs on its own thread: each frame one call of play, then reSID for that frame's cycles, with each
+  SID write at its cycle. It keeps 60 ms ahead of the device. The `cpal` callback only takes samples from a lock-free ring (`rtrb`); it
+  never allocates or waits. Edits reach the engine as commands through a channel.
+- **What is shown follows what is heard.** The engine notes each frame's state (rows, raster time, registers) with the number of its first
+  sample; the window asks for the newest one whose sample the device has taken. Only samples from the engine count, so a late start
+  doesn't shift the display. Where a voice is comes from the player's own pointers: the compiler knows where each row and each orderlist
+  entry begins.
+- **Tests are silent**: with `CLOCKCYCLE_SILENT` the engine runs at a device's pace without a device.
+- `cc-6502` passes Klaus Dormann's functional test and Tom Harte's single-step tests for every documented and stable undocumented opcode,
+  with cycles (`crates/cc-6502/tests/suite.rs`, the files aren't in the repository).
+
+| Song | Text | Read | Player and song compiled | Bytes for the C64 |
+|---|---|---|---|---|
+| A new file: 3 patterns of 16 rows | 3.5 KB, 135 lines | 0.6 ms | 4.7 ms | 2,353 |
+| 33 patterns of 64 rows | 54 KB, 2,115 lines | 3.1 ms | 6.2 ms | 5,323 |
+
+The room from $A000 to $BFFF is 8 KB; the compiler says so when a song needs more.
 
 ## 9. Licences
 

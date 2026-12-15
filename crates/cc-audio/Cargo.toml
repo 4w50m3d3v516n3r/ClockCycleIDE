@@ -1,0 +1,18 @@
+[package]
+name = "cc-audio"
+description = "Plays songs: the 6502 player and the SID in the emulator, out of the PC's speakers, and notes from MIDI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cc-assets.workspace = true
+cc-sid.workspace = true
+cpal = "0.18"
+midir = "0.11"
+rtrb = "0.4"
+serde.workspace = true
+
+[lints]
+workspace = true

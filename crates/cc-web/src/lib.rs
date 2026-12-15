@@ -4,6 +4,8 @@
 use cc_assets::edit::{Change, Edit, difference};
 use cc_assets::picture::{Mode, Picture as Image, PictureEdit};
 use cc_assets::sheet::{Sheet, Sprite};
+use cc_assets::song::Song;
+use cc_assets::song_edit::SongEdit;
 use cc_assets::world::World;
 use cc_assets::world_edit::{WorldEdit, paint_cells};
 use cc_paint::{Picture, Point, Tool, Turn};
@@ -45,6 +47,14 @@ enum Question {
     EditWorld {
         text: String,
         edit: WorldEdit,
+    },
+    /// Music and sound effects.
+    ReadSong {
+        text: String,
+    },
+    EditSong {
+        text: String,
+        edit: SongEdit,
     },
     /// A picture for the whole screen.
     ReadPicture {
@@ -224,6 +234,10 @@ fn change(old: &str, new: &Sheet) -> Option<Change> {
     difference(old, &new.write())
 }
 
+fn read_song(text: &str) -> Result<Song, Value> {
+    Song::read(text).map_err(|p| json!({ "text": p.text, "line": p.line, "column": p.column }))
+}
+
 fn answer(q: Question) -> Result<Value, Value> {
     let read = |t: &str| Sheet::read(t).map_err(|p| json!({ "text": p.text, "line": p.line, "column": p.column }));
     Ok(match q {
@@ -263,6 +277,12 @@ fn answer(q: Question) -> Result<Value, Value> {
             let mut w = read_world(&text)?;
             w.edit(edit).map_err(|e| json!({ "text": e }))?;
             json!(difference(&text, &w.write()))
+        }
+        Question::ReadSong { text } => json!(read_song(&text)?.shown()),
+        Question::EditSong { text, edit } => {
+            let mut s = read_song(&text)?;
+            s.edit(edit).map_err(|e| json!({ "text": e }))?;
+            json!(difference(&text, &s.write()))
         }
         Question::ReadPicture { text } => json!(shown_picture(&read_picture(&text)?)),
         Question::EditPicture { text, edit } => {
@@ -389,6 +409,21 @@ mod tests {
         let p = get(json!({ "ask": "paint", "width": 3, "cells": [0, 0, 0, 0, 0, 0], "tool": "box", "points": [[1, 0], [2, 1]], "brush": [[5]] }));
         assert_eq!(p["ok"], json!([0, 5, 5, 0, 5, 5]));
         assert!(get(json!({ "ask": "editWorld", "text": empty, "edit": { "op": "removeMap", "map": 0 } }))["error"]["text"].is_string());
+    }
+
+    #[test]
+    fn songs() {
+        let text = Song::new().write();
+        let shown = get(json!({ "ask": "readSong", "text": text }));
+        assert_eq!(shown["ok"]["patterns"][0][0], "E-4 01 ...");
+        assert_eq!(shown["ok"]["model"], "Mos6581");
+        let mut rows = shown["ok"]["patterns"][0].clone();
+        rows[0] = json!("F-4 01 ...");
+        let c = get(json!({ "ask": "editSong", "text": text, "edit": { "op": "pattern", "index": 0, "rows": rows } }));
+        assert_eq!(c["ok"]["text"].as_str().unwrap().trim(), "\"F-4 01 ...\",");
+        let e = get(json!({ "ask": "editSong", "text": text, "edit": { "op": "addEffect", "preset": "explosion" } }));
+        assert!(e["ok"]["text"].as_str().unwrap().contains("EXPLOSION"));
+        assert!(get(json!({ "ask": "readSong", "text": "(" }))["error"]["line"].is_number());
     }
 
     #[test]

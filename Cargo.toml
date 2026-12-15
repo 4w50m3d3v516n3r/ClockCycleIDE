@@ -24,6 +24,8 @@ cc-paint = { path = "crates/cc-paint" }
 cc-assets = { path = "crates/cc-assets" }
 cc-plan = { path = "crates/cc-plan" }
 cc-formats = { path = "crates/cc-formats" }
+cc-audio = { path = "crates/cc-audio" }
+cc-sid = { path = "crates/cc-sid" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"
@@ -50,4 +52,11 @@ opt-level = 3
 [profile.dev.package.zune-jpeg]
 opt-level = 3
 [profile.dev.package.image-webp]
+opt-level = 3
+# The same for sound: reSID computes every cycle of the C64, about a million per second.
+[profile.dev.package.resid-rs]
+opt-level = 3
+[profile.dev.package.cc-6502]
+opt-level = 3
+[profile.dev.package.cc-sid]
 opt-level = 3

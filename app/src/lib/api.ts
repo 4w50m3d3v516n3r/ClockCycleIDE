@@ -195,6 +195,37 @@ export interface ConvertSettings {
   lower: boolean;
 }
 
+/** Where a voice is: the entry of its orderlist, the pattern and the row. */
+export interface MusicPosition {
+  entry: number | null;
+  pattern: number;
+  row: number;
+}
+/** What is heard now. */
+export interface MusicStatus {
+  /** The tune that plays, from 0. */
+  tune: number | null;
+  positions: [MusicPosition | null, MusicPosition | null, MusicPosition | null];
+  /** Cycles of the player in a frame: the last, over the last 50 frames, and the most since the tune began. */
+  raster: { last: number; average: number; peak: number };
+  /** The SID's 25 registers. */
+  registers: number[];
+  envelopes: [number, number, number];
+  effect: boolean;
+  mute: number;
+  /** The last 20 ms of sound. */
+  scope: number[];
+  /** Bytes of the player, and of the song. */
+  size: [number, number];
+  error: string | null;
+}
+export interface MidiNote {
+  /** MIDI's number: 60 is middle C. */
+  key: number;
+  /** 0: the key came up. */
+  velocity: number;
+}
+
 function channel<T>(on: (message: T) => void): Channel<T> {
   const c = new Channel<T>();
   c.onmessage = on;
@@ -251,6 +282,19 @@ export const api = {
   startLanguage: (on: (message: string | null) => void) => invoke<{ cargoConfig: string }>("language_start", { on: channel(on) }),
   sendLanguage: (message: string) => invoke<void>("language_send", { message }),
   stopLanguage: () => invoke<void>("language_stop"),
+  music: {
+    /** A tune from 0; `from`: the entry of each voice's orderlist to begin with. */
+    play: (song: string, tune: number, from: [number, number, number] | null) => invoke<void>("music_play", { song, tune, from }),
+    stop: () => invoke<void>("music_stop"),
+    jam: (song: string, note: number, instrument: number, voice: number) => invoke<void>("music_jam", { song, note, instrument, voice }),
+    release: () => invoke<void>("music_release"),
+    effect: (song: string, effect: number) => invoke<void>("music_effect", { song, effect }),
+    mute: (voices: number) => invoke<void>("music_mute", { voices }),
+    status: () => invoke<MusicStatus>("music_status"),
+    export: (song: string, file: string, title: string, author: string) => invoke<void>("music_export", { song, file, title, author }),
+    midiInputs: () => invoke<string[]>("midi_inputs"),
+    midiOpen: (name: string | null, on: (n: MidiNote) => void) => invoke<void>("midi_open", { name, on: channel(on) }),
+  },
   debug: {
     load: () => invoke<unknown>("debug_settings_load"),
     save: (value: unknown) => invoke<void>("debug_settings_save", { value }),

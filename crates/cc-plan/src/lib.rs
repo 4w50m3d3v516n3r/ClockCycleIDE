@@ -18,6 +18,8 @@ const SECOND: (u32, u32) = (0xC400, 0xC7E8);
 const SHAPES: u32 = 0xD000;
 const CHARACTERS: (u32, u32) = (0xD800, 0xE000);
 const DOTS: (u32, u32) = (0xE000, 0xFF40);
+/// Songs from the tracker: SidTune copies the player and the song there when a tune begins.
+const MUSIC: u32 = 0xA000;
 /// The shapes of sprites lie before the characters. While a picture is shown, the text isn't
 /// there and they have twice the room.
 const ROOM: u32 = 32;
@@ -77,6 +79,11 @@ impl Uses {
 /// The names that the code from `cc-assets` gives to shapes.
 pub fn is_shapes(symbol: &str) -> bool {
     symbol.contains("assets::") && (symbol.ends_with("_SHAPES") || symbol.ends_with("_OVERLAY"))
+}
+
+/// The name that the code from `cc-assets` gives to the bytes of a song and its player, with their address first.
+pub fn is_music(symbol: &str) -> bool {
+    symbol.contains("assets::") && symbol.ends_with("::_BYTES")
 }
 
 pub fn plan(m: &Memory, uses: Uses) -> Plan {
@@ -143,6 +150,18 @@ pub fn plan(m: &Memory, uses: Uses) -> Plan {
     } else if m.high > 0 {
         areas.push(area(Kind::Program, (0xE000, 0xE000 + m.high), "Program, under the KERNAL"));
     }
+    // Several song files take turns there: the biggest counts.
+    let music = m.symbols.iter().filter(|s| is_music(&s.name)).map(|s| s.size.saturating_sub(2)).max();
+    if let Some(size) = music {
+        areas.push(area(Kind::Graphics, (MUSIC, MUSIC + size), "Music: the player and the song"));
+        if m.end > MUSIC {
+            problems.push(format!(
+                "The program ends at ${:04X}, but the music is put at $A000 when it plays. The program must be {} bytes smaller",
+                m.end,
+                m.end - MUSIC
+            ));
+        }
+    }
     areas.retain(|a| a.to > a.from);
     Plan { areas, shapes, problems }
 }
@@ -185,5 +204,10 @@ mod tests {
         assert!(says(memory(0x3000, 0, 33), sprites).contains("33 shapes, and the SDK has room for 32"));
         assert_eq!(says(memory(0x3000, 0, 64), Uses { shapes: true, ..picture }), "");
         assert!(says(memory(0x3000, 500, 0), picture).contains("500 bytes"));
+        let mut m = memory(0xA100, 0, 0);
+        m.symbols.push(Symbol { name: "game::assets::music::_BYTES".into(), address: 0x2000, size: 3002 });
+        let p = plan(&m, Uses::default());
+        assert!(p.areas.contains(&Area { kind: Kind::Graphics, from: 0xA000, to: 0xA000 + 3000, name: "Music: the player and the song" }));
+        assert!(p.problems.join("").contains("256 bytes smaller"), "{:?}", p.problems);
     }
 }

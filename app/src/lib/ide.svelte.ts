@@ -16,11 +16,13 @@ import { fromBuild, fromPlan, merge, treeChanges, type Problem } from "./problem
 import { SpriteDesigner } from "./sprites.svelte";
 import { TileDesigner } from "./tiles.svelte";
 import { PictureDesigner } from "./picture.svelte";
+import { MusicDesigner } from "./music.svelte";
 import { t } from "./strings";
 
 export const SPRITES = ".sprites.ron";
 export const TILES = ".tiles.ron";
 export const PICTURE = ".picture.ron";
+export const SONG = ".song.ron";
 
 /** A file in the editor. */
 export class Doc {
@@ -35,7 +37,7 @@ export class Doc {
   view: editor.ICodeEditorViewState | null = null;
   timer: ReturnType<typeof setTimeout> | undefined;
   /** Some files are drawn, not typed. */
-  readonly designer: SpriteDesigner | TileDesigner | PictureDesigner | null;
+  readonly designer: SpriteDesigner | TileDesigner | PictureDesigner | MusicDesigner | null;
   /** The person wants to see the text behind it. */
   asCode = $state(false);
 
@@ -50,7 +52,9 @@ export class Doc {
         ? new TileDesigner(model)
         : path?.endsWith(PICTURE)
           ? new PictureDesigner(model)
-          : null;
+          : path?.endsWith(SONG)
+            ? new MusicDesigner(model)
+            : null;
   }
 
   get designing(): boolean {
@@ -565,10 +569,15 @@ class Ide {
   }
 
   /** A new file for sprites, or for characters, tiles and maps, in the folder `assets`. */
-  async addAssets(kind: "sprites" | "tiles" | "picture"): Promise<void> {
-    const ask: [string, string, string] = { sprites: [t.nameOfSprites, "sprites", SPRITES], tiles: [t.nameOfWorld, "world", TILES], picture: [t.nameOfPicture, "title", PICTURE] }[kind] as [string, string, string];
+  async addAssets(kind: "sprites" | "tiles" | "picture" | "song"): Promise<void> {
+    const ask: [string, string, string] = {
+      sprites: [t.nameOfSprites, "sprites", SPRITES],
+      tiles: [t.nameOfWorld, "world", TILES],
+      picture: [t.nameOfPicture, "title", PICTURE],
+      song: [t.nameOfSong, "music", SONG],
+    }[kind] as [string, string, string];
     const answer = await dialogs.prompt(ask[0], ask[1]);
-    const name = answer?.replace(/\.(sprites|tiles|picture)\.ron$|\.ron$/, "").trim();
+    const name = answer?.replace(/\.(sprites|tiles|picture|song)\.ron$|\.ron$/, "").trim();
     if (!name) return;
     const path = `assets/${name}${ask[2]}`;
     this.folders.add("assets");

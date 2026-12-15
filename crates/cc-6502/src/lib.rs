@@ -1,5 +1,8 @@
 //! The C64's processor (6510): its 256 instructions, also the undocumented ones, as text and
-//! with the places where they lead.
+//! with the places where they lead. `cpu` runs them.
+
+pub mod asm;
+pub mod cpu;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {

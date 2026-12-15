@@ -30,6 +30,8 @@ pub fn assets_new(s: S, path: String) -> R<()> {
         World::default().write()
     } else if path.ends_with(generate::PICTURE) {
         Picture::new(Mode::Multicolor).write()
+    } else if path.ends_with(generate::SONG) {
+        cc_assets::song::Song::new().write()
     } else {
         Sheet::default().write()
     };

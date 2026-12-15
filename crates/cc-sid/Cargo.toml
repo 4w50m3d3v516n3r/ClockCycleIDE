@@ -1,0 +1,15 @@
+[package]
+name = "cc-sid"
+description = "The SID through reSID, and a machine that runs a player and records what it writes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cc-6502.workspace = true
+resid-rs = "1.1"
+serde.workspace = true
+
+[lints]
+workspace = true

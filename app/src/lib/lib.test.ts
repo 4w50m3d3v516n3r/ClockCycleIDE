@@ -85,7 +85,10 @@ describe("menus and shortcuts", () => {
     expect(plain("&New Project…")).toBe("New Project");
   });
   it("writes keys as people know them", () => {
-    expect(["ctrl+k ctrl+d", "f5", "ctrl+cancel", "ctrl+."].map(keyText)).toEqual(["Ctrl+K, Ctrl+D", "F5", "Ctrl+Break", "Ctrl+."]);
+    expect(["ctrl+k ctrl+d", "f5", "ctrl+cancel", "ctrl+.", "shift+ ", " ", "shift++", "ctrl+pagedown"].map(keyText)).toEqual([
+      ...["Ctrl+K, Ctrl+D", "F5", "Ctrl+Break", "Ctrl+."],
+      ...["Shift+Space", "Space", "Shift++", "Ctrl+PgDn"],
+    ]);
   });
   it("reads keys", () => {
     const e = { key: "S", ctrlKey: true, altKey: false, shiftKey: true };

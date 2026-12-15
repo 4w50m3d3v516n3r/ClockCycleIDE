@@ -478,6 +478,90 @@ fn start() {
     assert!(cc_plan::Uses::of(&program).picture, "the memory plan knows of the picture");
 }
 
+/// A song from the tracker plays with the SDK's SidTune, and a sound effect borrows a voice.
+#[test]
+#[ignore = "needs the SDK, its compiler and VICE"]
+fn music_from_the_tracker_plays() {
+    use cc_assets::song::{Song, frequency, parse_note};
+    let (host, job, dir) = (host(), Job::default(), tempfile::tempdir().unwrap());
+    let project = host.create(dir.path(), "music-test", "hello", &job).unwrap();
+    let song = Song::new();
+    let c = song.compile(None).unwrap();
+    std::fs::create_dir(project.join("assets")).unwrap();
+    std::fs::write(project.join("assets/music.song.ron"), song.write()).unwrap();
+    std::fs::write(
+        project.join("src/main.rs"),
+        r#"#![no_std]
+#![no_main]
+mod assets;
+use c64::prelude::*;
+c64::main!(start);
+fn start() {
+    assets::music::TITLE.play();
+    mem::ram_write(0x033C, 1);
+    while mem::ram_read(0x033D) == 0 {}
+    assets::music::COIN.play();
+    mem::ram_write(0x033C, 2);
+    loop {}
+}
+"#,
+    )
+    .unwrap();
+    let seen = Mutex::new(Vec::new());
+    let b = host.build(&project, false, &job, &|e| seen.lock().unwrap().push(e)).unwrap_or_else(|e| panic!("{e}: {seen:?}"));
+    let seen = seen.into_inner().unwrap();
+    assert!(!seen.iter().any(|e| matches!(e, Event::Diagnostic(_))), "not even a warning: {seen:?}");
+
+    let vice = cc_vice::find(std::env::var_os("CC_VICE").map(PathBuf::from).as_deref()).expect("a VICE");
+    let v =
+        Guard(Vice::start(&vice.path, Some(&host.to_local(&b.prg)), Model::Pal, &dir.path().join("vicerc"), &["-minimized", "-sounddev", "dummy"]).unwrap());
+    let ram = |first: u16, last: u16| {
+        let mut m = v.0.monitor().unwrap();
+        let r = m.read_ram(first, last).unwrap();
+        m.resume().unwrap();
+        drop(m);
+        // VICE speaks with one at a time.
+        std::thread::sleep(Duration::from_millis(300));
+        r
+    };
+    let until = Instant::now() + Duration::from_secs(60);
+    while ram(0x033C, 0x033C)[0] != 1 {
+        assert!(Instant::now() < until, "the music doesn't begin");
+    }
+    // The player is at $A000, as the IDE made it: its code up to the jump that changes.
+    let code = c.label("cm_jump") + 1 - 0xA000;
+    assert_eq!(ram(0xA000, 0xA000 + code - 1), c.bytes[..code as usize], "the player");
+    // It plays: the voices move through their patterns, and voice 1 has a note of the melody.
+    let label = |n: &str| c.label(n);
+    let first = ram(label("v_plo"), label("v_phi") + 2);
+    std::thread::sleep(Duration::from_millis(1500));
+    let later = ram(label("v_plo"), label("v_phi") + 2);
+    assert_ne!(first, later, "the patterns go on");
+    let f = ram(label("v_flo"), label("v_fhi") + 2);
+    let melody: Vec<u16> =
+        ["E-4", "G-4", "A-4", "B-4", "D-5", "D-4", "F-4", "G-4", "A-4", "C-5"].iter().map(|n| frequency(parse_note(n).unwrap(), song.video)).collect();
+    let voice1 = u16::from_le_bytes([f[0], f[3]]);
+    assert!(melody.iter().any(|m| m.abs_diff(voice1) < 300), "voice 1 is at {voice1}, which isn't near a note of the melody");
+
+    // The coin: the request is taken, the effect plays on voice 3 and ends.
+    let mut m = v.0.monitor().unwrap();
+    m.write(cc_vice::monitor::bank::RAM, 0x033D, &[1]).unwrap();
+    m.resume().unwrap();
+    drop(m);
+    let until = Instant::now() + Duration::from_secs(10);
+    while ram(0x033C, 0x033C)[0] != 2 {
+        assert!(Instant::now() < until, "the effect isn't asked for");
+    }
+    // It lasts 15 frames, too short to watch: where its pointer stopped tells. At the end of its steps.
+    std::thread::sleep(Duration::from_millis(1000));
+    let (request, active) = (label("req_fx"), label("fx_active"));
+    let pointer = ram(label("fx_plo"), label("fx_phi"));
+    let end = label("fx_0") + 4 * song.effects[0].steps.len() as u16;
+    assert_eq!(u16::from_le_bytes([pointer[0], pointer[1]]), end, "the effect played to its end");
+    assert_eq!(ram(active, active), [0], "and the tune has its voice back");
+    assert_eq!(ram(request, request), [0]);
+}
+
 /// The SDK changes: this shows when one of its templates doesn't fit to the IDE any more.
 #[test]
 #[ignore = "needs the SDK and its compiler"]

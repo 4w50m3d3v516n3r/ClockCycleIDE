@@ -1,4 +1,4 @@
-//! The sources of a program's graphics. They are text, so that the window treats them like
+//! The sources of a program's graphics and music. They are text, so that the window treats them like
 //! code: undoing, saving and bringing back after a crash are the same.
 
 pub mod edit;
@@ -6,6 +6,8 @@ pub mod generate;
 pub mod live;
 pub mod picture;
 pub mod sheet;
+pub mod song;
+pub mod song_edit;
 pub mod stage;
 pub mod world;
 pub mod world_edit;

@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::picture::{Mode, Picture};
 use crate::sheet::{Sheet, Sprite};
+use crate::song::Song;
 use crate::world::World;
 use crate::{Problem, write_safely};
 
@@ -14,8 +15,9 @@ pub const CODE: &str = "src/assets.rs";
 pub const SPRITES: &str = ".sprites.ron";
 pub const TILES: &str = ".tiles.ron";
 pub const PICTURE: &str = ".picture.ron";
+pub const SONG: &str = ".song.ron";
 /// The files that become code.
-const KINDS: [&str; 3] = [SPRITES, TILES, PICTURE];
+const KINDS: [&str; 4] = [SPRITES, TILES, PICTURE, SONG];
 
 /// The first line: so we know that the file is ours.
 const MARK: &str = "// Made by ClockCycleIDE from the files in the folder `assets`. Don't change it: the next build writes it anew.";
@@ -40,6 +42,8 @@ enum What {
     Tiles(World, crate::world::Blocks),
     /// With the bytes of its file for the SDK; none for PETSCII.
     Picture(Picture, Vec<u8>),
+    /// With the player and the song as bytes.
+    Song(Song, Vec<u8>),
 }
 
 /// All shapes with the end of their names in the program, such as `::ships::RUN_SHAPES`.
@@ -99,6 +103,8 @@ pub fn update(project: &Path) -> Result<bool, Vec<FileProblem>> {
             Sheet::read(&text).map(What::Sprites).map_err(|p| vec![p])
         } else if name.ends_with(PICTURE) {
             picture(&text)
+        } else if name.ends_with(SONG) {
+            song(&text)
         } else {
             tiles(&text)
         };
@@ -145,7 +151,7 @@ fn module(name: &str) -> String {
 
 fn write(sources: &[Source]) -> String {
     let mut t = format!(
-        "{MARK}\n// You may use this code under the MIT license or the Apache License 2.0, as you like.\n#![allow(dead_code)]\n#![cfg_attr(rustfmt, rustfmt::skip)]\n\nuse c64::color_ram;\nuse c64::gfx::{{self, Actor, Characters, Picture, Shapes}};\nuse c64::mem::{{self, VideoLayout}};\nuse c64::tiles::{{Map, Tiles, View}};\nuse c64::vic::{{self, Color, Sprite}};\n\n"
+        "{MARK}\n// You may use this code under the MIT license or the Apache License 2.0, as you like.\n#![allow(dead_code)]\n#![cfg_attr(rustfmt, rustfmt::skip)]\n\nuse c64::color_ram;\nuse c64::gfx::{{self, Actor, Characters, Picture, Shapes}};\nuse c64::mem::{{self, VideoLayout}};\nuse c64::sound::{{self, SidTune}};\nuse c64::tiles::{{Map, Tiles, View}};\nuse c64::vic::{{self, Color, Sprite}};\n\n"
     );
     let w = &mut t;
     // Writing to a String can't fail.
@@ -162,6 +168,7 @@ fn write(sources: &[Source]) -> String {
             }
             What::Tiles(world, blocks) => level(w, world, blocks),
             What::Picture(p, file) => picture_code(w, p, file),
+            What::Song(song, file) => song_code(w, song, file),
         }
         w.push_str("}\n\n");
     }
@@ -226,6 +233,38 @@ fn picture(text: &str) -> Result<What, Vec<Problem>> {
             }])
         }
     }
+}
+
+/// A song and its player, for $A000.
+fn song(text: &str) -> Result<What, Vec<Problem>> {
+    let song = Song::read(text).map_err(|p| vec![p])?;
+    let c = song.compile(None).map_err(|e| vec![Problem { line: 1, column: 1, text: e }])?;
+    Ok(What::Song(song, c.bytes))
+}
+
+fn song_code(w: &mut String, song: &Song, player: &[u8]) {
+    let _ = writeln!(w, "    /// The player and the music, a program for ${:04X}.", crate::song::ADDRESS);
+    // Names with _ can't be those of tunes and effects.
+    w.push_str("    static _PLAYER: super::SidTune = super::SidTune::from_prg(&_BYTES);\n");
+    for (n, t) in song.tunes.iter().enumerate() {
+        let _ = writeln!(w, "    pub static {}: super::Song = super::Song {{ tune: &_PLAYER, number: {} }};", t.name, n + 1);
+    }
+    for (n, e) in song.effects.iter().enumerate() {
+        let _ = writeln!(
+            w,
+            "    /// On voice {}.\n    pub static {}: super::SoundEffect = super::SoundEffect {{ tune: &_PLAYER, number: {} }};",
+            e.voice,
+            e.name,
+            n + 1
+        );
+    }
+    let address = crate::song::ADDRESS.to_le_bytes();
+    let file: Vec<u8> = address.iter().chain(player).copied().collect();
+    let _ = writeln!(w, "    static _BYTES: [u8; {}] = [", file.len());
+    for row in file.chunks(40) {
+        let _ = writeln!(w, "        {},", row.iter().map(|b| format!("0x{b:02X}")).collect::<Vec<_>>().join(", "));
+    }
+    w.push_str("    ];\n");
 }
 
 fn picture_code(w: &mut String, p: &Picture, file: &[u8]) {
@@ -428,6 +467,29 @@ mod tests {
         let e = update(p).unwrap_err();
         let line = w.write().lines().position(|l| l.contains("\"WALL\"")).unwrap() + 1;
         assert_eq!((e[0].file.as_str(), e[0].problem.line), ("assets/world.tiles.ron", line));
+    }
+
+    #[test]
+    fn songs_become_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path();
+        std::fs::create_dir_all(p.join("assets")).unwrap();
+        std::fs::write(p.join("assets/music.song.ron"), Song::new().write()).unwrap();
+        assert!(update(p).unwrap());
+        let t = std::fs::read_to_string(p.join(CODE)).unwrap();
+        assert!(t.contains("pub mod music {"), "{t}");
+        assert!(t.contains("    static _PLAYER: super::SidTune = super::SidTune::from_prg(&_BYTES);"));
+        assert!(t.contains("    pub static TITLE: super::Song = super::Song { tune: &_PLAYER, number: 1 };"));
+        assert!(t.contains("    pub static COIN: super::SoundEffect = super::SoundEffect { tune: &_PLAYER, number: 1 };"));
+        assert!(t.contains("        0x00, 0xA0, 0x4C, 0x10, 0xA0,"), "the load address, then the player");
+        // The player's place for requests is where the runtime looks.
+        assert_eq!(Song::new().compile(None).unwrap().label("req_fx"), 0xA009);
+        assert!(RUNTIME.contains("const REQUEST: u16 = 0xA009;"));
+        // A mistake in the song stops the build, at its line.
+        let text = Song::new().write().replacen("tempo: 6", "tempo: 0", 1);
+        std::fs::write(p.join("assets/music.song.ron"), &text).unwrap();
+        let e = update(p).unwrap_err();
+        assert_eq!(e[0].problem.line, text.lines().position(|l| l.contains("\"TITLE\"")).unwrap() + 1, "{e:?}");
     }
 
     #[test]

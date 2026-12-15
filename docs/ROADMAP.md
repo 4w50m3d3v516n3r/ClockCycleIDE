@@ -24,8 +24,8 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M2 | Debugger v1 ([manual](manual/README.md#the-debugger)) | done, approved 2026-12-14 | G-05 | stepping through optimised code feels jumpy |
 | M3 | Asset pipeline, sprites, memory planner ([manual](manual/README.md#sprites)) | done, approved 2026-12-15 | G-06, G-07, G-11 | `.spd` newer than version 1 |
 | M4 | Map and charset editor ([manual](manual/README.md#maps)) | done, approved 2026-12-15 | G-08 | CTM files: none to test with yet |
-| M5 | Image editor v1 | 6–8 | G-09 (PETSCII) | quality of photo conversion |
-| M6 | SID engine, tracker, effects | 8–10 | G-10 | the 6502 player; nobody but you can judge the sound |
+| M5 | Image editor v1 ([manual](manual/README.md#pictures)) | done, approved 2026-12-15 | G-09 (PETSCII) | quality of photo conversion |
+| M6 | SID engine, tracker, effects ([manual](manual/README.md#music)) | done, approved 2026-12-15 | G-10 | the 6502 player; nobody but you can judge the sound |
 | M7 | Tracker formats, presets | 5–7 | – | undocumented formats, see below |
 | M8 | Debugger v2 | 3–4 | – | call stack without frame information |
 | M9 | Image editor v2 | 6–8 | G-09 (FLI) | cycle-exact FLI display code |
@@ -64,6 +64,11 @@ curves, polygons and gradients.
 
 **M6 Music.** CPU and SID core, the 6502 player, tracker with MIDI, instrument tables, effects designer, raster-time display.
 Plan listening sessions with you every two weeks. *Done when* a tune and effects from the IDE play in a game example.
+*Done 2026-12-15.* Our own CPU core (Dormann and Harte test suites pass) and assembler; the player in `c64/cc64-player`; tracker with
+orderlists, patterns, instruments with wave, pulse and filter tables, vibrato, hard restart, 12 pattern commands; on-screen piano, PC keys
+and MIDI; sound-effect designer with eight presets; raster time, registers and oscilloscope; PSID export. The tests check the player's SID
+writes frame by frame, and VICE plays a tune and an effect from a song file. Not yet: multispeed, two SIDs, imports (M7). The sound itself
+needs your ears.
 
 **M7 Formats and presets.** `.sng` first, since its format is documented. Then SWM, CT and SF2 by importance. PSID, PRG and WAV export.
 Register-log analysis of HVSC tunes on your PC, and an original preset library. *Done when* the compatibility matrix is filled and tested.

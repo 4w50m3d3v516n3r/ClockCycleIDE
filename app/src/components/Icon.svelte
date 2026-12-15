@@ -48,6 +48,16 @@
     mirror: { line: "M8 1.5v13", fill: "M6.5 5L2 8l4.5 3z M9.5 5L14 8l-4.5 3z" },
     mirrorDown: { line: "M1.5 8h13", fill: "M5 6.5L8 2l3 4.5z M5 9.5L8 14l3-4.5z" },
     clash: { line: "M2 2h12v12h-12z M8 2v12 M2 8h12", fill: "M8.6 2.6h4.8v4.8H8.6z", color: "var(--bad)" },
+    follow: { line: "M2.5 2.5h11v11h-11z M2.5 6.5h11", fill: "M8 8.5l3 3h-6z" },
+    octaveUp: { line: "M3 13.5v-8l2-2l2 2v8 M10.5 9V2 M8 4.5l2.5-2.5l2.5 2.5" },
+    octaveDown: { line: "M3 13.5v-8l2-2l2 2v8 M10.5 2v7 M8 6.5l2.5 2.5l2.5-2.5" },
+    transposeUp: { line: "M8 13.5V3 M4.5 6.5L8 3l3.5 3.5" },
+    transposeDown: { line: "M8 2.5V13 M4.5 9.5L8 13l3.5-3.5" },
+    insertRow: { line: "M1.5 3.5h13 M1.5 12.5h13 M8 5.5v5 M5.5 8h5" },
+    deleteRow: { line: "M1.5 3.5h13 M1.5 12.5h13 M5.5 8h5" },
+    voice1: { line: "M2 9.5l2.5-5l2.5 9l2.5-9l2.5 9l2-4.5", fill: "M12.5 1.5h2v3h-2z" },
+    voice2: { line: "M2 9.5l2.5-5l2.5 9l2.5-9l2.5 9l2-4.5", fill: "M12.5 1.5h2v1.2h-2z M12.5 3.3h2v1.2h-2z" },
+    voice3: { line: "M2 9.5l2.5-5l2.5 9l2.5-9l2.5 9l2-4.5", fill: "M12.5 1h2v1h-2z M12.5 2.5h2v1h-2z M12.5 4h2v1h-2z" },
     fix: { line: "M2 2h12v12h-12z M8 2v12 M2 8h12 M9.5 5l1.5 1.5L13.5 3", color: "var(--good)" },
   };
   let { name }: { name: string } = $props();

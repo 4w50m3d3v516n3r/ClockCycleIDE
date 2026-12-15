@@ -46,6 +46,7 @@ async function start() {
       ...environment,
       CLOCKCYCLE_TEST: config,
       CLOCKCYCLE_VICE_OPTIONS: "-minimized -sounddev dummy",
+      CLOCKCYCLE_SILENT: "1",
       WEBVIEW2_USER_DATA_FOLDER: join(dir, "webview"),
       // The window is outside of the screen; it must be drawn all the same.
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding`,
@@ -1000,6 +1001,110 @@ fn start() {
   await menu(page, "View", "Memory Map");
   await page.getByRole("cell", { name: /picture/i }).first().waitFor();
   await shot(page, "25-picture-map");
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.keyboard.press("Shift+F5");
+  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+
+  step("the tracker: a tune and a sound effect, composed in the IDE, played by a game");
+  const songFile = join(projects, "hello-c64/assets/music.song.ron");
+  await menu(page, "Project", "Add New Music");
+  await page.locator("dialog input").fill("music");
+  await page.keyboard.press("Enter");
+  await page.locator(".tab.active", { hasText: "music.song.ron" }).waitFor();
+  const patterns = page.getByRole("grid", { name: "Patterns" });
+  await patterns.focus();
+  // Notes with the keys of the PC, from row 0 of voice 1: Q to T are C to G an octave above Z.
+  await page.keyboard.press("Home");
+  for (const k of ["q", "w", "e", "r", "t"]) await page.keyboard.press(k);
+  await page.keyboard.press("1");
+  // A command in the next row: C0F, the volume.
+  for (const k of ["ArrowRight", "ArrowRight", "ArrowRight", "c", "0", "f"]) await page.keyboard.press(k);
+  await page.keyboard.press("Control+s");
+  await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
+  let songText = readFileSync(songFile, "utf8");
+  for (const row of ["C-5 01 ...", "D-5 01 ...", "E-5 01 ...", "F-5 01 ...", "G-5 01 ...", "=== .. ...", "... .. C0F"]) assert(songText.includes(`"${row}",`), row);
+  // It plays: where each voice is, and how long the player needs. The IDE is silent in this test.
+  await page.keyboard.press("Home");
+  await page.keyboard.press(" ");
+  const raster = page.getByText(/cycles \(.* lines\) on average/);
+  await raster.waitFor();
+  await page.locator(".cell.heard").first().waitFor();
+  const cycles = Number(/(\d+) cycles/.exec(await raster.innerText())[1]);
+  assert(cycles > 100 && cycles < 3000, `${cycles} cycles`);
+  const sizes = /(\d+) player, (\d+) song/.exec(await page.getByText(/bytes from \$A000/).innerText()).slice(1).map(Number);
+  await shot(page, "26-tracker");
+  await page.keyboard.press("Escape");
+  await page.getByText("When something plays").waitFor({ timeout: 5000 }).catch(() => {});
+  // A sound effect from a preset.
+  await page.getByRole("tab", { name: "Sound effects" }).click();
+  await page.getByLabel("To begin with").selectOption("explosion");
+  await page.getByRole("button", { name: "New sound effect" }).click();
+  await page.getByRole("button", { name: "2: EXPLOSION" }).waitFor();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await shot(page, "27-effects");
+  // The menu, and the keys of the tracker once.
+  once(await letters(page.getByRole("menubar")), "menu bar with Music");
+  await page.getByRole("menubar").getByRole("menuitem", { name: "Music", exact: true }).click();
+  const musicMenu = page.getByRole("menu", { name: "Music", exact: true });
+  once(await letters(musicMenu), "Music");
+  const musicShortcuts = (await musicMenu.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
+  for (const name of ["New Sound Effect", "MIDI Input"]) {
+    await musicMenu.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
+    const sub = page.getByRole("menu", { name, exact: true });
+    await sub.waitFor();
+    once(await letters(sub), name);
+    await page.keyboard.press("ArrowLeft");
+    await sub.waitFor({ state: "detached" });
+  }
+  await shot(page, "28-music-menu");
+  once([...keys, ...musicShortcuts], "shortcuts with those for music");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+s");
+  await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
+  songText = readFileSync(songFile, "utf8");
+  assert(songText.includes('name: "EXPLOSION",'));
+  // The game: the tune, and the explosion every second.
+  const sid = join(dir, "music.sid");
+  await invoke("music_export", { song: songText, file: sid, title: "TITLE", author: "" });
+  const program = [...readFileSync(sid)].slice(0x7c + 2);
+  assert(program.length > sizes[0] + sizes[1], "the explosion is in the exported program");
+  writeFileSync(
+    main,
+    `#![no_std]
+#![no_main]
+mod assets;
+c64::main!(start);
+fn start() {
+    assets::music::TITLE.play();
+    loop {
+        c64::vic::wait_frames(50);
+        assets::music::EXPLOSION.play();
+    }
+}
+`,
+  );
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.locator(".view-line", { hasText: "assets::music::TITLE" }).waitFor();
+  await page.keyboard.press("F5");
+  await status(page, "The program runs", 120_000);
+  const musicThere = Date.now() + 60_000;
+  for (;;) {
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Break All" }).click();
+    await status(page, "Stopped");
+    const ram = await read("ram", 0xa000, program.length);
+    // The player's first bytes, and the song as the tracker wrote it.
+    if (ram.slice(0, 9).join() !== program.slice(0, 9).join() || ram.slice(sizes[0]).join() !== program.slice(sizes[0]).join()) {
+      assert(Date.now() < musicThere, "the music isn't at $A000");
+      await page.keyboard.press("F5");
+      await status(page, "The program runs");
+      continue;
+    }
+    break;
+  }
+  await menu(page, "View", "Memory Map");
+  await page.getByRole("cell", { name: /Music/ }).first().waitFor();
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.keyboard.press("Shift+F5");
   await page.getByRole("button", { name: "Start Debugging" }).waitFor();
