@@ -1,0 +1,21 @@
+# One second after the program's start: it has long written everything.
+frames = 50
+
+[[expect]]
+what = "the border"
+at = "$d020"
+mask = 15
+show = "color"
+equals = 2
+
+[[expect]]
+what = "the background"
+at = "$d021"
+mask = 15
+show = "color"
+equals = 0
+
+[[expect]]
+what = "the screen"
+text = "I can code"
+row = 2

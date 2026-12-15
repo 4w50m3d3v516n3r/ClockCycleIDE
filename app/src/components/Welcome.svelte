@@ -1,9 +1,18 @@
 <script lang="ts">
   import { baseName } from "../lib/format";
   import { ide } from "../lib/ide.svelte";
+  import { learn } from "../lib/learn.svelte";
   import { t } from "../lib/strings";
+  import Lessons from "./Lessons.svelte";
+  import Review from "./Review.svelte";
+  import Splitter from "./Splitter.svelte";
+
+  let right = $state(340);
 </script>
 
+<!-- Help > Courses works without a project, too: the lessons are on the right, as in the workbench. -->
+<div class="window" style:--right={ide.view.lessons ? `5px ${right}px` : "0 0"}>
+<div class="left">
 <main class="scroll">
   <div class="page">
     <header>
@@ -29,9 +38,19 @@
     </section>
   </div>
 </main>
+{#if learn.review}{#key learn.review.proposal.id}<Review r={learn.review} />{/key}{/if}
+</div>
+{#if ide.view.lessons}
+  <div><Splitter bind:size={right} min={240} max={700} vertical reverse label={t.lessons} /></div>
+  <aside><Lessons /></aside>
+{/if}
+</div>
 
 <style>
+  .window { height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--right); }
+  .left { position: relative; min-height: 0; min-width: 0; }
   main { height: 100%; }
+  aside { min-height: 0; min-width: 0; border-left: 1px solid var(--line); }
   .page { max-width: 680px; margin: 12vh auto 40px; padding: 0 24px; display: grid; gap: 28px; }
   .actions { display: flex; gap: 10px; align-items: center; }
   .actions button { padding: 8px 18px; }

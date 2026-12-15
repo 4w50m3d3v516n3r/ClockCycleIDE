@@ -1,0 +1,18 @@
+# The ball reaches the floor after about 52 frames; a ball that bounces is still on its way at frame 300.
+frames = 300
+
+[[expect]]
+what = "the ball's Y"
+sprite = 0
+field = "y"
+frame = 300
+changed_since = 296
+say = "The ball should still be bouncing at frame 300, but it lies still: its Y is {value}."
+
+[[expect]]
+what = "the ball's Y"
+sprite = 0
+field = "y"
+frame = 300
+between = [50, 221]
+say = "The ball should stay between the screen's top and the floor, but its Y is {value}."

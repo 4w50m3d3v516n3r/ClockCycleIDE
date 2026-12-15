@@ -26,6 +26,8 @@ $pictures = [ordered]@{
     "26-fli"          = "fli"
     "26-tracker"      = "tracker"
     "27-effects"      = "effects"
+    "31-lessons"      = "lessons"
+    "32-review"       = "review"
 }
 $missing = @()
 foreach ($p in $pictures.GetEnumerator()) {

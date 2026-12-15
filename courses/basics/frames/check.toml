@@ -1,0 +1,26 @@
+# The border changes at about frame 50, 100, 150 ...: between 60 and 90 it stays, by 110 it has changed.
+frames = 110
+
+[[expect]]
+what = "the border"
+at = "$d020"
+mask = 15
+show = "color"
+frame = 90
+same_since = 60
+say = "The border changed between frame 60 and frame 90: it should change only once a second, every 50 frames. Now it is {value}."
+
+[[expect]]
+what = "the border"
+at = "$d020"
+mask = 15
+show = "color"
+changed_since = 60
+say = "The border should have a new colour a second later, but it is still {value}."
+
+[[expect]]
+what = "the background"
+at = "$d021"
+mask = 15
+show = "color"
+equals = 0

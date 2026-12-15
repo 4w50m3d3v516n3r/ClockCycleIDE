@@ -1,0 +1,27 @@
+frames = 25
+
+[[expect]]
+what = "sprite 0"
+sprite = 0
+field = "on"
+equals = 1
+
+[[expect]]
+what = "sprite 0's X"
+sprite = 0
+field = "x"
+equals = 124
+say = "Sprite 0's X should be 124 (100 on the screen), but it is {value}."
+
+[[expect]]
+what = "sprite 0's Y"
+sprite = 0
+field = "y"
+equals = 130
+say = "Sprite 0's Y should be 130 (80 on the screen), but it is {value}."
+
+[[expect]]
+what = "sprite 1, the bird,"
+sprite = 1
+field = "on"
+equals = 1

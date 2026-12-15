@@ -44,10 +44,13 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `docs/hardware` | the C64's hardware for Help; the manual is the other book there. `app/src-tauri/src/help.rs` makes pages of them |
 | `crates/cc-plan` | the memory map and its conflicts. The SDK's places at run time are only here |
 | `crates/cc-web` | `cc-assets` and `cc-paint` as WebAssembly for the window |
+| `crates/cc-learn` | the lessons: `lesson.rs` reads one, `library.rs` the courses, `check.rs` is what an exercise must do, `machine.rs` the VICE that checks it, `proposal.rs` changes that wait for a person, `drift.rs` whether lessons still fit the SDK. `tests/courses.rs` checks every lesson in VICE (`CC_LESSONS=a,b`) |
+| `courses/` | five courses, MIT or Apache-2.0: `<course>/NN-<id>.md` and the exercise in `<course>/<id>/` (start, `solution/`, `check.toml`). `sdk-api.txt`: the SDK's items they were written for |
+| `crates/cc-mcp` | the MCP server for Claude (`docs/MCP.md`): `tools.rs` has the tools. `cc-mcp api-snapshot` writes `courses/sdk-api.txt` |
 | `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
 | `toolhost/` | `cc-toolhost`: the Linux side, around the SDK's `cargo-c64`. Its own workspace |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
-| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
+| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
 | `app/e2e/run.mjs` | drives the real window, compiler and VICE |
 
 ## Commands
@@ -133,6 +136,13 @@ started, and nothing else.
   that calls `scroll_to` later than line 85 or so does all of it in the step's frame and needs two.
 - `mem::ram_write` and `ram_copy_in` write the RAM below the chips, and slowly. `Scroller::place` only moves a figure: `show()` it first.
 - The tool host takes the end of its standard input as "cancel": started by hand, it needs one that stays open (`< <(sleep 900)`).
+- A check counts frames from the program's `SYS` address, not from VICE's start: the KERNAL and autostart take 3.2 s, and differently
+  long with other ROMs. `-initbreak reset` stops VICE before anything ran, so the checkpoints are in place in time.
+- A program that the KERNAL's timer interrupt can interrupt misses a raster line now and then: a test program that counts frames by
+  polling needs `SEI`.
+- VICE's monitor reads the SID's `$D41B` and `$D41C` as 0 without side effects. `Monitor::read_as_processor` reads them as the
+  processor does; never use it on a CIA, whose interrupts it would clear.
+- rustdoc's `all.html` is empty with the SDK's nightly: `cc-mcp` takes the SDK's items from the pages' names (`fn.name.html`).
 - rust-mos has no rustdoc. The SDK's reference comes from rustup's nightly in WSL, for the PC, as the SDK's `xtask` does it; run from
   outside `c64-rs`, or its 6502 settings come along, and with `--locked`, or cargo writes the SDK's `Cargo.lock`.
 
@@ -154,4 +164,5 @@ the program doesn't compile at `opt-level = 0`.
 - M7 tracker formats, SID player, presets: done, approved 2026-12-15. Open: SID-Wizard, songs too big for our 254 table steps
 - M8 debugger v2: done, approved 2026-12-15. Open: the Ultimate only against a pretend device
 - M9 image editor v2: done, approved 2026-12-15. Open: layers, IFLI, character modes as pictures, VICE's palettes, the viewer's FLI on NTSC
-- M10 docs, gallery, demo effects: done 2026-12-15, waiting for approval. Effects only where the SDK has them (decided 2026-12-15). Open: DYCP, sine scroller, tech-tech, plasma, rotozoomer, vector lines, demo framework, VSP, AGSP
+- M10 docs, gallery, demo effects: done, approved 2026-12-15. Effects only where the SDK has them (decided 2026-12-15). Open: DYCP and DYSP (the SDK has them now), tech-tech, plasma, rotozoomer, vector lines, demo framework, VSP, AGSP
+- M11 learning module and MCP: done 2026-12-15, waiting for approval. Open: `cc-mcp` in the installer (M12)

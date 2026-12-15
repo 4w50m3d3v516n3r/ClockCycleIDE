@@ -274,6 +274,10 @@ impl Job {
         s.stdin = None;
     }
 
+    pub fn is_cancelled(&self) -> bool {
+        self.0.lock().unwrap().cancelled
+    }
+
     fn begin(&self, stdin: ChildStdin) -> Result<()> {
         let mut s = self.0.lock().unwrap();
         if s.cancelled {

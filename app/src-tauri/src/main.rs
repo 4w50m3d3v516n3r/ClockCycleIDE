@@ -7,6 +7,7 @@ mod config;
 mod debugger;
 mod help;
 mod language_server;
+mod learn;
 mod music;
 
 use std::sync::Mutex;
@@ -33,6 +34,7 @@ pub struct State {
     /// The C64's characters, from VICE, once they were needed.
     pub characters: Mutex<Option<Vec<u8>>>,
     pub music: music::Music,
+    pub learning: learn::Learning,
 }
 
 fn main() {
@@ -58,6 +60,7 @@ fn main() {
                 converting: Default::default(),
                 characters: Mutex::default(),
                 music: music::Music::default(),
+                learning: learn::Learning::default(),
             });
             // Without clipboard access, WebView2 asks the person for permission when they choose Paste in a menu.
             let mut window = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?.enable_clipboard_access();
@@ -152,6 +155,16 @@ fn main() {
             debugger::debug_write,
             debugger::debug_address,
             debugger::debug_code,
+            learn::learn_library,
+            learn::learn_lesson,
+            learn::learn_see,
+            learn::learn_answer,
+            learn::learn_exercise,
+            learn::learn_program,
+            learn::learn_project_lesson,
+            learn::learn_check,
+            learn::learn_proposal,
+            learn::learn_decide,
             commands::language_start,
             commands::language_send,
             commands::language_stop,

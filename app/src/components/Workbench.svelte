@@ -32,9 +32,13 @@
   import Splitter from "./Splitter.svelte";
   import Tiles from "./Tiles.svelte";
   import Watch from "./Watch.svelte";
+  import Lessons from "./Lessons.svelte";
+  import Review from "./Review.svelte";
+  import { learn } from "../lib/learn.svelte";
 
   let side = $state(230);
   let bottom = $state(230);
+  let right = $state(340);
   const errors = $derived(count(ide.problems, "error"));
   const warnings = $derived(count(ide.problems, "warning"));
   const data = [
@@ -67,7 +71,12 @@
   }
 </script>
 
-<div class="window" style:--side={ide.view.files ? `${side}px 5px` : "0 0"} style:--bottom={ide.view.panels ? `5px minmax(0, ${bottom}px)` : "0 0"}>
+<div
+  class="window"
+  style:--side={ide.view.files ? `${side}px 5px` : "0 0"}
+  style:--right={ide.view.lessons ? `5px ${right}px` : "0 0"}
+  style:--bottom={ide.view.panels ? `5px minmax(0, ${bottom}px)` : "0 0"}
+>
   {#if ide.view.files}
     <aside><FileTree /></aside>
     <div class="split-side"><Splitter bind:size={side} min={140} max={500} vertical label={t.files} /></div>
@@ -112,7 +121,13 @@
       {/if}
     </div>
     {#if !ide.active && fileInFront}<p class="empty quiet">{t.noFile}</p>{/if}
+    {#if learn.review}{#key learn.review.proposal.id}<Review r={learn.review} />{/key}{/if}
   </div>
+
+  {#if ide.view.lessons}
+    <div class="split-right"><Splitter bind:size={right} min={240} max={700} vertical reverse label={t.lessons} /></div>
+    <aside class="right"><Lessons /></aside>
+  {/if}
 
   {#if ide.view.panels}
     <div class="split-bottom"><Splitter bind:size={bottom} min={90} max={700} label={t.output} /></div>
@@ -154,7 +169,9 @@
 </div>
 
 <style>
-  .window { height: 100%; display: grid; grid-template: minmax(0, 1fr) var(--bottom) 26px / var(--side) minmax(0, 1fr); }
+  .window { height: 100%; display: grid; grid-template: minmax(0, 1fr) var(--bottom) 26px / var(--side) minmax(0, 1fr) var(--right); }
+  .split-right { grid-row: 1 / 4; grid-column: 4; }
+  .right { grid-row: 1 / 4; grid-column: 5; min-height: 0; min-width: 0; border-left: 1px solid var(--line); }
   aside { grid-row: 1 / 4; grid-column: 1; min-height: 0; min-width: 0; }
   .split-side { grid-row: 1 / 4; grid-column: 2; }
   .middle { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }

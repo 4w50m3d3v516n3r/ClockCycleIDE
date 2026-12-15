@@ -18,6 +18,8 @@ Approved on 2026-12-14. The SDK is used unchanged (spec, rule 9). Evidence for t
 | Build tool | use `cargo-c64` as a library, don't replace it | one way to build, the same as on the command line |
 | Help | in the browser, as Visual Studio's: the manual and the hardware reference rendered from Markdown (`pulldown-cmark`); the SDK's reference from the PC's rustdoc in WSL | rust-mos has no rustdoc; the SDK builds its own docs the same way (decided in M10) |
 | Examples | complete projects in `examples/`, built into the IDE by `cc-examples`; tested in stock VICE with `-limitcycles` and `-exitscreenshot` | the same picture on every run, no monitor needed (decided in M10) |
+| Lessons | Markdown with TOML front matter in `courses/`, one `## ` heading per step; an exercise is a project with a `check.toml`. Checked in a VICE that nobody sees, stopped at line 0 of each frame through the binary monitor | the same text is the lesson, the diff Claude proposes and what a person reviews; frames counted from the program's start make a check the same on every run (decided in M11) |
+| MCP | `cc-mcp`, newline-delimited JSON-RPC on standard input and output, no SDK of its own: the IDE's crates and settings. Changes to lessons are proposals in `courses/.proposals/`, accepted in the IDE's diff view | the spec: never a silent overwrite (decided in M11) |
 
 ## 2. Processes
 
@@ -67,7 +69,8 @@ flowchart TD
   app["cc-app (Tauri)"] --> project & build & dbg & assets & audio & learn
   cli["cc-cli"] --> build & assets
   dap["cc-dap"] --> dbg
-  mcp["cc-mcp"] --> project & build & dbg & learn
+  mcp["cc-mcp"] --> project & build & learn & examples & formats
+  mcp --> vice
   build["cc-build"] --> project["cc-project"]
   build --> assets["cc-assets"]
   formats["cc-formats"] --> assets
@@ -83,7 +86,7 @@ flowchart TD
   audio["cc-audio"] --> sid["cc-sid"]
   audio --> assets
   sid --> cpu["cc-6502"]
-  learn["cc-learn"] --> build
+  learn["cc-learn"] --> build & vice
 ```
 
 | Crate | Contents |
@@ -99,8 +102,8 @@ flowchart TD
 | `cc-examples` | the gallery: `examples/*/` with their `example.toml`, into a new project with the disk's files in `Cargo.toml` and `small` in `project.toml`; `tests/vice.rs` builds and runs each |
 | `cc-6502`, `cc-sid`, `cc-audio` | CPU core with every opcode and its cycles, an assembler, the cycles of each line of a `.s` file for the editor's margin (`timing.rs`); SID with register log, a small C64 for SID files (`c64.rs`), PSID and RSID (`file.rs`), what a player does (`analyse.rs`); the engine, output through `cpal`, MIDI through `midir`, WAV |
 | `cc-dwarf`, `cc-vice`, `cc-debug` | DWARF reader (`gimli`), monitor client, debugger logic |
-| `cc-dap`, `cc-mcp`, `cc-cli` | thin programs around the core |
-| `cc-learn` | courses, checks, progress |
+| `cc-dap`, `cc-mcp`, `cc-cli` | thin programs around the core. `cc-mcp`: `tools.rs` has the tools, `sdk.rs` the SDK's inventory from its rustdoc pages |
+| `cc-learn` | courses and lessons (`lesson.rs`, `library.rs`), what an exercise must do (`check.rs`) and the C64 that checks it (`machine.rs`), progress and badges, proposals and their diff, the drift check (`drift.rs`) |
 
 **C64-side crates.** What the SDK does not offer, and we may not add there, lives in `c64/` in this repository: sprite sets and multiplexer,
 richer tiles, extra picture formats, the music player. These crates use only the SDK's public API and are MIT or Apache-2.0, because they
@@ -392,6 +395,7 @@ outline aren't in M9's list and wait.
 | SDK | generated modules and examples compile with the current SDK; each line of Rust in an example's README is a line of its program (`cc-examples`); the cycle counts agree with the SDK's comments (`cc-6502/tests/sdk_cycles.rs`) |
 | VICE | headless, `-debugcart` and `-limitcycles`; pictures compared on a fixed frame, as the SDK does. The examples: `-limitcycles`, `-exitscreenshot`, `-seed 1`, and the WAV sound device, because without sound VICE doesn't compute the SID that a program reads |
 | Debugger | a fixed program: stop on a line, check known variable values |
+| Lessons | each lesson's programs build, each exercise's start fails its check and its solution passes, in VICE (`cc-learn/tests/courses.rs`); the MCP server as a client speaks to it (`cc-mcp/tests/protocol.rs`) |
 | UI | `app/e2e/run.mjs` drives the real window through WebView2's debugging port, with the real compiler and VICE; it also makes the screenshots for the manual |
 
 `scripts/check.ps1` does all checks, `-All` also those with VICE. CI (`.github/workflows/ci.yml`) takes the SDK's newest commit, also
@@ -400,7 +404,24 @@ repository. A self-hosted runner on your PC solves that at first.
 
 **Signing.** Tauri's `signCommand` can call `signtool` with the certificate on the USB token. CI builds unsigned files; a script on your PC signs.
 
-## 12. Plugin boundaries
+## 12. Lessons and their checks
+
+A course is a folder in `courses/` with a `course.toml` and its lessons, `NN-<id>.md`. A lesson's exercise is the folder `<id>/`: the
+start (`src/main.rs`, maybe `assets/` and `project.toml`), the solution in `solution/`, and `check.toml`. **Open the exercise** makes a
+project of the start, marked with `lesson.toml`; **Check Exercise** builds it, as Run would, and hands the program to `cc-learn`.
+
+The check starts VICE with `-initbreak reset`, a fixed seed and the WAV sound device, minimised. A checkpoint on the program's `SYS`
+address stops it where the program begins; from there it steps from frame to frame: a checkpoint on every address with the condition
+`RL == $00`, then one with `RL == $01` so that it doesn't stop again in the same line. Frame 50 is one second after the program began,
+on every run (3.3 s for 250 frames, 3.2 of them VICE's start and the KERNAL's). At each frame that an expectation names, the check
+reads what it needs: memory and chips through the CPU's view, sprites from the VIC's registers, text through `$D018` and CIA 2, dots
+from `DISPLAY_GET`. A failed expectation says what it wanted and what it found, in words.
+
+The drift check (`cc-learn/src/drift.rs`, `docs_check_drift` in MCP, `cc-learn/tests/courses.rs` in `check.ps1 -All`) builds each
+program of each lesson, and wants each exercise's start to fail its check and its solution to pass. Code in a lesson's text must be a
+line of its programs, as in the examples' READMEs.
+
+## 13. Plugin boundaries
 
 No public plugin system in version 1. The internal seams are traits: `Target` (debug targets), `ToolHost` (compilers), `Importer`/`Exporter`
 (formats) and `Generator` (SDK versions). DAP and MCP are the public interfaces.

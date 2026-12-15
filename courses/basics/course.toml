@@ -1,0 +1,4 @@
+title = "C64 & SDK Basics"
+about = "Your first program, the screen and its colours, and a loop that runs 50 times a second."
+order = 1
+badge = "READY."

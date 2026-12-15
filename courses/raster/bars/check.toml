@@ -1,0 +1,20 @@
+# Line 80 is dot row 29 of the screen, line 180 row 129: the bars' middles are rows 33 and 133.
+frames = 50
+
+[[expect]]
+what = "the first bar"
+dot = [160, 33]
+equals = 2
+say = "The bar at line 80 should be red, but there the picture is {value}."
+
+[[expect]]
+what = "the second bar"
+dot = [160, 133]
+equals = 2
+say = "A second bar at line 180 should be red, but there the picture is {value}."
+
+[[expect]]
+what = "the space between the bars"
+dot = [160, 80]
+equals = 0
+say = "Between the bars the background should stay black, but it is {value}."

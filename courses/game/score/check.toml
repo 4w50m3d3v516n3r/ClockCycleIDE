@@ -1,0 +1,9 @@
+# The ball bounces at about frame 52, 156 and 260: at frame 300 the score is 30. The screen isn't at $0400 here: the
+# SDK moves it for the sprites, and the check finds it.
+frames = 300
+
+[[expect]]
+what = "the score"
+text = "Score: 00030"
+row = 0
+say = "After three bounces row 0 should show \"Score: 00030\", but it shows \"{value}\"."

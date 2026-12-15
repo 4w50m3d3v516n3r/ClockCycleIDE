@@ -1,0 +1,4 @@
+title = "Raster Tricks & Demo Effects"
+about = "The VIC draws the picture line by line. Change it in the middle, and the C64 shows more than it can."
+order = 5
+badge = "Demo Scener"

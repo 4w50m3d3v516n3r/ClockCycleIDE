@@ -1,0 +1,17 @@
+# The ball reaches the bird after about 90 frames.
+frames = 150
+
+[[expect]]
+what = "the bird"
+sprite = 1
+field = "on"
+frame = 50
+equals = 1
+say = "The bird should be there before the ball reaches it, at frame 50, but it is gone."
+
+[[expect]]
+what = "the bird"
+sprite = 1
+field = "on"
+equals = 0
+say = "The ball has met the bird: the bird should be gone at frame 150, but it is still there."

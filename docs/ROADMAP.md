@@ -29,8 +29,8 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M7 | Tracker formats, presets ([manual](manual/README.md#import-and-export)) | done, approved 2026-12-15 | – | SID-Wizard: nothing to test with yet |
 | M8 | Debugger v2 ([manual](manual/README.md#the-debugger)) | done, approved 2026-12-15 | – | call stack without frame information; the Ultimate is tested against a pretend device only |
 | M9 | Image editor v2 ([manual](manual/README.md#pictures)) | done, approved 2026-12-15 | G-09 (FLI) | cycle-exact FLI display code |
-| M10 | Docs, gallery, demo effects ([manual](manual/README.md#examples)) | done 2026-12-15, waiting for approval | G-07, G-12, G-13 | effects the SDK doesn't have yet |
-| M11 | Learning module, MCP | 6–8 | – | amount of content to write |
+| M10 | Docs, gallery, demo effects ([manual](manual/README.md#examples)) | done, approved 2026-12-15 | G-07, G-12, G-13 | effects the SDK doesn't have yet |
+| M11 | Learning module, MCP ([manual](manual/README.md#lessons), [MCP](MCP.md)) | done 2026-12-15, waiting for approval | – | amount of content to write |
 | M12 | Installer, polish, release | 4–6 | G-03 | WSL2 on a clean PC |
 | | **Total** | **61–82** | | |
 
@@ -113,6 +113,13 @@ manual's pictures from the end-to-end test. Not yet: the effects of G-13, VSP an
 
 **M11 Learning and MCP.** Course player, automatic checks, five courses, drift check. A read-only MCP server (inventory, build, run,
 screenshot) is small and useful to us earlier, so it can come with M2. *Done when* an exercise is checked automatically and Claude can update a lesson.
+Done 2026-12-15: five courses with 14 lessons, each with an exercise, quizzes of all three kinds (choice, a register's value, the
+line with the bug) and whole programs that open as projects. **Help > Courses** and **View > Lessons** show them beside the editor;
+**Build > Check Exercise** runs the program in a VICE nobody sees, frame by frame from the program's start, and says in words what is
+not yet as the lesson asks; hints come one per failed check; progress, **Continue** and badges. `cc-mcp` with the spec's tools:
+`sdk_inventory` compares the SDK's public items with `courses/sdk-api.txt`, `learning_update` and `learning_create` only propose,
+the IDE shows the proposal in Monaco's diff view to accept or reject; `docs_check_drift` builds and checks lessons, examples and
+snippets. The MCP server isn't in the installer yet (M12). The SDK now has DYCP and DYSP (`fx::sine`, after M10): G-13 can begin.
 
 **M12 Release.** Signed installer, performance, accessibility, German. *Done when* it installs and works on a clean Windows PC.
 

@@ -21,6 +21,8 @@ pub struct Config {
     /// The projects opened last, the newest first.
     pub recent: Vec<PathBuf>,
     pub font_size: Option<u32>,
+    /// The courses, if not the IDE's own: for those who write lessons, the repository's.
+    pub courses: Option<PathBuf>,
 }
 
 impl Config {

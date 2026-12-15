@@ -1,0 +1,15 @@
+frames = 50
+
+[[expect]]
+what = "bitmap mode"
+at = "$d011"
+mask = 32
+equals = 32
+say = "The VIC isn't in bitmap mode: bit 5 of $D011 is off. Does the program show the picture?"
+
+[[expect]]
+what = "multicolour"
+at = "$d016"
+mask = 16
+equals = 16
+say = "The VIC isn't in multicolour: bit 4 of $D016 is off. Does the program show the picture?"

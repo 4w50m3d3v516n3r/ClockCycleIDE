@@ -1,0 +1,32 @@
+# The checker stops the C64 at line 0, above the screen: there the fine scrolling must be 0 in every frame.
+frames = 120
+
+[[expect]]
+what = "the fine scrolling above the row"
+at = "$d016"
+mask = 7
+frame = 41
+equals = 0
+say = "Above row 20 the screen should stand still, but its fine scrolling is {value}: the whole screen moves."
+
+[[expect]]
+what = "the fine scrolling above the row"
+at = "$d016"
+mask = 7
+frame = 44
+equals = 0
+say = "Above row 20 the screen should stand still, but its fine scrolling is {value}: the whole screen moves."
+
+[[expect]]
+what = "the fine scrolling above the row"
+at = "$d016"
+mask = 7
+frame = 47
+equals = 0
+say = "Above row 20 the screen should stand still, but its fine scrolling is {value}: the whole screen moves."
+
+[[expect]]
+# The text comes in from the right, a character every 8 frames: after 120 frames its beginning is there.
+what = "the scroller"
+text = "Rust on the"
+say = "The scroller's text should run in from the right, but after two seconds \"Rust on the\" isn't on the screen."

@@ -43,8 +43,28 @@ pub fn anchor(text: &str) -> String {
 
 /// A Markdown file as a page of its own. Its pictures and links are found in `base`, the folder of the file.
 pub fn page(title: &str, markdown: &str, base: &str) -> String {
+    let body = html_of(markdown, true);
+    let title = escape(title);
+    let base = escape(base);
+    format!(
+        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{title}</title><base href=\"{base}\">\
+         <meta name=\"viewport\" content=\"width=device-width\"><style>{STYLE}</style></head>\n<body><main>\n{body}</main></body></html>\n"
+    )
+}
+
+/// Markdown as HTML, for a part of the window: HTML in the text is shown as text, not obeyed.
+pub fn fragment(markdown: &str) -> String {
+    html_of(markdown, false)
+}
+
+fn html_of(markdown: &str, raw: bool) -> String {
     let options = Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH;
-    let events: Vec<Event> = Parser::new_ext(markdown, options).collect();
+    let events: Vec<Event> = Parser::new_ext(markdown, options)
+        .map(|e| match e {
+            Event::Html(h) | Event::InlineHtml(h) if !raw => Event::Text(h),
+            e => e,
+        })
+        .collect();
     // Each heading gets the id that GitHub would give it; the same name twice gets -1, -2 ...
     let mut used = std::collections::HashMap::<String, usize>::new();
     let mut out = Vec::with_capacity(events.len());
@@ -73,12 +93,7 @@ pub fn page(title: &str, markdown: &str, base: &str) -> String {
     }
     let mut body = String::new();
     html::push_html(&mut body, out.into_iter());
-    let title = escape(title);
-    let base = escape(base);
-    format!(
-        "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>{title}</title><base href=\"{base}\">\
-         <meta name=\"viewport\" content=\"width=device-width\"><style>{STYLE}</style></head>\n<body><main>\n{body}</main></body></html>\n"
-    )
+    body
 }
 
 fn escape(s: &str) -> String {
@@ -130,6 +145,13 @@ mod tests {
         assert!(p.contains("<h2 id=\"keys\">") && p.contains("<h2 id=\"keys-1\">"), "{p}");
         assert!(p.contains("<a href=\"#keys\">up</a>") && p.contains("<table>"), "{p}");
         assert!(p.contains("<base href=\"file:///C:/x/\">"), "{p}");
+    }
+
+    #[test]
+    fn html_in_a_lesson_is_text() {
+        let f = fragment("Hello <script>x()</script> **you**\n\n<img src=x onerror=y>\n");
+        assert!(!f.contains("<script") && !f.contains("<img"), "{f}");
+        assert!(f.contains("&lt;script&gt;") && f.contains("<strong>you</strong>"), "{f}");
     }
 
     #[test]

@@ -1,10 +1,10 @@
 // Drives the real IDE: the real window, compiler and VICE. Needs what a user needs, so it
 // runs only on request: scripts/check.ps1 -All
 //
-// CC_APP: the program. CC_SDK: the SDK. CC_VICE: VICE 3.10. CC_SHOTS: a folder for pictures.
+// CC_APP: the program. CC_MCP: the MCP server. CC_SDK: the SDK. CC_VICE: VICE 3.10. CC_SHOTS: a folder for pictures.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -12,6 +12,7 @@ import { chromium } from "playwright-core";
 
 const root = resolve(import.meta.dirname, "../..");
 const APP = process.env.CC_APP ?? join(root, "target/release/clockcycle-ide.exe");
+const MCP = process.env.CC_MCP ?? join(root, "target/release/cc-mcp.exe");
 const SDK = process.env.CC_SDK ?? resolve(root, "../c64power/c64-rs");
 // People choose the whole folder of VICE, not `bin` in it.
 const VICE = process.env.CC_VICE && (basename(process.env.CC_VICE) === "bin" ? dirname(process.env.CC_VICE) : process.env.CC_VICE);
@@ -19,8 +20,11 @@ const SHOTS = process.env.CC_SHOTS;
 const dir = mkdtempSync(join(tmpdir(), "ccide-"));
 const config = join(dir, "config");
 const projects = join(dir, "projects");
+// The lessons' own copy: a proposal is accepted there.
+const courses = join(dir, "courses");
 mkdirSync(config);
 mkdirSync(projects);
+cpSync(join(root, "courses"), courses, { recursive: true, filter: (f) => !f.includes(".proposals") });
 
 const port = await new Promise((done) => {
   const s = createServer().listen(0, "127.0.0.1", () => {
@@ -123,12 +127,18 @@ try {
 
   step("settings from before: a new project");
   await crash();
-  writeFileSync(join(config, "settings.json"), JSON.stringify({ sdk: SDK, vice: VICE ?? null, projects }));
+  writeFileSync(join(config, "settings.json"), JSON.stringify({ sdk: SDK, vice: VICE ?? null, projects, courses }));
   now = await start();
   page = now.page;
   if (!(await page.getByRole("heading", { name: "Setup" }).isVisible())) await page.getByRole("button", { name: "Setup" }).click();
   await page.getByText(/^VICE \d+\.\d+ in /).waitFor({ timeout: 20_000 });
   await page.getByRole("button", { name: "Close", exact: true }).click();
+  // The courses are there before any project.
+  await menu(page, "Help", "Courses");
+  await page.getByRole("region", { name: "Lessons" }).getByText("C64 & SDK Basics").first().waitFor();
+  await menu(page, "View");
+  await page.getByRole("menubar").getByRole("menuitemcheckbox", { name: "Lessons" }).click();
+  await page.getByRole("region", { name: "Lessons" }).waitFor({ state: "detached" });
   await menu(page, "File", "New Project");
   await page.locator("label:has(input[value=hello]) img").waitFor();
   await shot(page, "2-new");
@@ -674,7 +684,12 @@ try {
   await page.getByRole("button", { name: "Put SPACE_SHIP on the stage" }).click();
   await page.getByText("10 sprites on the lines 20 to 40. The C64 shows 8 on a line.").waitFor();
   await shot(page, "16-stage");
-  const box = await page.locator(".stage canvas").boundingBox();
+  // The stage takes its size a moment after the message below it changes.
+  let box = null;
+  for (let was = undefined; JSON.stringify(box) !== JSON.stringify(was); await page.waitForTimeout(200)) {
+    was = box;
+    box = await page.locator(".stage canvas").boundingBox();
+  }
   const scale = box.width / 384;
   // The fifth goes down.
   // In whole pixels, as the mouse moves: else 60 dots down can become 60.9 and then 61.
@@ -1331,13 +1346,76 @@ fn start() {
   await page.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
   await status(page, "Stopped");
 
+  step("lessons: a quiz, an exercise that fails its check and then passes, a change that Claude proposes");
+  await menu(page, "Help", "Courses");
+  const lessons = page.getByRole("region", { name: "Lessons" });
+  await lessons.getByRole("button", { name: "Continue: Your first program" }).click();
+  await lessons.getByRole("button", { name: "4. Which part?" }).click();
+  await lessons.getByRole("radio").nth(0).check();
+  await lessons.getByRole("button", { name: "Answer" }).click();
+  await lessons.getByText("Not quite. Try again.").waitFor();
+  await lessons.getByRole("radio").nth(1).check();
+  await lessons.getByRole("button", { name: "Answer" }).click();
+  await lessons.getByText("Right.", { exact: true }).waitFor();
+  await lessons.getByRole("button", { name: "6. Your turn" }).click();
+  await lessons.getByRole("button", { name: "Open the exercise" }).click();
+  const exercise = join(projects, "first-program/src/main.rs");
+  await page.locator(".tab.active", { hasText: "main.rs" }).waitFor();
+  await page.getByRole("treeitem", { name: "lesson.toml" }).waitFor();
+  // As it is, the check fails, with what is wrong and a first hint.
+  await menu(page, "Build", "Check Exercise");
+  await status(page, "not yet as the lesson asks", 240_000);
+  await lessons.getByText("The border should be red (2), but it is light blue (14).").waitFor();
+  await lessons.locator(".hints li").first().waitFor();
+  await shot(page, "31-lessons");
+  // Corrected, as the person would do it.
+  writeFileSync(exercise, readFileSync(join(courses, "basics/first-program/solution/src/main.rs"), "utf8"));
+  // The file in the editor is unchanged: back in the window, the IDE takes the new one.
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.getByText('println!("I can code");').waitFor();
+  await lessons.getByRole("button", { name: "Check", exact: true }).click();
+  await lessons.getByText("Everything is as the lesson asks. Well done!").waitFor({ timeout: 240_000 });
+  // The first exercise that passes earns a badge.
+  await page.locator("dialog").getByText("Badge earned: First Check").waitFor();
+  await page.locator("dialog").getByRole("button", { name: "OK" }).click();
+  // Claude proposes a change through the MCP server; the person sees it and accepts it.
+  const lessonFile = join(courses, "basics/01-first-program.md");
+  const lessonBefore = readFileSync(lessonFile, "utf8");
+  const lessonAfter = lessonBefore.replace("This is all of it.", "This is the whole program.");
+  const said = await new Promise((done, fail) => {
+    const mcp = spawn(MCP, ["--courses", courses, "--settings", config], { stdio: ["pipe", "pipe", "inherit"] });
+    let out = "";
+    mcp.stdout.on("data", (d) => {
+      out += d;
+      if (out.split("\n").length > 2) mcp.stdin.end();
+    });
+    mcp.on("error", fail);
+    mcp.on("exit", () => done(out.trim().split("\n").map((l) => JSON.parse(l))));
+    const send = (m) => mcp.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...m })}\n`);
+    send({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "e2e", version: "1" } } });
+    send({ method: "notifications/initialized" });
+    const files = [{ path: "basics/01-first-program.md", text: lessonAfter }];
+    send({ id: 2, method: "tools/call", params: { name: "learning_update", arguments: { id: "first-program", summary: "A plainer sentence", files } } });
+  });
+  assert.equal(said[1].result.isError, false, said[1].result.content[0].text);
+  assert.equal(readFileSync(lessonFile, "utf8"), lessonBefore, "nothing changes before somebody accepts it");
+  await lessons.getByRole("button", { name: "All courses" }).first().click();
+  await lessons.getByText("A plainer sentence").waitFor();
+  await lessons.getByRole("button", { name: "Review" }).click();
+  const review = page.getByRole("region", { name: "Proposed change: first-program" });
+  await review.locator(".monaco-diff-editor").waitFor();
+  await shot(page, "32-review");
+  await review.getByRole("button", { name: "Accept" }).click();
+  await review.waitFor({ state: "detached" });
+  assert.equal(readFileSync(lessonFile, "utf8"), lessonAfter);
+
   step("closing asks about unsaved work");
   await editor().focus();
   await page.keyboard.type("// and more");
   assert.equal(now.noise.join("\n"), "");
   await menu(page, "File", "Exit");
   await page.locator("dialog").getByRole("button", { name: "Save", exact: true }).click();
-  for (let i = 0; !readFileSync(main, "utf8").includes("// and more"); i++) {
+  for (let i = 0; !readFileSync(exercise, "utf8").includes("// and more"); i++) {
     assert(i < 50, "it wasn't saved");
     await new Promise((r) => setTimeout(r, 100));
   }

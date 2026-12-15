@@ -40,6 +40,80 @@ export interface Config {
   projects: string | null;
   recent: string[];
   fontSize: number | null;
+  courses: string | null;
+}
+
+export interface LessonEntry {
+  id: string;
+  title: string;
+  minutes: number;
+  done: boolean;
+  exercise: boolean;
+}
+
+export interface Badge {
+  name: string;
+  why: string;
+  earned: boolean;
+}
+
+export interface Proposal {
+  id: string;
+  lesson: string;
+  summary: string;
+  files: { path: string; base: string | null }[];
+}
+
+export interface Library {
+  folder: string;
+  courses: { id: string; title: string; about: string; badge: string; lessons: LessonEntry[] }[];
+  states: { id: string; done: number; lessons: number }[];
+  badges: Badge[];
+  next: { lesson: string; step: number } | null;
+  problems: string[];
+  proposals: Proposal[];
+}
+
+export type Ask = "choice" | "value" | "line";
+
+export interface StepShown {
+  title: string;
+  html: string;
+  kind: "text" | "program" | "quiz" | "exercise";
+  ask: Ask | null;
+  question: string | null;
+  choices: string[];
+  code: string | null;
+}
+
+export interface LessonDone {
+  seen: number[];
+  quizzes: Record<string, { tries: number; right: boolean }>;
+  failed: number;
+  passed: boolean;
+}
+
+export interface Lesson {
+  id: string;
+  title: string;
+  course: string;
+  courseTitle: string;
+  minutes: number;
+  requires: string[];
+  steps: StepShown[];
+  done: LessonDone;
+  hints: string[];
+  hintCount: number;
+  previous: string | null;
+  next: string | null;
+}
+
+export interface Checked {
+  lesson: string;
+  passed: boolean;
+  outcomes: { ok: boolean; message: string }[];
+  hints: string[];
+  badges: string[];
 }
 
 export interface Entry {
@@ -407,6 +481,18 @@ function channel<T>(on: (message: T) => void): Channel<T> {
 export const api = {
   environment: () => invoke<Environment>("environment"),
   config: () => invoke<Config>("config_get"),
+  learn: {
+    library: () => invoke<Library>("learn_library"),
+    lesson: (id: string) => invoke<Lesson>("learn_lesson", { id }),
+    see: (id: string, step: number) => invoke<void>("learn_see", { id, step }),
+    answer: (id: string, step: number, given: string) => invoke<{ right: boolean; why: string }>("learn_answer", { id, step, given }),
+    exercise: (id: string) => invoke<string>("learn_exercise", { id }),
+    program: (id: string, step: number) => invoke<string>("learn_program", { id, step }),
+    projectLesson: () => invoke<string | null>("learn_project_lesson"),
+    check: (built: Built) => invoke<Checked>("learn_check", { built }),
+    proposal: (id: string) => invoke<{ path: string; now: string; proposed: string }[]>("learn_proposal", { id }),
+    decide: (id: string, accept: boolean) => invoke<void>("learn_decide", { id, accept }),
+  },
   setConfig: (config: Config) => invoke<Config>("config_set", { config }),
   installCompiler: (on: (e: BuildEvent) => void) => invoke<void>("install_compiler", { on: channel(on) }),
   /** The manual or the hardware reference, as a page in the browser. */

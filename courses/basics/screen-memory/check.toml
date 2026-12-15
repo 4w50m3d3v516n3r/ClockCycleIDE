@@ -1,0 +1,32 @@
+frames = 50
+
+# Row 5 begins at $0400 + 5 * 40 = $04C8; its colours at $D8C8.
+[[expect]]
+what = "the place in column 0 of row 5"
+at = "$04c8"
+equals = 160
+say = "Column 0 of row 5 should show a full square (160), but it holds {value}."
+
+[[expect]]
+what = "the place in column 9 of row 5"
+at = "$04d1"
+equals = 160
+say = "Column 9 of row 5 should show a full square (160), but it holds {value}: ten squares, columns 0 to 9."
+
+[[expect]]
+what = "the place in column 10 of row 5"
+at = "$04d2"
+not = 160
+say = "Column 10 of row 5 should stay empty: ten squares, columns 0 to 9."
+
+[[expect]]
+what = "the colour in column 0 of row 5"
+at = "$d8c8"
+show = "color"
+equals = 7
+
+[[expect]]
+what = "the colour in column 9 of row 5"
+at = "$d8d1"
+show = "color"
+equals = 7

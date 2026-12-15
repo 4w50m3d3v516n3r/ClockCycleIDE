@@ -357,6 +357,12 @@ impl Monitor {
         Ok(numbers)
     }
 
+    /// Gives a checkpoint another condition and lets the C64 go on, in one way there and back.
+    pub fn resume_with_condition(&mut self, number: u32, condition: &str) -> Result<()> {
+        let set = [&number.to_le_bytes()[..], &[condition.len() as u8], condition.as_bytes()].concat();
+        self.ask_all(&[(cmd::CONDITION_SET, set), (cmd::EXIT, Vec::new())]).map(|_| ())
+    }
+
     pub fn remove_stops(&mut self, numbers: &[u32]) -> Result<()> {
         self.ask_all(&numbers.iter().map(|n| (cmd::CHECKPOINT_DELETE, n.to_le_bytes().to_vec())).collect::<Vec<_>>()).map(|_| ())
     }
@@ -414,6 +420,14 @@ impl Monitor {
     /// Reads RAM from `first` to `last`, both included, also under ROMs and chips.
     pub fn read_ram(&mut self, first: u16, last: u16) -> Result<Vec<u8>> {
         self.read(bank::RAM, first, last)
+    }
+
+    /// Reads as the processor does, so that a chip computes what it answers: VICE's reads without side effects
+    /// give 0 for the SID's voice 3 (`$D41B`, `$D41C`). Careful: other chips notice it, a CIA forgets its interrupts.
+    pub fn read_as_processor(&mut self, bank: u16, first: u16, last: u16) -> Result<Vec<u8>> {
+        let body = [&[1], &first.to_le_bytes()[..], &last.to_le_bytes(), &[0], &bank.to_le_bytes()].concat();
+        let b = self.one(cmd::MEM_GET, &body)?;
+        b.get(2..).map(<[u8]>::to_vec).ok_or_else(|| Error::Vice("VICE sent no memory".into()))
     }
 
     /// Reads without side effects: chips don't notice it.

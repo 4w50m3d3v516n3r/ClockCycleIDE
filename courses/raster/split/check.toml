@@ -1,0 +1,14 @@
+# The picture VICE shows: dot 0, 0 is the screen's top left corner, at line 51. Line 150 is dot row 99.
+frames = 50
+
+[[expect]]
+what = "the background at the top"
+dot = [160, 20]
+equals = 0
+say = "Above line 150 the background should be black, but at the top of the screen it is {value}."
+
+[[expect]]
+what = "the background at the bottom"
+dot = [160, 160]
+equals = 6
+say = "Below line 150 the background should be blue, but near the bottom of the screen it is {value}."

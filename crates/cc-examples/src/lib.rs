@@ -11,6 +11,8 @@ use std::path::Path;
 
 use serde::Deserialize;
 
+pub mod vice;
+
 include!(concat!(env!("OUT_DIR"), "/files.rs"));
 
 #[derive(Debug, thiserror::Error)]
@@ -232,6 +234,31 @@ fn with_disk(manifest: &str, disk: &Disk) -> Result<String> {
     Ok(out.join("\n") + "\n")
 }
 
+/// A README's Rust is cut out of the example's code, which the VICE test compiles: each of its lines must be
+/// there, so it can't say something the program doesn't. Comments may differ; `...` leaves something out.
+/// Gives the lines that aren't.
+pub fn readme_problems() -> Result<Vec<String>> {
+    let code = |line: &str| line.split("//").next().unwrap_or("").trim().to_string();
+    let mut wrong = Vec::new();
+    for e in all()? {
+        let source: String =
+            e.files().filter(|(p, _)| p.starts_with("src/") && p.ends_with(".rs")).map(|(_, bytes)| String::from_utf8_lossy(bytes).into_owned()).collect();
+        let lines: std::collections::HashSet<String> = source.lines().map(code).collect();
+        let mut rust = false;
+        for line in e.readme().lines() {
+            if line.starts_with("```") {
+                rust = line == "```rust";
+                continue;
+            }
+            let c = code(line);
+            if rust && !c.is_empty() && !c.contains("...") && !lines.contains(&c) {
+                wrong.push(format!("{}/README.md: this line isn't in the program: {c}", e.name));
+            }
+        }
+    }
+    Ok(wrong)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -260,29 +287,9 @@ mod tests {
         }
     }
 
-    /// A README's Rust is cut out of the example's code, which the VICE test compiles: each of its lines is
-    /// there, so it can't say something the program doesn't. Comments may differ; `...` leaves something out.
     #[test]
     fn readme_code_is_the_programs() {
-        let code = |line: &str| line.split("//").next().unwrap_or("").trim().to_string();
-        let mut wrong = Vec::new();
-        for e in all().unwrap() {
-            let source: String =
-                e.files().filter(|(p, _)| p.starts_with("src/") && p.ends_with(".rs")).map(|(_, bytes)| String::from_utf8_lossy(bytes).into_owned()).collect();
-            let lines: std::collections::HashSet<String> = source.lines().map(code).collect();
-            let readme = e.readme();
-            let mut rust = false;
-            for line in readme.lines() {
-                if line.starts_with("```") {
-                    rust = line == "```rust";
-                    continue;
-                }
-                let c = code(line);
-                if rust && !c.is_empty() && !c.contains("...") && !lines.contains(&c) {
-                    wrong.push(format!("{}: {c}", e.name));
-                }
-            }
-        }
+        let wrong = readme_problems().unwrap();
         assert!(wrong.is_empty(), "lines in README.md that the program doesn't have:\n{}", wrong.join("\n"));
     }
 

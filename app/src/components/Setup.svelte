@@ -8,8 +8,8 @@
   const linux = $derived(!!e?.linux?.length);
   const version = $derived(e?.vice ? e.vice.version.join(".") : "");
 
-  async function choose(what: "sdk" | "vice") {
-    const dir = await open({ directory: true, title: what === "sdk" ? t.sdkChoose : t.viceChoose });
+  async function choose(what: "sdk" | "vice" | "courses") {
+    const dir = await open({ directory: true, title: what === "sdk" ? t.sdkChoose : what === "vice" ? t.viceChoose : t.coursesChoose });
     if (dir) await ide.configure({ [what]: dir });
   }
 </script>
@@ -78,6 +78,17 @@
       {@render item(t.compiler, e.compiler, compilerBody)}
       {@render item(t.sdk, !!e.sdk && !e.sdkProblem, sdkBody)}
       {@render item(t.vice, e.viceOk, viceBody)}
+      <section class="option">
+        <div>
+          <h2>{t.coursesFolder}</h2>
+          <p class="quiet">{t.coursesAbout}</p>
+          <p id="courses-folder">{ide.config?.courses ?? t.coursesOwn}</p>
+          <div class="row">
+            <button id="choose-courses" onclick={() => choose("courses")}>{t.choose}</button>
+            {#if ide.config?.courses}<button onclick={() => ide.configure({ courses: null })}>{t.coursesOwnButton}</button>{/if}
+          </div>
+        </div>
+      </section>
     {:else}
       <p role="status">{t.checking}</p>
     {/if}
@@ -93,6 +104,7 @@
   .page { max-width: 720px; margin: 6vh auto 40px; padding: 0 24px; display: grid; gap: 14px; }
   header { margin-bottom: 8px; }
   section { display: flex; gap: 14px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .option { padding-left: 52px; }
   section > div { display: grid; gap: 8px; min-width: 0; flex: 1; }
   p { overflow-wrap: anywhere; }
   small { font-weight: 400; font-size: 12px; margin-left: 6px; }

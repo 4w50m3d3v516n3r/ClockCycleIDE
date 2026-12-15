@@ -1,7 +1,8 @@
 # ClockCycleIDE manual
 
 ClockCycleIDE is for writing Commodore 64 programs in Rust, with the C64 SDK. This manual describes what is there today: projects,
-the editor, building, running in VICE, the debugger, the editors for sprites, maps, pictures and music, and the examples.
+the editor, building, running in VICE, the debugger, the editors for sprites, maps, pictures and music, the examples, the lessons,
+and what Claude can do with the IDE.
 
 ## Setup
 
@@ -65,6 +66,48 @@ that opens with it: why it works, where things are in memory, which functions of
 The demo effects explain with a timing diagram what happens in which line, and which part needs assembly that is exact to the
 cycle (the SDK has it) and where Rust is enough. More effects come when the SDK has them: DYCP, sine scrollers, tech-tech,
 plasma, VSP and AGSP, vector lines.
+
+## Lessons
+
+**Help > Courses** opens the lessons on the right, also on the start page before any project; **View > Lessons** shows and hides them. Five courses teach the C64 and
+the SDK from the first program on: *C64 & SDK Basics*, *Graphics & Sprites*, *Making Music*, *Your First Game* and *Raster Tricks
+& Demo Effects*. **Continue** goes on where you stopped. A course lists its lessons with their time; a lesson you need first is
+named, but nothing is locked.
+
+![A lesson beside its exercise](pictures/lessons.png)
+
+A lesson is a row of steps; the dots at the top and **Next** go through them. A step explains, shows a whole program, asks
+something, or gives an exercise:
+
+- **Open it as a project** makes a project of a program in the lesson and starts it in VICE.
+- A **quiz** asks which answer is right, which value a register will hold, or which line has the bug. Click the line, or type
+  the value: `$D020`, `0xD020` and `53280` are the same.
+- **Open the exercise** makes a project with the exercise's start, in the folder for new projects, and opens it. Change it as
+  the step asks, then **Build > Check Exercise**, or **Check** in the lesson. The IDE builds the program and runs it in a VICE
+  that nobody sees, for some seconds of the C64's time, and then looks at what the C64 has done: its registers, its memory, its
+  sprites, the text and the picture on its screen. It says what is right and what isn't: "The border should be red (2), but it is
+  blue (6)."
+- After a check that fails, a **hint** comes; after the next one, another. When the exercise is done, all are there.
+
+Opening the exercise again opens the same project, with your changes. Your progress, the badges for a course you have finished and
+for other things, stay in `%APPDATA%\com.clockcycle.ide\progress.json`.
+
+### Proposed changes
+
+Claude can propose changes to lessons, for example when the SDK has changed (see [Claude](#claude)). Nothing changes by itself:
+**Help > Courses** says that proposals wait, and **Review** shows each file's old and new text side by side. **Accept** writes
+them, **Reject** throws them away.
+
+![A proposal from Claude](pictures/review.png)
+
+The courses come with the IDE. Under **Tools > Setup** you can choose a folder of your own instead, for example a copy of them that
+you change; **Use the IDE's own** goes back.
+
+## Claude
+
+The IDE comes with an MCP server, `cc-mcp`, for Claude Code, Claude Desktop and other programs that speak the Model Context
+Protocol. With it Claude can build and run your projects, look at what VICE shows and at the C64's memory, export assets, run the
+examples and check the lessons against the SDK. `docs/MCP.md` in the repository says how to set it up and what each tool does.
 
 ## The editor
 
@@ -767,6 +810,7 @@ As in Visual Studio, help opens in the browser.
 - **Help > View Help** (Ctrl+F1): this manual.
 - **Help > C64 Hardware Reference**: memory, the processor, the VIC, the SID, the CIAs, interrupts and their times; what the
   examples use.
+- **Help > Courses**: the [lessons](#lessons), on the right.
 - **Help > SDK Reference**: every function of the SDK, with its explanation and a sample, as rustdoc makes it from the SDK you
   have chosen. The first time it is built, which takes some seconds; Output shows what happens. The compiler for the C64 has no
   rustdoc, so this needs Rust for Linux in WSL as well, with the version the SDK names in its `rust-toolchain.toml`: in Ubuntu,
@@ -784,17 +828,17 @@ button to see its name.
 |---|---|
 | **File** | Projects, also the last ones; saving and closing |
 | **Edit** | Undo, clipboard, search, and what helps with code: going to a definition, renaming, formatting, comments |
-| **View** | Code or designer of a file with sprites, maps, a picture or music; brings back a window you have closed with ×; next and previous error; toolbar and cycle counts on and off |
+| **View** | Code or designer of a file with sprites, maps, a picture or music; brings back a window you have closed with ×; the lessons; next and previous error; toolbar and cycle counts on and off |
 | **Project** | New sprites, maps, pictures, music, files and folders, the project's settings |
 | **Sprite** | Only while the sprite editor is in front: everything for sprites and their frames |
 | **Map** | Only while the map editor is in front: characters, tiles, maps, objects, tools, preview |
 | **Image** | Only while the image editor is in front: import, export, modes, tools, mirror, flips, clashes |
 | **Music** | Only while the tracker is in front: playing, patterns, tunes, instruments, sound effects, voices, MIDI, export |
-| **Build** | Build without running, stop a build |
+| **Build** | Build without running, check a lesson's exercise, stop a build |
 | **Debug** | Starting a program with and without the debugger, steps, breakpoints, and the debugger's windows |
 | **Tools** | Setup, starting the Rust help anew |
 | **Window** | The open files |
-| **Help** | This manual, the C64's hardware, the SDK's reference: in the browser |
+| **Help** | This manual, the C64's hardware, the SDK's reference: in the browser; the courses |
 
 With the keyboard: Alt and the underlined letter open a menu, for example Alt+F for **File**. Then the underlined letters or the
 arrow keys go on, Enter chooses, and Escape closes. Alt alone goes to the menu bar. A click with the right button on a file or

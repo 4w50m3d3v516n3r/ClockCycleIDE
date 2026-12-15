@@ -437,6 +437,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "cc-learn"
+version = "0.2.0"
+dependencies = [
+ "cc-assets",
+ "cc-build",
+ "cc-project",
+ "cc-proto",
+ "cc-vice",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml",
+]
+
+[[package]]
+name = "cc-mcp"
+version = "0.2.0"
+dependencies = [
+ "cc-assets",
+ "cc-build",
+ "cc-examples",
+ "cc-formats",
+ "cc-learn",
+ "cc-project",
+ "cc-proto",
+ "cc-vic",
+ "cc-vice",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
 name = "cc-paint"
 version = "0.2.0"
 dependencies = [
@@ -554,6 +589,7 @@ dependencies = [
  "cc-dwarf",
  "cc-examples",
  "cc-formats",
+ "cc-learn",
  "cc-plan",
  "cc-project",
  "cc-proto",

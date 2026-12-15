@@ -1,0 +1,8 @@
+# Decay 9 takes 750 ms: after two seconds a plucked note is silent, a held one with sustain 15 as loud as it gets.
+frames = 100
+
+[[expect]]
+what = "voice 3's envelope"
+at = "$d41c"
+between = [200, 255]
+say = "Voice 3's envelope ($D41C) should stay above 200 while the note is held, but after two seconds it is {value}."

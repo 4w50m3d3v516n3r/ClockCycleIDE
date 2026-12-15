@@ -33,11 +33,15 @@ if ($All) {
     Invoke-Step "Debugger, compiler and VICE" "." { cargo test -p cc-debug --test with_vice -- --ignored }
     Invoke-Step "Debug adapter, compiler and VICE" "." { cargo test -p cc-dap --test with_vice -- --ignored }
     Invoke-Step "The examples in VICE, each on its fixed picture" "." { cargo test -p cc-examples --test vice -- --ignored --nocapture }
+    Invoke-Step "Every lesson: its programs build, its exercise fails, its solution passes" "." { cargo test -p cc-learn --test courses -- --ignored --nocapture }
+    Invoke-Step "The checker's C64 in VICE" "." { cargo test -p cc-learn --test machine -- --ignored }
+    Invoke-Step "The MCP server, compiler and VICE" "." { cargo test -p cc-mcp --test protocol -- --ignored }
     Invoke-Step "Cycle counts as the SDK's comments have them" "." {
         $env:CC_6502_SDK = Join-Path (Split-Path $root) "c64power\c64-rs"
         cargo test -p cc-6502 --test sdk_cycles -- --ignored
     }
     Invoke-Step "The IDE itself: build" "app" { npx tauri build --no-bundle }
+    Invoke-Step "The MCP server: build" "." { cargo build --release -p cc-mcp }
     Invoke-Step "The IDE itself: everything a user does" "app" { npm run e2e }
 }
 Write-Host "Everything is fine."

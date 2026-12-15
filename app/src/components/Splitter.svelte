@@ -1,12 +1,13 @@
 <script lang="ts">
-  interface Props { size: number; min: number; max: number; vertical?: boolean; label: string }
-  let { size = $bindable(), min, max, vertical = false, label }: Props = $props();
+  /** `reverse`: the part it sizes is on its right, and grows to the left. */
+  interface Props { size: number; min: number; max: number; vertical?: boolean; reverse?: boolean; label: string }
+  let { size = $bindable(), min, max, vertical = false, reverse = false, label }: Props = $props();
   let from: { at: number; size: number } | null = null;
   const limit = (n: number) => Math.min(max, Math.max(min, n));
-  const at = (e: PointerEvent) => (vertical ? e.clientX : -e.clientY);
+  const at = (e: PointerEvent) => (vertical ? (reverse ? -e.clientX : e.clientX) : -e.clientY);
 
   function key(e: KeyboardEvent) {
-    const [more, less] = vertical ? ["ArrowRight", "ArrowLeft"] : ["ArrowUp", "ArrowDown"];
+    const [more, less] = vertical ? (reverse ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"]) : ["ArrowUp", "ArrowDown"];
     if (e.key !== more && e.key !== less) return;
     e.preventDefault();
     size = limit(size + (e.key === more ? 20 : -20));

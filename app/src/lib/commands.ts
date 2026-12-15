@@ -8,6 +8,7 @@ import { dialogs } from "./dialog.svelte";
 import { baseName } from "./format";
 import { ide } from "./ide.svelte";
 import { language } from "./language.svelte";
+import { learn } from "./learn.svelte";
 import type { Command, Item, Submenu } from "./menu";
 import { shared, SpriteDesigner, type Tool, type Turn } from "./sprites.svelte";
 import { options, TileDesigner, type MapTool } from "./tiles.svelte";
@@ -355,6 +356,7 @@ const c = {
   previousProblem: inEditor(m.previousProblem, "editor.action.marker.prevInFiles", { keys: ["shift+f8"] }),
   toolbar: { label: m.toolbar, checked: () => ide.view.toolbar, run: () => ide.changeView({ toolbar: !ide.view.toolbar }) },
   cycles: { label: m.cycles, checked: () => ide.view.cycles, run: () => ide.changeView({ cycles: !ide.view.cycles }) },
+  lessons: { label: m.lessons, checked: () => ide.view.lessons, run: () => learn.toggle() },
 
   newFile: { label: m.newFile, keys: ["ctrl+shift+a", "ctrl+n"], icon: "newFile", enabled: open, run: () => ide.add(false) },
   newSprites: { label: m.newSprites, enabled: open, run: () => ide.addAssets("sprites") },
@@ -365,6 +367,8 @@ const c = {
   cargo: { label: m.cargo, enabled: open, run: () => ide.open("Cargo.toml") },
 
   build: { label: m.build, keys: ["ctrl+shift+b"], icon: "build", enabled: still, run: () => ide.build("nothing") },
+  /** Builds the exercise of a lesson and runs it in a VICE nobody sees. */
+  checkExercise: { label: m.checkExercise, enabled: () => still() && !!learn.exercise, run: () => ide.build("check") },
   stop: { label: m.stop, keys: ["ctrl+cancel"], icon: "cancel", enabled: () => (open() && ide.busy === "building") || ide.busy === "documenting", run: () => ide.cancel() },
 
   start: { label: m.start, keys: ["f5"], icon: "run", enabled: still, run: () => ide.build("debug") },
@@ -432,6 +436,7 @@ const c = {
   viewHelp: { label: m.viewHelp, keys: ["ctrl+f1"], run: () => help("manual") },
   hardware: { label: m.hardware, run: () => help("hardware") },
   sdkReference: { label: m.sdkReference, enabled: () => !ide.busy, run: () => ide.reference() },
+  courses: { label: m.courses, run: () => learn.showCourses() },
   about: { label: m.about, run: async () => dialogs.tell(t.app, t.aboutText(await getVersion())) },
 } satisfies Record<string, Command>;
 
@@ -478,9 +483,9 @@ const always: Submenu[] = [
       ...[c.goToDefinition, c.findReferences, c.rename, "-", c.format, c.comment, c.uncomment, "-", c.complete, c.quickActions] as const,
     ],
   },
-  { label: m.viewMenu, items: () => [c.viewCode, c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, "-", c.nextProblem, c.previousProblem, "-", c.toolbar, c.cycles] },
+  { label: m.viewMenu, items: () => [c.viewCode, c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, c.lessons, "-", c.nextProblem, c.previousProblem, "-", c.toolbar, c.cycles] },
   { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newPicture, c.newSong, c.newFile, c.newFolder, "-", c.settings, c.cargo] },
-  { label: m.buildMenu, items: () => [c.build, c.stop] },
+  { label: m.buildMenu, items: () => [c.build, c.checkExercise, c.stop] },
   {
     label: m.debugMenu,
     items: () => [
@@ -492,7 +497,7 @@ const always: Submenu[] = [
   },
   { label: m.toolsMenu, items: () => [c.setup, c.restartRust] },
   { label: m.windowMenu, items: () => [c.nextTab, c.previousTab, c.closeAll, ...openFiles()] },
-  { label: m.helpMenu, items: () => [c.viewHelp, c.hardware, c.sdkReference, "-", c.about] },
+  { label: m.helpMenu, items: () => [c.viewHelp, c.hardware, c.sdkReference, c.courses, "-", c.about] },
 ];
 
 const mapTools: Submenu = { label: m.spriteTool, items: () => [w.pencil, w.line, w.box, w.fill, w.random, w.objects] };

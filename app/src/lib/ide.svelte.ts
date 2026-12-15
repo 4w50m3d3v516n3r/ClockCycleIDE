@@ -11,6 +11,7 @@ import { dialogs } from "./dialog.svelte";
 import { startEngine } from "./engine";
 import { baseName, folderOf, join, thousands } from "./format";
 import { language, pathOf } from "./language.svelte";
+import { learn } from "./learn.svelte";
 import { monaco } from "./monaco";
 import { fromBuild, fromPlan, merge, treeChanges, type Problem } from "./problems";
 import { SpriteDesigner } from "./sprites.svelte";
@@ -71,7 +72,7 @@ type Panel = "problems" | "output" | "size" | "map" | "stack" | "breakpoints" | 
 /** Beside them, while a program is being debugged. */
 type DataPanel = "locals" | "watch" | "registers" | "memory" | "chips" | "history";
 /** What becomes of a program after it was built. */
-type Then = "nothing" | "run" | "debug" | "step" | BreakKind;
+type Then = "nothing" | "run" | "debug" | "step" | "check" | BreakKind;
 /** Which parts of the window are there. */
 interface View {
   toolbar: boolean;
@@ -79,8 +80,10 @@ interface View {
   panels: boolean;
   /** The cycles of each line of a `.s` file, in the margin. */
   cycles: boolean;
+  /** The lessons, on the right. */
+  lessons: boolean;
 }
-type Busy = null | "building" | "starting" | "installing" | "documenting";
+type Busy = null | "building" | "starting" | "installing" | "documenting" | "checking";
 const LINES = 5000;
 /** What the Rust side answers when a job was stopped. */
 const STOPPED = "cancelled";
@@ -103,7 +106,7 @@ class Ide {
   address = $state<number | null>(null);
   /** A SID file in the player's tab, by its path on Windows, and whether that tab is in front. */
   player = $state<{ file: string; front: boolean } | null>(null);
-  view = $state.raw<View>({ toolbar: true, files: true, panels: true, cycles: true, ...JSON.parse(localStorage.getItem("view") ?? "{}") });
+  view = $state.raw<View>({ toolbar: true, files: true, panels: true, cycles: true, lessons: false, ...JSON.parse(localStorage.getItem("view") ?? "{}") });
   /** What is chosen in the project explorer, and which folders are open there. */
   selected = $state<string | null>(null);
   readonly folders = new SvelteSet(["src"]);
@@ -265,6 +268,7 @@ class Ide {
     if (p.lost.length) await this.#recover(p);
     const main = ["src/main.rs", "Cargo.toml"].find((f) => flat(p.tree).includes(f));
     if (!this.active && main) await this.open(main);
+    await learn.projectOpened();
   }
 
   async #recover(p: Opened): Promise<void> {
@@ -299,6 +303,7 @@ class Ide {
     this.active = null;
     for (const d of [...this.#docs.values()]) this.#forget(d);
     this.project = null;
+    learn.projectClosed();
     this.tree = [];
     this.selected = null;
     this.folders.clear();
@@ -726,6 +731,16 @@ class Ide {
       const built = t.built((b.milliseconds / 1000).toFixed(1), thousands(b.memory.limit - b.memory.end));
       this.status = built;
       if (then === "nothing") return;
+      if (then === "check") {
+        this.busy = "checking";
+        this.status = t.checkingExercise;
+        const c = await api.learn.check(b);
+        const wrong = c.outcomes.filter((o) => !o.ok).length;
+        this.output = [...this.output, "", ...c.outcomes.map((o) => `${o.ok ? "✓" : "✗"} ${o.message}`)];
+        this.status = c.passed ? t.passed : t.failedSome(wrong, c.outcomes.length);
+        await learn.showCheck(c);
+        return;
+      }
       this.busy = "starting";
       this.status = t.starting;
       if (then === "run") {

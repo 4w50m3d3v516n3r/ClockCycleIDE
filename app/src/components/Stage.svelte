@@ -12,7 +12,8 @@
   let canvas = $state<HTMLCanvasElement>();
   let chosen = $state<number | null>(null);
   /** Where one is while it is being dragged. */
-  let moving = $state.raw<{ i: number; x: number; y: number; dx: number; dy: number } | null>(null);
+  // From where the mouse was pressed, at the size then: the stage may change its size while the message below it changes.
+  let moving = $state.raw<{ i: number; x: number; y: number; from: { x: number; y: number; ax: number; ay: number; size: number } } | null>(null);
 
   const size = $derived(Math.max(1, Math.min((room.width - 16) / WIDTH, (room.height - 16) / HEIGHT)));
   const look = (name: string): Sprite => sheet.sprites.find((s) => s.name === name)!;
@@ -66,12 +67,12 @@
     if (i < 0) return;
     canvas!.setPointerCapture(e.pointerId);
     const a = sheet.stage[i]!;
-    moving = { i, x: a.x, y: a.y, dx: x - a.x, dy: y - a.y };
+    moving = { i, x: a.x, y: a.y, from: { x: e.clientX, y: e.clientY, ax: a.x, ay: a.y, size } };
   }
   function move(e: PointerEvent) {
     if (!moving) return;
-    const r = canvas!.getBoundingClientRect();
-    moving = { ...moving, ...inside((e.clientX - r.left) / size - LEFT - moving.dx, (e.clientY - r.top) / size - TOP - moving.dy) };
+    const f = moving.from;
+    moving = { ...moving, ...inside(f.ax + (e.clientX - f.x) / f.size, f.ay + (e.clientY - f.y) / f.size) };
   }
   function up() {
     if (!moving) return;
