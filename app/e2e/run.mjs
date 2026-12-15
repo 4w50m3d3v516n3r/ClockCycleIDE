@@ -869,6 +869,141 @@ fn start() {
   await page.keyboard.press("Shift+F5");
   await page.getByRole("button", { name: "Start Debugging" }).waitFor();
 
+  step("the image editor: a photo, cleaned up, converted, shown by the program");
+  const pictureFile = join(projects, "hello-c64/assets/title.picture.ron");
+  await menu(page, "Project", "Add New Image");
+  await page.locator("dialog input").fill("title");
+  await page.keyboard.press("Enter");
+  await page.locator(".tab.active", { hasText: "title.picture.ron" }).waitFor();
+  await page.getByText("Every field keeps to the C64's rules.").waitFor();
+  // A photo of our own, a BMP of 200 x 150: a sky that gets lighter, a yellow sun and green hills. The file dialog would open
+  // on somebody's screen: the backend gets the file.
+  const photo = join(dir, "hills.bmp");
+  {
+    const [w, h] = [200, 150];
+    const bmp = Buffer.alloc(54 + w * h * 3);
+    bmp.write("BM");
+    for (const [at, v] of [[2, bmp.length], [10, 54], [14, 40], [18, w], [22, h], [34, w * h * 3]]) bmp.writeUInt32LE(v, at);
+    bmp.writeUInt16LE(1, 26);
+    bmp.writeUInt16LE(24, 28);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const sun = (x - 140) ** 2 + (y - 45) ** 2 < 25 ** 2;
+        const hill = y > 100 + Math.sin(x / 20) * 10;
+        const [r, g, b] = sun ? [255, 220, 60] : hill ? [40, 140 - y / 2, 50] : [60 + y, 90 + y / 2, 200];
+        bmp.set([b, g, r], 54 + ((h - 1 - y) * w + x) * 3);
+      }
+    writeFileSync(photo, bmp);
+  }
+  let pictureText = readFileSync(pictureFile, "utf8");
+  assert.deepEqual(await invoke("picture_open", { contents: pictureText, file: photo }), { photo: { width: 200, height: 150 } });
+  const settings = { target: "multicolor", fit: "fill", brightness: 0, contrast: 0.1, saturation: 0, dither: "bayer4", strength: 1, background: 6, lower: false };
+  const taken = await invoke("picture_take", { contents: pictureText, settings, palette: "colodore" });
+  const lines = pictureText.split("\n");
+  lines.splice(taken.first, taken.end - taken.first, ...taken.text.replace(/\n$/, "").split("\n"));
+  writeFileSync(pictureFile, lines.join("\n"));
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  // The window has the file again: the background is blue now.
+  await page.waitForFunction(() => document.querySelector(".designer .side select")?.value === "6");
+  // Cleaned up: a white line across, with the mouse.
+  const image = page.locator("canvas.main");
+  await image.focus();
+  await page.keyboard.press("Control+Minus");
+  await page.getByText("200 %").waitFor();
+  const dotOf = async (x, y) => {
+    const r = await image.boundingBox();
+    return [r.x + ((x + 0.5) * r.width) / 160, r.y + ((y + 0.5) * r.height) / 200];
+  };
+  await page.keyboard.press("l");
+  await page.getByRole("button", { name: "White" }).click();
+  await drag(await dotOf(0, 20), await dotOf(159, 20));
+  const savedPicture = async () => {
+    await page.keyboard.press("Control+s");
+    await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
+    return readFileSync(pictureFile, "utf8");
+  };
+  pictureText = await savedPicture();
+  const pictureRows = (text) => [...text.matchAll(/^ +"([0-9A-F]+)",$/gm)].map((m) => m[1]);
+  assert.equal(pictureRows(pictureText)[20], "1".repeat(160), "the line");
+  assert(new Set(pictureRows(pictureText).join("")).size > 4, "the photo is there");
+  await page.getByText("Every field keeps to the C64's rules.").waitFor();
+  await shot(page, "22-image-editor");
+  // In hires, with the dialog.
+  await menu(page, "Image", "Convert to Another Mode…");
+  const convertBox = page.locator("dialog[open]");
+  await convertBox.locator("label", { hasText: /^Mode/ }).locator("select").selectOption("hires");
+  await convertBox.locator("label", { hasText: /^Dither(?! strength)/ }).locator("select").selectOption("floydSteinberg");
+  await convertBox.getByRole("status").filter({ hasText: "On the C64" }).waitFor();
+  await page.waitForTimeout(300);
+  await shot(page, "23-convert");
+  await convertBox.getByRole("button", { name: "Take it" }).click();
+  await convertBox.waitFor({ state: "detached" });
+  pictureText = await savedPicture();
+  assert(pictureText.includes("mode: Hires,") && pictureRows(pictureText)[0].length === 320, "hires now");
+  // The menu, and the keys of the image editor once.
+  once(await letters(page.getByRole("menubar")), "menu bar with Image");
+  await page.getByRole("menubar").getByRole("menuitem", { name: "Image", exact: true }).click();
+  const imageMenu = page.getByRole("menu", { name: "Image", exact: true });
+  once(await letters(imageMenu), "Image");
+  const imageShortcuts = (await imageMenu.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
+  for (const name of ["Tool", "Mirror"]) {
+    await imageMenu.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
+    const sub = page.getByRole("menu", { name, exact: true });
+    await sub.waitFor();
+    once(await letters(sub), `${name} of the image`);
+    imageShortcuts.push(...(await sub.locator(".keys").allInnerTexts()).filter(Boolean));
+    await page.keyboard.press("ArrowLeft");
+    await sub.waitFor({ state: "detached" });
+  }
+  await shot(page, "24-image-menu");
+  once([...keys, ...imageShortcuts], "shortcuts with those for images");
+  await page.keyboard.press("Escape");
+  // What the C64 gets: the same as an Art Studio file of it.
+  const art = join(dir, "title.art");
+  await invoke("picture_export", { contents: pictureText, format: "artStudio", palette: "colodore", file: art });
+  const artBytes = [...readFileSync(art)];
+  writeFileSync(
+    main,
+    `#![no_std]
+#![no_main]
+mod assets;
+c64::main!(start);
+fn start() {
+    assets::title::PICTURE.show();
+    loop {}
+}
+`,
+  );
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.locator(".view-line", { hasText: "assets::title::PICTURE" }).waitFor();
+  await page.keyboard.press("F5");
+  await status(page, "The program runs", 120_000);
+  const pictureShown = Date.now() + 60_000;
+  for (;;) {
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Break All" }).click();
+    await status(page, "Stopped");
+    const io = await read("io", 0xd000, 0x2f);
+    const bitmap = await read("ram", 0xe000, 8000);
+    const screen = await read("ram", 0xc000, 1000);
+    if ((io[0x11] & 0x20) === 0 || bitmap.join() !== artBytes.slice(2, 8002).join()) {
+      assert(Date.now() < pictureShown, "the picture isn't shown");
+      await page.keyboard.press("F5");
+      await status(page, "The program runs");
+      continue;
+    }
+    assert.equal(io[0x16] & 0x10, 0, "hires");
+    assert.deepEqual(screen, artBytes.slice(8002, 9002), "the colors");
+    break;
+  }
+  await menu(page, "View", "Memory Map");
+  await page.getByRole("cell", { name: /picture/i }).first().waitFor();
+  await shot(page, "25-picture-map");
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.keyboard.press("Shift+F5");
+  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+
   step("a build can be stopped");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await editor().focus();
@@ -881,13 +1016,15 @@ fn start() {
   step("closing asks about unsaved work");
   await editor().focus();
   await page.keyboard.type("// and more");
+  assert.equal(now.noise.join("\n"), "");
   await menu(page, "File", "Exit");
   await page.locator("dialog").getByRole("button", { name: "Save", exact: true }).click();
   for (let i = 0; !readFileSync(main, "utf8").includes("// and more"); i++) {
     assert(i < 50, "it wasn't saved");
     await new Promise((r) => setTimeout(r, 100));
   }
-  assert.equal(now.noise.join("\n"), "");
+  // Exit closes the window: that may be heard already.
+  assert.equal(now.noise.filter((n) => n !== "the page closed" && !n.startsWith("disconnected after")).join("\n"), "");
   console.log("ok");
 } catch (e) {
   if (now) {

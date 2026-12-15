@@ -42,6 +42,13 @@
     zoomOut: { line: "M10.5 10.5L14 14 M11 6.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0z M4.5 6.5h4" },
     preview: { line: "M1.5 3.5h13v9h-13z M5.5 14.5h5", fill: "M6.5 5.5l4 2.5l-4 2.5z" },
     stop: { fill: "M3.5 3.5h9v9h-9z", color: "var(--bad)" },
+    spray: { line: "M8.5 7.5h5v7h-5z M10 7.5v-2h2v2 M10.5 5.5l-2-2", fill: "M2 3h1.2v1.2H2z M4.5 1.5h1.2v1.2H4.5z M3.5 5.5h1.2v1.2H3.5z M1.5 7.5h1.2v1.2H1.5z M5 8h1.2v1.2H5z" },
+    picker: { line: "M2.5 13.5l1-3l6-6l2 2l-6 6z M9.5 4.5l2-2a1.4 1.4 0 0 1 2 2l-2 2" },
+    select: { line: "M2.5 2.5h3 M7.5 2.5h3 M12.5 2.5h1v1 M13.5 5.5v3 M13.5 10.5v3h-1 M10.5 13.5h-3 M5.5 13.5h-3v-1 M2.5 10.5v-3 M2.5 5.5v-3" },
+    mirror: { line: "M8 1.5v13", fill: "M6.5 5L2 8l4.5 3z M9.5 5L14 8l-4.5 3z" },
+    mirrorDown: { line: "M1.5 8h13", fill: "M5 6.5L8 2l3 4.5z M5 9.5L8 14l3-4.5z" },
+    clash: { line: "M2 2h12v12h-12z M8 2v12 M2 8h12", fill: "M8.6 2.6h4.8v4.8H8.6z", color: "var(--bad)" },
+    fix: { line: "M2 2h12v12h-12z M8 2v12 M2 8h12 M9.5 5l1.5 1.5L13.5 3", color: "var(--good)" },
   };
   let { name }: { name: string } = $props();
   const icon = $derived(ICONS[name]);

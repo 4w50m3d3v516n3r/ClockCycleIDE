@@ -161,7 +161,7 @@ mod tests {
     fn symbols_are_sorted_and_readable() {
         let sym = |name: &str, addr, size, section| ElfSymbol { name: name.into(), addr, size, section };
         let elf = Elf {
-            sections: vec![Section { name: ".text".into(), addr: 0x801, size: 99, alloc: true, in_file: true }],
+            sections: vec![Section { name: ".text".into(), addr: 0x801, size: 99, alloc: true, in_file: true, exec: true, offset: 0 }],
             symbols: vec![
                 sym("small", 0x801, 1, Some(0)),
                 sym("_ZN4core3fmt5write17h563d3d2ff36d9fc0E", 0x900, 50, Some(0)),

@@ -58,6 +58,9 @@ No scroller of our own was needed: bigger tiles become the SDK's tiles of 2 x 2 
 
 **M5 Image editor v1.** Deluxe Pixel's engine moved into `cc-paint`, cell rules, hires, multicolour, PETSCII, photo import, Koala and
 Art Studio. *Done when* an imported photo, cleaned up, shows in a running program.
+*Done 2026-12-15.* Pictures are text, as sprites and maps are (ARCHITECTURE §4, with the numbers). Also Advanced Art Studio, Doodle!, raw
+bytes and PETSCII bytes. Deluxe Pixel's code wasn't needed yet: its gradients, stencil and brush shapes move with M9. Without layers,
+curves, polygons and gradients.
 
 **M6 Music.** CPU and SID core, the 6502 player, tracker with MIDI, instrument tables, effects designer, raster-time display.
 Plan listening sessions with you every two weeks. *Done when* a tune and effects from the IDE play in a game example.

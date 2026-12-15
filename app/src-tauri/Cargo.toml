@@ -19,6 +19,7 @@ cc-debug.workspace = true
 cc-project.workspace = true
 cc-proto.workspace = true
 cc-vice.workspace = true
+cc-vic.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = [] }

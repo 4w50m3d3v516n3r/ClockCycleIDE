@@ -361,6 +361,123 @@ fn start() {
     assert!(plan.problems.is_empty(), "{:?}", plan.problems);
 }
 
+/// A photo, converted and drawn on as in the image editor, shown by the program; and a PETSCII picture.
+#[test]
+#[ignore = "needs the SDK, its compiler and VICE"]
+fn a_photo_from_the_editor_is_shown() {
+    use cc_assets::picture::{Mirror, Mode, Picture, PictureEdit};
+    use cc_vic::Color;
+    use cc_vic::convert::{Converted, Dither, Photo, Settings, Target, convert};
+    let (host, job, dir) = (host(), Job::default(), tempfile::tempdir().unwrap());
+    let project = host.create(dir.path(), "picture-test", "hello", &job).unwrap();
+
+    // A photo of our own: a sky, a sun and hills.
+    let (w, h) = (400, 300);
+    let rgb: Vec<u8> = (0..w * h)
+        .flat_map(|i| {
+            let (x, y) = ((i % w) as i32, (i / w) as i32);
+            let sun = (x - 280).pow(2) + (y - 90).pow(2) < 50 * 50;
+            let hill = y > 200 + ((x as f32 / 40.0).sin() * 20.0) as i32;
+            if sun {
+                [255, 220, 60]
+            } else if hill {
+                [40, 140 - (y / 4) as u8, 50]
+            } else {
+                [60 + (y / 3) as u8, 90 + (y / 4) as u8, 200]
+            }
+        })
+        .collect();
+    let s = Settings { target: Target::Multicolor, dither: Dither::FloydSteinberg, ..Settings::default() };
+    let Some(Converted::Bitmap { background, dots, .. }) = convert(&Photo { width: w, height: h, rgb: &rgb }, &s, &cc_vic::COLODORE, None, &|| false) else {
+        panic!("converted")
+    };
+    let mut title = Picture { mode: Mode::Multicolor, background: Color::from_nibble(background), border: Color::Red, lower: false, dots, colors: vec![] };
+    // Cleaned up: a white line over everything.
+    let line = PictureEdit::Draw { tool: cc_paint::Tool::Line, points: vec![(0, 10), (159, 10)], color: Some(1), code: None, mirror: Mirror::default() };
+    title.edit(&line).unwrap();
+    assert!(title.clashes().is_empty());
+    let koala = title.c64_file().unwrap();
+
+    let mut logo = Picture::new(Mode::Petscii);
+    logo.edit(&PictureEdit::Draw { tool: cc_paint::Tool::Box, points: vec![(2, 2), (9, 4)], color: Some(7), code: Some(0xA0), mirror: Mirror::default() })
+        .unwrap();
+    std::fs::create_dir(project.join("assets")).unwrap();
+    std::fs::write(project.join("assets/title.picture.ron"), title.write()).unwrap();
+    std::fs::write(project.join("assets/logo.picture.ron"), logo.write()).unwrap();
+    std::fs::write(
+        project.join("src/main.rs"),
+        r#"#![no_std]
+#![no_main]
+mod assets;
+use c64::prelude::*;
+c64::main!(start);
+fn start() {
+    assets::logo::PICTURE.show();
+    mem::ram_write(0x033C, 1);
+    while mem::ram_read(0x033D) == 0 {}
+    assets::title::PICTURE.show();
+    mem::ram_write(0x033C, 2);
+    loop {}
+}
+"#,
+    )
+    .unwrap();
+    let seen = Mutex::new(Vec::new());
+    let b = host.build(&project, false, &job, &|e| seen.lock().unwrap().push(e)).unwrap_or_else(|e| panic!("{e}: {seen:?}"));
+    let seen = seen.into_inner().unwrap();
+    assert!(!seen.iter().any(|e| matches!(e, Event::Diagnostic(_))), "not even a warning: {seen:?}");
+
+    let vice = cc_vice::find(std::env::var_os("CC_VICE").map(PathBuf::from).as_deref()).expect("a VICE");
+    let v =
+        Guard(Vice::start(&vice.path, Some(&host.to_local(&b.prg)), Model::Pal, &dir.path().join("vicerc"), &["-minimized", "-sounddev", "dummy"]).unwrap());
+    let wait = |step: u8| {
+        let until = Instant::now() + Duration::from_secs(60);
+        loop {
+            std::thread::sleep(Duration::from_millis(300));
+            let mut m = v.0.monitor().unwrap();
+            let now = m.read_ram(0x033C, 0x033C).unwrap()[0];
+            m.resume().unwrap();
+            drop(m);
+            if now == step {
+                // VICE speaks with one at a time.
+                std::thread::sleep(Duration::from_millis(400));
+                return;
+            }
+            assert!(Instant::now() < until, "it doesn't come to step {step}: {now}");
+        }
+    };
+
+    // PETSCII on the text screen, with capitals and graphics.
+    wait(1);
+    let mut m = v.0.monitor().unwrap();
+    let io = m.read(3, 0xD000, 0xD02E).unwrap();
+    let chars = m.read_ram(0x0400, 0x07E7).unwrap();
+    let colors = m.read(3, 0xD800, 0xDBE7).unwrap();
+    m.write(cc_vice::monitor::bank::RAM, 0x033D, &[1]).unwrap();
+    m.resume().unwrap();
+    drop(m);
+    assert_eq!(chars, logo.dots);
+    assert_eq!(colors.iter().map(|c| c & 15).collect::<Vec<_>>(), logo.colors);
+    assert_eq!((io[0x18] & 0x0E, io[0x20] & 15, io[0x21] & 15), (0x04, Color::LightBlue as u8, Color::Blue as u8));
+
+    // The photo: the Koala file's parts where the SDK puts them.
+    wait(2);
+    let mut m = v.0.monitor().unwrap();
+    let io = m.read(3, 0xD000, 0xD02E).unwrap();
+    let bitmap = m.read_ram(0xE000, 0xE000 + 7999).unwrap();
+    let screen = m.read_ram(0xC000, 0xC000 + 999).unwrap();
+    let colors = m.read(3, 0xD800, 0xDBE7).unwrap();
+    m.resume().unwrap();
+    drop(m);
+    assert_eq!((io[0x11] & 0x20, io[0x16] & 0x10), (0x20, 0x10), "multicolor bitmap");
+    assert_eq!((io[0x20] & 15, io[0x21] & 15), (Color::Red as u8, background));
+    assert!(bitmap == koala[2..8002], "the dots");
+    assert_eq!(screen, koala[8002..9002], "the screen's colors");
+    assert_eq!(colors.iter().map(|c| c & 15).collect::<Vec<_>>(), koala[9002..10002], "the color RAM");
+    let program = cc_dwarf::Program::load(&std::fs::read(host.to_local(&b.elf)).unwrap(), "").unwrap();
+    assert!(cc_plan::Uses::of(&program).picture, "the memory plan knows of the picture");
+}
+
 /// The SDK changes: this shows when one of its templates doesn't fit to the IDE any more.
 #[test]
 #[ignore = "needs the SDK and its compiler"]

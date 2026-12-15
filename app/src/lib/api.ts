@@ -178,6 +178,23 @@ export type RegisterName = "pc" | "a" | "x" | "y" | "sp" | "flags";
 /** Only the person's own code; into interrupts. */
 export type DebugOptions = [boolean, boolean];
 
+export type PaletteName = "colodore" | "pepto";
+export type PictureFormat = "koala" | "advancedArtStudio" | "artStudio" | "doodle" | "raw" | "petscii" | "png";
+export type PictureOpened = { change: Change | null } | { photo: { width: number; height: number } };
+export type Dither = "none" | "bayer2" | "bayer4" | "bayer8" | "checker" | "floydSteinberg" | "atkinson";
+export interface ConvertSettings {
+  target: "hires" | "multicolor" | "petscii";
+  fit: "fill" | "whole" | "stretch";
+  brightness: number;
+  contrast: number;
+  saturation: number;
+  dither: Dither;
+  strength: number;
+  /** null: the one that suits best. */
+  background: number | null;
+  lower: boolean;
+}
+
 function channel<T>(on: (message: T) => void): Channel<T> {
   const c = new Channel<T>();
   c.onmessage = on;
@@ -210,6 +227,19 @@ export const api = {
   exportSprites: (contents: string, sprite: number, file: string) => invoke<void>("sprites_export", { contents, sprite, file }),
   importTiles: (contents: string, map: number, file: string) => invoke<Change | null>("tiles_import", { contents, map, file }),
   exportTiles: (contents: string, part: "characters" | "map", map: number, file: string) => invoke<void>("tiles_export", { contents, part, map, file }),
+  /** The C64's own characters, from VICE: 4096 bytes. null: VICE isn't there. */
+  characterRom: () => invoke<number[] | null>("character_rom"),
+  /** A file of another program: a picture's new text, or a photo that the window converts next. */
+  openPicture: (contents: string, file: string) => invoke<PictureOpened>("picture_open", { contents, file }),
+  /** The picture itself becomes the photo, to convert it into another mode. */
+  pictureAsPhoto: (contents: string, palette: PaletteName) => invoke<PictureOpened>("picture_as_photo", { contents, palette }),
+  /** The photo, at most so big: width and height (2 bytes each), then RGBA. */
+  photo: (width: number, height: number) => invoke<ArrayBuffer>("picture_photo", { width, height }),
+  /** The text of the converted photo. null: a newer question came meanwhile. */
+  convert: (settings: ConvertSettings, palette: PaletteName) => invoke<string | null>("picture_convert", { settings, palette }),
+  takePhoto: (contents: string, settings: ConvertSettings, palette: PaletteName) => invoke<Change | null>("picture_take", { contents, settings, palette }),
+  forgetPhoto: () => invoke<void>("picture_forget"),
+  exportPicture: (contents: string, format: PictureFormat, palette: PaletteName, file: string) => invoke<void>("picture_export", { contents, format, palette, file }),
   plan: (built: Built) => invoke<Plan>("memory_plan", { built }),
   rename: (from: string, to: string) => invoke<void>("entry_rename", { from, to }),
   remove: (path: string) => invoke<void>("entry_delete", { path }),

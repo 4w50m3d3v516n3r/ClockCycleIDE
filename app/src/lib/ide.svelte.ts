@@ -15,10 +15,12 @@ import { monaco } from "./monaco";
 import { fromBuild, fromPlan, merge, treeChanges, type Problem } from "./problems";
 import { SpriteDesigner } from "./sprites.svelte";
 import { TileDesigner } from "./tiles.svelte";
+import { PictureDesigner } from "./picture.svelte";
 import { t } from "./strings";
 
 export const SPRITES = ".sprites.ron";
 export const TILES = ".tiles.ron";
+export const PICTURE = ".picture.ron";
 
 /** A file in the editor. */
 export class Doc {
@@ -33,7 +35,7 @@ export class Doc {
   view: editor.ICodeEditorViewState | null = null;
   timer: ReturnType<typeof setTimeout> | undefined;
   /** Some files are drawn, not typed. */
-  readonly designer: SpriteDesigner | TileDesigner | null;
+  readonly designer: SpriteDesigner | TileDesigner | PictureDesigner | null;
   /** The person wants to see the text behind it. */
   asCode = $state(false);
 
@@ -42,7 +44,13 @@ export class Doc {
     this.model = model;
     this.base = base;
     this.saved = model.getAlternativeVersionId();
-    this.designer = path?.endsWith(SPRITES) ? new SpriteDesigner(model) : path?.endsWith(TILES) ? new TileDesigner(model) : null;
+    this.designer = path?.endsWith(SPRITES)
+      ? new SpriteDesigner(model)
+      : path?.endsWith(TILES)
+        ? new TileDesigner(model)
+        : path?.endsWith(PICTURE)
+          ? new PictureDesigner(model)
+          : null;
   }
 
   get designing(): boolean {
@@ -557,11 +565,12 @@ class Ide {
   }
 
   /** A new file for sprites, or for characters, tiles and maps, in the folder `assets`. */
-  async addAssets(kind: "sprites" | "tiles"): Promise<void> {
-    const answer = await dialogs.prompt(kind === "sprites" ? t.nameOfSprites : t.nameOfWorld, kind === "sprites" ? "sprites" : "world");
-    const name = answer?.replace(/\.(sprites|tiles)\.ron$|\.ron$/, "").trim();
+  async addAssets(kind: "sprites" | "tiles" | "picture"): Promise<void> {
+    const ask: [string, string, string] = { sprites: [t.nameOfSprites, "sprites", SPRITES], tiles: [t.nameOfWorld, "world", TILES], picture: [t.nameOfPicture, "title", PICTURE] }[kind] as [string, string, string];
+    const answer = await dialogs.prompt(ask[0], ask[1]);
+    const name = answer?.replace(/\.(sprites|tiles|picture)\.ron$|\.ron$/, "").trim();
     if (!name) return;
-    const path = `assets/${name}${kind === "sprites" ? SPRITES : TILES}`;
+    const path = `assets/${name}${ask[2]}`;
     this.folders.add("assets");
     if (!(await this.#entry(api.newSprites(path)))) return;
     await this.#generate();

@@ -1,6 +1,6 @@
 [package]
 name = "cc-vic"
-description = "What the C64's graphics chip can show: colours, palettes, sprites"
+description = "What the C64's graphics chip can show: colours, palettes, sprites, pictures, and photos made into them"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

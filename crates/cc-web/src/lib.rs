@@ -2,6 +2,7 @@
 //! both JSON. Nothing is remembered here; the file's text is in the window.
 
 use cc_assets::edit::{Change, Edit, difference};
+use cc_assets::picture::{Mode, Picture as Image, PictureEdit};
 use cc_assets::sheet::{Sheet, Sprite};
 use cc_assets::world::World;
 use cc_assets::world_edit::{WorldEdit, paint_cells};
@@ -45,6 +46,28 @@ enum Question {
         text: String,
         edit: WorldEdit,
     },
+    /// A picture for the whole screen.
+    ReadPicture {
+        text: String,
+    },
+    EditPicture {
+        text: String,
+        edit: PictureEdit,
+    },
+    /// What a tool would do to a picture, while the mouse moves: without its text, which is long.
+    DrawPicture {
+        picture: ShownPicture,
+        edit: PictureEdit,
+    },
+    /// A brush turned: dots row by row, None where nothing is.
+    TurnBrush {
+        width: usize,
+        dots: Vec<Option<u8>>,
+        #[serde(default)]
+        colors: Vec<u8>,
+        turn: BrushTurn,
+        wide: usize,
+    },
     /// What a tool would do to a map's cells, while the mouse moves.
     Paint {
         width: usize,
@@ -57,6 +80,106 @@ enum Question {
         #[serde(default)]
         seed: u32,
     },
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum BrushTurn {
+    FlipHorizontally,
+    FlipVertically,
+    /// A quarter, clockwise.
+    Quarter,
+}
+
+/// A picture as the window has it: dots and colours as hexadecimal digits, two for each PETSCII code.
+#[derive(Serialize, Deserialize)]
+struct ShownPicture {
+    mode: Mode,
+    /// Colours as the chip counts them.
+    background: u8,
+    border: u8,
+    lower: bool,
+    dots: String,
+    colors: String,
+    #[serde(default, skip_deserializing)]
+    clashes: Vec<usize>,
+}
+
+const HEX: &[u8; 16] = b"0123456789ABCDEF";
+
+fn to_hex(values: &[u8], two: bool) -> String {
+    let mut s = String::with_capacity(values.len() * if two { 2 } else { 1 });
+    for v in values {
+        if two {
+            s.push(HEX[(v >> 4) as usize] as char);
+        }
+        s.push(HEX[(v & 15) as usize] as char);
+    }
+    s
+}
+
+fn from_hex(text: &str, two: bool) -> Vec<u8> {
+    let digit = |b: u8| (b as char).to_digit(16).unwrap_or(0) as u8;
+    if two { text.as_bytes().chunks(2).map(|p| digit(p[0]) << 4 | p.get(1).map_or(0, |b| digit(*b))).collect() } else { text.bytes().map(digit).collect() }
+}
+
+fn shown_picture(p: &Image) -> ShownPicture {
+    let petscii = p.mode == Mode::Petscii;
+    ShownPicture {
+        mode: p.mode,
+        background: p.background as u8,
+        border: p.border as u8,
+        lower: p.lower,
+        dots: to_hex(&p.dots, petscii),
+        colors: to_hex(&p.colors, false),
+        clashes: p.clashes(),
+    }
+}
+
+fn from_shown(s: ShownPicture) -> Result<Image, Value> {
+    let petscii = s.mode == Mode::Petscii;
+    let color = cc_vic::Color::from_nibble;
+    let p = Image {
+        mode: s.mode,
+        background: color(s.background),
+        border: color(s.border),
+        lower: s.lower,
+        dots: from_hex(&s.dots, petscii),
+        colors: from_hex(&s.colors, false),
+    };
+    let size = s.mode.width() * s.mode.height();
+    if p.dots.len() != size || (petscii && p.colors.len() != size) {
+        return Err(json!({ "text": "this picture has the wrong number of dots" }));
+    }
+    Ok(p)
+}
+
+/// Turns a brush; it stays in its own box, which turns with it.
+fn turn_brush(width: usize, dots: &[Option<u8>], colors: &[u8], turn: BrushTurn, wide: usize) -> Value {
+    let w = width.max(1);
+    let h = dots.len().div_ceil(w);
+    let at = |x: usize, y: usize| y * w + x;
+    let (nw, order): (usize, Vec<usize>) = match turn {
+        BrushTurn::FlipHorizontally => (w, (0..h).flat_map(|y| (0..w).rev().map(move |x| at(x, y))).collect()),
+        BrushTurn::FlipVertically => (w, (0..h).rev().flat_map(|y| (0..w).map(move |x| at(x, y))).collect()),
+        BrushTurn::Quarter => {
+            // In small square dots, so that wide dots turn as the eye sees them.
+            let wide = wide.max(1);
+            let (sw, sh) = (w * wide, h);
+            // Turned: sh small dots across, sw down; then back into wide dots.
+            let nw = sh.div_ceil(wide);
+            let order = (0..sw).flat_map(|ny| (0..nw).map(move |nx| (nx, ny))).map(|(nx, ny)| {
+                let (sx, sy) = ((nx * wide).min(sh - 1), ny);
+                // Clockwise: the new column is the old row from the bottom, the new row the old column.
+                let (ox, oy) = (sy, sh - 1 - sx);
+                at(ox / wide, oy)
+            });
+            (nw, order.collect())
+        }
+    };
+    let dots: Vec<Option<u8>> = order.iter().map(|i| dots.get(*i).copied().flatten()).collect();
+    let colors: Vec<u8> = if colors.is_empty() { vec![] } else { order.iter().map(|i| colors.get(*i).copied().unwrap_or(0)).collect() };
+    json!({ "width": nw, "dots": dots, "colors": colors })
 }
 
 /// Dots go over the border as digits: short, and quick to read.
@@ -141,11 +264,27 @@ fn answer(q: Question) -> Result<Value, Value> {
             w.edit(edit).map_err(|e| json!({ "text": e }))?;
             json!(difference(&text, &w.write()))
         }
+        Question::ReadPicture { text } => json!(shown_picture(&read_picture(&text)?)),
+        Question::EditPicture { text, edit } => {
+            let mut p = read_picture(&text)?;
+            p.edit(&edit).map_err(|e| json!({ "text": e }))?;
+            json!(difference(&text, &p.write()))
+        }
+        Question::DrawPicture { picture, edit } => {
+            let mut p = from_shown(picture)?;
+            p.edit(&edit).map_err(|e| json!({ "text": e }))?;
+            json!(shown_picture(&p))
+        }
+        Question::TurnBrush { width, dots, colors, turn, wide } => turn_brush(width, &dots, &colors, turn, wide),
         Question::Paint { width, mut cells, tool, points, brush, random, seed } => {
             paint_cells(width, &mut cells, tool, &points, &brush, random.then_some(seed));
             json!(cells)
         }
     })
+}
+
+fn read_picture(t: &str) -> Result<Image, Value> {
+    Image::read(t).map_err(|p| json!({ "text": p.text, "line": p.line, "column": p.column }))
 }
 
 fn read_world(t: &str) -> Result<World, Value> {
@@ -250,5 +389,44 @@ mod tests {
         let p = get(json!({ "ask": "paint", "width": 3, "cells": [0, 0, 0, 0, 0, 0], "tool": "box", "points": [[1, 0], [2, 1]], "brush": [[5]] }));
         assert_eq!(p["ok"], json!([0, 5, 5, 0, 5, 5]));
         assert!(get(json!({ "ask": "editWorld", "text": empty, "edit": { "op": "removeMap", "map": 0 } }))["error"]["text"].is_string());
+    }
+
+    #[test]
+    fn pictures() {
+        let empty = Image::new(Mode::Hires).write();
+        let p = get(json!({ "ask": "readPicture", "text": empty }));
+        assert_eq!((p["ok"]["mode"].as_str(), p["ok"]["dots"].as_str().unwrap().len(), p["ok"]["background"].as_u64()), (Some("Hires"), 64000, Some(0)));
+        let draw = json!({ "op": "draw", "tool": "line", "points": [[0, 0], [2, 0]], "color": 10 });
+        let c = get(json!({ "ask": "editPicture", "text": empty, "edit": draw }));
+        assert!(c["ok"]["text"].as_str().unwrap().starts_with("        \"AAA000"), "{c}");
+        let mut shown = p["ok"].clone();
+        let d = get(json!({ "ask": "drawPicture", "picture": shown, "edit": draw }));
+        assert!(d["ok"]["dots"].as_str().unwrap().starts_with("AAA0"));
+        shown["dots"] = json!("00");
+        assert!(get(json!({ "ask": "drawPicture", "picture": shown, "edit": draw }))["error"]["text"].is_string());
+
+        let t = get(json!({ "ask": "readPicture", "text": Image::new(Mode::Petscii).write() }));
+        assert_eq!((&t["ok"]["dots"].as_str().unwrap()[..4], t["ok"]["colors"].as_str().unwrap().len()), ("2020", 1000));
+        let d = get(
+            json!({ "ask": "drawPicture", "picture": t["ok"], "edit": { "op": "draw", "tool": "pencil", "points": [[1, 0]], "code": 255, "color": null } }),
+        );
+        assert_eq!(&d["ok"]["dots"].as_str().unwrap()[..6], "20FF20");
+    }
+
+    #[test]
+    fn brushes_turn() {
+        let turn = |w: usize, dots: Vec<Option<u8>>, turn: &str, wide: usize| {
+            get(json!({ "ask": "turnBrush", "width": w, "dots": dots, "turn": turn, "wide": wide }))["ok"].clone()
+        };
+        // 1 2 3        4 1
+        // 4 5 .   ->   5 2
+        //              . 3
+        let b = turn(3, vec![Some(1), Some(2), Some(3), Some(4), Some(5), None], "quarter", 1);
+        assert_eq!((b["width"].clone(), b["dots"].clone()), (json!(2), json!([4, 1, 5, 2, null, 3])));
+        let b = turn(3, vec![Some(1), Some(2), Some(3), Some(4), Some(5), None], "flipHorizontally", 1);
+        assert_eq!(b["dots"], json!([3, 2, 1, null, 5, 4]));
+        // Two wide dots side by side, one row: upright, four rows of one wide dot.
+        let b = turn(2, vec![Some(1), Some(2)], "quarter", 2);
+        assert_eq!((b["width"].clone(), b["dots"].clone()), (json!(1), json!([1, 1, 2, 2])));
     }
 }

@@ -1,7 +1,7 @@
 # ClockCycleIDE manual
 
 ClockCycleIDE is for writing Commodore 64 programs in Rust, with the C64 SDK. This manual describes what is there today: projects,
-the editor, building, running in VICE, the debugger, and the sprite editor. The editors for other graphics and for music come later.
+the editor, building, running in VICE, the debugger, and the editors for sprites, maps and pictures. The editor for music comes later.
 
 ## Setup
 
@@ -314,6 +314,107 @@ them; below the map the editor says how many your maps take.
 
 Not there yet: extended color mode, rules that choose tiles by their neighbors (auto-tiling), packing maps smaller, and CharPad's files.
 
+## Pictures
+
+**Project > Add New Image…** makes a picture in the folder `assets` (`title.picture.ron`) and opens it in the image editor. A new
+picture is in multicolor; **Image > Convert to Another Mode…** makes it hires or PETSCII.
+
+![The image editor](pictures/image.png)
+
+| Mode | Dots | Colors |
+|---|---|---|
+| **Multicolor** | 160 x 200, twice as wide as high | In each field of 4 x 8 dots three colors, and the background everywhere |
+| **Hires** | 320 x 200 | In each field of 8 x 8 dots two colors |
+| **PETSCII** | 40 x 25 characters of the C64 | One color for each character, and the background. **Small letters** takes the C64's other set |
+
+The left button draws with the first color, the right one with the second. Click a color below for the left button, right-click it for the
+right one. In PETSCII the tools put the chosen character; **Draws** says whether they put the character, its color or both.
+
+**The C64's rules.** Where you draw, your color wins: if a field gets one color too many, the color that is used least there becomes yours,
+so shapes stay as they are. Pictures from other programs or from the text can break the rules: such fields get a red frame (**Image > Show
+Clashes**, C), and the program doesn't build until they are right. **Image > Fix Colors** (Ctrl+Shift+F) gives each of them the colors
+that look nearest.
+
+The C64's characters for PETSCII come from your VICE; the IDE has no copy of them.
+
+### Tools
+
+| Tool | What it does |
+|---|---|
+| Pencil | Draws where the mouse goes |
+| Line, Rectangle, Filled Rectangle, Ellipse, Filled Ellipse | From where you press the button to where you let it go |
+| Fill | All dots around of the same color |
+| Airbrush | Dots by chance around the mouse. **Radius** sets how wide |
+| Pick Color | A click takes the color under the mouse for the left button, a right-click for the right one |
+| Rectangle Selection | Takes a part as a **brush**: the second color is empty in it. A click puts it down, as often as you like; Escape drops it |
+
+**Image > Mirror** draws a second time on the other side, left and right (M) or top and bottom (Shift+M), or both. Flip Horizontally,
+Flip Vertically (H, V) turn the brush if there is one, else the whole picture; Rotate Brush 90° (T) turns the brush. Ctrl+X, Ctrl+C,
+Ctrl+V and Ctrl+A work with the brush; Ctrl+A takes the whole picture.
+
+### Photos
+
+**Image > Import Picture or Photo…** takes a PNG, JPG, GIF, BMP, WebP or TGA, or a picture of the C64 (see below). A photo opens in a
+window: on the left the photo, on the right what the C64 shows. Each change is shown at once.
+
+![Converting a photo](pictures/convert.png)
+
+| Setting | What it does |
+|---|---|
+| Mode | Multicolor, hires or PETSCII |
+| Fit | **Fill the screen** cuts off what is too much, **Whole photo** puts black around it, **Stretch** changes its shape. The C64's dots are a little narrower than high (PAL); the IDE knows that |
+| Dither | Mixes two colors where the C64 has none in between: ordered patterns (2 x 2, 4 x 4, 8 x 8), checker, Floyd–Steinberg or Atkinson. **Strength** says how much |
+| Background | Chosen from the photo, or the one you choose |
+| Brightness, contrast, saturation | Before the colors are chosen |
+
+**Take it** puts the result into the picture, as one step: Ctrl+Z brings back the old one. After that, it is a picture like any other:
+draw on it to clean it up.
+
+### In your program
+
+For a picture in `assets/title.picture.ron`:
+
+```rust
+assets::title::PICTURE.show();
+```
+
+A picture in multicolor or hires puts its dots at $E000 and its colors at $C000, as the SDK's `Picture` does, and sets the border. The
+**Memory Map** shows these places. `show_at` takes another place (`VideoLayout`). A PETSCII picture is on the normal text screen at $0400.
+`print!` writes there, too.
+
+### Other programs
+
+| File | Import | Export |
+|---|---|---|
+| Koala Painter (`.koa`, `.kla`, 10003 bytes) | yes | multicolor |
+| Advanced Art Studio (`.ocp`, 10018 bytes) | yes | multicolor |
+| Art Studio (`.art`, 9009 bytes) | yes | hires |
+| Doodle! (`.dd`, `.ddl`, 9218 bytes) | yes | hires |
+| Bytes (`.bin`): dots, colors of the screen, and in multicolor the color RAM and the background, each in its own file | | multicolor, hires |
+| PETSCII bytes (`.bin`, `.pet`, 2002 bytes): characters, colors, border, background | yes | PETSCII |
+| PNG, 320 x 200 dots as the C64 shows them | as a photo | all |
+
+The IDE knows a C64 picture by its length, so a `.prg` of one of these lengths works, too. **Image > Export…** asks for the format by the file's type.
+
+### Keys in the image editor
+
+| Keys | What |
+|---|---|
+| P, L, R, B, E, D, F, A | Pencil, line, rectangle, filled rectangle, ellipse, filled ellipse, fill, airbrush |
+| I, S | Pick color, rectangle selection |
+| M, Shift+M | Mirror left and right, top and bottom |
+| H, V, T | Flip horizontally, flip vertically, rotate the brush 90° |
+| Delete | Clear the picture |
+| Ctrl+Shift+F | Fix colors |
+| C, G | Show clashes, show the grid |
+| Ctrl+=, Ctrl+- | Bigger, smaller. Also Ctrl and the mouse wheel |
+| Arrows, Space | Move the mark by one dot; draw there, as a click does |
+| Escape | Drop the brush, or stop what is being drawn |
+| Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A | Cut, copy, paste a brush, take the whole picture |
+
+Not there yet: FLI and AFLI, layers, gradients, polygons, curves, a stencil, and Amica Paint and FLI Graph. They come with the second image
+editor.
+
 ## Size
 
 A C64 has little memory. **Size** shows after each build:
@@ -363,10 +464,11 @@ button to see its name.
 |---|---|
 | **File** | Projects, also the last ones; saving and closing |
 | **Edit** | Undo, clipboard, search, and what helps with code: going to a definition, renaming, formatting, comments |
-| **View** | Code or designer of a file with sprites or maps; brings back a window you have closed with ×; next and previous error; toolbar on and off |
+| **View** | Code or designer of a file with sprites, maps or a picture; brings back a window you have closed with ×; next and previous error; toolbar on and off |
 | **Project** | New sprites, maps, files and folders, the project's settings |
 | **Sprite** | Only while the sprite editor is in front: everything for sprites and their frames |
 | **Map** | Only while the map editor is in front: characters, tiles, maps, objects, tools, preview |
+| **Image** | Only while the image editor is in front: import, export, modes, tools, mirror, flips, clashes |
 | **Build** | Build without running, stop a build |
 | **Debug** | Starting a program with and without the debugger, steps, breakpoints, and the debugger's windows |
 | **Tools** | Setup, starting the Rust help anew |
@@ -378,7 +480,7 @@ in the editor opens a menu with what fits there.
 
 ## Keys
 
-Those of the debugger are in [its chapter](#the-debugger), those of the sprite editor in [theirs](#keys-in-the-sprite-editor), those of the map editor [there](#keys-in-the-map-editor). They are those of Visual Studio. Ctrl+K, Ctrl+D means: one after the other.
+Those of the debugger are in [its chapter](#the-debugger), those of the sprite editor in [theirs](#keys-in-the-sprite-editor), those of the map editor [there](#keys-in-the-map-editor), those of the image editor [in its chapter](#keys-in-the-image-editor). They are those of Visual Studio. Ctrl+K, Ctrl+D means: one after the other.
 
 | Keys | What |
 |---|---|
@@ -402,6 +504,6 @@ Those of the debugger are in [its chapter](#the-debugger), those of the sprite e
 | Ctrl+. | Suggestions for a mistake (light bulb) |
 | Ctrl+K, Ctrl+D | Format the file |
 | Ctrl+K, Ctrl+C and Ctrl+K, Ctrl+U | Make comments of the chosen lines, and take that back |
-| F7, Shift+F7 | Sprites: show the text, show the editor |
+| F7, Shift+F7 | Sprites, maps, pictures: show the text, show the editor |
 | F8, Shift+F8 | Next error, previous error |
 | F2, Delete | In the project explorer: rename, move to the recycle bin |

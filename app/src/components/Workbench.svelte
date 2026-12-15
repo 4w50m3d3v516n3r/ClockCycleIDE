@@ -5,6 +5,8 @@
   import { count } from "../lib/problems";
   import { t } from "../lib/strings";
   import { TileDesigner } from "../lib/tiles.svelte";
+  import { PictureDesigner } from "../lib/picture.svelte";
+  import Picture from "./Picture.svelte";
   import Breakpoints from "./Breakpoints.svelte";
   import CallStack from "./CallStack.svelte";
   import Disassembly from "./Disassembly.svelte";
@@ -82,7 +84,9 @@
       <Editor />
       {#if ide.code === "front"}<Disassembly />{:else if ide.active?.designing}
         {#key ide.active}
-          {#if ide.active.designer instanceof TileDesigner}<Tiles d={ide.active.designer} />{:else}<Sprites d={ide.active.designer!} />{/if}
+          {#if ide.active.designer instanceof TileDesigner}<Tiles d={ide.active.designer} />{:else if ide.active.designer instanceof PictureDesigner}<Picture
+              d={ide.active.designer}
+            />{:else}<Sprites d={ide.active.designer!} />{/if}
         {/key}
       {/if}
     </div>

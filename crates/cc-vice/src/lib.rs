@@ -53,6 +53,18 @@ pub fn find(chosen: Option<&Path>) -> Option<Found> {
     newest(std::env::split_paths(&path).map(|d| d.join(PROGRAM)).filter_map(|p| look(&p)))
 }
 
+/// The C64's characters: 4096 bytes, capitals and graphics, then small letters and capitals. They are
+/// Commodore's, so the IDE doesn't bring them: VICE has them beside its program.
+pub fn characters(vice: &Found) -> Option<Vec<u8>> {
+    let dir = vice.path.parent()?;
+    let mut folders = vec![dir.join("C64"), dir.join("../C64"), dir.join("../share/vice/C64"), dir.join("../lib/vice/C64")];
+    if !cfg!(windows) {
+        folders.extend(["/usr/share/vice/C64", "/usr/lib/vice/C64", "/usr/local/share/vice/C64"].map(PathBuf::from));
+    }
+    let names = ["chargen-901225-01.bin", "chargen"];
+    folders.iter().flat_map(|d| names.map(|n| d.join(n))).find_map(|f| std::fs::read(f).ok().filter(|b| b.len() == 4096))
+}
+
 /// The same, or the reason why there is none that we can use.
 pub fn find_usable(chosen: Option<&Path>) -> Result<Found> {
     let f = find(chosen).ok_or_else(|| Error::Vice("VICE wasn't found. The setup page of ClockCycleIDE helps with that".into()))?;
@@ -245,5 +257,16 @@ mod tests {
         assert_eq!(best.path, Path::new("b"));
         assert!(best.is_new_enough() && !f("x", (3, 9)).is_new_enough());
         assert_eq!(newest(std::iter::empty()), None);
+    }
+
+    #[test]
+    fn characters_are_beside_vice() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("bin")).unwrap();
+        std::fs::create_dir_all(d.path().join("C64")).unwrap();
+        let vice = Found { path: d.path().join("bin").join(PROGRAM), version: NEEDED };
+        assert_eq!(characters(&vice), None);
+        std::fs::write(d.path().join("C64/chargen-901225-01.bin"), [7; 4096]).unwrap();
+        assert_eq!(characters(&vice).map(|c| c[4095]), Some(7));
     }
 }

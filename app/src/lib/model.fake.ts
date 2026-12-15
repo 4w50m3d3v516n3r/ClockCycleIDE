@@ -20,6 +20,12 @@ export class FakeModel {
     this.text = this.text.slice(0, at(e.range.startLineNumber, e.range.startColumn)) + e.text + this.text.slice(at(e.range.endLineNumber, e.range.endColumn));
     this.#heard();
   }
+  /** As if the person had typed it. */
+  setValue(text: string) {
+    this.#old.push(this.text);
+    this.text = text;
+    this.#heard();
+  }
   undo() {
     this.text = this.#old.pop()!;
     this.#heard();

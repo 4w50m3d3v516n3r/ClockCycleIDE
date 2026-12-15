@@ -147,6 +147,30 @@ impl Picture {
         }
     }
 
+    /// Dots by chance around each point, inside a circle of `radius` small dots. `wide`: how many
+    /// times a dot is as wide as high. The same `seed` gives the same dots.
+    pub fn spray(&mut self, points: &[Point], radius: i32, wide: usize, seed: u32, dot: u8) {
+        let mut state = seed.wrapping_mul(2_654_435_761).max(1);
+        let mut next = move || {
+            // Marsaglia's xorshift.
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state
+        };
+        let r = radius.max(1);
+        let wide = wide.max(1) as i32;
+        let many = (r * r / (2 * wide)).max(1);
+        for &(x, y) in points {
+            for _ in 0..many {
+                let (dx, dy) = ((next() % (2 * r as u32 + 1)) as i32 - r, (next() % (2 * r as u32 + 1)) as i32 - r);
+                if dx * dx + dy * dy <= r * r {
+                    self.set((x + dx / wide, y + dy), dot);
+                }
+            }
+        }
+    }
+
     /// `wide`: how many times a dot is as wide as high.
     pub fn turn(&mut self, turn: Turn, wide: usize) {
         let (w, h) = (self.width as i32, self.height as i32);
@@ -199,6 +223,19 @@ mod tests {
         assert_eq!(draw(3, 1, Tool::Ellipse, &[(0, 0), (2, 0)]), "###");
         assert_eq!(draw(3, 3, Tool::Disc, &[(1, 1), (1, 1)]), "... .#. ...");
         assert_eq!(draw(3, 1, Tool::Line, &[(-2, 0), (1, 0)]), "##.", "outside is cut off");
+    }
+
+    #[test]
+    fn spraying_stays_near_and_is_the_same_each_time() {
+        let mut a = Picture::new(40, vec![0; 1600]);
+        a.spray(&[(20, 20)], 5, 1, 7, 1);
+        let set: Vec<usize> = (0..1600).filter(|i| a.dots[*i] == 1).collect();
+        assert!(!set.is_empty() && set.iter().all(|i| (i % 40).abs_diff(20) <= 5 && (i / 40).abs_diff(20) <= 5), "{set:?}");
+        let mut b = Picture::new(40, vec![0; 1600]);
+        b.spray(&[(20, 20)], 5, 1, 7, 1);
+        assert_eq!(a, b);
+        b.spray(&[(20, 20)], 5, 1, 8, 2);
+        assert_ne!(a, b);
     }
 
     #[test]

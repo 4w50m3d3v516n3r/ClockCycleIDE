@@ -184,7 +184,7 @@ C64 crates on top of its public API (`c64/` in this repository, see [ARCHITECTUR
 | G-06 | Assets can't be linked at fixed addresses | The planner shows and checks. Assets are copied at run time, as the SDK does it | M3 |
 | G-07 | Sprites have no colours, overlays or multiplexer | Colours, overlays and animation: in the generated `src/assets.rs` (M3). Multiplexer: own crate | M3, M10 |
 | G-08 | Tiles are 2×2 with one colour; no flags or entities | The generator cuts bigger tiles into the SDK's 2×2 tiles (up to 256 different ones) and writes flags and objects beside them, so the SDK's scrolling stays. Sprite pointers are copied to the second screen at each step | M4 |
-| G-09 | No PETSCII, FLI or AFLI pictures | Own crate; FLI uses the SDK's stable raster | M5, M9 |
+| G-09 | No PETSCII, FLI or AFLI pictures | PETSCII: closed in M5, in the generated code (`Petscii`, 20 lines). FLI uses the SDK's stable raster | M5, M9 |
 | G-10 | No tracker player | Own crate, MIT or Apache-2.0 | M6 |
 | G-11 | Assets can't be reloaded while running | The debugger patches every copy in memory | M3 |
 

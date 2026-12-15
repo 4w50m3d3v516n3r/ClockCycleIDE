@@ -9,6 +9,7 @@ import { language } from "./language.svelte";
 import type { Command, Item, Submenu } from "./menu";
 import { shared, SpriteDesigner, type Tool, type Turn } from "./sprites.svelte";
 import { options, TileDesigner, type MapTool } from "./tiles.svelte";
+import { options as po, PictureDesigner, type PictureTool } from "./picture.svelte";
 import { t } from "./strings";
 
 const m = t.menu;
@@ -23,6 +24,10 @@ const sprites = () => {
 const tiles = () => {
   const d = designer();
   return d instanceof TileDesigner ? d : null;
+};
+const pictures = () => {
+  const d = designer();
+  return d instanceof PictureDesigner ? d : null;
 };
 const text = () => file() && !ide.active!.designing;
 const own = () => text() && ide.active!.path !== null;
@@ -64,6 +69,21 @@ function inEditor(label: string, action: string, more: Partial<Command> = {}): C
   };
 }
 
+/** What a command does while a picture is in front; in the other editors it does nothing. */
+function onPicture(c: Command, run: (d: PictureDesigner) => unknown, enabled: (d: PictureDesigner) => boolean): Command {
+  return {
+    ...c,
+    enabled: () => {
+      const d = designer();
+      return d instanceof PictureDesigner ? enabled(d) : d ? false : c.enabled!();
+    },
+    run: () => {
+      const d = designer();
+      return d instanceof PictureDesigner ? run(d) : d ? undefined : c.run();
+    },
+  };
+}
+
 /** For sprites, when their editor is in front. Its keys are its own: they are for drawing, not for typing. */
 function sprite(label: string, run: (d: SpriteDesigner) => unknown, more: Partial<Command> & { icon?: string } = {}): Command {
   return { label, ownKeys: true, enabled: () => !!sprites()?.now, run: () => run(sprites()!), ...more };
@@ -85,6 +105,40 @@ function both(c: Command, run: (d: NonNullable<ReturnType<typeof designer>>) => 
     },
   };
 }
+
+/** For pictures, when their editor is in front. */
+function image(label: string, run: (d: PictureDesigner) => unknown, more: Partial<Command> & { icon?: string } = {}): Command {
+  return { label, ownKeys: true, enabled: () => !!pictures()?.picture, run: () => run(pictures()!), ...more };
+}
+const imageTool = (label: string, id: PictureTool, key: string, icon: string = id): Command =>
+  image(label, (d) => (d.dropBrush(), (po.tool = id)), { keys: [key], icon, checked: () => po.tool === id && !pictures()?.brush });
+const zoom = (by: number) => (po.zoom = Math.max(1, Math.min(8, po.zoom + by)));
+const p = {
+  pencil: imageTool(m.pencil, "pencil", "p"),
+  line: imageTool(m.line, "line", "l"),
+  rectangle: imageTool(m.rectangle, "rectangle", "r"),
+  box: imageTool(m.box, "box", "b"),
+  ellipse: imageTool(m.ellipse, "ellipse", "e"),
+  disc: imageTool(m.disc, "disc", "d"),
+  fill: imageTool(m.fill, "fill", "f"),
+  spray: imageTool(m.airbrush, "spray", "a"),
+  picker: imageTool(m.pickColor, "picker", "i"),
+  select: imageTool(m.selection, "select", "s"),
+  across: image(m.mirrorAcross, () => (po.across = !po.across), { keys: ["m"], icon: "mirror", checked: () => po.across }),
+  down: image(m.mirrorDown, () => (po.down = !po.down), { keys: ["shift+m"], icon: "mirrorDown", checked: () => po.down }),
+  flipH: image(m.flipH, (d) => d.turn("flipHorizontally"), { keys: ["h"], icon: "flipH" }),
+  flipV: image(m.flipV, (d) => d.turn("flipVertically"), { keys: ["v"], icon: "flipV" }),
+  quarter: image(m.quarterBrush, (d) => d.turn("quarter"), { keys: ["t"], icon: "quarter", enabled: () => !!pictures()?.brush }),
+  clear: image(m.clearImage, (d) => d.clear(), { keys: ["delete"] }),
+  fix: image(m.fixColors, (d) => d.fix(), { keys: ["ctrl+shift+f"], icon: "fix", enabled: () => !!pictures()?.picture?.clashes.length }),
+  clashes: image(m.showClashes, () => (po.clashes = !po.clashes), { keys: ["c"], icon: "clash", checked: () => po.clashes }),
+  grid: image(m.grid, () => (po.grid = !po.grid), { keys: ["g"], icon: "grid", checked: () => po.grid }),
+  zoomIn: image(m.zoomIn, () => zoom(1), { keys: ["ctrl+="], icon: "zoomIn", enabled: () => !!pictures()?.picture && po.zoom < 8 }),
+  zoomOut: image(m.zoomOut, () => zoom(-1), { keys: ["ctrl+-"], icon: "zoomOut", enabled: () => !!pictures()?.picture && po.zoom > 1 }),
+  import: image(m.importPicture, (d) => d.import(), { enabled: () => !!pictures() }),
+  export: image(m.exportPicture, (d) => d.export()),
+  convert: image(m.convertPicture, (d) => d.convertSelf()),
+} satisfies Record<string, Command>;
 
 const s = {
   pencil: tool(m.pencil, "pencil", "p"),
@@ -167,10 +221,10 @@ const c = {
 
   undo: both(inEditor(m.undo, "undo", { keys: ["ctrl+z"], ownKeys: true, icon: "undo", enabled: own }), (d) => d.undo(), () => true),
   redo: both(inEditor(m.redo, "redo", { keys: ["ctrl+y"], ownKeys: true, icon: "redo", enabled: own }), (d) => d.redo(), () => true),
-  cut: inEditor(m.cut, "editor.action.clipboardCutAction", { keys: ["ctrl+x"], ownKeys: true, enabled: own }),
-  copy: both(inEditor(m.copy, "editor.action.clipboardCopyAction", { keys: ["ctrl+c"], ownKeys: true }), (d) => d.copy(), (d) => !!d.now),
+  cut: onPicture(inEditor(m.cut, "editor.action.clipboardCutAction", { keys: ["ctrl+x"], ownKeys: true, enabled: own }), (d) => d.cut(), (d) => !!d.brush && !!d.selection),
+  copy: both(inEditor(m.copy, "editor.action.clipboardCopyAction", { keys: ["ctrl+c"], ownKeys: true }), (d) => d.copy(), (d) => (d instanceof PictureDesigner ? !!d.brush : !!d.now)),
   paste: both(inEditor(m.paste, "editor.action.clipboardPasteAction", { keys: ["ctrl+v"], ownKeys: true, enabled: own }), (d) => d.paste(), (d) => d.canPaste),
-  selectAll: inEditor(m.selectAll, "editor.action.selectAll", { keys: ["ctrl+a"], ownKeys: true }),
+  selectAll: onPicture(inEditor(m.selectAll, "editor.action.selectAll", { keys: ["ctrl+a"], ownKeys: true }), (d) => d.selectAll(), (d) => !!d.picture),
   find: inEditor(m.find, "actions.find", { keys: ["ctrl+f"], icon: "find" }),
   replace: inEditor(m.replace, "editor.action.startFindReplaceAction", { keys: ["ctrl+h"], enabled: own }),
   goToLine: { label: m.goToLine, keys: ["ctrl+g"], enabled: text, run: () => ide.goToLine() },
@@ -197,6 +251,7 @@ const c = {
   newFile: { label: m.newFile, keys: ["ctrl+shift+a", "ctrl+n"], icon: "newFile", enabled: open, run: () => ide.add(false) },
   newSprites: { label: m.newSprites, enabled: open, run: () => ide.addAssets("sprites") },
   newWorld: { label: m.newWorld, enabled: open, run: () => ide.addAssets("tiles") },
+  newPicture: { label: m.newPicture, enabled: open, run: () => ide.addAssets("picture") },
   newFolder: { label: m.newFolder, enabled: open, run: () => ide.add(true) },
   settings: { label: m.settings, enabled: open, run: () => ide.open("project.toml") },
   cargo: { label: m.cargo, enabled: open, run: () => ide.open("Cargo.toml") },
@@ -298,7 +353,7 @@ const always: Submenu[] = [
     ],
   },
   { label: m.viewMenu, items: () => [c.viewCode, c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, "-", c.nextProblem, c.previousProblem, "-", c.toolbar] },
-  { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newFile, c.newFolder, "-", c.settings, c.cargo] },
+  { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newPicture, c.newFile, c.newFolder, "-", c.settings, c.cargo] },
   { label: m.buildMenu, items: () => [c.build, c.stop] },
   {
     label: m.debugMenu,
@@ -325,7 +380,19 @@ const mapMenu: Submenu = {
   ],
 };
 
-export const menus = (): Submenu[] => (sprites() ? always.toSpliced(4, 0, spriteMenu) : tiles() ? always.toSpliced(4, 0, mapMenu) : always);
+const imageTools: Submenu = { label: m.spriteTool, items: () => [p.pencil, p.line, p.rectangle, p.box, p.ellipse, p.disc, p.fill, p.spray, "-", p.picker, p.select] };
+const mirror: Submenu = { label: m.mirror, items: () => [p.across, p.down] };
+/** As Visual Studio has a menu Image while one is open. */
+const imageMenu: Submenu = {
+  label: m.imageMenu,
+  items: () => [
+    ...[p.import, p.export, p.convert, "-", imageTools, mirror, "-", p.flipH, p.flipV, p.quarter, p.clear, "-"] as const,
+    ...[p.fix, p.clashes, p.grid, "-", p.zoomIn, p.zoomOut] as const,
+  ],
+};
+
+export const menus = (): Submenu[] =>
+  sprites() ? always.toSpliced(4, 0, spriteMenu) : tiles() ? always.toSpliced(4, 0, mapMenu) : pictures() ? always.toSpliced(4, 0, imageMenu) : always;
 
 /** The sprite editor's own bar. */
 export const spriteTools = (): (Command | "-")[] => [
@@ -338,6 +405,13 @@ export const spriteKeys = (): Command[] => [...Object.values(s), c.undo, c.redo,
 /** The map editor's own bar. */
 export const mapToolbar = (): (Command | "-")[] => [w.pencil, w.line, w.box, w.fill, w.random, w.objects, "-", w.grid, w.zoomOut, w.zoomIn, "-", w.preview];
 export const mapKeys = (): Command[] => [...Object.values(w), c.undo, c.redo, c.copy, c.paste];
+
+/** The image editor's own bar. */
+export const imageToolbar = (): (Command | "-")[] => [
+  ...[p.pencil, p.line, p.rectangle, p.box, p.ellipse, p.disc, p.fill, p.spray, p.picker, p.select, "-"] as const,
+  ...[p.across, p.down, "-", p.flipH, p.flipV, p.quarter, "-", p.grid, p.clashes, p.fix, "-", p.zoomOut, p.zoomIn] as const,
+];
+export const imageKeys = (): Command[] => [...Object.values(p), c.undo, c.redo, c.cut, c.copy, c.paste, c.selectAll];
 
 /** For a click with the right button in the editor. */
 export const editorMenu: Item[] = [

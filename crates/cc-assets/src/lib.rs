@@ -4,6 +4,7 @@
 pub mod edit;
 pub mod generate;
 pub mod live;
+pub mod picture;
 pub mod sheet;
 pub mod stage;
 pub mod world;

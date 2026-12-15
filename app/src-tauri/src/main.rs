@@ -25,6 +25,11 @@ pub struct State {
     /// The standard one of the Linux systems in WSL, once it is known.
     pub standard_linux: Mutex<Option<String>>,
     pub language: language_server::Server,
+    /// The photo that the window converts, and the number of its newest question.
+    pub photo: Mutex<Option<std::sync::Arc<assets::Photo>>>,
+    pub converting: std::sync::atomic::AtomicU64,
+    /// The C64's characters, from VICE, once they were needed.
+    pub characters: Mutex<Option<Vec<u8>>>,
 }
 
 fn main() {
@@ -46,6 +51,9 @@ fn main() {
                 debugger: Mutex::default(),
                 standard_linux: Mutex::default(),
                 language: language_server::Server::default(),
+                photo: Mutex::default(),
+                converting: Default::default(),
+                characters: Mutex::default(),
             });
             // Without clipboard access, WebView2 asks the person for permission when they choose Paste in a menu.
             let mut window = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?.enable_clipboard_access();
@@ -77,6 +85,14 @@ fn main() {
             assets::tiles_import,
             assets::tiles_export,
             assets::memory_plan,
+            assets::character_rom,
+            assets::picture_open,
+            assets::picture_as_photo,
+            assets::picture_convert,
+            assets::picture_photo,
+            assets::picture_take,
+            assets::picture_forget,
+            assets::picture_export,
             commands::entry_create,
             commands::entry_rename,
             commands::entry_delete,

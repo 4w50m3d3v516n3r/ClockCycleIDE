@@ -1,6 +1,7 @@
 //! Files of other programs. Reading gives sprites that fit into a sheet, or a sentence that
 //! says why not; nothing is left out in silence.
 
+pub mod bitmap;
 mod picture;
 mod raw;
 mod spritepad;

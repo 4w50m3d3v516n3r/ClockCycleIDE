@@ -41,3 +41,13 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Converting photos is arithmetic on every dot: without optimisation it takes seconds in `tauri dev`.
+[profile.dev.package.cc-vic]
+opt-level = 3
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+[profile.dev.package.image-webp]
+opt-level = 3

@@ -1,6 +1,6 @@
 [package]
 name = "cc-formats"
-description = "Files of other programs: sprites as pictures, as bytes, and from SpritePad"
+description = "Files of other programs: sprites, characters and pictures as bytes, PNG, SpritePad, Koala, Art Studio, Doodle; photos"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,6 +11,7 @@ cc-assets.workspace = true
 cc-vic.workspace = true
 serde.workspace = true
 png = "0.18"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp", "tga"] }
 
 [lints]
 workspace = true

@@ -1,5 +1,7 @@
 //! What the C64's graphics chip can show. The one place that knows its rules.
 
+pub mod bitmap;
+pub mod convert;
 pub mod sprite;
 
 use serde::{Deserialize, Serialize};
@@ -95,7 +97,11 @@ pub fn oklab(rgb: [u8; 3]) -> [f32; 3] {
         let c = c as f32 / 255.0;
         if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
     };
-    let [r, g, b] = rgb.map(linear);
+    oklab_linear(rgb.map(linear))
+}
+
+/// The same from light that is not yet bent for the screen: red, green and blue from 0 to 1.
+pub fn oklab_linear([r, g, b]: [f32; 3]) -> [f32; 3] {
     let l = (0.412_221_46 * r + 0.536_332_55 * g + 0.051_445_995 * b).cbrt();
     let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
     let s = (0.088_302_46 * r + 0.281_718_85 * g + 0.629_978_7 * b).cbrt();

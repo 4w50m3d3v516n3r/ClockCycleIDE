@@ -294,3 +294,52 @@ impl<const N: usize> Scroller<N> {
         Characters::start();
     }
 }
+
+/// A picture from the image editor: the SDK's `Picture`, and the colour of the border.
+///
+/// ```
+/// assets::title::PICTURE.show();
+/// ```
+pub struct Bitmap {
+    pub picture: Picture<'static>,
+    pub border: Color,
+}
+
+impl Bitmap {
+    /// Shows it where the SDK puts pictures (`gfx::PLACE`), see `Picture::show`.
+    pub fn show(&self) {
+        self.show_at(gfx::PLACE);
+    }
+
+    /// Shows it in another place of the memory, see `Picture::show_at`.
+    pub fn show_at(&self, place: VideoLayout) {
+        vic::BORDER.write(self.border);
+        self.picture.show_at(place);
+    }
+}
+
+/// A PETSCII picture from the image editor: a character and a colour for each place of the text screen.
+pub struct Petscii {
+    pub codes: &'static [u8; 1000],
+    pub colors: &'static [u8; 1000],
+    pub background: Color,
+    pub border: Color,
+    /// The set with small letters and capitals; else the one with capitals and graphics.
+    pub lower: bool,
+}
+
+impl Petscii {
+    /// Shows it on the text screen at $0400, with the C64's own characters. `println!` writes over it.
+    pub fn show(&self) {
+        gfx::show_text();
+        if !self.lower {
+            VideoLayout::text(0x0400, 0x1000).apply();
+        }
+        vic::BORDER.write(self.border);
+        vic::BACKGROUND0.write(self.background);
+        mem::ram_copy_in(0x0400, self.codes);
+        for (i, c) in self.colors.iter().enumerate() {
+            color_ram::write(i as u16, Color::from_nibble(*c));
+        }
+    }
+}

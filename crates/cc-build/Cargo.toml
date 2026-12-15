@@ -15,6 +15,7 @@ thiserror.workspace = true
 [dev-dependencies]
 tempfile.workspace = true
 cc-vic.workspace = true
+cc-paint.workspace = true
 cc-dwarf.workspace = true
 cc-plan.workspace = true
 cc-vice.workspace = true

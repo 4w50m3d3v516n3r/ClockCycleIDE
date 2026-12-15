@@ -3,7 +3,10 @@
 
 use std::path::PathBuf;
 
+use std::sync::atomic::Ordering;
+
 use cc_assets::edit::{Change, difference};
+use cc_assets::picture::{Mode, PaletteName, Picture};
 use cc_assets::sheet::Sheet;
 use cc_assets::world::World;
 use cc_assets::{generate, live};
@@ -23,7 +26,13 @@ pub fn assets_new(s: S, path: String) -> R<()> {
     if p.exists() {
         return Err(format!("{path} is there already"));
     }
-    let first = if path.ends_with(generate::TILES) { World::default().write() } else { Sheet::default().write() };
+    let first = if path.ends_with(generate::TILES) {
+        World::default().write()
+    } else if path.ends_with(generate::PICTURE) {
+        Picture::new(Mode::Multicolor).write()
+    } else {
+        Sheet::default().write()
+    };
     write_safely(&p, first.as_bytes()).map_err(text)
 }
 
@@ -67,6 +76,150 @@ pub fn tiles_import(contents: String, map: usize, file: PathBuf) -> R<Option<Cha
 pub fn tiles_export(contents: String, part: cc_formats::tiles::Part, map: usize, file: PathBuf) -> R<()> {
     let data = cc_formats::tiles::export(&World::read(&contents).map_err(text)?, part, map)?;
     write_safely(&file, &data).map_err(text)
+}
+
+/// A photo while it is being converted: red, green and blue for each dot.
+pub struct Photo {
+    width: usize,
+    height: usize,
+    rgb: Vec<u8>,
+}
+
+/// What a file of another program gave: the picture's new text, or a photo to convert.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Opened {
+    Change(Option<Change>),
+    Photo { width: usize, height: usize },
+}
+
+/// The C64's own characters, from VICE. None: VICE isn't there.
+#[tauri::command(async)]
+pub fn character_rom(s: S) -> Option<Vec<u8>> {
+    cc_vice::find(s.config.get().vice.as_deref()).and_then(|v| cc_vice::characters(&v))
+}
+
+fn characters(s: &S) -> Option<Vec<u8>> {
+    let mut c = s.characters.lock().unwrap();
+    if c.is_none() {
+        *c = cc_vice::find(s.config.get().vice.as_deref()).and_then(|v| cc_vice::characters(&v));
+    }
+    c.clone()
+}
+
+fn keep_photo(s: &S, width: usize, height: usize, rgb: Vec<u8>) -> Opened {
+    *s.photo.lock().unwrap() = Some(std::sync::Arc::new(Photo { width, height, rgb }));
+    Opened::Photo { width, height }
+}
+
+/// A picture of another program in place of this one, or a photo, which the window converts next.
+#[tauri::command(async)]
+pub fn picture_open(s: S, contents: String, file: PathBuf) -> R<Opened> {
+    let data = std::fs::read(&file).map_err(text)?;
+    match cc_formats::bitmap::read(&file.to_string_lossy(), &data)? {
+        cc_formats::bitmap::Found::Picture(p) => Ok(Opened::Change(difference(&contents, &p.write()))),
+        cc_formats::bitmap::Found::Photo { width, height, rgb } => Ok(keep_photo(&s, width, height, rgb)),
+    }
+}
+
+/// The picture itself becomes the photo: so it can be converted into another mode.
+#[tauri::command(async)]
+pub fn picture_as_photo(s: S, contents: String, palette: PaletteName) -> R<Opened> {
+    let p = Picture::read(&contents).map_err(text)?;
+    let (w, h, rgb) = cc_formats::bitmap::as_photo(&p, palette.colors(), characters(&s).as_deref())?;
+    Ok(keep_photo(&s, w, h, rgb))
+}
+
+fn convert(s: &S, settings: &cc_vic::convert::Settings, palette: PaletteName, stop: &dyn Fn() -> bool) -> R<Option<cc_vic::convert::Converted>> {
+    let photo = s.photo.lock().unwrap().clone().ok_or("there is no photo to convert")?;
+    let chars = characters(s);
+    if settings.target == cc_vic::convert::Target::Petscii && chars.is_none() {
+        return Err("PETSCII needs the C64's characters, and VICE has them: see Tools > Setup".into());
+    }
+    let half = chars.as_ref().map(|c| if settings.lower { &c[2048..] } else { &c[..2048] });
+    let p = cc_formats::bitmap::photo_of(photo.width, photo.height, &photo.rgb);
+    Ok(cc_vic::convert::convert(&p, settings, palette.colors(), half, stop))
+}
+
+fn picture_of(c: cc_vic::convert::Converted, settings: &cc_vic::convert::Settings, border: cc_vic::Color) -> Picture {
+    use cc_vic::convert::Converted;
+    match c {
+        Converted::Bitmap { mode, background, dots } => Picture {
+            mode: if mode == cc_vic::bitmap::Mode::Hires { Mode::Hires } else { Mode::Multicolor },
+            background: cc_vic::Color::from_nibble(background),
+            border,
+            lower: false,
+            dots,
+            colors: vec![],
+        },
+        Converted::Petscii { background, codes, colors } => {
+            Picture { mode: Mode::Petscii, background: cc_vic::Color::from_nibble(background), border, lower: settings.lower, dots: codes, colors }
+        }
+    }
+}
+
+/// How the photo looks with these settings, for the window to show. None: a newer question came
+/// meanwhile, and this one was given up.
+#[tauri::command(async)]
+pub fn picture_convert(s: S, settings: cc_vic::convert::Settings, palette: PaletteName) -> R<Option<String>> {
+    let mine = s.converting.fetch_add(1, Ordering::SeqCst) + 1;
+    let stop = || s.converting.load(Ordering::SeqCst) != mine;
+    let Some(c) = convert(&s, &settings, palette, &stop)? else { return Ok(None) };
+    Ok(Some(picture_of(c, &settings, cc_vic::Color::Black).write()))
+}
+
+/// The converted photo in place of the picture: what changes in its text. The border stays.
+#[tauri::command(async)]
+pub fn picture_take(s: S, contents: String, settings: cc_vic::convert::Settings, palette: PaletteName) -> R<Option<Change>> {
+    let old = Picture::read(&contents).map_err(text)?;
+    let c = convert(&s, &settings, palette, &|| false)?.ok_or("the conversion was stopped")?;
+    *s.photo.lock().unwrap() = None;
+    Ok(difference(&contents, &picture_of(c, &settings, old.border).write()))
+}
+
+/// The photo, small enough for the window: width and height in two bytes each, then red, green, blue
+/// and alpha for each dot.
+#[tauri::command(async)]
+pub fn picture_photo(s: S, width: usize, height: usize) -> R<tauri::ipc::Response> {
+    let photo = s.photo.lock().unwrap().clone().ok_or("there is no photo to convert")?;
+    let k = (width as f32 / photo.width as f32).min(height as f32 / photo.height as f32).min(1.0);
+    let (w, h) = (((photo.width as f32 * k) as usize).max(1), ((photo.height as f32 * k) as usize).max(1));
+    let mut out = Vec::with_capacity(4 + w * h * 4);
+    out.extend((w as u16).to_le_bytes());
+    out.extend((h as u16).to_le_bytes());
+    for y in 0..h {
+        for x in 0..w {
+            let (px, py) = ((x * photo.width / w).min(photo.width - 1), (y * photo.height / h).min(photo.height - 1));
+            let at = (py * photo.width + px) * 3;
+            out.extend(&photo.rgb[at..at + 3]);
+            out.push(255);
+        }
+    }
+    Ok(tauri::ipc::Response::new(out))
+}
+
+/// Stops a conversion that runs, and forgets the photo.
+#[tauri::command(async)]
+pub fn picture_forget(s: S) {
+    s.converting.fetch_add(1, Ordering::SeqCst);
+    *s.photo.lock().unwrap() = None;
+}
+
+/// Raw pictures are three files: `name-bitmap.bin`, `name-screen.bin`, `name-colors.bin`.
+#[tauri::command(async)]
+pub fn picture_export(s: S, contents: String, format: cc_formats::bitmap::Format, palette: PaletteName, file: PathBuf) -> R<()> {
+    let p = Picture::read(&contents).map_err(text)?;
+    let files = cc_formats::bitmap::write(&p, format, palette.colors(), characters(&s).as_deref())?;
+    for (ending, bytes) in files {
+        let path = if ending.is_empty() {
+            file.clone()
+        } else {
+            let stem = file.file_stem().unwrap_or_default().to_string_lossy();
+            file.with_file_name(format!("{stem}{ending}.{}", file.extension().unwrap_or_default().to_string_lossy()))
+        };
+        write_safely(&path, &bytes).map_err(text)?;
+    }
+    Ok(())
 }
 
 /// Where everything is in the C64's memory.

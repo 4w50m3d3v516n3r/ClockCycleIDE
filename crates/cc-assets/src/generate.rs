@@ -4,6 +4,7 @@
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
+use crate::picture::{Mode, Picture};
 use crate::sheet::{Sheet, Sprite};
 use crate::world::World;
 use crate::{Problem, write_safely};
@@ -12,6 +13,9 @@ pub const FOLDER: &str = "assets";
 pub const CODE: &str = "src/assets.rs";
 pub const SPRITES: &str = ".sprites.ron";
 pub const TILES: &str = ".tiles.ron";
+pub const PICTURE: &str = ".picture.ron";
+/// The files that become code.
+const KINDS: [&str; 3] = [SPRITES, TILES, PICTURE];
 
 /// The first line: so we know that the file is ours.
 const MARK: &str = "// Made by ClockCycleIDE from the files in the folder `assets`. Don't change it: the next build writes it anew.";
@@ -34,6 +38,8 @@ struct Source {
 enum What {
     Sprites(Sheet),
     Tiles(World, crate::world::Blocks),
+    /// With the bytes of its file for the SDK; none for PETSCII.
+    Picture(Picture, Vec<u8>),
 }
 
 /// All shapes with the end of their names in the program, such as `::ships::RUN_SHAPES`.
@@ -89,7 +95,13 @@ pub fn update(project: &Path) -> Result<bool, Vec<FileProblem>> {
                 continue;
             }
         };
-        let what = if name.ends_with(SPRITES) { Sheet::read(&text).map(What::Sprites).map_err(|p| vec![p]) } else { tiles(&text) };
+        let what = if name.ends_with(SPRITES) {
+            Sheet::read(&text).map(What::Sprites).map_err(|p| vec![p])
+        } else if name.ends_with(PICTURE) {
+            picture(&text)
+        } else {
+            tiles(&text)
+        };
         match what {
             Ok(what) => sources.push(Source { module, file, what }),
             Err(p) => problems.extend(p.into_iter().map(|p| FileProblem { file: file.clone(), problem: p })),
@@ -116,9 +128,7 @@ fn find(dir: &Path, prefix: &str, all: &mut Vec<(String, PathBuf)>) {
         let name = format!("{prefix}{}", e.file_name().to_string_lossy());
         match e.file_type() {
             Ok(k) if k.is_dir() => find(&e.path(), &format!("{name}/"), all),
-            Ok(k) if k.is_file() && (name.ends_with(SPRITES) || name.ends_with(TILES)) && !e.file_name().to_string_lossy().starts_with('.') => {
-                all.push((name, e.path()))
-            }
+            Ok(k) if k.is_file() && KINDS.iter().any(|x| name.ends_with(x)) && !e.file_name().to_string_lossy().starts_with('.') => all.push((name, e.path())),
             _ => {}
         }
     }
@@ -126,7 +136,7 @@ fn find(dir: &Path, prefix: &str, all: &mut Vec<(String, PathBuf)>) {
 
 /// `level 1/Enemies.sprites.ron` -> `level_1_enemies`
 fn module(name: &str) -> String {
-    let stem = name.strip_suffix(SPRITES).or_else(|| name.strip_suffix(TILES)).unwrap_or(name);
+    let stem = KINDS.iter().find_map(|k| name.strip_suffix(k)).unwrap_or(name);
     let m = crate::to_name(stem).to_lowercase();
     // Words that mean something in Rust, and what the file itself has.
     const TAKEN: &str = " as async await box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield abstract become ";
@@ -135,7 +145,7 @@ fn module(name: &str) -> String {
 
 fn write(sources: &[Source]) -> String {
     let mut t = format!(
-        "{MARK}\n// You may use this code under the MIT license or the Apache License 2.0, as you like.\n#![allow(dead_code)]\n#![cfg_attr(rustfmt, rustfmt::skip)]\n\nuse c64::gfx::{{Actor, Characters, Shapes}};\nuse c64::mem::{{self, VideoLayout}};\nuse c64::tiles::{{Map, Tiles, View}};\nuse c64::vic::{{self, Color, Sprite}};\n\n"
+        "{MARK}\n// You may use this code under the MIT license or the Apache License 2.0, as you like.\n#![allow(dead_code)]\n#![cfg_attr(rustfmt, rustfmt::skip)]\n\nuse c64::color_ram;\nuse c64::gfx::{{self, Actor, Characters, Picture, Shapes}};\nuse c64::mem::{{self, VideoLayout}};\nuse c64::tiles::{{Map, Tiles, View}};\nuse c64::vic::{{self, Color, Sprite}};\n\n"
     );
     let w = &mut t;
     // Writing to a String can't fail.
@@ -151,6 +161,7 @@ fn write(sources: &[Source]) -> String {
                 }
             }
             What::Tiles(world, blocks) => level(w, world, blocks),
+            What::Picture(p, file) => picture_code(w, p, file),
         }
         w.push_str("}\n\n");
     }
@@ -191,6 +202,61 @@ fn tiles(text: &str) -> Result<What, Vec<Problem>> {
         rules.into_iter().map(|r| Problem { line: r.tile.map_or(1, |t| line(&world.tiles[t].name)), column: 1, text: r.text }).collect::<Vec<_>>()
     })?;
     Ok(What::Tiles(world, blocks))
+}
+
+/// A picture, and the bytes the SDK shows. Fields with too many colours stop the build, at their row.
+fn picture(text: &str) -> Result<What, Vec<Problem>> {
+    let p = Picture::read(text).map_err(|p| vec![p])?;
+    if p.mode == Mode::Petscii {
+        return Ok(What::Picture(p, vec![]));
+    }
+    match p.c64_file() {
+        Ok(file) => Ok(What::Picture(p, file)),
+        Err(bad) => {
+            let first = text.lines().position(|l| l.contains("rows:")).map_or(1, |i| i + 2);
+            let cell = bad[0];
+            let (column, row) = (cell % cc_vic::bitmap::COLUMNS, cell / cc_vic::bitmap::COLUMNS);
+            let fields = if bad.len() == 1 { "1 field has".to_string() } else { format!("{} fields have", bad.len()) };
+            Err(vec![Problem {
+                line: first + row * 8,
+                column: 1,
+                text: format!(
+                    "{fields} more colors than the C64 can show there, the first in column {column}, row {row} (counted from 0). The image editor's Fix Colors makes them right"
+                ),
+            }])
+        }
+    }
+}
+
+fn picture_code(w: &mut String, p: &Picture, file: &[u8]) {
+    let bytes = |w: &mut String, name: &str, all: &[u8]| {
+        let _ = writeln!(w, "    static {name}: [u8; {}] = [", all.len());
+        for row in all.chunks(40) {
+            let _ = writeln!(w, "        {},", row.iter().map(|b| format!("0x{b:02X}")).collect::<Vec<_>>().join(", "));
+        }
+        w.push_str("    ];\n");
+    };
+    match p.mode {
+        Mode::Petscii => {
+            let set = if p.lower { "small letters and capitals" } else { "capitals and graphics" };
+            let _ = writeln!(
+                w,
+                "\n    /// 40 x 25 characters of the C64's own set with {set}.\n    pub static PICTURE: super::Petscii = super::Petscii {{ codes: &CODES, colors: &COLORS, background: super::Color::{:?}, border: super::Color::{:?}, lower: {} }};",
+                p.background, p.border, p.lower
+            );
+            bytes(w, "CODES", &p.dots);
+            bytes(w, "COLORS", &p.colors);
+        }
+        mode => {
+            let what = if mode == Mode::Hires { "Hires, 320 x 200 dots: an Art Studio file" } else { "Multicolor, 160 x 200 dots: a Koala file" };
+            let _ = writeln!(
+                w,
+                "\n    /// {what}.\n    pub static PICTURE: super::Bitmap = super::Bitmap {{ picture: super::Picture::new(&FILE), border: super::Color::{:?} }};",
+                p.border
+            );
+            bytes(w, "FILE", file);
+        }
+    }
 }
 
 /// `BIG_BOSS` -> `BigBoss`
@@ -362,6 +428,38 @@ mod tests {
         let e = update(p).unwrap_err();
         let line = w.write().lines().position(|l| l.contains("\"WALL\"")).unwrap() + 1;
         assert_eq!((e[0].file.as_str(), e[0].problem.line), ("assets/world.tiles.ron", line));
+    }
+
+    #[test]
+    fn pictures_become_code() {
+        use crate::picture::tests::sample;
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path();
+        std::fs::create_dir_all(p.join("assets")).unwrap();
+        std::fs::write(p.join("assets/title.picture.ron"), sample(Mode::Multicolor).write()).unwrap();
+        std::fs::write(p.join("assets/logo.picture.ron"), sample(Mode::Petscii).write()).unwrap();
+        assert_eq!(update(p), Ok(true));
+        let t = std::fs::read_to_string(p.join(CODE)).unwrap();
+        assert!(t.contains("pub mod title {") && t.contains("pub mod logo {"), "{t}");
+        assert!(t.contains("    pub static PICTURE: super::Bitmap = super::Bitmap { picture: super::Picture::new(&FILE), border: super::Color::Black };"));
+        assert!(t.contains("    static FILE: [u8; 10003] = [\n        0x00, 0x60, "));
+        assert!(
+            t.contains("super::Petscii { codes: &CODES, colors: &COLORS, background: super::Color::Blue, border: super::Color::LightBlue, lower: false };")
+        );
+        assert!(t.contains("    static COLORS: [u8; 1000] = ["));
+
+        // Too many colours stop the build, at the row of the first field.
+        let mut bad = sample(Mode::Hires);
+        bad.dots[3 * 8 * 320 + 9 * 8..][..3].copy_from_slice(&[4, 5, 6]);
+        let text = bad.write();
+        std::fs::write(p.join("assets/title.picture.ron"), &text).unwrap();
+        let e = update(p).unwrap_err();
+        let first = text.lines().position(|l| l.contains("rows:")).unwrap() + 2;
+        assert_eq!(
+            (e[0].problem.line, e[0].problem.text.contains("1 field has more colors than the C64 can show there, the first in column 9, row 3")),
+            (first + 24, true),
+            "{e:?}"
+        );
     }
 
     #[test]

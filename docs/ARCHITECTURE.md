@@ -128,7 +128,22 @@ shows the text, and both views are always the same. This replaces the first idea
 | Reading a file with 256 frames (295 KB of text) | 7 ms |
 | An edit in that file | 6 ms, 11 ms in the worst of 100 cases |
 
-Text doesn't fit everything: pictures and long tunes may need another way. That is decided in M5 and M6, with numbers.
+**Pictures are text, too (decided in M5).** A `*.picture.ron` has one line per row of dots, one hex digit (the colour) per dot; PETSCII
+has 25 lines of 40 times character and colour. Measured in the engine with a line across the whole picture, the median of 50 and the worst:
+
+| | Text | Reading | An edit | A step of a stroke, without text |
+|---|---|---|---|---|
+| Multicolor, 160 x 200 | 34 KB | 0.6 ms (1.3) | 0.5 ms (0.8) | 0.4 ms (0.8) |
+| Hires, 320 x 200 | 65 KB | 0.9 ms (1.8) | 0.7 ms (1.4) | 0.7 ms (1.3) |
+| PETSCII, 40 x 25 | 4 KB | 0.1 ms | 0.2 ms | under 0.1 ms |
+
+That is far below a frame, so the folder with PNG layers of the first draft (§5) isn't needed, and pictures get undo, recovery and diffs
+like everything else. While the button is down, a stroke is drawn on what the window shows (`drawPicture`); the text changes once, when
+it is let go. Layers come with M9 and will need more thought: 4 layers of hires would be 260 KB of text.
+
+Converting a photo is the one slow thing: 70 to 130 ms for a photo of 1600 x 1067 (the longest side is cut to 1600 first). It runs in the
+backend (`cc-vic::convert`), which keeps the photo while the dialog is open, so a slider sends only the settings. A newer conversion
+stops an older one.
 
 ## 5. Project format
 
@@ -141,7 +156,7 @@ my-game/
   assets/
     player.sprites.ron
     world.tiles.ron   characters, tiles, maps and their objects
-    title.picture/    picture.ron + one PNG per layer
+    title.picture.ron one hex digit per dot (M5; see §4)
     theme.song.ron
   .clockcycle/        unsaved work, the debugger's marks (not in git)
 ```
@@ -166,7 +181,7 @@ model = "pal"
   Those are in `%APPDATA%\com.clockcycle.ide\settings.json`, with a copy of VICE's settings beside them, so that the IDE never
   changes the person's own VICE.
 - M1 reads `format`, `[target]` and `[vice]`. Unknown keys are errors, so a typing mistake is noticed.
-- **Assets aren't in a list.** Every `assets/**/*.sprites.ron` and `assets/**/*.tiles.ron` belongs to the program. Its path gives the module's name; the linker leaves out what
+- **Assets aren't in a list.** Every `assets/**/*.sprites.ron`, `*.tiles.ron` and `*.picture.ron` belongs to the program. Its path gives the module's name; the linker leaves out what
   isn't used.
 - **The generated module is checked in.** The project then builds with plain `cargo c64 build`, for example in CI or for a friend
   without the IDE. `cc-cli assets --check` reports if it is out of date.
@@ -193,7 +208,13 @@ assets::player::RUN_SHAPES                      // [[u8; 63]; 8], for Shapes::lo
 assets::world::LEVEL_1.show(0, 0)               // a Scroller: scroll_to, place, flags_at
 assets::world::LEVEL_1_ENEMY                    // [Enemy; 3]: the objects of a kind on a map
 assets::world::flags::SOLID                     // the flags of characters
+assets::title::PICTURE.show()                   // a Koala or Art Studio file in the program, shown with the SDK's Picture
 ```
+
+A picture in multicolor or hires becomes the bytes of a Koala or Art Studio file, which the SDK's `gfx::Picture` knows by their length;
+the generated `Bitmap` adds the border. PETSCII isn't in the SDK (G-09): the generated `Petscii` copies 1000 characters to $0400 and
+1000 colours to the colour RAM. A field with too many colours is an error at its line, and the build stops. `a_photo_from_the_editor_is_shown`
+converts a photo, draws on it, and compares the chip's memory in VICE with the file's bytes.
 
 Tiles of any even size become the SDK's tiles of 2 × 2 characters with one colour (`c64::tiles`), each different one once; at most 256.
 So the SDK's smooth scrolling works for them as it is. The SDK writes sprite pointers only behind the screen that is shown; the
@@ -277,6 +298,11 @@ What it does not know at all: colour limits per cell, and pixels that are twice 
 paint first, then let `cc-vic` check the touched cells and either repair or mark them.
 
 **Estimate:** roughly 2,000 lines carry over, about a fifth of the image editor's engine work. Worth doing.
+
+**What happened in M5:** nothing was copied yet. What version 1 needs, lines, rectangles, ellipses, fill, spray and flips, was small in
+`cc-paint` (under 300 lines with tests, mostly from M3). Cell rules (`cc-vic::bitmap`) and the photo conversion (`cc-vic::convert`, OKLab,
+all the dithers of the spec, a colour set chosen per field) are our own, as planned. The parts of Deluxe Pixel that are worth the work,
+gradients, stencil, shear, bend and outline, come with M9, which needs them.
 
 ## 11. Testing and CI
 
