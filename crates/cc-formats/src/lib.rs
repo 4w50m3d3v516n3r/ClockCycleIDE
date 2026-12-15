@@ -4,6 +4,7 @@
 mod picture;
 mod raw;
 mod spritepad;
+pub mod tiles;
 
 use cc_assets::sheet::{Frame, Sheet, Sprite};
 use cc_assets::{free_name, to_name};

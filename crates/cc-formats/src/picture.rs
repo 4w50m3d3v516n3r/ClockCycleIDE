@@ -11,13 +11,22 @@ const MOST: usize = 4096;
 
 /// Width, and the dots as colours. None: nothing is there.
 pub fn pixels(data: &[u8]) -> Result<(usize, Vec<Option<Color>>), String> {
+    let (w, h, dots) = colors(data)?;
+    if w % WIDTH != 0 || h % HEIGHT != 0 {
+        return Err(format!("sprites are side by side in a picture, {WIDTH} x {HEIGHT} dots each. This one has {w} x {h} dots"));
+    }
+    Ok((w, dots))
+}
+
+/// Width, height, and the dots as the nearest colours of the C64. None: nothing is there.
+pub fn colors(data: &[u8]) -> Result<(usize, usize, Vec<Option<Color>>), String> {
     let no = |e: png::DecodingError| format!("this PNG picture can't be read: {e}");
     let mut d = png::Decoder::new(std::io::Cursor::new(data));
     d.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
     let mut r = d.read_info().map_err(no)?;
     let (w, h) = (r.info().width as usize, r.info().height as usize);
-    if w > MOST || h > MOST || w == 0 || w % WIDTH != 0 || h % HEIGHT != 0 {
-        return Err(format!("sprites are side by side in a picture, {WIDTH} x {HEIGHT} dots each. This one has {w} x {h} dots"));
+    if w > MOST || h > MOST || w == 0 || h == 0 {
+        return Err(format!("this picture has {w} x {h} dots; up to {MOST} on each side are possible"));
     }
     let mut bytes = vec![0; r.output_buffer_size().ok_or("this picture is too big")?];
     let info = r.next_frame(&mut bytes).map_err(no)?;
@@ -29,7 +38,7 @@ pub fn pixels(data: &[u8]) -> Result<(usize, Vec<Option<Color>>), String> {
         [r, g, b, a] => (a >= 128).then(|| near([r, g, b])),
         _ => None,
     });
-    Ok((w, dots.collect()))
+    Ok((w, h, dots.collect()))
 }
 
 pub fn read(data: &[u8], sheet: &Sheet) -> Result<Found, String> {

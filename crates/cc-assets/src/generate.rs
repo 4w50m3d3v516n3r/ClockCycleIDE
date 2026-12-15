@@ -5,11 +5,13 @@ use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
 use crate::sheet::{Sheet, Sprite};
+use crate::world::World;
 use crate::{Problem, write_safely};
 
 pub const FOLDER: &str = "assets";
 pub const CODE: &str = "src/assets.rs";
 pub const SPRITES: &str = ".sprites.ron";
+pub const TILES: &str = ".tiles.ron";
 
 /// The first line: so we know that the file is ours.
 const MARK: &str = "// Made by ClockCycleIDE from the files in the folder `assets`. Don't change it: the next build writes it anew.";
@@ -26,7 +28,12 @@ pub struct FileProblem {
 struct Source {
     module: String,
     file: String,
-    sheet: Sheet,
+    what: What,
+}
+
+enum What {
+    Sprites(Sheet),
+    Tiles(World, crate::world::Blocks),
 }
 
 /// All shapes with the end of their names in the program, such as `::ships::RUN_SHAPES`.
@@ -35,6 +42,9 @@ pub fn shapes(project: &Path) -> Vec<(String, Vec<cc_vic::sprite::Shape>)> {
     find(&project.join(FOLDER), "", &mut files);
     let mut all = vec![];
     for (name, path) in files {
+        if !name.ends_with(SPRITES) {
+            continue;
+        }
         let Some(sheet) = std::fs::read_to_string(path).ok().and_then(|t| Sheet::read(&t).ok()) else { continue };
         for s in sheet.sprites {
             let name = format!("::{}::{}", module(&name), s.name);
@@ -72,12 +82,17 @@ pub fn update(project: &Path) -> Result<bool, Vec<FileProblem>> {
             problems.push(problem(&file, format!("its name in Rust is `{module}`, and {} has the same one", s.file)));
             continue;
         }
-        match std::fs::read_to_string(&path) {
-            Ok(t) => match Sheet::read(&t) {
-                Ok(sheet) => sources.push(Source { module, file, sheet }),
-                Err(p) => problems.push(FileProblem { file, problem: p }),
-            },
-            Err(e) => problems.push(problem(&file, e.to_string())),
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) => {
+                problems.push(problem(&file, e.to_string()));
+                continue;
+            }
+        };
+        let what = if name.ends_with(SPRITES) { Sheet::read(&text).map(What::Sprites).map_err(|p| vec![p]) } else { tiles(&text) };
+        match what {
+            Ok(what) => sources.push(Source { module, file, what }),
+            Err(p) => problems.extend(p.into_iter().map(|p| FileProblem { file: file.clone(), problem: p })),
         }
     }
     if !problems.is_empty() {
@@ -101,7 +116,9 @@ fn find(dir: &Path, prefix: &str, all: &mut Vec<(String, PathBuf)>) {
         let name = format!("{prefix}{}", e.file_name().to_string_lossy());
         match e.file_type() {
             Ok(k) if k.is_dir() => find(&e.path(), &format!("{name}/"), all),
-            Ok(k) if k.is_file() && name.ends_with(SPRITES) && !e.file_name().to_string_lossy().starts_with('.') => all.push((name, e.path())),
+            Ok(k) if k.is_file() && (name.ends_with(SPRITES) || name.ends_with(TILES)) && !e.file_name().to_string_lossy().starts_with('.') => {
+                all.push((name, e.path()))
+            }
             _ => {}
         }
     }
@@ -109,7 +126,8 @@ fn find(dir: &Path, prefix: &str, all: &mut Vec<(String, PathBuf)>) {
 
 /// `level 1/Enemies.sprites.ron` -> `level_1_enemies`
 fn module(name: &str) -> String {
-    let m = crate::to_name(name.strip_suffix(SPRITES).unwrap_or(name)).to_lowercase();
+    let stem = name.strip_suffix(SPRITES).or_else(|| name.strip_suffix(TILES)).unwrap_or(name);
+    let m = crate::to_name(stem).to_lowercase();
     // Words that mean something in Rust, and what the file itself has.
     const TAKEN: &str = " as async await box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield abstract become ";
     if TAKEN.contains(&format!(" {m} ")) { format!("{m}_") } else { m }
@@ -117,17 +135,22 @@ fn module(name: &str) -> String {
 
 fn write(sources: &[Source]) -> String {
     let mut t = format!(
-        "{MARK}\n// You may use this code under the MIT license or the Apache License 2.0, as you like.\n#![allow(dead_code)]\n#![cfg_attr(rustfmt, rustfmt::skip)]\n\nuse c64::gfx::{{Actor, Shapes}};\nuse c64::vic::{{self, Color, Sprite}};\n\n"
+        "{MARK}\n// You may use this code under the MIT license or the Apache License 2.0, as you like.\n#![allow(dead_code)]\n#![cfg_attr(rustfmt, rustfmt::skip)]\n\nuse c64::gfx::{{Actor, Characters, Shapes}};\nuse c64::mem::{{self, VideoLayout}};\nuse c64::tiles::{{Map, Tiles, View}};\nuse c64::vic::{{self, Color, Sprite}};\n\n"
     );
     let w = &mut t;
     // Writing to a String can't fail.
     for s in sources {
         let _ = writeln!(w, "/// From `{}`.\npub mod {} {{", s.file, s.module);
-        if !s.sheet.sprites.is_empty() {
-            w.push_str("    use super::{Art, Color, Play};\n");
-        }
-        for x in &s.sheet.sprites {
-            sprite(w, x, &s.sheet);
+        match &s.what {
+            What::Sprites(sheet) => {
+                if !sheet.sprites.is_empty() {
+                    w.push_str("    use super::{Art, Color, Play};\n");
+                }
+                for x in &sheet.sprites {
+                    sprite(w, x, sheet);
+                }
+            }
+            What::Tiles(world, blocks) => level(w, world, blocks),
         }
         w.push_str("}\n\n");
     }
@@ -158,6 +181,115 @@ fn sprite(w: &mut String, s: &Sprite, sheet: &Sheet) {
     if s.overlay.is_some() {
         table(w, &format!("{}_OVERLAY", s.name), s.frames.iter().map(|f| &f.overlay));
     }
+}
+
+/// A file of tiles, and what the C64 makes of it. The mistakes have the line of the tile.
+fn tiles(text: &str) -> Result<What, Vec<Problem>> {
+    let world = World::read(text).map_err(|p| vec![p])?;
+    let blocks = world.blocks().map_err(|rules| {
+        let line = |name: &str| text.lines().position(|l| l.contains(&format!("\"{name}\""))).map_or(1, |i| i + 1);
+        rules.into_iter().map(|r| Problem { line: r.tile.map_or(1, |t| line(&world.tiles[t].name)), column: 1, text: r.text }).collect::<Vec<_>>()
+    })?;
+    Ok(What::Tiles(world, blocks))
+}
+
+/// `BIG_BOSS` -> `BigBoss`
+fn type_name(name: &str) -> String {
+    name.split('_').filter(|p| !p.is_empty()).map(|p| p[..1].to_string() + &p[1..].to_lowercase()).collect()
+}
+
+/// Names in the module of a file of tiles: each map, its objects of each kind (`CAVE_ENEMY`), a
+/// struct for each kind (`Enemy`), the module `flags`; the rest is in the module `made`.
+fn level(w: &mut String, world: &World, blocks: &crate::world::Blocks) {
+    let n = blocks.blocks.len();
+    if !world.flags.is_empty() {
+        w.push_str("\n    /// The flags of the characters, for `flags_at`.\n    pub mod flags {\n");
+        for (i, f) in world.flags.iter().enumerate() {
+            let _ = writeln!(w, "        pub const {f}: u8 = 0x{:02X};", 1 << i);
+        }
+        w.push_str("    }\n");
+    }
+    for k in &world.kinds {
+        let fields: Vec<String> = k
+            .fields
+            .iter()
+            .map(|f| {
+                let t = match f.kind {
+                    crate::world::FieldKind::U8 => "u8",
+                    crate::world::FieldKind::U16 => "u16",
+                    crate::world::FieldKind::Bool => "bool",
+                };
+                format!(", pub {}: {t}", f.name)
+            })
+            .collect();
+        let _ = writeln!(
+            w,
+            "\n    /// Objects of the kind {}. `x` and `y` in dots from the map's top left corner.\n    #[derive(Clone, Copy, Debug, PartialEq, Eq)]\n    pub struct {} {{ pub x: u16, pub y: u16{} }}",
+            k.name,
+            type_name(&k.name),
+            fields.join("")
+        );
+    }
+    for (m, cells) in world.maps.iter().zip(&blocks.maps) {
+        let (wd, ht) = (cells[0].len(), cells.len());
+        let _ = writeln!(
+            w,
+            "\n    /// {} x {} tiles, {} x {} dots.\n    pub static {}: super::Level<{n}> = super::Level {{ look: &made::LOOK, tiles: &made::TILES, flags: &made::FLAGS, map: super::Map::new(&made::{}) }};",
+            m.width,
+            m.height,
+            wd * 16,
+            ht * 16,
+            m.name,
+            m.name
+        );
+        for k in &world.kinds {
+            let mine: Vec<String> = m
+                .objects
+                .iter()
+                .filter(|o| o.kind == k.name)
+                .map(|o| {
+                    let values: Vec<String> = k
+                        .fields
+                        .iter()
+                        .zip(&o.values)
+                        .map(|(f, v)| if f.kind == crate::world::FieldKind::Bool { format!(", {}: {}", f.name, *v != 0) } else { format!(", {}: {v}", f.name) })
+                        .collect();
+                    format!("        {} {{ x: {}, y: {}{} }},\n", type_name(&k.name), o.x, o.y, values.join(""))
+                })
+                .collect();
+            let _ = writeln!(w, "    pub static {}_{}: [{}; {}] = [\n{}    ];", m.name, k.name, type_name(&k.name), mine.len(), mine.join(""));
+        }
+    }
+    w.push_str("\n    mod made {\n        use super::super::{Color, Look, Tiles};\n        use c64::tiles::Tile;\n\n");
+    let multi = world.characters.iter().any(|c| c.multicolor);
+    let multi = if multi { format!("Some((Color::{:?}, Color::{:?}))", world.multicolor0, world.multicolor1) } else { "None".into() };
+    let _ = writeln!(w, "        pub static LOOK: Look = Look {{ characters: &CHARACTERS, background: Color::{:?}, multicolor: {multi} }};", world.background);
+    let _ = writeln!(w, "        static CHARACTERS: [u8; {}] = [", world.characters.len() * 8);
+    for (i, c) in world.characters.iter().enumerate() {
+        let bytes: Vec<String> = c.dots.iter().map(|b| format!("0x{b:02X}")).collect();
+        let _ = writeln!(w, "            {}, // {i:02X}", bytes.join(", "));
+    }
+    w.push_str("        ];\n");
+    let _ = writeln!(w, "        /// Blocks of 2 x 2 characters: the tiles of the SDK.\n        pub static TILES: Tiles<{n}> = Tiles::new([");
+    for (chars, color) in &blocks.blocks {
+        let _ =
+            writeln!(w, "            Tile::new([{}, {}, {}, {}], Color::{:?}),", chars[0], chars[1], chars[2], chars[3], cc_vic::Color::from_nibble(*color));
+    }
+    w.push_str("        ]);\n");
+    let _ = writeln!(w, "        /// The flags of each block's characters.\n        pub static FLAGS: [[u8; 4]; {n}] = [");
+    for (chars, _) in &blocks.blocks {
+        let f = chars.map(|c| world.characters[c as usize].flags);
+        let _ = writeln!(w, "            [{}, {}, {}, {}],", f[0], f[1], f[2], f[3]);
+    }
+    w.push_str("        ];\n");
+    for (m, cells) in world.maps.iter().zip(&blocks.maps) {
+        let _ = writeln!(w, "        pub static {}: [[u8; {}]; {}] = [", m.name, cells[0].len(), cells.len());
+        for row in cells {
+            let _ = writeln!(w, "            [{}],", row.iter().map(u8::to_string).collect::<Vec<_>>().join(", "));
+        }
+        w.push_str("        ];\n");
+    }
+    w.push_str("    }\n");
 }
 
 fn table<'a>(w: &mut String, name: &str, all: impl ExactSizeIterator<Item = &'a [u8; 63]>) {
@@ -199,6 +331,37 @@ mod tests {
         std::fs::remove_dir_all(p.join("assets")).unwrap();
         assert_eq!(update(p), Ok(true));
         assert!(!std::fs::read_to_string(p.join(CODE)).unwrap().contains("pub mod"));
+    }
+
+    #[test]
+    fn maps_become_code() {
+        let d = tempfile::tempdir().unwrap();
+        let p = d.path();
+        std::fs::create_dir_all(p.join("assets")).unwrap();
+        std::fs::write(p.join("assets/world.tiles.ron"), crate::world::tests::sample().write()).unwrap();
+        assert_eq!(update(p), Ok(true));
+        let t = std::fs::read_to_string(p.join(CODE)).unwrap();
+        assert!(t.contains("pub mod world {"), "{t}");
+        assert!(t.contains("        pub const LADDER: u8 = 0x02;"));
+        assert!(t.contains("    pub struct Enemy { pub x: u16, pub y: u16, pub speed: u8, pub boss: bool }"));
+        assert!(t.contains("    /// 5 x 3 tiles, 160 x 48 dots.\n    pub static CAVE: super::Level<3> = super::Level { look: &made::LOOK, tiles: &made::TILES, flags: &made::FLAGS, map: super::Map::new(&made::CAVE) };"));
+        assert!(t.contains("    pub static CAVE_ENEMY: [Enemy; 1] = [\n        Enemy { x: 40, y: 16, speed: 3, boss: true },\n    ];"));
+        assert!(t.contains("    pub static HALL_ENEMY: [Enemy; 0] = [\n    ];"));
+        assert!(t.contains("multicolor: Some((Color::DarkGray, Color::LightGray))"));
+        assert!(t.contains("            Tile::new([2, 2, 2, 2], Color::LightGreen),"));
+        assert!(t.contains("            [3, 3, 3, 3],"));
+        assert!(
+            t.contains("        pub static CAVE: [[u8; 10]; 3] = [\n            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],\n            [0, 0, 0, 0, 1, 2, 0, 0, 0, 0],")
+        );
+        assert_eq!(type_name("BIG_BOSS_2"), "BigBoss2");
+
+        // What the C64 can't show stops the build, at the tile.
+        let mut w = crate::world::tests::sample();
+        w.tiles[1].characters[2] = 1;
+        std::fs::write(p.join("assets/world.tiles.ron"), w.write()).unwrap();
+        let e = update(p).unwrap_err();
+        let line = w.write().lines().position(|l| l.contains("\"WALL\"")).unwrap() + 1;
+        assert_eq!((e[0].file.as_str(), e[0].problem.line), ("assets/world.tiles.ron", line));
     }
 
     #[test]

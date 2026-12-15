@@ -266,6 +266,7 @@ version = "0.2.0"
 name = "cc-assets"
 version = "0.2.0"
 dependencies = [
+ "cc-paint",
  "cc-vic",
  "ron",
  "serde",
@@ -333,6 +334,7 @@ dependencies = [
  "cc-assets",
  "cc-vic",
  "png",
+ "serde",
 ]
 
 [[package]]

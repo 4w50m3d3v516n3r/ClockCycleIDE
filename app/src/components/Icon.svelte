@@ -36,6 +36,11 @@
     onion: { line: "M1.5 2.5h8v8h-8z M6.5 5.5h8v8h-8z" },
     stage: { line: "M1.5 2.5h13v11h-13z", fill: "M4 5h3v3h-3z M9 7h3v3h-3z" },
     grid: { line: "M2 2h12v12h-12z M6 2v12 M10 2v12 M2 6h12 M2 10h12" },
+    random: { line: "M2.5 2.5h11v11h-11z", fill: "M4 4h2v2h-2z M10 4h2v2h-2z M7 7h2v2h-2z M4 10h2v2h-2z M10 10h2v2h-2z" },
+    objects: { line: "M3.5 14.5v-12 M3.5 2.5h9l-2 3l2 3h-9" },
+    zoomIn: { line: "M10.5 10.5L14 14 M11 6.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0z M4.5 6.5h4 M6.5 4.5v4" },
+    zoomOut: { line: "M10.5 10.5L14 14 M11 6.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0z M4.5 6.5h4" },
+    preview: { line: "M1.5 3.5h13v9h-13z M5.5 14.5h5", fill: "M6.5 5.5l4 2.5l-4 2.5z" },
     stop: { fill: "M3.5 3.5h9v9h-9z", color: "var(--bad)" },
   };
   let { name }: { name: string } = $props();

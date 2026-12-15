@@ -14,9 +14,11 @@ import { language, pathOf } from "./language.svelte";
 import { monaco } from "./monaco";
 import { fromBuild, fromPlan, merge, treeChanges, type Problem } from "./problems";
 import { SpriteDesigner } from "./sprites.svelte";
+import { TileDesigner } from "./tiles.svelte";
 import { t } from "./strings";
 
 export const SPRITES = ".sprites.ron";
+export const TILES = ".tiles.ron";
 
 /** A file in the editor. */
 export class Doc {
@@ -31,7 +33,7 @@ export class Doc {
   view: editor.ICodeEditorViewState | null = null;
   timer: ReturnType<typeof setTimeout> | undefined;
   /** Some files are drawn, not typed. */
-  readonly designer: SpriteDesigner | null;
+  readonly designer: SpriteDesigner | TileDesigner | null;
   /** The person wants to see the text behind it. */
   asCode = $state(false);
 
@@ -40,7 +42,7 @@ export class Doc {
     this.model = model;
     this.base = base;
     this.saved = model.getAlternativeVersionId();
-    this.designer = path?.endsWith(SPRITES) ? new SpriteDesigner(model) : null;
+    this.designer = path?.endsWith(SPRITES) ? new SpriteDesigner(model) : path?.endsWith(TILES) ? new TileDesigner(model) : null;
   }
 
   get designing(): boolean {
@@ -554,12 +556,12 @@ class Ide {
     }
   }
 
-  /** A new file for sprites, in the folder `assets`. */
-  async addSprites(): Promise<void> {
-    const answer = await dialogs.prompt(t.nameOfSprites, "sprites");
-    const name = answer?.replace(/\.sprites\.ron$|\.ron$/, "").trim();
+  /** A new file for sprites, or for characters, tiles and maps, in the folder `assets`. */
+  async addAssets(kind: "sprites" | "tiles"): Promise<void> {
+    const answer = await dialogs.prompt(kind === "sprites" ? t.nameOfSprites : t.nameOfWorld, kind === "sprites" ? "sprites" : "world");
+    const name = answer?.replace(/\.(sprites|tiles)\.ron$|\.ron$/, "").trim();
     if (!name) return;
-    const path = `assets/${name}${SPRITES}`;
+    const path = `assets/${name}${kind === "sprites" ? SPRITES : TILES}`;
     this.folders.add("assets");
     if (!(await this.#entry(api.newSprites(path)))) return;
     await this.#generate();

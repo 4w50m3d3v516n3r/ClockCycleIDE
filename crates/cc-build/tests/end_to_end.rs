@@ -191,7 +191,7 @@ fn start() {
     // The memory plan knows what is there.
     let program = cc_dwarf::Program::load(&std::fs::read(host.to_local(&b.elf)).unwrap(), "").unwrap();
     let uses = cc_plan::Uses::of(&program);
-    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false });
+    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false, maps: false });
     let plan = cc_plan::plan(&b.memory, uses);
     assert_eq!((plan.shapes, plan.problems.as_slice()), (9, &[][..]));
     assert!(plan.areas.iter().any(|a| (a.from, a.to) == (0xD000, 0xD000 + 9 * 64)), "{:#?}", plan.areas);
@@ -224,6 +224,141 @@ fn start() {
     let place = d.place.as_ref().unwrap();
     assert_eq!(host.to_local(&place.file), file);
     assert!(place.line > 5 && d.level == Level::Error, "{d:?}");
+}
+
+/// A map as the editor saves it scrolls in VICE, with a sprite on it.
+#[test]
+#[ignore = "needs the SDK, its compiler and VICE"]
+fn a_level_from_the_editor_scrolls() {
+    use cc_assets::sheet::{Sheet, Sprite};
+    use cc_assets::world::{Character, Field, FieldKind, Kind, Map, Object, Tile, World};
+    use cc_vic::Color;
+    let (host, job, dir) = (host(), Job::default(), tempfile::tempdir().unwrap());
+    let project = host.create(dir.path(), "level-test", "hello", &job).unwrap();
+    let mut world = World { tile_width: 4, tile_height: 4, background: Color::Blue, multicolor0: Color::Orange, multicolor1: Color::Gray, ..World::default() };
+    world.characters = vec![
+        Character::default(),
+        Character { dots: [0xFF, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0xFF], multicolor: false, flags: 1 },
+        Character { dots: [0b0001_1011; 8], multicolor: true, flags: 0 },
+        Character { dots: [0x18; 8], multicolor: false, flags: 0 },
+    ];
+    let tile = |name: &str, c: [u8; 4], colors: Vec<Color>| Tile {
+        name: name.into(),
+        characters: [[c[0], c[1], c[0], c[1]], [c[2], c[3], c[2], c[3]], [c[0], c[1], c[0], c[1]], [c[2], c[3], c[2], c[3]]].concat(),
+        colors,
+    };
+    world.tiles = vec![
+        tile("EMPTY", [0; 4], vec![Color::Black; 4]),
+        tile("WALL", [1, 3, 3, 1], vec![Color::Brown, Color::Yellow, Color::Brown, Color::Yellow]),
+        tile("GRASS", [2; 4], vec![Color::Green; 4]),
+    ];
+    world.kinds = vec![Kind { name: "COIN".into(), fields: vec![Field { name: "value".into(), kind: FieldKind::U8 }] }];
+    let mut cave = Map::new("CAVE".into(), 30, 7);
+    for c in 0..30 {
+        (cave.cells[c], cave.cells[6 * 30 + c], cave.cells[5 * 30 + c]) = (1, 1, 2);
+        if c % 3 == 0 {
+            cave.cells[3 * 30 + c] = 1;
+        }
+    }
+    cave.objects = vec![Object { kind: "COIN".into(), x: 100, y: 40, values: vec![7] }, Object { kind: "COIN".into(), x: 300, y: 40, values: vec![9] }];
+    world.maps = vec![cave];
+    let blocks = world.blocks().unwrap();
+    std::fs::create_dir(project.join("assets")).unwrap();
+    std::fs::write(project.join("assets/level.tiles.ron"), world.write()).unwrap();
+    let sheet = Sheet { sprites: vec![Sprite::new("SHIP".into())], ..Sheet::default() };
+    std::fs::write(project.join("assets/game.sprites.ron"), sheet.write()).unwrap();
+    std::fs::write(
+        project.join("src/main.rs"),
+        r#"#![no_std]
+#![no_main]
+mod assets;
+use assets::level::{CAVE, CAVE_COIN, flags};
+use c64::prelude::*;
+c64::main!(start);
+fn start() {
+    let mut ship = assets::game::SHIP.load().figure(Sprite::S0);
+    ship.show();
+    let mut view = CAVE.show(0, 0);
+    // Places on the map: a wall, and the empty one below it.
+    mem::ram_write(0x0401, CAVE.flags_at(0, 3 * 32) & flags::SOLID);
+    mem::ram_write(0x0402, CAVE.flags_at(8, 3 * 32 + 16));
+    mem::ram_write(0x0403, CAVE_COIN.len() as u8 + CAVE_COIN[1].value);
+    let mut x = 0;
+    while x < 600 {
+        x += 2;
+        view.scroll_to(x, 8);
+        view.place(&mut ship, 700, 60);
+    }
+    mem::ram_write(0x0400, 1);
+    loop {
+        view.scroll_to(x, 8);
+    }
+}
+"#,
+    )
+    .unwrap();
+    let seen = Mutex::new(Vec::new());
+    let b = host.build(&project, false, &job, &|e| seen.lock().unwrap().push(e)).unwrap_or_else(|e| panic!("{e}: {seen:?}"));
+    let seen = seen.into_inner().unwrap();
+    assert!(!seen.iter().any(|e| matches!(e, Event::Diagnostic(_))), "not even a warning: {seen:?}");
+
+    let vice = cc_vice::find(std::env::var_os("CC_VICE").map(PathBuf::from).as_deref()).expect("a VICE");
+    let v =
+        Guard(Vice::start(&vice.path, Some(&host.to_local(&b.prg)), Model::Pal, &dir.path().join("vicerc"), &["-minimized", "-sounddev", "dummy"]).unwrap());
+    let until = Instant::now() + Duration::from_secs(60);
+    let found = loop {
+        std::thread::sleep(Duration::from_millis(300));
+        let mut m = v.0.monitor().unwrap();
+        let found = m.read_ram(0x0400, 0x0403).unwrap();
+        m.resume().unwrap();
+        if found[0] == 1 {
+            break found;
+        }
+        assert!(Instant::now() < until, "it doesn't come to its end: {found:?}");
+    };
+    assert_eq!(found[1..], [1, 0, 2 + 9], "flags and objects");
+    // VICE speaks with one at a time.
+    std::thread::sleep(Duration::from_millis(400));
+    let mut m = v.0.monitor().unwrap();
+    let io = m.read(3, 0xD000, 0xD02E).unwrap();
+    let colors = m.read(3, 0xD800, 0xDBE7).unwrap();
+    let screen = 0xC000 + (io[0x18] as u16 >> 4) * 0x400;
+    let chars = m.read_ram(screen, screen + 999).unwrap();
+    let pointers = [m.read_ram(0xC3F8, 0xC3F8).unwrap()[0], m.read_ram(0xC7F8, 0xC7F8).unwrap()[0]];
+    let dots = m.read_ram(0xD808, 0xD80F).unwrap();
+    m.resume().unwrap();
+    drop(m);
+    assert!(screen == 0xC000 || screen == 0xC400, "{screen:04X}");
+    assert_eq!(io[0x16] & 0x10, 0x10, "multicolor text");
+    assert_eq!([io[0x21] & 15, io[0x22] & 15, io[0x23] & 15], [Color::Blue as u8, Color::Orange as u8, Color::Gray as u8]);
+    assert_eq!(dots, [0xFF, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0xFF], "the characters");
+    // The top left corner is at 600, 8: character 75 of row 1. The view has 38 columns and 24 rows.
+    let at = |column: usize, row: usize| {
+        let (block, color) = blocks.blocks[blocks.maps[0][row / 2][column / 2] as usize];
+        (block[row % 2 * 2 + column % 2], color)
+    };
+    for row in 0..24 {
+        for column in 0..38 {
+            let (c, color) = at(75 + column, 1 + row);
+            assert_eq!(chars[row * 40 + column], c, "character in column {column}, row {row}");
+            assert_eq!(colors[row * 40 + column] & 15, color, "colour in column {column}, row {row}");
+        }
+    }
+    assert_eq!(pointers[0], pointers[1], "both screens show the sprite's shape");
+    assert_eq!(pointers[0], ((0xD000 - 0xC000) / 64) as u8, "the first shape");
+    // The ship at 700, 60 of the map: 100 dots from the left edge of what we see, 52 from the top. The first
+    // dot we see is at X 31, in line 55.
+    assert_eq!(io[0x15] & 1, 1, "the ship is shown");
+    assert_eq!((io[0] as u16 | ((io[0x10] as u16 & 1) << 8), io[1]), (700 - 600 + 31, 60 - 8 + 54), "the ship's place");
+
+    // The memory plan knows both screens.
+    let program = cc_dwarf::Program::load(&std::fs::read(host.to_local(&b.elf)).unwrap(), "").unwrap();
+    let uses = cc_plan::Uses::of(&program);
+    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false, maps: true });
+    let plan = cc_plan::plan(&b.memory, uses);
+    let graphics: Vec<_> = plan.areas.iter().filter(|a| a.kind == cc_plan::Kind::Graphics).map(|a| (a.from, a.to)).collect();
+    assert_eq!(graphics, [(0xC000, 0xC3E8), (0xC400, 0xC7E8), (0xD000, 0xD040), (0xD800, 0xE000)]);
+    assert!(plan.problems.is_empty(), "{:?}", plan.problems);
 }
 
 /// The SDK changes: this shows when one of its templates doesn't fit to the IDE any more.

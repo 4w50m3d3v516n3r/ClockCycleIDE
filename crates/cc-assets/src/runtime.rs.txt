@@ -174,3 +174,123 @@ impl Figure {
         }
     }
 }
+
+/// The characters and colors that the maps of one file share.
+pub struct Look {
+    characters: &'static [u8],
+    background: Color,
+    multicolor: Option<(Color, Color)>,
+}
+
+/// A map from the map editor. Places on it are in dots, from its top left corner.
+pub struct Level<const N: usize> {
+    look: &'static Look,
+    tiles: &'static Tiles<N>,
+    /// For each tile of the SDK, the flags of its four characters.
+    flags: &'static [[u8; 4]; N],
+    map: Map,
+}
+
+/// One screen is prepared while we see the other. The characters lie behind the sprites' shapes.
+const SCREENS: [VideoLayout; 2] = [VideoLayout::text(0xC000, 0xD800), VideoLayout::text(0xC400, 0xD800)];
+
+impl<const N: usize> Level<N> {
+    /// Shows the map with `x`, `y` in the top left corner of the screen (not further than the map goes). It
+    /// covers the whole screen. Sprites can be shown as always, up to 32 shapes.
+    ///
+    /// ```
+    /// let mut view = assets::world::LEVEL_1.show(0, 0);
+    /// let mut x = 0;
+    /// loop {
+    ///     x += 2;
+    ///     view.scroll_to(x, 0); // once for each picture
+    /// }
+    /// ```
+    pub fn show(&'static self, x: u16, y: u16) -> Scroller<N> {
+        Characters::start();
+        mem::ram_copy_in(SCREENS[0].chars(), self.look.characters);
+        vic::BACKGROUND0.write(self.look.background);
+        match self.look.multicolor {
+            Some((a, b)) => {
+                vic::BACKGROUND1.write(a);
+                vic::BACKGROUND2.write(b);
+                vic::set_mode(vic::Mode::MulticolorText);
+            }
+            None => vic::set_mode(vic::Mode::Text),
+        }
+        let mut view = View::new(self.map, self.tiles, SCREENS);
+        view.draw(x, y);
+        Scroller { level: self, view }
+    }
+
+    /// How many dots wide.
+    pub fn width(&self) -> u16 {
+        self.map.columns() as u16 * 16
+    }
+
+    /// How many dots high.
+    pub fn height(&self) -> u16 {
+        self.map.rows() as u16 * 16
+    }
+
+    /// The flags of the character at this place, as they are in the editor: `flags::SOLID` and others. Outside
+    /// of the map those at its nearest edge.
+    ///
+    /// ```
+    /// use assets::world::{LEVEL_1, flags};
+    /// if LEVEL_1.flags_at(x, y + 21) & flags::SOLID == 0 {
+    ///     y += 1; // falls
+    /// }
+    /// ```
+    pub fn flags_at(&self, x: u16, y: u16) -> u8 {
+        let x = x.min(self.width() - 1);
+        let y = y.min(self.height() - 1);
+        let quarter = (x / 8 & 1) | (y / 8 & 1) << 1;
+        self.flags[self.map.tile_at(x, y) as usize][quarter as usize]
+    }
+}
+
+/// A map on the screen. `Level::show` gives it.
+pub struct Scroller<const N: usize> {
+    level: &'static Level<N>,
+    view: View<N>,
+}
+
+impl<const N: usize> Scroller<N> {
+    /// Moves the map so that `x`, `y` is in the top left corner of the screen, not further than the map goes.
+    /// Waits for the next picture: call it once for each. The SDK's `View::scroll_to` says how fast it can go.
+    pub fn scroll_to(&mut self, x: u16, y: u16) {
+        // The VIC finds the shapes of the sprites behind the screen, and the screen changes: both get them.
+        let [a, b] = SCREENS.map(|s| s.screen() + 0x3F8);
+        let (from, to) = if VideoLayout::current().screen() == SCREENS[0].screen() { (a, b) } else { (b, a) };
+        let mut shapes = [0; 8];
+        mem::ram_copy_out(from, &mut shapes);
+        mem::ram_copy_in(to, &shapes);
+        self.view.scroll_to(x, y);
+    }
+
+    /// The place in the top left corner of the screen.
+    pub fn position(&self) -> (u16, u16) {
+        self.view.position()
+    }
+
+    /// Puts a figure at this place of the map (its top left corner), or hides it while that isn't on the screen.
+    pub fn place(&self, figure: &mut Figure, x: u16, y: u16) {
+        match self.view.sprite_pos(x, y) {
+            // Figures count from the screen's corner, the VIC 24 dots to the left and 50 above.
+            Some((x, y)) => figure.move_to(x as i16 - 24, y as i16 - 50),
+            None => figure.move_to(-24, 0),
+        }
+    }
+
+    pub fn flags_at(&self, x: u16, y: u16) -> u8 {
+        self.level.flags_at(x, y)
+    }
+
+    /// Text as always, with its characters as at the start.
+    pub fn leave(self) {
+        self.view.leave();
+        vic::set_mode(vic::Mode::Text);
+        Characters::start();
+    }
+}

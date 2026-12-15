@@ -140,8 +140,8 @@ my-game/
   src/assets.rs       generated, "do not edit", checked in
   assets/
     player.sprites.ron
+    world.tiles.ron   characters, tiles, maps and their objects
     title.picture/    picture.ron + one PNG per layer
-    level1.map.ron
     theme.song.ron
   .clockcycle/        unsaved work, the debugger's marks (not in git)
 ```
@@ -166,7 +166,7 @@ model = "pal"
   Those are in `%APPDATA%\com.clockcycle.ide\settings.json`, with a copy of VICE's settings beside them, so that the IDE never
   changes the person's own VICE.
 - M1 reads `format`, `[target]` and `[vice]`. Unknown keys are errors, so a typing mistake is noticed.
-- **Assets aren't in a list.** Every `assets/**/*.sprites.ron` belongs to the program. Its path gives the module's name; the linker leaves out what
+- **Assets aren't in a list.** Every `assets/**/*.sprites.ron` and `assets/**/*.tiles.ron` belongs to the program. Its path gives the module's name; the linker leaves out what
   isn't used.
 - **The generated module is checked in.** The project then builds with plain `cargo c64 build`, for example in CI or for a friend
   without the IDE. `cc-cli assets --check` reports if it is out of date.
@@ -190,7 +190,15 @@ Generated code uses the SDK's own types, so a wrong asset is a compile error:
 ```text
 assets::player::RUN.load().figure(Sprite::S0)   // colours, size, overlay and animation
 assets::player::RUN_SHAPES                      // [[u8; 63]; 8], for Shapes::load
+assets::world::LEVEL_1.show(0, 0)               // a Scroller: scroll_to, place, flags_at
+assets::world::LEVEL_1_ENEMY                    // [Enemy; 3]: the objects of a kind on a map
+assets::world::flags::SOLID                     // the flags of characters
 ```
+
+Tiles of any even size become the SDK's tiles of 2 × 2 characters with one colour (`c64::tiles`), each different one once; at most 256.
+So the SDK's smooth scrolling works for them as it is. The SDK writes sprite pointers only behind the screen that is shown; the
+generated `Scroller` copies them to the other one before each step. `a_level_from_the_editor_scrolls` checks every character and colour
+of the screen in VICE after scrolling.
 
 `src/assets.rs` needs no crate of ours. It is written before each build and after saving, and only when it has changed: making it takes
 milliseconds, so there is no cache. `hello_sprites_from_the_editor` compiles it with the SDK and looks at the chip's registers in VICE, so an SDK change shows up there.

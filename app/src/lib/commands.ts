@@ -7,14 +7,23 @@ import { baseName } from "./format";
 import { ide } from "./ide.svelte";
 import { language } from "./language.svelte";
 import type { Command, Item, Submenu } from "./menu";
-import { shared, type Tool, type Turn } from "./sprites.svelte";
+import { shared, SpriteDesigner, type Tool, type Turn } from "./sprites.svelte";
+import { options, TileDesigner, type MapTool } from "./tiles.svelte";
 import { t } from "./strings";
 
 const m = t.menu;
 const open = () => !!ide.project && ide.page === "main";
 const file = () => open() && !!ide.active && ide.code !== "front";
-/** The sprite editor, if it is in front. */
+/** The sprite editor or the map editor, if it is in front. */
 const designer = () => (file() && ide.active!.designing ? ide.active!.designer : null);
+const sprites = () => {
+  const d = designer();
+  return d instanceof SpriteDesigner ? d : null;
+};
+const tiles = () => {
+  const d = designer();
+  return d instanceof TileDesigner ? d : null;
+};
 const text = () => file() && !ide.active!.designing;
 const own = () => text() && ide.active!.path !== null;
 const idle = () => open() && !ide.busy;
@@ -56,8 +65,8 @@ function inEditor(label: string, action: string, more: Partial<Command> = {}): C
 }
 
 /** For sprites, when their editor is in front. Its keys are its own: they are for drawing, not for typing. */
-function sprite(label: string, run: (d: NonNullable<ReturnType<typeof designer>>) => unknown, more: Partial<Command> & { icon?: string } = {}): Command {
-  return { label, ownKeys: true, enabled: () => !!designer()?.now, run: () => run(designer()!), ...more };
+function sprite(label: string, run: (d: SpriteDesigner) => unknown, more: Partial<Command> & { icon?: string } = {}): Command {
+  return { label, ownKeys: true, enabled: () => !!sprites()?.now, run: () => run(sprites()!), ...more };
 }
 const tool = (label: string, id: Tool, key: string): Command => sprite(label, (d) => ((d.staging = false), (shared.tool = id)), { keys: [key], icon: id, checked: () => shared.tool === id });
 const turn = (label: string, id: Turn, key: string, icon?: string): Command => sprite(label, (d) => d.turn(id), { keys: [key], ...(icon && { icon }) });
@@ -93,24 +102,58 @@ const s = {
   up: turn(m.up, "up", "ctrl+arrowup"),
   down: turn(m.down, "down", "ctrl+arrowdown"),
   clear: turn(m.clear, "clear", "delete"),
-  newSprite: sprite(m.newSprite, (d) => d.addSprite(false), { enabled: () => !!designer()?.sheet }),
+  newSprite: sprite(m.newSprite, (d) => d.addSprite(false), { enabled: () => !!sprites()?.sheet }),
   copySprite: sprite(m.copySprite, (d) => d.addSprite(true)),
   removeSprite: sprite(m.removeSprite, (d) => d.removeSprite()),
-  spriteUp: sprite(m.spriteUp, (d) => d.moveSprite(-1), { enabled: () => !!designer()?.now && designer()!.sprite > 0 }),
-  spriteDown: sprite(m.spriteDown, (d) => d.moveSprite(1), { enabled: () => !!designer()?.now && designer()!.sprite < designer()!.sheet!.sprites.length - 1 }),
+  spriteUp: sprite(m.spriteUp, (d) => d.moveSprite(-1), { enabled: () => !!sprites()?.now && sprites()!.sprite > 0 }),
+  spriteDown: sprite(m.spriteDown, (d) => d.moveSprite(1), { enabled: () => !!sprites()?.now && sprites()!.sprite < sprites()!.sheet!.sprites.length - 1 }),
   newFrame: sprite(m.newFrame, (d) => d.addFrame(true), { keys: ["insert"], icon: "newFrame" }),
   emptyFrame: sprite(m.emptyFrame, (d) => d.addFrame(false), { keys: ["shift+insert"] }),
   removeFrame: sprite(m.removeFrame, (d) => d.removeFrame(), { keys: ["shift+delete"], icon: "removeFrame" }),
-  frameLeft: sprite(m.frameLeft, (d) => d.moveFrame(-1), { keys: ["<"], enabled: () => !!designer()?.now && designer()!.frame > 0 }),
-  frameRight: sprite(m.frameRight, (d) => d.moveFrame(1), { keys: [">"], enabled: () => !!designer()?.now && designer()!.frame < designer()!.now!.frames.length - 1 }),
+  frameLeft: sprite(m.frameLeft, (d) => d.moveFrame(-1), { keys: ["<"], enabled: () => !!sprites()?.now && sprites()!.frame > 0 }),
+  frameRight: sprite(m.frameRight, (d) => d.moveFrame(1), { keys: [">"], enabled: () => !!sprites()?.now && sprites()!.frame < sprites()!.now!.frames.length - 1 }),
   previousFrame: sprite(m.previousFrame, (d) => d.chooseFrame(-1), { keys: [","] }),
   nextFrame: sprite(m.nextFrame, (d) => d.chooseFrame(1), { keys: ["."] }),
-  play: sprite(m.playAnimation, (d) => (d.playing = !d.playing), { keys: ["enter"], icon: "play", checked: () => !!designer()?.playing }),
+  play: sprite(m.playAnimation, (d) => (d.playing = !d.playing), { keys: ["enter"], icon: "play", checked: () => !!sprites()?.playing }),
   onion: sprite(m.onion, () => shared.change({ onion: !shared.options.onion }), { keys: ["o"], icon: "onion", checked: () => shared.options.onion }),
   grid: sprite(m.grid, () => shared.change({ grid: !shared.options.grid }), { keys: ["g"], icon: "grid", checked: () => shared.options.grid }),
-  stage: sprite(m.stage, (d) => (d.staging = !d.staging), { keys: ["s"], icon: "stage", checked: () => !!designer()?.staging }),
-  import: sprite(m.importSprites, (d) => d.import(), { enabled: () => !!designer()?.sheet }),
+  stage: sprite(m.stage, (d) => (d.staging = !d.staging), { keys: ["s"], icon: "stage", checked: () => !!sprites()?.staging }),
+  import: sprite(m.importSprites, (d) => d.import(), { enabled: () => !!sprites()?.sheet }),
   export: sprite(m.exportSprites, (d) => d.export()),
+} satisfies Record<string, Command>;
+
+/** For characters, tiles and maps, when their editor is in front. */
+function world(label: string, run: (d: TileDesigner) => unknown, more: Partial<Command> & { icon?: string } = {}): Command {
+  return { label, ownKeys: true, enabled: () => !!tiles()?.world, run: () => run(tiles()!), ...more };
+}
+const mapTool = (label: string, id: MapTool, key: string, icon = id): Command =>
+  world(label, (d) => ((d.previewing = false), (options.tool = id)), { keys: [key], icon, checked: () => options.tool === id });
+const w = {
+  pencil: mapTool(m.pencil, "pencil", "p"),
+  line: mapTool(m.line, "line", "l"),
+  box: mapTool(m.box, "box", "b"),
+  fill: mapTool(m.fill, "fill", "f"),
+  random: mapTool(m.random, "random", "r"),
+  objects: mapTool(m.objects, "objects", "o"),
+  newCharacter: world(m.newCharacter, (d) => d.addCharacter(false)),
+  copyCharacter: world(m.copyCharacter, (d) => d.addCharacter(true)),
+  removeCharacter: world(m.removeCharacter, (d) => d.removeCharacter(), { enabled: () => (tiles()?.world?.characters.length ?? 0) > 1 }),
+  newTile: world(m.newTile, (d) => d.addTile(false)),
+  copyTile: world(m.copyTile, (d) => d.addTile(true)),
+  removeTile: world(m.removeTile, (d) => d.removeTile(), { enabled: () => (tiles()?.world?.tiles.length ?? 0) > 1 }),
+  tileSize: world(m.tileSize, (d) => d.tileSize()),
+  newMap: world(m.newMap, (d) => d.addMap(false)),
+  copyMap: world(m.copyMap, (d) => d.addMap(true)),
+  removeMap: world(m.removeMap, (d) => d.removeMap(), { enabled: () => (tiles()?.world?.maps.length ?? 0) > 1 }),
+  newKind: world(m.newKind, (d) => d.addKind()),
+  removeObject: world(m.removeObject, (d) => d.removeObject(), { keys: ["delete"], enabled: () => tiles()?.thing !== null && !!tiles()?.world }),
+  importCharacters: world(m.importCharacters, (d) => d.importCharacters()),
+  exportCharacters: world(m.exportCharacters, (d) => d.export("characters")),
+  exportMap: world(m.exportMap, (d) => d.export("map")),
+  preview: world(m.previewScrolling, (d) => (d.previewing = !d.previewing), { keys: ["s"], icon: "preview", checked: () => !!tiles()?.previewing }),
+  grid: world(m.grid, () => (options.grid = !options.grid), { keys: ["g"], icon: "grid", checked: () => options.grid }),
+  zoomIn: world(m.zoomIn, () => (options.zoom = Math.min(6, options.zoom + 1)), { keys: ["ctrl+="], icon: "zoomIn", enabled: () => !!tiles()?.world && options.zoom < 6 }),
+  zoomOut: world(m.zoomOut, () => (options.zoom = Math.max(1, options.zoom - 1)), { keys: ["ctrl+-"], icon: "zoomOut", enabled: () => !!tiles()?.world && options.zoom > 1 }),
 } satisfies Record<string, Command>;
 
 const c = {
@@ -152,7 +195,8 @@ const c = {
   toolbar: { label: m.toolbar, checked: () => ide.view.toolbar, run: () => ide.changeView({ toolbar: !ide.view.toolbar }) },
 
   newFile: { label: m.newFile, keys: ["ctrl+shift+a", "ctrl+n"], icon: "newFile", enabled: open, run: () => ide.add(false) },
-  newSprites: { label: m.newSprites, enabled: open, run: () => ide.addSprites() },
+  newSprites: { label: m.newSprites, enabled: open, run: () => ide.addAssets("sprites") },
+  newWorld: { label: m.newWorld, enabled: open, run: () => ide.addAssets("tiles") },
   newFolder: { label: m.newFolder, enabled: open, run: () => ide.add(true) },
   settings: { label: m.settings, enabled: open, run: () => ide.open("project.toml") },
   cargo: { label: m.cargo, enabled: open, run: () => ide.open("Cargo.toml") },
@@ -254,7 +298,7 @@ const always: Submenu[] = [
     ],
   },
   { label: m.viewMenu, items: () => [c.viewCode, c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, "-", c.nextProblem, c.previousProblem, "-", c.toolbar] },
-  { label: m.projectMenu, items: () => [c.newSprites, c.newFile, c.newFolder, "-", c.settings, c.cargo] },
+  { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newFile, c.newFolder, "-", c.settings, c.cargo] },
   { label: m.buildMenu, items: () => [c.build, c.stop] },
   {
     label: m.debugMenu,
@@ -270,7 +314,18 @@ const always: Submenu[] = [
   { label: m.helpMenu, items: () => [c.about] },
 ];
 
-export const menus = (): Submenu[] => (designer() ? always.toSpliced(4, 0, spriteMenu) : always);
+const mapTools: Submenu = { label: m.spriteTool, items: () => [w.pencil, w.line, w.box, w.fill, w.random, w.objects] };
+/** For characters, tiles and maps: what is drawn with them. */
+const mapMenu: Submenu = {
+  label: m.mapMenu,
+  items: () => [
+    ...[w.newCharacter, w.copyCharacter, w.removeCharacter, "-", w.newTile, w.copyTile, w.removeTile, w.tileSize, "-"] as const,
+    ...[w.newMap, w.copyMap, w.removeMap, "-", w.newKind, w.removeObject, "-", w.importCharacters, w.exportCharacters, w.exportMap, "-"] as const,
+    ...[mapTools, "-", w.preview, w.grid, w.zoomIn, w.zoomOut] as const,
+  ],
+};
+
+export const menus = (): Submenu[] => (sprites() ? always.toSpliced(4, 0, spriteMenu) : tiles() ? always.toSpliced(4, 0, mapMenu) : always);
 
 /** The sprite editor's own bar. */
 export const spriteTools = (): (Command | "-")[] => [
@@ -279,6 +334,10 @@ export const spriteTools = (): (Command | "-")[] => [
 ];
 /** What its keys do. */
 export const spriteKeys = (): Command[] => [...Object.values(s), c.undo, c.redo, c.copy, c.paste];
+
+/** The map editor's own bar. */
+export const mapToolbar = (): (Command | "-")[] => [w.pencil, w.line, w.box, w.fill, w.random, w.objects, "-", w.grid, w.zoomOut, w.zoomIn, "-", w.preview];
+export const mapKeys = (): Command[] => [...Object.values(w), c.undo, c.redo, c.copy, c.paste];
 
 /** For a click with the right button in the editor. */
 export const editorMenu: Item[] = [

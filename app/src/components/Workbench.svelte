@@ -4,6 +4,7 @@
   import { language } from "../lib/language.svelte";
   import { count } from "../lib/problems";
   import { t } from "../lib/strings";
+  import { TileDesigner } from "../lib/tiles.svelte";
   import Breakpoints from "./Breakpoints.svelte";
   import CallStack from "./CallStack.svelte";
   import Disassembly from "./Disassembly.svelte";
@@ -18,6 +19,7 @@
   import Size from "./Size.svelte";
   import Sprites from "./Sprites.svelte";
   import Splitter from "./Splitter.svelte";
+  import Tiles from "./Tiles.svelte";
   import Watch from "./Watch.svelte";
 
   let side = $state(230);
@@ -79,7 +81,9 @@
     <div class="documents">
       <Editor />
       {#if ide.code === "front"}<Disassembly />{:else if ide.active?.designing}
-        {#key ide.active}<Sprites d={ide.active.designer!} />{/key}
+        {#key ide.active}
+          {#if ide.active.designer instanceof TileDesigner}<Tiles d={ide.active.designer} />{:else}<Sprites d={ide.active.designer!} />{/if}
+        {/key}
       {/if}
     </div>
     {#if !ide.active && ide.code !== "front"}<p class="empty quiet">{t.noFile}</p>{/if}

@@ -3,6 +3,8 @@
 
 use cc_assets::edit::{Change, Edit, difference};
 use cc_assets::sheet::{Sheet, Sprite};
+use cc_assets::world::World;
+use cc_assets::world_edit::{WorldEdit, paint_cells};
 use cc_paint::{Picture, Point, Tool, Turn};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -34,6 +36,26 @@ enum Question {
     },
     Name {
         text: String,
+    },
+    /// The same for a world of characters, tiles and maps.
+    ReadWorld {
+        text: String,
+    },
+    EditWorld {
+        text: String,
+        edit: WorldEdit,
+    },
+    /// What a tool would do to a map's cells, while the mouse moves.
+    Paint {
+        width: usize,
+        cells: Vec<u8>,
+        tool: Tool,
+        points: Vec<Point>,
+        brush: Vec<Vec<u8>>,
+        #[serde(default)]
+        random: bool,
+        #[serde(default)]
+        seed: u32,
     },
 }
 
@@ -110,6 +132,50 @@ fn answer(q: Question) -> Result<Value, Value> {
             json!(digits(&p.dots))
         }
         Question::Name { text } => json!(cc_assets::to_name(&text)),
+        Question::ReadWorld { text } => {
+            let w = read_world(&text)?;
+            world(&w)
+        }
+        Question::EditWorld { text, edit } => {
+            let mut w = read_world(&text)?;
+            w.edit(edit).map_err(|e| json!({ "text": e }))?;
+            json!(difference(&text, &w.write()))
+        }
+        Question::Paint { width, mut cells, tool, points, brush, random, seed } => {
+            paint_cells(width, &mut cells, tool, &points, &brush, random.then_some(seed));
+            json!(cells)
+        }
+    })
+}
+
+fn read_world(t: &str) -> Result<World, Value> {
+    World::read(t).map_err(|p| json!({ "text": p.text, "line": p.line, "column": p.column }))
+}
+
+/// Everything, in numbers: colours as the chip counts them, dots as digits.
+fn world(w: &World) -> Value {
+    let blocks = w.blocks();
+    json!({
+        "background": w.background as u8,
+        "multicolor0": w.multicolor0 as u8,
+        "multicolor1": w.multicolor1 as u8,
+        "flags": w.flags,
+        "characters": w.characters.iter().map(|c| json!({
+            "dots": digits(&cc_assets::world_edit::dots(c)),
+            "multicolor": c.multicolor,
+            "flags": c.flags,
+        })).collect::<Vec<_>>(),
+        "tileWidth": w.tile_width,
+        "tileHeight": w.tile_height,
+        "tiles": w.tiles.iter().map(|t| json!({
+            "name": t.name,
+            "characters": t.characters,
+            "colors": t.colors.iter().map(|c| *c as u8).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
+        "kinds": w.kinds,
+        "maps": w.maps,
+        "rules": blocks.as_ref().err().cloned().unwrap_or_default(),
+        "blocks": blocks.ok().map(|b| b.blocks.len()),
     })
 }
 
@@ -174,5 +240,15 @@ mod tests {
         assert_eq!(get(json!({ "ask": "turn", "width": 3, "dots": "120", "turn": "right", "wide": 1 })), json!({ "ok": "012" }));
         assert_eq!(get(json!({ "ask": "read", "text": "(" }))["error"]["line"], 1);
         assert!(get(json!({ "ask": "what" }))["error"]["text"].is_string());
+
+        let empty = World::default().write();
+        let w = get(json!({ "ask": "readWorld", "text": empty }));
+        assert_eq!(w["ok"]["characters"][0]["dots"].as_str().unwrap().len(), 64);
+        assert_eq!((w["ok"]["maps"][0]["width"].as_u64(), w["ok"]["blocks"].as_u64()), (Some(20), Some(1)));
+        let c = get(json!({ "ask": "editWorld", "text": empty, "edit": { "op": "addTile", "copy": null, "name": "WALL" } }));
+        assert!(c["ok"]["text"].as_str().unwrap().contains("\"WALL\""), "{c}");
+        let p = get(json!({ "ask": "paint", "width": 3, "cells": [0, 0, 0, 0, 0, 0], "tool": "box", "points": [[1, 0], [2, 1]], "brush": [[5]] }));
+        assert_eq!(p["ok"], json!([0, 5, 5, 0, 5, 5]));
+        assert!(get(json!({ "ask": "editWorld", "text": empty, "edit": { "op": "removeMap", "map": 0 } }))["error"]["text"].is_string());
     }
 }

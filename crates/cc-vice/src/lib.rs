@@ -92,12 +92,15 @@ fn look(p: &Path) -> Option<Found> {
     if !p.is_file() {
         return None;
     }
-    let mut c = Command::new(p);
-    // Without this variable, which Git Bash and MSYS2 set, VICE 3.10 for Windows answers nothing.
-    c.arg("--version").env("MSYSTEM", "MINGW64").stdin(Stdio::null());
-    no_console(&mut c);
-    let out = c.output().ok()?;
-    let version = version(&String::from_utf8_lossy(&out.stdout)).or_else(|| version(&String::from_utf8_lossy(&out.stderr)))?;
+    // VICE 3.8 sometimes answers nothing at all: 3 times in 20.
+    let version = (0..3).find_map(|_| {
+        let mut c = Command::new(p);
+        // Without this variable, which Git Bash and MSYS2 set, VICE 3.10 for Windows answers nothing.
+        c.arg("--version").env("MSYSTEM", "MINGW64").stdin(Stdio::null());
+        no_console(&mut c);
+        let out = c.output().ok()?;
+        version(&String::from_utf8_lossy(&out.stdout)).or_else(|| version(&String::from_utf8_lossy(&out.stderr)))
+    })?;
     Some(Found { path: p.to_path_buf(), version })
 }
 

@@ -1,10 +1,11 @@
-//! Sprites: new files, what other programs have made, the Rust code, and changes in the program
-//! that runs.
+//! Sprites and maps: new files, what other programs have made, the Rust code, and changes in the
+//! program that runs.
 
 use std::path::PathBuf;
 
 use cc_assets::edit::{Change, difference};
 use cc_assets::sheet::Sheet;
+use cc_assets::world::World;
 use cc_assets::{generate, live};
 use cc_debug::Pieces;
 use cc_project::{files, write_safely};
@@ -22,7 +23,8 @@ pub fn assets_new(s: S, path: String) -> R<()> {
     if p.exists() {
         return Err(format!("{path} is there already"));
     }
-    write_safely(&p, Sheet::default().write().as_bytes()).map_err(text)
+    let first = if path.ends_with(generate::TILES) { World::default().write() } else { Sheet::default().write() };
+    write_safely(&p, first.as_bytes()).map_err(text)
 }
 
 /// For the language server: so it knows new sprites before the next build. Mistakes are told by
@@ -48,6 +50,22 @@ pub fn sprites_import(contents: String, after: usize, file: PathBuf) -> R<(Optio
 #[tauri::command(async)]
 pub fn sprites_export(contents: String, sprite: usize, file: PathBuf) -> R<()> {
     let data = cc_formats::export(&sheet(&contents)?, sprite, &file.to_string_lossy())?;
+    write_safely(&file, &data).map_err(text)
+}
+
+/// Characters or a picture of another program, in a world of characters, tiles and maps: what
+/// changes in the text.
+#[tauri::command(async)]
+pub fn tiles_import(contents: String, map: usize, file: PathBuf) -> R<Option<Change>> {
+    let mut w = World::read(&contents).map_err(text)?;
+    let data = std::fs::read(&file).map_err(text)?;
+    cc_formats::tiles::import(&mut w, map, &file.to_string_lossy(), &data)?;
+    Ok(difference(&contents, &w.write()))
+}
+
+#[tauri::command(async)]
+pub fn tiles_export(contents: String, part: cc_formats::tiles::Part, map: usize, file: PathBuf) -> R<()> {
+    let data = cc_formats::tiles::export(&World::read(&contents).map_err(text)?, part, map)?;
     write_safely(&file, &data).map_err(text)
 }
 

@@ -214,6 +214,106 @@ and see in Git what has changed. Undo works across both.
 | Enter | Play, stop |
 | O, G, S | Show the frame before, show the grid, stage |
 
+## Maps
+
+**Project > Add New Map…** makes a file for characters, tiles and maps in the folder `assets` (`world.tiles.ron`) and opens it in the
+map editor. All maps of a file share its characters and tiles, for example all levels of a game.
+
+![The map editor](pictures/maps.png)
+
+| Part | What you do there |
+|---|---|
+| Left | The characters: choose one above, draw it below. The left button draws in the chosen color, the right one takes dots away. **Multicolor** makes dots twice as wide, with three colors. The **flags** say what a character is for your program, for example `SOLID` or `LADDER`; write their names into the field below, separated by spaces. |
+| Middle | The maps, one tab each, and the chosen one. The dashed frame is what the screen shows at the beginning. |
+| Right | The tiles: choose one, or several with Ctrl for the tool **Random**. Below that the chosen tile: a click puts the chosen character there, a click with the right button takes the character from there. Then the map's name and size, the colors, and the kinds of objects. |
+
+A tile has 2 x 2 characters, or more: **Map > Tile Size…** (2, 4, 6 or 8 on each side). Its colors belong to blocks of 2 x 2 characters,
+because the C64 scrolls a map smoothly only so: click a place in the tile to choose its block, then a color. Below the map the editor says
+what the C64 can't show like this, for example multicolor and other characters in one block. Then the program doesn't build.
+
+### Tools
+
+| Tool | What it does |
+|---|---|
+| Pencil | Puts the chosen tile there. With a stamp, the whole stamp |
+| Line, Filled Rectangle | From where you press the button to where you let it go |
+| Fill | All places around with the same tile |
+| Random | A rectangle, with one of the chosen tiles at each place by chance |
+| Objects | A click puts an object of the chosen kind there, or chooses one. Drag it to move it, Delete takes it away |
+
+The right button takes the tile under the mouse. With Shift, dragging takes a part of the map as a **stamp**, which the pencil then puts
+down in one piece.
+
+### Objects
+
+Enemies, coins, doors: **Map > New Kind of Objects…** makes a kind, **+ New field** gives it values, such as `speed` (a number) or `boss`
+(yes or no). The tool **Objects** puts them on the map. In your program each kind is a struct, and each map has a list of its objects:
+
+```rust
+for coin in assets::world::LEVEL_1_COIN.iter() {
+    // coin.x, coin.y: where it is on the map, in dots; coin.value
+}
+```
+
+### Preview
+
+**Map > Preview Scrolling** (S) shows the map as the C64 does: 38 x 24 characters. The arrow keys move it, with Shift faster. Escape goes
+back.
+
+![As the C64 shows it](pictures/preview.png)
+
+### In your program
+
+For a map `LEVEL_1` in `assets/world.tiles.ron`:
+
+```rust
+let mut view = assets::world::LEVEL_1.show(0, 0);
+let mut x = 0;
+loop {
+    x += 2;
+    view.scroll_to(x, 0); // waits for the next picture
+    view.place(&mut ship, x + 100, 60);
+    if view.flags_at(x + 100, 81) & assets::world::flags::SOLID != 0 {
+        // the ship stands on something
+    }
+}
+```
+
+- `show` puts the characters into memory, sets the colors and draws the map from that place on. The map covers the whole screen.
+- `scroll_to` moves it smoothly, up to 8 dots each time. At 4 dots to the side and 2 diagonally (PAL) there is still time for your own
+  code.
+- `place` puts a sprite at a place of the map, and hides it while it isn't on the screen. Sprites work as always, with up to 32 shapes.
+- `flags_at` tells the flags of the character at a place of the map; `width` and `height` its size in dots.
+- `leave` gives the screen back to text.
+
+The IDE turns your tiles into the SDK's (`c64::tiles`): each different block of 2 x 2 characters becomes one. The C64 can scroll 256 of
+them; below the map the editor says how many your maps take.
+
+### Other programs
+
+**Map > Import Characters or Picture…**:
+
+| File | What happens |
+|---|---|
+| `.bin`, `.64c`, `.chr`, `.prg` | Characters as bytes, 8 for each. They take the place of the first characters. Two bytes more at the beginning, the address, don't matter. |
+| `.png` | A picture of a whole map. It becomes characters and tiles, behind those that are there already, and the chosen map. Each character may have one color besides the background, and each block one; the background is the color that is there most. Pictures in multicolor can't be read yet. |
+
+**Export Characters…** writes 8 bytes for each character, **Export Map Bytes…** a byte for each tile of the map, row by row.
+
+### Keys in the map editor
+
+| Keys | What |
+|---|---|
+| P, L, B, F, R, O | Pencil, line, filled rectangle, fill, random, objects |
+| 1 to 4 | Color to draw characters with |
+| S | Preview scrolling. Arrows move, Shift is faster, Escape goes back |
+| G | Show the grid |
+| Ctrl+=, Ctrl+- | Bigger, smaller |
+| Delete | Delete the chosen object |
+| Ctrl+C, Ctrl+V | Copy the character, put it into another one |
+
+Not there yet: extended color mode, rules that choose tiles by their neighbors (auto-tiling), packing maps smaller, and CharPad's files.
+
 ## Size
 
 A C64 has little memory. **Size** shows after each build:
@@ -263,9 +363,10 @@ button to see its name.
 |---|---|
 | **File** | Projects, also the last ones; saving and closing |
 | **Edit** | Undo, clipboard, search, and what helps with code: going to a definition, renaming, formatting, comments |
-| **View** | Code or designer of a file with sprites; brings back a window you have closed with ×; next and previous error; toolbar on and off |
-| **Project** | New sprites, files and folders, the project's settings |
+| **View** | Code or designer of a file with sprites or maps; brings back a window you have closed with ×; next and previous error; toolbar on and off |
+| **Project** | New sprites, maps, files and folders, the project's settings |
 | **Sprite** | Only while the sprite editor is in front: everything for sprites and their frames |
+| **Map** | Only while the map editor is in front: characters, tiles, maps, objects, tools, preview |
 | **Build** | Build without running, stop a build |
 | **Debug** | Starting a program with and without the debugger, steps, breakpoints, and the debugger's windows |
 | **Tools** | Setup, starting the Rust help anew |
@@ -277,7 +378,7 @@ in the editor opens a menu with what fits there.
 
 ## Keys
 
-Those of the debugger are in [its chapter](#the-debugger), those of the sprite editor in [theirs](#keys-in-the-sprite-editor). They are those of Visual Studio. Ctrl+K, Ctrl+D means: one after the other.
+Those of the debugger are in [its chapter](#the-debugger), those of the sprite editor in [theirs](#keys-in-the-sprite-editor), those of the map editor [there](#keys-in-the-map-editor). They are those of Visual Studio. Ctrl+K, Ctrl+D means: one after the other.
 
 | Keys | What |
 |---|---|

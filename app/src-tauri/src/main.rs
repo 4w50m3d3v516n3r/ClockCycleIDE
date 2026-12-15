@@ -74,6 +74,8 @@ fn main() {
             assets::assets_live,
             assets::sprites_import,
             assets::sprites_export,
+            assets::tiles_import,
+            assets::tiles_export,
             assets::memory_plan,
             commands::entry_create,
             commands::entry_rename,

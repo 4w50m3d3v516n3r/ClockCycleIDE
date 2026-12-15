@@ -585,8 +585,9 @@ try {
   const box = await page.locator(".stage canvas").boundingBox();
   const scale = box.width / 384;
   // The fifth goes down.
-  const fifth = [box.x + (32 + 20 + 4 * 30 + 10) * scale, box.y + (40 + 20 + 10) * scale];
-  await drag(fifth, [fifth[0], fifth[1] + 60 * scale]);
+  // In whole pixels, as the mouse moves: else 60 dots down can become 60.9 and then 61.
+  const fifth = [Math.round(box.x + (32 + 20 + 4 * 30 + 10) * scale), Math.round(box.y + (40 + 20 + 10) * scale)];
+  await drag(fifth, [fifth[0], fifth[1] + Math.round(60 * scale)]);
   await page.getByText("10 sprites, and the C64 has 8").waitFor();
   assert((await saved()).includes('(sprite: "SPACE_SHIP", x: 140, y: 80),'));
   await page.getByRole("toolbar", { name: "Tools for sprites" }).getByRole("button", { name: "Stage" }).click();
@@ -701,6 +702,169 @@ fn start() {
   await page.getByText("$D000–$D0FF").waitFor();
   await page.getByText("Everything has its place.").waitFor();
   await shot(page, "17-map");
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.keyboard.press("Shift+F5");
+  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+
+  step("the map editor: characters, tiles, a map and objects");
+  const worldFile = join(projects, "hello-c64/assets/world.tiles.ron");
+  await menu(page, "Project", "Add New Map");
+  await page.locator("dialog input").fill("world");
+  await page.keyboard.press("Enter");
+  await page.locator(".tab.active", { hasText: "world.tiles.ron" }).waitFor();
+  const savedWorld = async () => {
+    await page.keyboard.press("Control+s");
+    await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
+    return readFileSync(worldFile, "utf8");
+  };
+  // A character with a frame, which is solid.
+  await page.getByRole("button", { name: "+ Character" }).click();
+  const dots = page.locator("canvas.dots");
+  const dotAt = async (x, y) => {
+    const r = await dots.boundingBox();
+    return [r.x + ((x + 0.5) * r.width) / 8, r.y + ((y + 0.5) * r.height) / 8];
+  };
+  for (const [a, b] of [[[0, 0], [7, 0]], [[7, 0], [7, 7]], [[7, 7], [0, 7]], [[0, 7], [0, 0]]]) await drag(await dotAt(...a), await dotAt(...b));
+  await page.getByRole("checkbox", { name: "SOLID" }).check();
+  let world = await savedWorld();
+  assert(world.includes('(dots: ["########", "#......#", "#......#", "#......#", "#......#", "#......#", "#......#", "########"], flags: ["SOLID"]), // 01'), world);
+  // A tile of four of them, brown.
+  await page.getByTitle("New Tile", { exact: true }).click();
+  await page.locator("dialog input").fill("wall");
+  await page.keyboard.press("Enter");
+  const tileCanvas = page.locator("canvas.tile");
+  await tileCanvas.waitFor();
+  const placeAt = async (x, y) => {
+    const r = await tileCanvas.boundingBox();
+    return [r.x + ((x + 0.5) * r.width) / 2, r.y + ((y + 0.5) * r.height) / 2];
+  };
+  for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) await page.mouse.click(...(await placeAt(x, y)));
+  await page.getByRole("group", { name: "Color of the chosen block" }).getByRole("button", { name: "Brown" }).click();
+  world = await savedWorld();
+  assert(world.includes('(name: "WALL", characters: [1, 1, 1, 1], colors: [Brown]), // 01'), world);
+  // The map: wider, smaller on the screen, a floor and some pillars.
+  await page.getByLabel("Width").fill("30");
+  await page.keyboard.press("Tab");
+  const mapView = page.locator(".designer .level");
+  await mapView.focus();
+  await page.keyboard.press("Control+Minus");
+  await page.getByText("100 %").waitFor();
+  const cellAt = async (x, y) => {
+    const r = await mapView.boundingBox();
+    return [r.x + (x + 0.5) * 16, r.y + (y + 0.5) * 16];
+  };
+  await page.keyboard.press("b");
+  await drag(await cellAt(0, 10), await cellAt(29, 11));
+  await page.keyboard.press("p");
+  for (const [x, y] of [[4, 6], [11, 7], [18, 5], [25, 8]]) await page.mouse.click(...(await cellAt(x, y)));
+  world = await savedWorld();
+  const mapRows = [...world.matchAll(/^ +"([0-9A-F ]+)",$/gm)].map((m) => m[1]);
+  assert.equal(mapRows.length, 12);
+  assert.equal(mapRows[10], Array(30).fill("01").join(" "));
+  assert.equal(mapRows[5].split(" ")[18], "01");
+  // An object of a kind with a field.
+  await menu(page, "Map", "New Kind of Objects");
+  await page.locator("dialog input").fill("coin");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "+ New field" }).click();
+  await page.locator("dialog input").fill("value");
+  await page.keyboard.press("Enter");
+  await mapView.focus();
+  await page.keyboard.press("o");
+  await page.mouse.click(...(await cellAt(8, 9)));
+  await page.getByRole("spinbutton", { name: "value" }).fill("5");
+  await page.keyboard.press("Tab");
+  world = await savedWorld();
+  assert(world.includes('(name: "COIN", fields: [(name: "value", type: U8)]),') && /\(kind: "COIN", x: 13\d, y: 15\d, values: \{"value": 5\}\),/.test(world), world);
+  await shot(page, "18-map-editor");
+  await menu(page, "View", "Error List");
+  await shot(page, "18b-errors");
+  // As the C64 shows it, moved to the right with the arrow keys.
+  await mapView.focus();
+  await page.keyboard.press("s");
+  const preview = page.locator(".preview canvas");
+  await preview.waitFor();
+  await page.keyboard.down("ArrowRight");
+  await page.waitForTimeout(600);
+  await page.keyboard.up("ArrowRight");
+  const where = Number((await page.locator(".preview p").innerText()).match(/(\d+), 0$/)?.[1]);
+  assert(where > 0 && where <= 480 - 304, `the preview is at ${where}`);
+  await shot(page, "19-preview");
+  await page.keyboard.press("Escape");
+  await mapView.waitFor();
+  // The menu, and the keys of the map editor once.
+  once(await letters(page.getByRole("menubar")), "menu bar with Map");
+  await page.getByRole("menubar").getByRole("menuitem", { name: "Map", exact: true }).click();
+  const mapMenu = page.getByRole("menu", { name: "Map", exact: true });
+  once(await letters(mapMenu), "Map");
+  const mapKeys = (await mapMenu.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
+  await mapMenu.getByRole("menuitem", { name: /^Tool/ }).click();
+  const toolMenu = page.getByRole("menu", { name: "Tool", exact: true });
+  once(await letters(toolMenu), "Tool of the map");
+  mapKeys.push(...(await toolMenu.locator(".keys").allInnerTexts()).filter(Boolean));
+  await shot(page, "20-map-menu");
+  once([...keys, ...mapKeys], "shortcuts with those for maps");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+
+  step("a level made in the IDE scrolls in VICE");
+  writeFileSync(
+    main,
+    `#![no_std]
+#![no_main]
+mod assets;
+use assets::world::{LEVEL_1, LEVEL_1_COIN};
+use c64::prelude::*;
+c64::main!(start);
+fn start() {
+    let mut ship = assets::game::SPACE_SHIP.load().figure(Sprite::S0);
+    ship.show();
+    let mut view = LEVEL_1.show(0, 0);
+    let (mut x, mut right) = (0, true);
+    let last = LEVEL_1.width() - 320 + LEVEL_1_COIN[0].value as u16 - 5;
+    loop {
+        if right { x += 2 } else { x -= 2 }
+        if x >= last { right = false }
+        if x == 0 { right = true }
+        view.scroll_to(x, 0);
+        view.place(&mut ship, x + 100, 60);
+    }
+}
+`,
+  );
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await page.locator(".view-line", { hasText: "LEVEL_1.show" }).waitFor();
+  await page.keyboard.press("F5");
+  await status(page, "The program runs", 120_000);
+  const screens = new Set();
+  const read = (bank, first, count) => page.evaluate(([bank, first, count]) => window.__TAURI_INTERNALS__.invoke("debug_read", { bank, first, count }), [bank, first, count]).then((a) => [...new Uint8Array(a)]);
+  const shown = Date.now() + 60_000;
+  for (let i = 0; i < 3; i++) {
+    await page.waitForTimeout(700);
+    await page.getByRole("button", { name: "Break All" }).click();
+    await status(page, "Stopped");
+    const io = await read("io", 0xd000, 0x2f);
+    const screen = 0xc000 + (io[0x18] >> 4) * 0x400;
+    const chars = await read("ram", screen, 1000);
+    const colors = await read("io", 0xd800, 1000);
+    if (screen > 0xc400 || chars[21 * 40] !== 1) {
+      // Still loading.
+      assert(Date.now() < shown, `no map on the screen at ${screen.toString(16)}`);
+      i--;
+    } else {
+      assert.deepEqual(chars.slice(21 * 40, 21 * 40 + 38), Array(38).fill(1), "the floor");
+      assert.deepEqual(colors.slice(21 * 40, 21 * 40 + 38).map((c) => c & 15), Array(38).fill(9), "brown");
+      assert.equal(io[0x15] & 3, 3, "the ship is there, too");
+      screens.add(`${io[0x16] & 7} ${chars.slice(10 * 40, 12 * 40).join(",")}`);
+    }
+    await page.keyboard.press("F5");
+    await status(page, "The program runs");
+  }
+  assert(screens.size > 1, "the map doesn't move");
+  await menu(page, "View", "Memory Map");
+  await page.getByRole("cell", { name: "Second screen of the map, for scrolling" }).waitFor();
+  await shot(page, "21-level-map");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.keyboard.press("Shift+F5");
   await page.getByRole("button", { name: "Start Debugging" }).waitFor();

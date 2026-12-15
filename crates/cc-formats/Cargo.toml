@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 cc-assets.workspace = true
 cc-vic.workspace = true
+serde.workspace = true
 png = "0.18"
 
 [lints]

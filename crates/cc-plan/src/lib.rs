@@ -13,6 +13,8 @@ use serde::Serialize;
 const STACK: (u32, u32) = (0xCC00, 0xD000);
 /// Colours of a picture, or the text beside sprites and characters.
 const SCREEN: (u32, u32) = (0xC000, 0xC3E8);
+/// A scrolling map prepares the next picture on a second screen.
+const SECOND: (u32, u32) = (0xC400, 0xC7E8);
 const SHAPES: u32 = 0xD000;
 const CHARACTERS: (u32, u32) = (0xD800, 0xE000);
 const DOTS: (u32, u32) = (0xE000, 0xFF40);
@@ -56,12 +58,19 @@ pub struct Uses {
     pub shapes: bool,
     pub characters: bool,
     pub picture: bool,
+    /// Scrolling maps.
+    pub maps: bool,
 }
 
 impl Uses {
     pub fn of(p: &Program) -> Uses {
         let code = |file: &str| p.has_code_from(&format!("c64-gfx/src/{file}.rs"));
-        Uses { shapes: code("sprites"), characters: code("characters"), picture: code("picture") || code("canvas") }
+        Uses {
+            shapes: code("sprites"),
+            characters: code("characters"),
+            picture: code("picture") || code("canvas"),
+            maps: p.has_code_from("c64lib-text/src/tiles.rs"),
+        }
     }
 }
 
@@ -83,12 +92,14 @@ pub fn plan(m: &Memory, uses: Uses) -> Plan {
     ];
     let mut problems = vec![];
     problems.extend(m.problem.clone());
-    let moved = uses.shapes || uses.characters;
+    let moved = uses.shapes || uses.characters || uses.maps;
     if moved || uses.picture {
         areas.push(area(
             Kind::Graphics,
             SCREEN,
-            if !moved {
+            if uses.maps {
+                "Screen of the map"
+            } else if !moved {
                 "Colors of the picture"
             } else if uses.picture {
                 "Text screen, or colors of the picture"
@@ -96,6 +107,9 @@ pub fn plan(m: &Memory, uses: Uses) -> Plan {
                 "Text screen beside sprites and characters"
             },
         ));
+        if uses.maps {
+            areas.push(area(Kind::Graphics, SECOND, "Second screen of the map, for scrolling"));
+        }
         if m.end > SCREEN.0 {
             problems.push(format!(
                 "The program ends at ${:04X}, but the SDK puts the screen for sprites, characters and pictures at $C000. It must be {} bytes smaller, or use another place (VideoLayout)",
@@ -148,8 +162,8 @@ mod tests {
 
     #[test]
     fn places_do_not_overlap() {
-        for bits in 0..8 {
-            let uses = Uses { shapes: bits & 1 > 0, characters: bits & 2 > 0, picture: bits & 4 > 0 };
+        for bits in 0..16 {
+            let uses = Uses { shapes: bits & 1 > 0, characters: bits & 2 > 0, picture: bits & 4 > 0, maps: bits & 8 > 0 };
             for shapes in [0, 32, 64] {
                 let mut p = plan(&memory(0x3000, 0, shapes), uses);
                 // The free part ends where the stack begins, and the screen is in it.

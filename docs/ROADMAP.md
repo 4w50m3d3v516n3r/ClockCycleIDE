@@ -23,7 +23,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M1 | Skeleton IDE ([manual](manual/README.md)) | done, approved 2026-12-14 | G-02, G-03, G-04 | WSL setup on other PCs |
 | M2 | Debugger v1 ([manual](manual/README.md#the-debugger)) | done, approved 2026-12-14 | G-05 | stepping through optimised code feels jumpy |
 | M3 | Asset pipeline, sprites, memory planner ([manual](manual/README.md#sprites)) | done, approved 2026-12-15 | G-06, G-07, G-11 | `.spd` newer than version 1 |
-| M4 | Map and charset editor | 4–5 | G-08 | fast scrolling for our own tile format |
+| M4 | Map and charset editor ([manual](manual/README.md#maps)) | done, approved 2026-12-15 | G-08 | CTM files: none to test with yet |
 | M5 | Image editor v1 | 6–8 | G-09 (PETSCII) | quality of photo conversion |
 | M6 | SID engine, tracker, effects | 8–10 | G-10 | the 6502 player; nobody but you can judge the sound |
 | M7 | Tracker formats, presets | 5–7 | – | undocumented formats, see below |
@@ -53,6 +53,8 @@ webview, and the file's text is the document. Sprite editor with a stage, import
 memory map that shows and checks. Of SpritePad's files only version 1 is there, and no real file has been tried yet. *Done when* a sprite drawn in the IDE moves on the screen.
 
 **M4 Maps.** Charset, tile and map editors, flags, entities, CTM. *Done when* a scrolling level made in the IDE runs in VICE.
+*Done 2026-12-15* without CTM, ECM, auto-tiling and compression: CTM needs real files to test with, the others come when a game needs them.
+No scroller of our own was needed: bigger tiles become the SDK's tiles of 2 x 2 characters when the code is generated.
 
 **M5 Image editor v1.** Deluxe Pixel's engine moved into `cc-paint`, cell rules, hires, multicolour, PETSCII, photo import, Koala and
 Art Studio. *Done when* an imported photo, cleaned up, shows in a running program.

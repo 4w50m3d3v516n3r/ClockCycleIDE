@@ -208,6 +208,8 @@ export const api = {
   /** What changes in the text, and the first new sprite. */
   importSprites: (contents: string, after: number, file: string) => invoke<[Change | null, number]>("sprites_import", { contents, after, file }),
   exportSprites: (contents: string, sprite: number, file: string) => invoke<void>("sprites_export", { contents, sprite, file }),
+  importTiles: (contents: string, map: number, file: string) => invoke<Change | null>("tiles_import", { contents, map, file }),
+  exportTiles: (contents: string, part: "characters" | "map", map: number, file: string) => invoke<void>("tiles_export", { contents, part, map, file }),
   plan: (built: Built) => invoke<Plan>("memory_plan", { built }),
   rename: (from: string, to: string) => invoke<void>("entry_rename", { from, to }),
   remove: (path: string) => invoke<void>("entry_delete", { path }),

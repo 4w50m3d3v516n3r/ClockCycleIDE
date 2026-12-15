@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, test, vi } from "vitest";
 import { PALETTES, playOrder } from "./c64";
 import { startEngine } from "./engine";
+import { FakeModel } from "./model.fake";
 
 // The window's parts that aren't there.
 vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => undefined });
@@ -12,33 +13,6 @@ const backend = vi.hoisted(() => ({ importSprites: vi.fn(), exportSprites: vi.fn
 vi.mock("./api", () => ({ api: backend }));
 const { SpriteDesigner, shared } = await import("./sprites.svelte");
 type Model = ConstructorParameters<typeof SpriteDesigner>[0];
-
-interface Edit {
-  range: { startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number };
-  text: string;
-}
-
-/** As much of Monaco's model as the designer uses. */
-class FakeModel {
-  text = "";
-  #old: string[] = [];
-  #heard = () => {};
-  getValue = () => this.text;
-  getLineCount = () => this.text.split("\n").length;
-  getLineMaxColumn = (n: number) => this.text.split("\n")[n - 1]!.length + 1;
-  onDidChangeContent = (f: () => void) => (this.#heard = f);
-  pushStackElement = () => {};
-  pushEditOperations(_: unknown, [e]: [Edit]) {
-    const at = (line: number, column: number) => this.text.split("\n").slice(0, line - 1).join("\n").length + (line > 1 ? 1 : 0) + column - 1;
-    this.#old.push(this.text);
-    this.text = this.text.slice(0, at(e.range.startLineNumber, e.range.startColumn)) + e.text + this.text.slice(at(e.range.endLineNumber, e.range.endColumn));
-    this.#heard();
-  }
-  undo() {
-    this.text = this.#old.pop()!;
-    this.#heard();
-  }
-}
 
 beforeAll(() => startEngine(readFileSync(new URL("../engine/engine.wasm", import.meta.url))));
 

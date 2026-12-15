@@ -6,6 +6,8 @@ pub mod generate;
 pub mod live;
 pub mod sheet;
 pub mod stage;
+pub mod world;
+pub mod world_edit;
 
 /// What is wrong in a file, and where. Lines and columns count from 1.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]

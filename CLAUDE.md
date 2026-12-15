@@ -34,14 +34,14 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-debug` | the debugger: breakpoints, steps, values. A `Session` is its own thread. `testdata/` is the program its tests debug |
 | `crates/cc-vic` | what the VIC can show: colours, sprites |
 | `crates/cc-paint` | drawing tools: only dots, no colours |
-| `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage; `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
-| `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1 |
+| `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage. `world.rs` and `world_edit.rs`: the same for `*.tiles.ron` (characters, tiles, maps, objects). `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
+| `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1; `tiles.rs`: character sets and pictures of maps |
 | `crates/cc-plan` | the memory map and its conflicts. The SDK's places at run time are only here |
 | `crates/cc-web` | `cc-assets` and `cc-paint` as WebAssembly for the window |
 | `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
 | `toolhost/` | `cc-toolhost`: the Linux side, around the SDK's `cargo-c64`. Its own workspace |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
-| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
+| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
 | `app/e2e/run.mjs` | drives the real window, compiler and VICE |
 
 ## Commands
@@ -81,6 +81,10 @@ started, and nothing else.
 - Tauri's `invoke` can't be replaced in a test: a menu entry with a file dialog opens a real one on somebody's screen. Call the backend instead.
 - In `run.mjs` everything made from `page` before `crash()` belongs to the old window.
 - The tool host and the compiler need glibc 2.39 (Ubuntu 24.04).
+- This PC has VICE 3.8 in the PATH: tests without `CC_VICE` take it. It answers `--version` with nothing 3 times in 20, so `cc-vice` asks
+  three times.
+- The SDK writes a sprite's shape number only behind the screen that is shown. A map scrolls on two screens: the generated code copies the
+  numbers before each step.
 
 ## Building C64 programs
 
@@ -94,4 +98,4 @@ the program doesn't compile at `opt-level = 0`.
 - M1 skeleton IDE: done, approved 2026-12-14. Released as v0.1.0
 - M2 debugger v1: done, approved 2026-12-14
 - M3 asset pipeline, sprites, memory planner: done, approved 2026-12-15. Released with M2 as v0.2.0. Open: `.spd` after version 1 needs its layout or sample files
-- M4 character sets, tiles and maps: approved to start 2026-12-15
+- M4 character sets, tiles and maps: done, approved 2026-12-15. Open: CTM import needs CharPad files to test with
