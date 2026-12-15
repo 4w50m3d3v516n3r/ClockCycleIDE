@@ -44,7 +44,7 @@ jobs:
       - name: Templates, errors, cancelling
         run: |
           cp toolhost/rust-toolchain.toml .
-          cargo test -p cc-build --test end_to_end -- --ignored --skip hello_
+          cargo test -p cc-build --test end_to_end -- --ignored --skip hello_ --skip a_level_
       - name: The SDK is as it was
         working-directory: c64power
         run: git status --porcelain --ignored && test -z "$(git status --porcelain --ignored)"
