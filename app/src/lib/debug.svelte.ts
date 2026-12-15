@@ -13,6 +13,8 @@ export interface Window {
   showCode: () => void;
   codeInFront: () => boolean;
   status: (text: string) => void;
+  /** Counts the changes of the status line: the same text can come twice. */
+  statusChanges: () => number;
   /** Full path on Linux -> the one in the project, or null. And back. */
   inProject: (file: string) => string | null;
   onLinux: (path: string) => string;
@@ -227,12 +229,15 @@ class Debug {
   }
 
   /** `close`: with VICE. */
-  async end(close: boolean): Promise<void> {
+  /** `text` comes into the status line when VICE is done, unless something else has come there meanwhile. */
+  async end(close: boolean, text = close ? "" : t.running): Promise<void> {
     this.#session++;
     this.state = "off";
     this.#clear();
+    const before = this.#window?.statusChanges();
+    // Closing VICE can take seconds. A new build may have begun by then.
     await api.debug.end(close).catch(() => {});
-    this.#window?.status(close ? "" : t.running);
+    if (this.#window?.statusChanges() === before) this.#window?.status(text);
   }
 
   #clear(): void {
@@ -251,7 +256,7 @@ class Debug {
       this.state = "running";
       this.#window?.status(t.debugRunning);
     } else if (n.event === "ended") {
-      void this.end(false).then(() => this.#window?.status(n.text));
+      void this.end(false, n.text);
     } else {
       const then = this.#then;
       this.#then = null;

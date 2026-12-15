@@ -90,7 +90,15 @@ class Ide {
   selected = $state<string | null>(null);
   readonly folders = new SvelteSet(["src"]);
   busy = $state<Busy>(null);
-  status = $state("");
+  #status = $state("");
+  #statusChanges = 0;
+  get status(): string {
+    return this.#status;
+  }
+  set status(text: string) {
+    this.#status = text;
+    this.#statusChanges++;
+  }
   output = $state.raw<string[]>([]);
   built = $state.raw<Built | null>(null);
   /** Where everything is in the memory of what was built. */
@@ -210,6 +218,7 @@ class Ide {
       showCode: () => this.showCode(),
       codeInFront: () => this.code === "front",
       status: (text) => (this.status = text),
+      statusChanges: () => this.#statusChanges,
       inProject: (file) => this.inProject(file),
       onLinux: (path) => (path.startsWith("/") ? path : `${p.hostDir}/${path}`),
     });
