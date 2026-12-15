@@ -14,7 +14,7 @@ use cc_dwarf::{Frame, Program};
 
 use crate::expression::{self, Context};
 use crate::step::Plan;
-use crate::target::{Bank, Error, Event, Register, Registers, Result, Stop, Target, When, wrong};
+use crate::target::{Abilities, Bank, Error, Event, Register, Registers, Result, Stop, Target, When, wrong};
 use crate::types::{Bound, Breakpoint, Hits, Kind, Notice, Reason, Step, Stopped};
 
 pub(crate) enum Input {
@@ -87,7 +87,8 @@ struct Own {
 
 pub struct Core {
     pub(crate) program: Program,
-    target: RefCell<Box<dyn Target>>,
+    pub(crate) target: RefCell<Box<dyn Target>>,
+    pub(crate) abilities: Abilities,
     inputs: Receiver<Input>,
     pending: VecDeque<Input>,
     tell: Box<dyn Fn(Notice) + Send>,
@@ -119,6 +120,7 @@ impl Core {
     pub(crate) fn new(program: Program, target: Box<dyn Target>, inputs: Receiver<Input>, tell: Box<dyn Fn(Notice) + Send>) -> Core {
         Core {
             program,
+            abilities: target.abilities(),
             target: RefCell::new(target),
             inputs,
             pending: VecDeque::new(),
@@ -178,6 +180,13 @@ impl Core {
     pub fn launch(&mut self, file: &Path, stop_at_start: bool) -> Result<()> {
         self.need_stop()?;
         let Some(begin) = self.program.symbol("_start").map(|s| s.address) else { return wrong("the program has no beginning: it isn't from the C64 SDK") };
+        if !self.abilities.breakpoints {
+            // Nothing can tell when it begins: it runs, and can be paused.
+            self.target.get_mut().launch(file)?;
+            (self.loaded, self.state) = (true, State::Running);
+            (self.tell)(Notice::Running);
+            return Ok(());
+        }
         self.stop_at_start = stop_at_start;
         self.loaded = false;
         // It may be a new start: none of the old stops may disturb it.
@@ -233,6 +242,9 @@ impl Core {
 
     pub fn step(&mut self, step: Step, instruction: bool) -> Result<()> {
         self.need_stop()?;
+        if !self.abilities.steps {
+            return wrong("this C64 can't go step by step");
+        }
         let pc = self.registers.pc;
         if Instruction::at(pc, |a| self.cpu(a)).flow() == Flow::Jam {
             return wrong("the processor has crashed here. Only a new start helps");
@@ -257,6 +269,9 @@ impl Core {
     /// Until a line or an address, or until a breakpoint before it.
     pub fn run_to(&mut self, place: &Kind) -> Result<()> {
         self.need_stop()?;
+        if !self.abilities.breakpoints {
+            return wrong("this C64 can't stop at a place");
+        }
         let (_, stops) = self.resolve(place)?;
         self.own.step = self.target.get_mut().add_stops(&stops)?;
         self.goal = Goal::To;
@@ -307,7 +322,11 @@ impl Core {
             let old = std::mem::take(&mut c.breakpoints);
             for w in wishes {
                 let same = old.iter().find(|b| b.wish.id == w.id && b.wish.kind == w.kind && b.wish.condition == w.condition && b.wish.hits == w.hits);
-                let armed = c.prepare(w, same.map_or(0, |b| b.bound.count));
+                let mut armed = c.prepare(w, same.map_or(0, |b| b.bound.count));
+                if !c.abilities.breakpoints && armed.wish.enabled {
+                    armed.stops.clear();
+                    armed.bound.problem = Some("this C64 can't stop at breakpoints".into());
+                }
                 c.breakpoints.push(armed);
             }
             let numbers: Vec<u32> = old.iter().flat_map(|b| b.numbers.iter().copied()).collect();
@@ -361,7 +380,11 @@ impl Core {
     fn resolve(&self, kind: &Kind) -> Result<(Option<u32>, Vec<Stop>)> {
         match kind {
             Kind::Line { file, line } => {
-                let Some(spot) = self.program.file(file).and_then(|f| self.program.bind(f, *line)) else {
+                // The two must sound different: a file that isn't known at all is a hint at a wrong path.
+                let Some(id) = self.program.file(file) else {
+                    return wrong("the program has no code from this file");
+                };
+                let Some(spot) = self.program.bind(id, *line) else {
                     return wrong("there is nothing in the program from this line on");
                 };
                 Ok((Some(spot.line), spot.addresses.iter().map(|a| Stop::at(*a, When::Always)).collect()))

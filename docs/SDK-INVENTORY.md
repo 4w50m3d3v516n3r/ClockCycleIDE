@@ -164,6 +164,23 @@ The reader must choose per compilation unit, by producer.
 | CPU history | Works. The command is **new in VICE 3.10**; your 3.8 does not have it |
 | Frame capture, 64 KB read | Work, each under 1 ms |
 
+| Picture (`DISPLAY_GET`) | Works, but the answer is **4 bytes shorter** than its length field says. The IDE fills the last 4 dots |
+
+**Measured again in M8**, with `crates/cc-debug/testdata` and `llvm-dwarfdump` from the SDK's llvm-mos (the system's LLVM 18 can't
+read its files):
+
+| Question | Answer |
+|---|---|
+| Parameters at a function's start | Often none: `pair` and `best` of `weigh` have locations only from 6 bytes after the start, past the prologue, while `prologue_end` is set at the start itself. A breakpoint at the function's first line sees them as "not available here" |
+| A slice parameter that is only iterated | No `DW_AT_location` at all (`moves`): always "optimised out" |
+| Constant arguments | Folded into the function: the test needs `black_box` to keep a call with values |
+| Slices, enums with data, tuples | Their types are complete: `&[Move]` has `data_ptr` and `length`, the enum its variants and discriminant |
+| Units with lines | Every unit that has code. SDK units whose code the linker dropped have neither code nor lines, and are no gap |
+| Frame information | Still none (`.debug_frame` and `.eh_frame` missing) |
+
+The IDE writes such gaps into Output when debugging begins, and **Debug > Windows > Modules** lists them as requests to the
+compiler's makers. They are closed on the compiler's side, not ours, and not in the SDK.
+
 `cargo c64 debug` offers address breakpoints, watches and symbol names today, and no source lines.
 
 **rust-analyzer** (*measured*): the version that ships with rust-mos gives hover texts, go to definition and completion on SDK

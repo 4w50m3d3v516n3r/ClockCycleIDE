@@ -54,7 +54,29 @@ fn start() {
         p.x = p.x.wrapping_add(2);
         p.direction = if p.x & 4 == 0 { Direction::Left } else { Direction::Right };
         PLAYER.set(p);
-        vic::BORDER.write(Color::from_nibble(sum as u8));
+        vic::BORDER.write(Color::from_nibble(weigh(black_box(&[Move::Stand, Move::Walk { dx: -1, steps: round }]), black_box((sum as u8, sum > 300)), black_box(Some(round)))));
         vic::wait_frames(1);
     }
+}
+
+// For the values of Rust: a slice of an enum with data, a tuple, an Option. `black_box` keeps the
+// compiler from building the caller's constants into the function: then they would have no place.
+use core::hint::black_box;
+#[derive(Clone, Copy)]
+pub enum Move {
+    Stand,
+    Walk { dx: i8, steps: u8 },
+}
+
+static PATH: &[Move] = &[Move::Stand, Move::Walk { dx: 1, steps: 3 }];
+
+#[inline(never)]
+fn weigh(moves: &[Move], pair: (u8, bool), best: Option<u8>) -> u8 {
+    let mut total = pair.0.wrapping_add(black_box(&PATH).len() as u8);
+    for m in moves {
+        if let Move::Walk { steps, .. } = m {
+            total = total.wrapping_add(*steps);
+        }
+    }
+    if pair.1 { total.wrapping_add(best.unwrap_or(0)) } else { total }
 }

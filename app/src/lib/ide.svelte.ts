@@ -4,7 +4,7 @@ import { tick } from "svelte";
 import { SvelteSet } from "svelte/reactivity";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as choose } from "@tauri-apps/plugin-dialog";
-import { api, type BreakKind, type Built, type BuildEvent, type Config, type Entry, type Environment, type Opened, type Plan } from "./api";
+import { api, type BreakKind, type Built, type BuildEvent, type Config, type Entry, type Environment, type Opened, type Plan, type Target } from "./api";
 import { fromLspRange, type LspTextEdit } from "./convert";
 import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
@@ -67,9 +67,9 @@ export class Doc {
 }
 
 /** The lower windows on the right. */
-type Panel = "problems" | "output" | "size" | "map" | "stack" | "breakpoints";
+type Panel = "problems" | "output" | "size" | "map" | "stack" | "breakpoints" | "graphics" | "modules";
 /** Beside them, while a program is being debugged. */
-type DataPanel = "locals" | "watch" | "registers" | "memory";
+type DataPanel = "locals" | "watch" | "registers" | "memory" | "chips" | "history";
 /** What becomes of a program after it was built. */
 type Then = "nothing" | "run" | "debug" | "step" | BreakKind;
 /** Which parts of the window are there. */
@@ -734,6 +734,7 @@ class Ide {
       this.panel = "stack";
       await debug.start(b, then === "step" ? "step" : "run", typeof then === "string" ? undefined : then);
       if (debug.state === "running") this.status = `${t.debugRunning}. ${built}`;
+      await this.#gaps();
     } catch (e) {
       if (e === STOPPED) {
         this.status = t.stopped;
@@ -750,19 +751,35 @@ class Ide {
     }
   }
 
-  /** Debugs the program that runs in VICE already. */
-  async attach(): Promise<void> {
+  /** The dialog that chooses a C64 to debug on is open. */
+  attaching = $state(false);
+
+  /** Asks on which C64 the program runs that should be debugged. */
+  attach(): void {
+    if (this.built && !debug.on && !this.busy) this.attaching = true;
+  }
+
+  /** Debugs the program that runs there already, or starts it on an Ultimate first. */
+  async attachTo(target: Target): Promise<void> {
     if (!this.built || debug.on || this.busy) return;
     this.busy = "starting";
     try {
-      await debug.start(this.built, "attach");
+      await debug.start(this.built, "attach", undefined, target);
       this.status = t.debugRunning;
       this.panel = "stack";
+      await this.#gaps();
     } catch (e) {
       await dialogs.tell(t.debugger, e);
     } finally {
       this.busy = null;
     }
+  }
+
+  /** What the debug information lacks, as requests to those who could add it (spec §4). */
+  async #gaps(): Promise<void> {
+    const m = await api.debug.modules().catch(() => null);
+    if (!m?.missing.length) return;
+    this.output = [...this.output, "", t.gapsHead, ...m.missing.map((x) => t.gap(x.what, x.request))].slice(-LINES);
   }
 
   #stop = false;

@@ -1,6 +1,7 @@
 // Everything the IDE can do, once: the menus, the toolbar and the shortcuts are made from this.
 // The order of the menus and the keys are those of Visual Studio.
 import { getVersion } from "@tauri-apps/api/app";
+import { save } from "@tauri-apps/plugin-dialog";
 import { api } from "./api";
 import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
@@ -10,7 +11,7 @@ import { language } from "./language.svelte";
 import type { Command, Item, Submenu } from "./menu";
 import { shared, SpriteDesigner, type Tool, type Turn } from "./sprites.svelte";
 import { options, TileDesigner, type MapTool } from "./tiles.svelte";
-import { options as po, PictureDesigner, type PictureTool } from "./picture.svelte";
+import { options as po, palette, PictureDesigner, type PictureTool } from "./picture.svelte";
 import { chooseMidi, MusicDesigner, options as mo, PRESETS, INSTRUMENTS, sound } from "./music.svelte";
 import { t } from "./strings";
 
@@ -41,6 +42,8 @@ const idle = () => open() && !ide.busy;
 const still = () => idle() && !debug.on;
 const debugging = () => open() && debug.on;
 const stopped = () => open() && debug.isStopped;
+/** An Ultimate can't go step by step. */
+const steps = () => stopped() && debug.abilities.steps;
 /** Where a breakpoint can be. */
 const place = () => open() && (ide.code === "front" ? ide.address !== null : text());
 const moreTabs = () => open() && ide.tabs.length + (ide.code === "closed" ? 0 : 1) > 1;
@@ -357,13 +360,13 @@ const c = {
   stopDebugging: { label: m.stopDebugging, keys: ["shift+f5"], icon: "stop", enabled: debugging, run: () => debug.end(true) },
   detach: { label: m.detach, enabled: debugging, run: () => debug.end(false) },
   restart: { label: m.restart, keys: ["ctrl+shift+f5"], icon: "restart", enabled: () => idle() && debug.on, run: () => ide.build("debug") },
-  stepInto: { label: m.stepInto, keys: ["f11"], icon: "stepInto", enabled: () => stopped() || still(), run: () => step("into") },
-  stepOver: { label: m.stepOver, keys: ["f10"], icon: "stepOver", enabled: () => stopped() || still(), run: () => step("over") },
-  stepOut: { label: m.stepOut, keys: ["shift+f11"], icon: "stepOut", enabled: stopped, run: () => debug.step("out") },
+  stepInto: { label: m.stepInto, keys: ["f11"], icon: "stepInto", enabled: () => steps() || still(), run: () => step("into") },
+  stepOver: { label: m.stepOver, keys: ["f10"], icon: "stepOver", enabled: () => steps() || still(), run: () => step("over") },
+  stepOut: { label: m.stepOut, keys: ["shift+f11"], icon: "stepOut", enabled: steps, run: () => debug.step("out") },
   runToCursor: {
     label: m.runToCursor,
     keys: ["ctrl+f10"],
-    enabled: () => place() && (stopped() || (still() && ide.code !== "front")),
+    enabled: () => place() && ((stopped() && debug.abilities.breakpoints) || (still() && ide.code !== "front")),
     run: () => {
       const here = ide.here();
       if (here) void (debug.on ? debug.runTo(here) : ide.build(here));
@@ -391,6 +394,18 @@ const c = {
   registers: { label: m.registers, keys: ["ctrl+alt+g"], enabled: debugging, run: () => ide.showData("registers") },
   memory: { label: m.memory, keys: ["ctrl+alt+m 1"], enabled: debugging, run: () => ide.showData("memory") },
   disassembly: { label: m.disassembly, keys: ["ctrl+alt+d"], enabled: debugging, run: () => ide.showCode() },
+  chips: { label: m.chips, enabled: debugging, run: () => ide.showData("chips") },
+  history: { label: m.history, enabled: () => debugging() && debug.abilities.history, run: () => ide.showData("history") },
+  graphics: { label: m.graphics, enabled: debugging, run: () => ide.showPanel("graphics") },
+  modules: { label: m.modules, keys: ["ctrl+alt+u"], enabled: debugging, run: () => ide.showPanel("modules") },
+  saveScreen: {
+    label: m.saveScreen,
+    enabled: () => stopped() && debug.abilities.screen,
+    run: async () => {
+      const file = await save({ defaultPath: "screen.png", filters: [{ name: "PNG", extensions: ["png"] }] });
+      if (file) await api.debug.saveScreen(file, palette()).catch((e) => dialogs.tell(t.debugger, e));
+    },
+  },
 
   setup: { label: m.setup, enabled: () => ide.page !== "setup", run: () => (ide.page = "setup") },
   restartRust: { label: m.restartRust, enabled: open, run: () => language.restart() },
@@ -419,7 +434,10 @@ const recent: Submenu = {
 const openFiles = (): Item[] =>
   open() && ide.tabs.length ? ["-", ...ide.tabs.map((d, i): Item => ({ label: numbered(i, d.name), checked: () => ide.active === d && ide.code !== "front", run: () => ide.choose(d) }))] : [];
 
-const debugWindows: Submenu = { label: m.windows, items: () => [c.breakpoints, "-", c.locals, c.watch, c.stack, "-", c.memory, c.registers, c.disassembly] };
+const debugWindows: Submenu = {
+  label: m.windows,
+  items: () => [c.breakpoints, "-", c.locals, c.watch, c.stack, c.modules, "-", c.memory, c.registers, c.disassembly, c.history, "-", c.chips, c.graphics],
+};
 
 const shift: Submenu = { label: m.shift, items: () => [s.left, s.right, s.up, s.down] };
 const tools: Submenu = { label: m.spriteTool, items: () => [s.pencil, s.line, s.rectangle, s.box, s.ellipse, s.disc, s.fill] };
@@ -449,7 +467,7 @@ const always: Submenu[] = [
     label: m.debugMenu,
     items: () => [
       ...[debugWindows, "-"] as const,
-      ...(debug.on ? [c.resume, c.pause, c.stopDebugging, c.detach, c.restart] : [c.start, c.run, c.attach]),
+      ...(debug.on ? [c.resume, c.pause, c.stopDebugging, c.detach, c.restart, c.saveScreen] : [c.start, c.run, c.attach]),
       ...["-", c.stepInto, c.stepOver, c.stepOut, c.runToCursor, "-"] as const,
       ...[c.toggleBreakpoint, c.switchBreakpoint, c.editBreakpoint, c.newBreakpoint, c.deleteBreakpoints, "-", c.onlyOurs, c.interrupts] as const,
     ],

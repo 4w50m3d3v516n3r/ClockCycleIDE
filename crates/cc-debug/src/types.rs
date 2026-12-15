@@ -162,3 +162,96 @@ pub struct CodeLine {
     pub file: Option<String>,
     pub line: u32,
 }
+
+/// An instruction from the processor's history.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Executed {
+    /// The registers before it.
+    pub registers: Registers,
+    /// Clock cycles since the C64 was switched on.
+    pub cycle: u64,
+    pub bytes: Vec<u8>,
+    pub text: String,
+    pub label: Option<String>,
+    pub file: Option<String>,
+    pub line: u32,
+}
+
+/// What the VIC shows: where its memory is, the sprites, the characters.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Graphics {
+    /// The VIC's 16 KB begin here.
+    pub bank: u16,
+    pub screen: u16,
+    /// The characters, or the bitmap in a bitmap mode.
+    pub characters: u16,
+    pub bitmap: bool,
+    pub multicolour: bool,
+    pub mode: String,
+    pub border: u8,
+    pub background: [u8; 4],
+    pub sprite_multicolours: [u8; 2],
+    pub sprites: Vec<SpriteShown>,
+    /// 2048 bytes: the characters as the VIC reads them.
+    pub character_bytes: Vec<u8>,
+    /// They come from the character ROM.
+    pub rom: bool,
+    /// The screen's 1000 bytes, and the colours of its places.
+    pub text: Vec<u8>,
+    pub colours: Vec<u8>,
+    /// Something that couldn't be read.
+    pub note: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpriteShown {
+    pub number: u8,
+    pub on: bool,
+    pub x: u16,
+    pub y: u8,
+    /// Its shape's number, and where the shape is.
+    pub pointer: u8,
+    pub address: u16,
+    pub colour: u8,
+    pub multicolour: bool,
+    pub wide: bool,
+    pub high: bool,
+    pub behind: bool,
+    /// 63 bytes.
+    pub bytes: Vec<u8>,
+}
+
+/// What the debug information has and what it lacks.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Modules {
+    pub units: Vec<UnitShown>,
+    /// Of the code's bytes, the share that comes from a known line.
+    pub lines: f32,
+    pub missing: Vec<Missing>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnitShown {
+    pub name: String,
+    pub producer: String,
+    pub version: u16,
+    pub readable: bool,
+    pub lines: bool,
+    /// Some of its code is in the program.
+    pub code: bool,
+    pub ours: bool,
+}
+
+/// Something that the debug information lacks: what it is, what it means here, and who could add it.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Missing {
+    pub what: String,
+    pub effect: String,
+    pub request: String,
+}

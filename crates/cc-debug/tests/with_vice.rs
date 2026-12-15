@@ -59,7 +59,9 @@ impl Debugger {
         let found = cc_vice::find(std::env::var_os("CC_VICE").map(PathBuf::from).as_deref()).expect("a VICE");
         let vice = Emulator(cc_vice::Vice::start(&found.path, None, Model::Pal, &dir.path().join("vicerc"), &["-minimized", "-sounddev", "dummy"]).unwrap());
         let (send, notices) = channel();
-        let session = Session::start(program, |events| cc_debug::Vice::connect(&vice.0, events), move |n| _ = send.send(n)).unwrap();
+        // As a VICE that the IDE hasn't started is reached: by its address.
+        let address = std::net::SocketAddr::from(([127, 0, 0, 1], vice.0.port()));
+        let session = Session::start(program, |events| cc_debug::Vice::connect_to(address, events), move |n| _ = send.send(n)).unwrap();
         Debugger { session, notices, _vice: vice, frame: Cell::new(0), main: format!("{linux}/src/main.rs"), prg: host.to_local(&built.prg), _dir: dir }
     }
 
@@ -189,6 +191,53 @@ fn a_program_with_everything() {
     d.session.call(|c| c.assign("SCORE", "$1234", 0)).unwrap();
     assert_eq!(d.session.call(move |c| c.read(Bank::Ram, at, 2)).unwrap(), [0x34, 0x12]);
     assert_eq!(d.value("SCORE").unwrap(), "4660 ($1234)");
+
+    // --- the values of Rust in a function that runs, and what can't be shown says why. The compiler
+    // gives `moves` no place at all, and the others places only inside the loop.
+    let b = d.set(vec![(d.line(77), "", none)]);
+    d.go();
+    d.at(Reason::Breakpoint, b[0].line.unwrap());
+    let frame = d.frame.get();
+    let locals = d.session.call(move |c| c.variables(frame)).unwrap();
+    println!("{locals:#?}");
+    let get = |n: &str| locals.iter().find(|v| v.name == n).unwrap_or_else(|| panic!("no {n}: {locals:?}"));
+    let total = get("total");
+    assert!(!total.missing && total.kind == "u8", "a local of a running function can be seen: {total:?}");
+    // `best` has its value but not the byte that says Some or None; `pair` has a place only before the loop.
+    for v in ["best", "pair"].map(get) {
+        assert!(v.value.contains("optimised out") || v.value.contains("not available here"), "the gap is said: {v:?}");
+    }
+    let moves = get("moves");
+    assert!(moves.missing && moves.value.contains("optimised out"), "{moves:?}");
+    let statics = d.session.call(|c| c.statics()).unwrap();
+    let path = statics.iter().find(|v| v.name.ends_with("PATH")).unwrap_or_else(|| panic!("{statics:#?}"));
+    assert_eq!(path.value, "[Stand, Walk { dx: 1, steps: 3 }]", "{path:?}");
+    let parts = d.session.call(|c| c.children("PATH", 0)).unwrap();
+    assert_eq!(parts.iter().map(|v| v.name.as_str()).collect::<Vec<_>>(), ["0", "1"]);
+
+    // --- the chips, what the VIC shows, the processor's history, the picture, the debug information
+    let chips = d.session.call(|c| c.chips()).unwrap();
+    assert_eq!(chips.iter().map(|c| c.name).collect::<Vec<_>>(), ["VIC-II", "SID", "CIA 1", "CIA 2"]);
+    let d011 = chips[0].rows.iter().find(|r| r.address == 0xD011).unwrap();
+    assert!(d011.meaning.starts_with("text; screen on, 25 rows"), "{d011:?}");
+    let g = d.session.call(|c| c.graphics()).unwrap();
+    assert_eq!((g.mode.as_str(), g.sprites.len(), g.text.len(), g.character_bytes.len()), ("text", 8, 1000, 2048));
+    assert!(g.character_bytes.iter().any(|b| *b != 0) && g.note.is_none(), "the characters are there: {:?}", g.note);
+    let history = d.session.call(|c| c.history(64)).unwrap();
+    assert_eq!(history.len(), 64);
+    assert!(history.windows(2).all(|w| w[0].cycle < w[1].cycle), "the oldest first");
+    assert!(history.iter().any(|e| e.text.starts_with("JSR") && e.text.contains("weigh")), "{:#?}", &history[48..]);
+    let screen = d.session.call(|c| c.screen()).unwrap();
+    assert_eq!(screen.dots.len(), screen.width as usize * screen.height as usize);
+    assert!(screen.dots.iter().all(|c| *c < 16) && screen.inner.2 == 320 && screen.inner.3 == 200, "{:?}", screen.inner);
+    let modules = d.session.call(|c| Ok(c.modules())).unwrap();
+    println!("{modules:#?}");
+    assert!(modules.units.iter().any(|u| u.ours && u.readable && u.lines), "{:?}", modules.units);
+    assert!(modules.units.iter().any(|u| u.name.ends_with("asm/double.s") && u.lines), "the .s file has lines (G-05)");
+    assert!(modules.lines > 0.5);
+    assert!(!modules.missing.iter().any(|m| m.what.starts_with("Lines for")), "only parts without code lack lines here: {:#?}", modules.missing);
+    assert!(modules.missing.iter().any(|m| m.what.contains("weigh: moves")), "the gap is named: {:#?}", modules.missing);
+    assert!(d.session.call(|c| Ok(c.abilities())).unwrap() == cc_debug::Abilities::ALL);
 
     // --- conditions: ours, and those that VICE can decide alone
     d.session.call(|c| c.assign("SCORE", "0", 0)).unwrap();

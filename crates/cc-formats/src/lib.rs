@@ -35,6 +35,19 @@ fn kind(file: &str) -> String {
 
 /// Puts the sprites of a file behind the sprite with the number `after`. Answers with the number
 /// of the first new one.
+/// A picture of colour numbers as a PNG file, `width` dots wide.
+pub fn colours_png(width: u32, dots: &[u8], palette: &cc_vic::Palette) -> Result<Vec<u8>, String> {
+    let height = dots.len() as u32 / width.max(1);
+    let mut out = vec![];
+    let mut e = png::Encoder::new(&mut out, width, height);
+    e.set_color(png::ColorType::Rgb);
+    let mut w = e.write_header().map_err(|e| e.to_string())?;
+    let data: Vec<u8> = dots[..(width * height) as usize].iter().flat_map(|c| palette[(c & 15) as usize]).collect();
+    w.write_image_data(&data).map_err(|e| e.to_string())?;
+    drop(w);
+    Ok(out)
+}
+
 pub fn import(sheet: &mut Sheet, after: usize, file: &str, data: &[u8]) -> Result<usize, String> {
     let found = match kind(file).as_str() {
         "png" => picture::read(data, sheet)?,

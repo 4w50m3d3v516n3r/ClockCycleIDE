@@ -173,6 +173,105 @@ export interface CodeLine {
 }
 
 export type Bank = "cpu" | "ram" | "rom" | "io";
+
+/** What the C64 that is debugged can do besides memory. */
+export interface Abilities {
+  breakpoints: boolean;
+  steps: boolean;
+  registers: boolean;
+  banks: boolean;
+  history: boolean;
+  screen: boolean;
+}
+
+/** Where the debugger goes. */
+export type Target = { kind: "ide" } | { kind: "vice"; address: string } | { kind: "ultimate"; address: string; password: string; launch: boolean };
+
+export interface ChipRow {
+  address: number;
+  value: number;
+  name: string;
+  meaning: string;
+}
+
+export interface Chip {
+  name: string;
+  base: number;
+  note: string | null;
+  rows: ChipRow[];
+}
+
+export interface SpriteShown {
+  number: number;
+  on: boolean;
+  x: number;
+  y: number;
+  pointer: number;
+  address: number;
+  colour: number;
+  multicolour: boolean;
+  wide: boolean;
+  high: boolean;
+  behind: boolean;
+  bytes: number[];
+}
+
+export interface Graphics {
+  bank: number;
+  screen: number;
+  characters: number;
+  bitmap: boolean;
+  multicolour: boolean;
+  mode: string;
+  border: number;
+  background: [number, number, number, number];
+  spriteMulticolours: [number, number];
+  sprites: SpriteShown[];
+  characterBytes: number[];
+  rom: boolean;
+  text: number[];
+  colours: number[];
+  note: string | null;
+}
+
+export interface Executed {
+  registers: Registers;
+  cycle: number;
+  bytes: number[];
+  text: string;
+  label: string | null;
+  file: string | null;
+  line: number;
+}
+
+export interface Screen {
+  width: number;
+  height: number;
+  inner: [number, number, number, number];
+  dots: number[];
+}
+
+export interface UnitShown {
+  name: string;
+  producer: string;
+  version: number;
+  readable: boolean;
+  lines: boolean;
+  code: boolean;
+  ours: boolean;
+}
+
+export interface Missing {
+  what: string;
+  effect: string;
+  request: string;
+}
+
+export interface Modules {
+  units: UnitShown[];
+  lines: number;
+  missing: Missing[];
+}
 export type Step = "into" | "over" | "out";
 export type RegisterName = "pc" | "a" | "x" | "y" | "sp" | "flags";
 /** Only the person's own code; into interrupts. */
@@ -357,6 +456,15 @@ export const api = {
       invoke<Bound[]>("debug_start", { built, stop, breakpoints, options, on: channel(on) }),
     attach: (built: Built, breakpoints: Breakpoint[], options: DebugOptions, on: (n: Notice) => void) =>
       invoke<Bound[]>("debug_attach", { built, breakpoints, options, on: channel(on) }),
+    connect: (built: Built, choice: Target, breakpoints: Breakpoint[], options: DebugOptions, on: (n: Notice) => void) =>
+      invoke<Bound[]>("debug_connect", { built, choice, breakpoints, options, on: channel(on) }),
+    abilities: () => invoke<Abilities>("debug_abilities"),
+    chips: () => invoke<Chip[]>("debug_chips"),
+    graphics: () => invoke<Graphics>("debug_graphics"),
+    history: (count: number) => invoke<Executed[]>("debug_history", { count }),
+    screen: () => invoke<Screen>("debug_screen"),
+    saveScreen: (file: string, palette: PaletteName) => invoke<void>("debug_save_screen", { file, palette }),
+    modules: () => invoke<Modules>("debug_modules"),
     end: (close: boolean) => invoke<void>("debug_end", { close }),
     breakpoints: (breakpoints: Breakpoint[]) => invoke<Bound[]>("debug_breakpoints", { breakpoints }),
     options: (options: DebugOptions) => invoke<void>("debug_options", { options }),

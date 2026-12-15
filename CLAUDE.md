@@ -34,7 +34,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-audio` | the music engine on its own thread, the sound device (`cpal`), MIDI (`midir`) |
 | `c64/cc64-player` | the music player in 6502 assembly, MIT or Apache-2.0. The IDE assembles it with each song |
 | `crates/cc-dwarf` | reads a program's debug information: lines, functions, variables, types |
-| `crates/cc-debug` | the debugger: breakpoints, steps, values. A `Session` is its own thread. `testdata/` is the program its tests debug |
+| `crates/cc-debug` | the debugger: breakpoints, steps, values. A `Session` is its own thread. `testdata/` is the program its tests debug. `vice.rs` and `ultimate.rs` are its targets, `views.rs` the chips, graphics, history and modules, `chips.rs` what their registers mean |
 | `crates/cc-vic` | what the VIC can show: colours, sprites. `bitmap.rs`: the rules of hires and multicolor fields, and their bytes. `convert.rs`: photos become pictures |
 | `crates/cc-paint` | drawing tools: only dots, no colours |
 | `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage. `world.rs` and `world_edit.rs`: the same for `*.tiles.ron` (characters, tiles, maps, objects). `picture.rs`: `*.picture.ron`. `song.rs` and `song_edit.rs`: `*.song.ron`, and the player with the song's tables. `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
@@ -99,6 +99,17 @@ started, and nothing else.
   The comparison tests find such things; read the other player's source before guessing.
 - Our pattern byte $7F is `+++`: a rest is 30 rows at most.
 - The window sends serde's names: a Rust field `hard_restart` needs `#[serde(rename = "hardRestart")]` where the window writes it.
+- The IDE's `vice.ini` begins as a copy of the person's, with their ROMs (JiffyDOS here) and drives. VICE's default autostart
+  goes through the emulated 1541; `cc-vice` starts VICE with `-autostartprgmode 1`, which puts the program into memory.
+- A project in a folder behind a link (here `F:\src` → `E:\src`) is in the debug information under the link's target: the tool
+  host goes into the folder, and Linux names it without links. `Host::project_to_host` resolves it the same way; use it for
+  everything that must match the compiler's paths. The SDK's paths stay as written, as Cargo got them.
+- VICE 3.10's answer to `DISPLAY_GET` is 4 bytes shorter than it says. `cc-vice` fills the last dots.
+- The system's `llvm-dwarfdump` can't read our programs: take the one in `~/.cache/viceboot/mos/llvm-mos/bin`. The ELF is in
+  `~/.cache/clockcycle/target/<project>-<hash>/program/mos-unknown-none/release/deps/`.
+- The compiler folds constant arguments into a function and gives parameters places only after the prologue: `testdata` uses
+  `black_box`, and its test stops inside the function, not at its first line.
+- An Ultimate's `readmem` takes the address in hex and the length in decimal; `writemem` with POST takes the bytes as the body.
 - The SDK writes a sprite's shape number only behind the screen that is shown. A map scrolls on two screens: the generated code copies the
   numbers before each step.
 
@@ -118,3 +129,4 @@ the program doesn't compile at `opt-level = 0`.
 - M5 image editor v1: done, approved 2026-12-15. Open: converting a colourful picture to hires loses much colour
 - M6 SID engine, tracker, effects: done, approved 2026-12-15. Open: multispeed, two SIDs; the sound needs the user's ears
 - M7 tracker formats, SID player, presets: done, approved 2026-12-15. Open: SID-Wizard, songs too big for our 254 table steps
+- M8 debugger v2: done, approved 2026-12-15. Open: the Ultimate only against a pretend device

@@ -1,6 +1,6 @@
 // The debugger as the window sees it. The work is done in crates/cc-debug.
 import type { editor } from "monaco-editor";
-import { api, type Bank, type Bound, type BreakKind, type Breakpoint, type Built, type CodeLine, type Notice, type RegisterName, type Registers, type Shown, type Step, type Stopped } from "./api";
+import { api, type Abilities, type Bank, type Bound, type BreakKind, type Breakpoint, type Built, type CodeLine, type Notice, type RegisterName, type Registers, type Shown, type Step, type Stopped, type Target } from "./api";
 import { dialogs } from "./dialog.svelte";
 import { LineMap, moved, type Change } from "./lines";
 import { t } from "./strings";
@@ -26,6 +26,7 @@ export type Row = Shown & { changed: boolean };
 type LineBreak = Breakpoint & { kind: "line" };
 export type NewBreakpoint = BreakKind & Partial<Omit<Breakpoint, "id">>;
 type State = "off" | "starting" | "running" | "stopped";
+const ALL: Abilities = { breakpoints: true, steps: true, registers: true, banks: true, history: true, screen: true };
 /** How long after a change breakpoints and watches are written. */
 const SAVE_AFTER = 500;
 
@@ -43,6 +44,8 @@ class Debug {
   editing = $state.raw<Breakpoint | null>(null);
   options = $state.raw<{ onlyOurs: boolean; interrupts: boolean }>({ onlyOurs: true, interrupts: false, ...JSON.parse(localStorage.getItem("debug") ?? "{}") });
   registersBefore = $state.raw<Registers | null>(null);
+  /** Of the C64 being debugged: an Ultimate can't do everything VICE can. */
+  abilities = $state.raw<Abilities>(ALL);
 
   #window: Window | null = null;
   /** Notices of an older session mean nothing any more. */
@@ -210,7 +213,7 @@ class Debug {
   // --- the program
 
   /** Starts what was built. `to`: it runs until this place and stops there. */
-  async start(built: Built, how: "run" | "step" | "attach", to?: BreakKind): Promise<void> {
+  async start(built: Built, how: "run" | "step" | "attach", to?: BreakKind, target: Target = { kind: "ide" }): Promise<void> {
     const session = ++this.#session;
     this.state = "starting";
     this.#clear();
@@ -218,8 +221,12 @@ class Debug {
     const on = (n: Notice) => session === this.#session && this.#hear(n);
     const options: [boolean, boolean] = [this.options.onlyOurs, this.options.interrupts];
     try {
-      const all = how === "attach" ? await api.debug.attach(built, this.#wishes(), options, on) : await api.debug.start(built, how === "step" || !!to, this.#wishes(), options, on);
+      const all =
+        how === "attach"
+          ? await api.debug.connect(built, target, this.#wishes(), options, on)
+          : await api.debug.start(built, how === "step" || !!to, this.#wishes(), options, on);
       if (session !== this.#session) return;
+      this.abilities = await api.debug.abilities().catch(() => ALL);
       this.#accept(all);
       if (this.state === "starting") this.state = "running";
     } catch (e) {
@@ -241,6 +248,7 @@ class Debug {
   }
 
   #clear(): void {
+    this.abilities = ALL;
     this.stopped = null;
     this.frame = 0;
     this.registersBefore = null;
@@ -277,6 +285,12 @@ class Debug {
     const what = s.reason === "breakpoint" ? t.stoppedAt(names.map((b) => this.describe(b)).join(", ")) : t.stoppedBy[s.reason];
     this.#window?.status(s.text ? `${what}. ${s.text}` : what);
     await this.showFrame(this.frame);
+  }
+
+  /** The editor goes to a line of the program, as it was built. */
+  async showLine(file: string, line: number): Promise<void> {
+    const there = this.toEditor(file, line);
+    if (there) await this.#window?.show(file, there);
   }
 
   /** The editor goes to a function of the call stack, and the windows show its variables. */

@@ -261,6 +261,20 @@ flowchart TD
 It has **no breakpoints, no single steps and no register access.** So real hardware gets "run, look, patch", not full debugging.
 A stub in the C64's memory could do more later. VICEBOOT speaks VICE's protocol, so it gets everything.
 
+How it is built (M8):
+
+- `Target` (`cc-debug/src/target.rs`) has `abilities()`, and `history()` and `screen()` with defaults that say "can't". `Vice` connects
+  to the IDE's VICE or to any address (`connect_to`): VICEBOOT is a VICE at an address. `Ultimate` (`ultimate.rs`) speaks HTTP itself,
+  without a crate: pause and resume, memory in pieces of 4 KB, `run_prg`. A stop there has no registers, so the call stack is one line.
+- The core refuses what a target can't do (steps, breakpoints), and the window greys it out from `debug_abilities`.
+- `views.rs` builds the windows that are not about variables, all from memory read in a stop: the chips (`chips.rs` decodes their
+  registers), the graphics (the VIC's bank, screen, characters and sprites, with the character ROM where the VIC sees it), the
+  processor's history (VICE's `CPU_HISTORY`), VICE's picture (`DISPLAY_GET`), and the modules.
+- **Modules** is the spec's "log exactly what's missing": for each compile unit its producer, DWARF version and whether it has lines
+  and variables, and a list of what is missing with what it costs and a request to the compiler's or the SDK's makers. The window
+  writes the list into Output when debugging begins.
+- Slices (`&[T]`) are shown as their elements; a slice whose pointer is optimised out says how many elements it has.
+
 ## 8. Music engine
 
 The editor never synthesises a note itself. It writes song data, and the **real 6502 player** runs in `cc-6502` with `cc-sid`

@@ -3,13 +3,16 @@
 //! [`Session`] is the handle that everybody uses. The work is done by a [`Core`] on a thread of
 //! its own, on top of a [`Target`].
 
+pub mod chips;
 mod core;
 pub mod expression;
 mod inspect;
 mod step;
 mod target;
 pub mod types;
+mod ultimate;
 mod vice;
+mod views;
 
 use std::sync::mpsc::{Sender, channel};
 use std::thread::JoinHandle;
@@ -17,8 +20,9 @@ use std::thread::JoinHandle;
 pub use cc_dwarf::Program;
 
 pub use crate::core::{Core, Pieces};
-pub use target::{Access, Bank, Error, Event, Register, Registers, Result, Stop, Target, When};
+pub use target::{Abilities, Access, Bank, Done, Error, Event, Register, Registers, Result, Screen, Stop, Target, When};
 pub use types::*;
+pub use ultimate::Ultimate;
 pub use vice::Vice;
 
 use crate::core::{Input, State};

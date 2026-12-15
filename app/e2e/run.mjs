@@ -359,6 +359,41 @@ try {
   await shot(page, "12-disassembly");
   await page.getByRole("button", { name: "Close Disassembly" }).click();
 
+  step("the debugger: the chips, the processor's history, the graphics, the debug information");
+  await menu(page, "Debug", "Windows");
+  await page.getByRole("menuitem", { name: "Chips" }).click();
+  await page.getByRole("cell", { name: "Border", exact: true }).waitFor();
+  await page.getByRole("tab", { name: "SID", exact: true }).click();
+  await page.getByRole("cell", { name: "Voice 1 control" }).waitFor();
+  await page.getByRole("tab", { name: "VIC-II", exact: true }).click();
+  await page.getByRole("tab", { name: "Instruction History" }).click();
+  // The newest instruction is the one before the stop, and some come from the program's lines.
+  await page.getByRole("table", { name: "Instruction History" }).getByRole("button", { name: /main\.rs:\d+/ }).first().waitFor();
+  assert((await page.getByRole("table", { name: "Instruction History" }).getByRole("row").count()) > 100, "the history has its instructions");
+  await menu(page, "Debug", "Windows");
+  await page.getByRole("menuitem", { name: "Graphics" }).click();
+  await page.locator('canvas[aria-label="The C64\'s screen"]').waitFor();
+  await page.locator('canvas[aria-label="Characters"]').waitFor();
+  // The screen is drawn: not all of it is one colour.
+  const colours = await page.locator('canvas[aria-label="The C64\'s screen"]').evaluate((c) => {
+    const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    return new Set(Array.from({ length: d.length / 4 }, (_, i) => d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2])).size;
+  });
+  assert(colours >= 2, `the screen has ${colours} colours`);
+  await shot(page, "12b-graphics");
+  const png = join(dir, "screen.png");
+  // The backend, as the button's file dialog would call it.
+  await page.evaluate((file) => window.__TAURI_INTERNALS__.invoke("debug_save_screen", { file, palette: "colodore" }), png);
+  assert.equal(readFileSync(png).subarray(1, 4).toString(), "PNG");
+  await page.keyboard.press("Control+Alt+u");
+  await page.getByRole("heading", { name: "What the debug information lacks" }).waitFor();
+  await page.getByText("How calls use the stack (.debug_frame)").waitFor();
+  await page.getByRole("table", { name: "Modules" }).getByRole("row").nth(1).waitFor();
+  await shot(page, "12c-modules");
+  await page.getByRole("tab", { name: "Output" }).click();
+  await page.getByText("The debug information lacks this").first().waitFor();
+  await page.getByRole("tab", { name: "Locals" }).click();
+
   step("the debugger: it runs, pauses, and stops where the person wants");
   await page.keyboard.press("F5");
   await page.waitForTimeout(500);
@@ -399,7 +434,9 @@ try {
   assert.equal(readFileSync(main, "utf8"), good);
   await menu(page, "Debug", "Detach");
   await status(page, "Running in VICE");
-  await menu(page, "Debug", "Attach to VICE");
+  await menu(page, "Debug", "Attach to Process…");
+  await page.getByRole("radio", { name: "In the VICE that the IDE started" }).check();
+  await page.getByRole("button", { name: "Attach", exact: true }).click();
   await status(page, "The program runs");
   await page.keyboard.press("Shift+F5");
   await tools.getByRole("button", { name: "Start Debugging" }).waitFor();

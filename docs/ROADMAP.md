@@ -27,7 +27,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M5 | Image editor v1 ([manual](manual/README.md#pictures)) | done, approved 2026-12-15 | G-09 (PETSCII) | quality of photo conversion |
 | M6 | SID engine, tracker, effects ([manual](manual/README.md#music)) | done, approved 2026-12-15 | G-10 | the 6502 player; nobody but you can judge the sound |
 | M7 | Tracker formats, presets ([manual](manual/README.md#import-and-export)) | done, approved 2026-12-15 | – | SID-Wizard: nothing to test with yet |
-| M8 | Debugger v2 | 3–4 | – | call stack without frame information |
+| M8 | Debugger v2 ([manual](manual/README.md#the-debugger)) | done, approved 2026-12-15 | – | call stack without frame information; the Ultimate is tested against a pretend device only |
 | M9 | Image editor v2 | 6–8 | G-09 (FLI) | cycle-exact FLI display code |
 | M10 | Docs, gallery, demo effects | 8–12 | effects the SDK lacks | overlap with the SDK's own planned effects |
 | M11 | Learning module, MCP | 6–8 | – | amount of content to write |
@@ -81,6 +81,14 @@ manual and in Music > Song Formats. Not yet: SID-Wizard (no documentation or son
 
 **M8 Debugger v2.** Structs, enums and slices shown as Rust values, call stack, chip views, sprite and charset viewers, CPU history,
 hardware targets. *Done when* a local variable of a running Rust function can be inspected, with gaps clearly marked.
+*Done 2026-12-15.* Slices are shown as their elements, enums with data and tuples as Rust writes them; the VICE test stops inside a
+function and reads its local variable and a `static` slice of enums. **Debug > Windows** got Chips (VIC-II, SID, both CIAs, decoded),
+Instruction History (VICE 3.10's CPU history, with lines), Graphics (VICE's picture, the 8 sprites and the characters from live memory;
+Save C64 Screen As… as PNG) and Modules (Ctrl+Alt+U: the compile units, and what the debug information lacks as requests, also in
+Output at each start). **Attach to Process…** (Ctrl+Alt+P) takes the IDE's VICE, a VICE or VICEBOOT at an address, or an Ultimate 64
+or 1541 Ultimate over its REST API: run, look and patch, with steps and breakpoints greyed out. Measured gaps are in
+[SDK-INVENTORY.md](SDK-INVENTORY.md) §8: no `.debug_frame`, parameters without a place at a function's start, a slice without any.
+Not yet: an Ultimate on a real device (none here), a stub in the C64 for breakpoints there.
 
 **M9 Image editor v2.** FLI, AFLI, all dithers and gradients, the remaining formats. *Done when* every format passes its round trip.
 

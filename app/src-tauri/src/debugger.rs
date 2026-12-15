@@ -51,7 +51,7 @@ fn begin(app: &AppHandle, s: &State, built: &Built, on: Channel<Notice>, with_ne
     let elf = host.to_local(&built.elf);
     let data = std::fs::read(&elf).map_err(|e| format!("{}: {e}", elf.display()))?;
     let program = Arc::new(data);
-    let folder = host.to_host(&dir).map_err(text)?;
+    let folder = host.project_to_host(&dir).map_err(text)?;
     end(s);
     *s.running.lock().unwrap() = Some(built.memory.symbols.clone());
     let connect = |v: &Vice| -> R<Session> {
@@ -223,6 +223,106 @@ pub fn debug_write(s: S, bank: Bank, first: u16, data: Vec<u8>) -> R<()> {
 #[tauri::command(async)]
 pub fn debug_address(s: S, text: String, frame: usize) -> R<u16> {
     with(&s, move |c| c.address_of(&text, frame))
+}
+
+#[tauri::command(async)]
+pub fn debug_abilities(s: S) -> R<cc_debug::Abilities> {
+    with(&s, |c| Ok(c.abilities()))
+}
+
+#[tauri::command(async)]
+pub fn debug_chips(s: S) -> R<Vec<cc_debug::chips::Chip>> {
+    with(&s, |c| c.chips())
+}
+
+#[tauri::command(async)]
+pub fn debug_graphics(s: S) -> R<cc_debug::Graphics> {
+    with(&s, |c| c.graphics())
+}
+
+#[tauri::command(async)]
+pub fn debug_history(s: S, count: u32) -> R<Vec<cc_debug::Executed>> {
+    with(&s, move |c| c.history(count))
+}
+
+#[tauri::command(async)]
+pub fn debug_screen(s: S) -> R<cc_debug::Screen> {
+    with(&s, |c| c.screen())
+}
+
+/// The picture as VICE shows it, as a PNG file.
+#[tauri::command(async)]
+pub fn debug_save_screen(s: S, file: PathBuf, palette: cc_assets::picture::PaletteName) -> R<()> {
+    let screen = with(&s, |c| c.screen())?;
+    let png = cc_formats::colours_png(screen.width as u32, &screen.dots, palette.colors())?;
+    write_safely(&file, &png).map_err(text)
+}
+
+#[tauri::command(async)]
+pub fn debug_modules(s: S) -> R<cc_debug::Modules> {
+    with(&s, |c| Ok(c.modules()))
+}
+
+/// Where the debugger goes when the person chooses: the VICE that the IDE started, one at an
+/// address, or an Ultimate.
+#[derive(serde::Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum Choice {
+    Ide,
+    Vice { address: String },
+    Ultimate { address: String, password: String, launch: bool },
+}
+
+/// Debugs a program on another C64. With an Ultimate it may be started there first.
+#[tauri::command(async)]
+#[allow(clippy::too_many_arguments)]
+pub fn debug_connect(app: AppHandle, s: S, built: Built, choice: Choice, breakpoints: Vec<Breakpoint>, options: Options, on: Channel<Notice>) -> R<Vec<Bound>> {
+    let (address, launch) = match &choice {
+        Choice::Ide => return debug_attach(app, s, built, breakpoints, options, on),
+        Choice::Vice { address } => (address.clone(), false),
+        Choice::Ultimate { address, launch, .. } => (address.clone(), *launch),
+    };
+    let (host, dir) = (host(&app, &s)?, project(&s)?);
+    let elf = host.to_local(&built.elf);
+    let data = std::fs::read(&elf).map_err(|e| format!("{}: {e}", elf.display()))?;
+    let program = Program::load(&data, &host.project_to_host(&dir).map_err(text)?).map_err(text)?;
+    end(&s);
+    *s.running.lock().unwrap() = Some(built.memory.symbols.clone());
+    let tell = move |n: Notice| _ = on.send(n);
+    let session = match choice {
+        Choice::Vice { .. } => {
+            let at = vice_address(&address)?;
+            Session::start(program, |events| cc_debug::Vice::connect_to(at, events), tell)
+        }
+        Choice::Ultimate { password, .. } => Session::start(program, |events| cc_debug::Ultimate::connect(&address, Some(&password), events), tell),
+        Choice::Ide => unreachable!("handled above"),
+    }
+    .map_err(text)?;
+    let prg = host.to_local(&built.prg);
+    let done = session.call(move |c| {
+        c.options(options.0, options.1);
+        let bound = c.set_breakpoints(breakpoints)?;
+        if launch {
+            c.launch(&prg, false)?
+        } else {
+            c.attach()?
+        }
+        Ok(bound)
+    });
+    if done.is_err() {
+        let _ = session.call(Core::detach);
+    }
+    let bound = done.map_err(text)?;
+    *s.debugger.lock().unwrap() = Some(Arc::new(session));
+    Ok(bound)
+}
+
+/// `host:port`, or only `host` for VICE's port 6502.
+fn vice_address(text: &str) -> R<std::net::SocketAddr> {
+    use std::net::ToSocketAddrs;
+    let text = text.trim();
+    let full = if text.rsplit_once(':').is_some_and(|(_, p)| p.parse::<u16>().is_ok()) { text.to_string() } else { format!("{text}:6502") };
+    full.to_socket_addrs().map_err(|e| format!("{text}: {e}"))?.next().ok_or_else(|| format!("there is no {text}"))
 }
 
 #[tauri::command(async)]

@@ -84,6 +84,13 @@ pub struct Variable {
     place: Place,
 }
 
+impl Variable {
+    /// The compiler has left it out, or the debugger can't read where it is.
+    pub fn is_gone(&self) -> bool {
+        matches!(&self.place, Place::Gone) || matches!(&self.place, Place::List(l) if l.is_empty())
+    }
+}
+
 /// Where a variable's value is. The bytes are DWARF's little programs, which compute it.
 #[derive(Clone, Debug)]
 enum Place {
@@ -156,9 +163,28 @@ impl Frame {
     }
 }
 
+/// A part that was compiled on its own: a crate of Rust, or a file of assembly.
+#[derive(Clone, Debug, Default)]
+pub struct Unit {
+    pub name: String,
+    /// The compiler, and its version.
+    pub producer: String,
+    /// Of DWARF.
+    pub version: u16,
+    /// Its variables can be read: the debugger knows its compiler's numbers for registers.
+    pub readable: bool,
+    /// It says from which lines its code comes.
+    pub lines: bool,
+    /// Some of its code is in the program: the linker has left the rest out.
+    pub code: bool,
+}
+
 pub struct Program {
     /// Full paths on Linux, where the program was built.
     pub files: Vec<String>,
+    pub units: Vec<Unit>,
+    /// The compiler said how calls use the stack (`.debug_frame`). Without it the callers are guessed.
+    pub frames: bool,
     pub scopes: Vec<Scope>,
     pub types: Vec<Type>,
     pub statics: Vec<Variable>,
@@ -324,6 +350,8 @@ impl Program {
     fn empty() -> Program {
         Program {
             files: vec![],
+            units: vec![],
+            frames: false,
             scopes: vec![],
             types: vec![],
             statics: vec![],

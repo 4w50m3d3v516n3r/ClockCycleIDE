@@ -160,6 +160,10 @@ impl Vice {
             Model::Ntsc => "-ntsc",
         });
         c.args(["-binarymonitor", "-binarymonitoraddress", &format!("ip4://127.0.0.1:{port}")]);
+        // Our settings begin as a copy of the person's, with their ROMs and drives. VICE's own way to start
+        // a program is a disk in the emulated 1541; with another KERNAL or drive ROM, such as JiffyDOS, it can
+        // stay in "LOADING". Put straight into memory, a program starts with every ROM, and at once.
+        c.args(["-autostartprgmode", "1"]);
         c.args(more);
         if let Some(f) = file {
             c.arg("-autostart").arg(f);
@@ -193,6 +197,11 @@ impl Vice {
     /// The same, and `on` hears what happens.
     pub fn monitor_with(&self, on: impl FnMut(monitor::Event) + Send + 'static) -> Result<Monitor> {
         Monitor::connect_with(self.port, Duration::from_secs(5), on)
+    }
+
+    /// Of its binary monitor, on this computer.
+    pub fn port(&self) -> u16 {
+        self.port
     }
 
     pub fn is_running(&mut self) -> bool {

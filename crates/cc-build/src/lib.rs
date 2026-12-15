@@ -54,6 +54,14 @@ impl Host {
         }
     }
 
+    /// A project's folder, or a file in it, as the compiler names it. The tool host goes into the folder, and Linux names
+    /// the place it is in without links: a project in `F:\src`, where `F:\src` is a link to `E:\src`,
+    /// is in `/mnt/e/src` for the debug information. The editors, rust-analyzer and the debugger must
+    /// use the same name, or breakpoints find no lines.
+    pub fn project_to_host(&self, dir: &Path) -> Result<String> {
+        self.to_host(&resolved(dir))
+    }
+
     /// A path from the tool host as this PC sees it.
     pub fn to_local(&self, p: &str) -> PathBuf {
         match &self.place {
@@ -290,5 +298,46 @@ mod tests {
     fn a_cancelled_job_does_not_begin() {
         let host = Host { place: Place::Native, program: "cc-no-such-program".into(), sdk: "x".into() };
         assert!(matches!(host.check(&Job::default()), Err(Error::Start(_))));
+    }
+}
+
+/// The folder without links, if this PC can say so as a path with a drive letter; else as it is.
+fn resolved(dir: &Path) -> PathBuf {
+    let Ok(real) = std::fs::canonicalize(dir) else { return dir.to_path_buf() };
+    if !cfg!(windows) {
+        return real;
+    }
+    // Windows says `\\?\E:\…`. A network share (`\\?\UNC\…`) has no letter that Linux knows.
+    let text = real.to_string_lossy();
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),
+        _ => dir.to_path_buf(),
+    }
+}
+
+#[cfg(test)]
+mod links {
+    use super::*;
+
+    #[test]
+    fn links_are_followed() {
+        let base = std::env::temp_dir().join(format!("cc-build-links-{}", std::process::id()));
+        let real = base.join("real");
+        std::fs::create_dir_all(real.join("src")).unwrap();
+        // Without links the folder stays itself, and has no `\\?\` in front.
+        let plain = resolved(&real);
+        assert!(!plain.to_string_lossy().starts_with(r"\\?\"), "{}", plain.display());
+        assert_eq!(std::fs::canonicalize(&plain).unwrap(), std::fs::canonicalize(&real).unwrap());
+        // A link: Windows allows it only in developer mode or to administrators.
+        let link = base.join("link");
+        #[cfg(windows)]
+        let made = std::os::windows::fs::symlink_dir(&real, &link).is_ok();
+        #[cfg(not(windows))]
+        let made = std::os::unix::fs::symlink(&real, &link).is_ok();
+        if made {
+            assert_eq!(resolved(&link.join("src")), plain.join("src"));
+        }
+        assert_eq!(resolved(&base.join("missing")), base.join("missing"));
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

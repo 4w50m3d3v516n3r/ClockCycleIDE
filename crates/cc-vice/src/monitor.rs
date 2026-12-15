@@ -33,6 +33,7 @@ mod cmd {
     pub const KEYBOARD_FEED: u8 = 0x72;
     pub const PING: u8 = 0x81;
     pub const REGISTERS_AVAILABLE: u8 = 0x83;
+    pub const DISPLAY_GET: u8 = 0x84;
     pub const VICE_INFO: u8 = 0x85;
     pub const CPU_HISTORY: u8 = 0x86;
     pub const EXIT: u8 = 0xAA;
@@ -52,6 +53,72 @@ pub enum Event {
     Resumed,
     /// VICE has ended, or the connection has.
     Lost,
+}
+
+/// An instruction from the processor's history: the registers before it, by VICE's numbers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Executed {
+    pub registers: Vec<(u8, u16)>,
+    /// Clock cycles since the C64 was switched on.
+    pub cycle: u64,
+    /// The instruction; bytes after its length are whatever came next.
+    pub bytes: [u8; 3],
+}
+
+fn executed(b: &[u8]) -> Option<Vec<Executed>> {
+    let count = u32::from_le_bytes(b.get(..4)?.try_into().ok()?) as usize;
+    let mut at = 4;
+    let mut all = Vec::with_capacity(count);
+    for _ in 0..count {
+        let size = *b.get(at)? as usize;
+        let e = b.get(at + 1..at + 1 + size)?;
+        at += 1 + size;
+        let n = u16::from_le_bytes(e.get(..2)?.try_into().ok()?) as usize;
+        let mut registers = Vec::with_capacity(n);
+        let mut r = 2;
+        for _ in 0..n {
+            let len = *e.get(r)? as usize;
+            let item = e.get(r + 1..r + 1 + len)?;
+            registers.push((*item.first()?, u16::from_le_bytes(item.get(1..3)?.try_into().ok()?)));
+            r += 1 + len;
+        }
+        let cycle = u64::from_le_bytes(e.get(r..r + 8)?.try_into().ok()?);
+        let len = *e.get(r + 8)? as usize;
+        let code = e.get(r + 9..r + 9 + len)?;
+        all.push(Executed { registers, cycle, bytes: [*code.first()?, *code.get(1)?, *code.get(2)?] });
+    }
+    Some(all)
+}
+
+/// VICE's picture, border included.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Screen {
+    pub width: u16,
+    pub height: u16,
+    /// Where the inner part, without the border, is.
+    pub inner: (u16, u16, u16, u16),
+    /// A colour number for each dot, line by line.
+    pub dots: Vec<u8>,
+}
+
+fn screen(b: &[u8]) -> Option<Screen> {
+    let word = |o: usize| b.get(o..o + 2).map(|w| u16::from_le_bytes([w[0], w[1]]));
+    let info = u32::from_le_bytes(b.get(..4)?.try_into().ok()?) as usize;
+    let (width, height) = (word(4)?, word(6)?);
+    let inner = (word(8)?, word(10)?, word(12)?, word(14)?);
+    if *b.get(16)? != 8 {
+        return None;
+    }
+    let len = u32::from_le_bytes(b.get(4 + info..8 + info)?.try_into().ok()?) as usize;
+    // VICE 3.10 counts the answer without this length's 4 bytes, so the last 4 dots don't come. They
+    // are in the border's corner.
+    let mut dots = b.get(8 + info..(8 + info + len).min(b.len()))?.to_vec();
+    if dots.len() + 4 < len || len != width as usize * height as usize {
+        return None;
+    }
+    let last = dots.last().copied().unwrap_or(0);
+    dots.resize(len, last);
+    Some(Screen { width, height, inner, dots })
 }
 
 /// What a checkpoint waits for.
@@ -173,7 +240,12 @@ impl Monitor {
 
     /// `on` hears what happens, on a thread of its own.
     pub fn connect_with(port: u16, timeout: Duration, on: impl FnMut(Event) + Send + 'static) -> Result<Monitor> {
-        let stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), timeout).map_err(Error::Lost)?;
+        Monitor::connect_to(SocketAddr::from(([127, 0, 0, 1], port)), timeout, on)
+    }
+
+    /// A VICE on another computer, or one that somebody else has started with `-binarymonitor`.
+    pub fn connect_to(address: SocketAddr, timeout: Duration, on: impl FnMut(Event) + Send + 'static) -> Result<Monitor> {
+        let stream = TcpStream::connect_timeout(&address, timeout).map_err(Error::Lost)?;
         stream.set_nodelay(true).and_then(|()| stream.set_write_timeout(Some(timeout))).map_err(Error::Lost)?;
         let reader = stream.try_clone().map_err(Error::Lost)?;
         let (send, answers) = channel();
@@ -295,6 +367,19 @@ impl Monitor {
         Ok(u64::from_le_bytes(b[at..at + 8].try_into().expect("8 bytes")))
     }
 
+    /// The last `count` instructions the processor carried out, the oldest first. New in VICE 3.10.
+    pub fn history(&mut self, count: u32) -> Result<Vec<Executed>> {
+        let b = self.one(cmd::CPU_HISTORY, &[&[0][..], &count.to_le_bytes()].concat())?;
+        executed(&b).ok_or_else(|| Error::Vice("VICE's history of the processor has a form the IDE doesn't know".into()))
+    }
+
+    /// What VICE shows at the moment, with the border, as colour numbers 0 to 15.
+    pub fn screen(&mut self) -> Result<Screen> {
+        let b = self.one(cmd::DISPLAY_GET, &[1, 0])?;
+        screen(&b)
+            .ok_or_else(|| Error::Vice(format!("VICE's picture has a form the IDE doesn't know: {} bytes, beginning {:?}", b.len(), &b[..b.len().min(24)])))
+    }
+
     /// One of VICE's own settings that is a number.
     pub fn setting(&mut self, name: &str) -> Result<i32> {
         let b = self.one(cmd::RESOURCE_GET, &[&[name.len() as u8], name.as_bytes()].concat())?;
@@ -390,6 +475,37 @@ mod tests {
         m.extend(id.to_le_bytes());
         m.extend(body);
         m
+    }
+
+    /// As VICE 3.10 sends them (`monitor_binary.c`).
+    #[test]
+    fn history_and_picture() {
+        let mut b = 2u32.to_le_bytes().to_vec();
+        for (pc, cycle) in [(0x1000u16, 100u64), (0x1002, 102)] {
+            let mut e = 2u16.to_le_bytes().to_vec();
+            e.extend([3, 3, pc as u8, (pc >> 8) as u8, 3, 0, 0x42, 0]);
+            e.extend(cycle.to_le_bytes());
+            e.extend([4, 0xA9, 0x42, 0x60, 0xFF]);
+            b.push(e.len() as u8);
+            b.extend(e);
+        }
+        let h = executed(&b).unwrap();
+        assert_eq!(h[1], Executed { registers: vec![(3, 0x1002), (0, 0x42)], cycle: 102, bytes: [0xA9, 0x42, 0x60] });
+        assert_eq!(executed(&b[..b.len() - 1]), None);
+
+        let mut p = 13u32.to_le_bytes().to_vec();
+        for w in [4u16, 2, 1, 0, 2, 2] {
+            p.extend(w.to_le_bytes());
+        }
+        p.push(8);
+        p.extend(8u32.to_le_bytes());
+        p.extend([0, 1, 2, 3, 4, 5, 6, 7]);
+        let s = screen(&p).unwrap();
+        assert_eq!((s.width, s.height, s.inner, s.dots[5]), (4, 2, (1, 0, 2, 2), 5));
+        // As VICE 3.10 really sends it: 4 bytes short.
+        let s = screen(&p[..p.len() - 4]).unwrap();
+        assert_eq!(s.dots, [0, 1, 2, 3, 3, 3, 3, 3]);
+        assert_eq!(screen(&p[..p.len() - 5]), None);
     }
 
     #[test]

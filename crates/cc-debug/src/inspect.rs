@@ -13,12 +13,12 @@ use crate::types::{CodeLine, Shown, StackFrame};
 const CALLERS: usize = 24;
 
 /// The compiler's name for a function or a static, as a person writes it.
-fn readable(name: &str) -> String {
+pub(crate) fn readable(name: &str) -> String {
     format!("{:#}", rustc_demangle::demangle(name))
 }
 
 impl Core {
-    fn need_memory(&self) -> Result<()> {
+    pub(crate) fn need_memory(&self) -> Result<()> {
         // The first read shows whether VICE still answers.
         match self.state {
             State::Stopped => self.bank(Bank::Cpu).map(|_| ()),
@@ -30,6 +30,10 @@ impl Core {
     /// The functions that the program is in. Debug information for this doesn't exist: the
     /// callers come from the return addresses on the stack.
     pub fn frames(&self) -> Vec<StackFrame> {
+        if !self.abilities.registers {
+            let name = "(this C64 doesn't tell where its processor is)".to_string();
+            return vec![StackFrame { name, address: 0, file: None, line: 0, ours: false, guess: true }];
+        }
         let mut v = Vec::new();
         self.add_frames(self.registers.pc, false, &mut v);
         let mut at = self.registers.pc;

@@ -1,10 +1,12 @@
 //! VICE as a target, through its binary monitor.
 
+use std::net::SocketAddr;
 use std::path::Path;
+use std::time::Duration;
 
 use cc_vice::monitor::{self, Monitor, bank, on};
 
-use crate::target::{Access, Bank, Error, Event, Register, Registers, Result, Stop, Target, When};
+use crate::target::{Access, Bank, Done, Error, Event, Register, Registers, Result, Screen, Stop, Target, When};
 
 impl From<cc_vice::Error> for Error {
     fn from(e: cc_vice::Error) -> Error {
@@ -27,11 +29,15 @@ pub struct Vice {
 impl Vice {
     /// `send` gets the events.
     pub fn connect(vice: &cc_vice::Vice, send: impl Fn(Event) + Send + 'static) -> Result<Vice> {
-        let mut monitor = vice.monitor_with(move |e| match e {
-            monitor::Event::Stopped { pc, registers, hits } => send(Event::Stopped { registers: values(pc, &registers), hits }),
-            monitor::Event::Resumed => {}
-            monitor::Event::Lost => send(Event::Lost),
-        })?;
+        Vice::begin(vice.monitor_with(events(send))?)
+    }
+
+    /// A VICE that the IDE hasn't started: on another computer (VICEBOOT), or with `-binarymonitor`.
+    pub fn connect_to(address: SocketAddr, send: impl Fn(Event) + Send + 'static) -> Result<Vice> {
+        Vice::begin(Monitor::connect_to(address, Duration::from_secs(5), events(send))?)
+    }
+
+    fn begin(mut monitor: Monitor) -> Result<Vice> {
         let names = monitor.register_names()?;
         if NUMBERS.iter().any(|(n, name)| !names.iter().any(|(m, x)| m == n && x == name)) {
             return Err(Error::Target("this VICE has other registers than the debugger knows".into()));
@@ -40,6 +46,14 @@ impl Vice {
         let jam = monitor.setting(JAM)?;
         monitor.set_setting(JAM, JAM_STOPS)?;
         Ok(Vice { monitor, jam })
+    }
+}
+
+fn events(send: impl Fn(Event) + Send + 'static) -> impl FnMut(monitor::Event) + Send + 'static {
+    move |e| match e {
+        monitor::Event::Stopped { pc, registers, hits } => send(Event::Stopped { registers: values(pc, &registers), hits }),
+        monitor::Event::Resumed => {}
+        monitor::Event::Lost => send(Event::Lost),
     }
 }
 
@@ -123,6 +137,24 @@ impl Target for Vice {
 
     fn launch(&mut self, file: &Path) -> Result<()> {
         Ok(self.monitor.autostart(file)?)
+    }
+
+    fn history(&mut self, count: u32) -> Result<Vec<Done>> {
+        let all = self.monitor.history(count)?;
+        Ok(all
+            .into_iter()
+            .map(|e| {
+                let pc = e.registers.iter().find(|(n, _)| *n == 3).map_or(0, |(_, v)| *v);
+                // VICE keeps no line of the picture in its history.
+                let registers = Registers { line: 0, cycle: 0, ..values(pc, &e.registers) };
+                Done { registers, cycle: e.cycle, bytes: e.bytes }
+            })
+            .collect())
+    }
+
+    fn screen(&mut self) -> Result<Screen> {
+        let s = self.monitor.screen()?;
+        Ok(Screen { width: s.width, height: s.height, inner: s.inner, dots: s.dots })
     }
 
     fn release(&mut self) -> Result<()> {

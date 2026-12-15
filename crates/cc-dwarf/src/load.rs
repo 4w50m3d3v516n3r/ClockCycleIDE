@@ -21,6 +21,7 @@ pub fn load(elf: &[u8], project: &str) -> Result<Program> {
         return Err(Error::Missing);
     }
     let mut p = Program::empty();
+    p.frames = file.section_by_name(".debug_frame").or_else(|| file.section_by_name(".eh_frame")).is_some_and(|s| s.size() > 0);
     for s in file.sections() {
         let SectionFlags::Elf { sh_flags } = s.flags() else { continue };
         if sh_flags & object::elf::SHF_ALLOC as u64 == 0 || s.size() == 0 || s.kind() == SectionKind::UninitializedData {
@@ -31,7 +32,7 @@ pub fn load(elf: &[u8], project: &str) -> Result<Program> {
         }
     }
     symbols(&file, &mut p);
-    let mut l = Loader { dwarf: &dwarf, p, files: HashMap::new(), types: HashMap::new(), names: HashMap::new(), declared: HashMap::new() };
+    let mut l = Loader { dwarf: &dwarf, p, files: HashMap::new(), types: HashMap::new(), names: HashMap::new(), declared: HashMap::new(), rows: 0 };
     l.run()?;
     let mut p = l.p;
     let project = format!("{}/", project.trim_end_matches('/'));
@@ -66,6 +67,8 @@ struct Loader<'a, 'd> {
     names: HashMap<DebugInfoOffset, (String, Option<DebugInfoOffset>)>,
     /// Those without a name of their own, and where it is: methods are declared in their type.
     declared: HashMap<DebugInfoOffset, DebugInfoOffset>,
+    /// Lines of the unit being read that have code in the program.
+    rows: usize,
 }
 
 impl<'a> Loader<'a, '_> {
@@ -235,6 +238,7 @@ impl<'a> Loader<'a, '_> {
     /// The table of lines. Gives the numbers of its files.
     fn lines(&mut self, u: &Unit<Reader<'a>>) -> Result<Vec<FileId>> {
         let mut files = Vec::new();
+        self.rows = 0;
         let Some(program) = u.line_program.clone() else { return Ok(files) };
         let folder = u.comp_dir.map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
         let header = program.header().clone();
@@ -271,6 +275,7 @@ impl<'a> Loader<'a, '_> {
                 && a > low
             {
                 self.p.add_line(Range { low, high: a }, position);
+                self.rows += 1;
             }
             if !row.end_sequence() {
                 let file = files.get(row.file_index() as usize).copied().unwrap_or(NONE);
@@ -298,6 +303,16 @@ impl<'a> Loader<'a, '_> {
                 gimli::DW_TAG_compile_unit => {
                     producer = self.text(u, e, gimli::DW_AT_producer).unwrap_or(producer);
                     known = producer.contains("rustc");
+                    let name = self.text(u, e, gimli::DW_AT_name).unwrap_or_default();
+                    let folder = u.comp_dir.map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
+                    self.p.units.push(crate::Unit {
+                        name: if name.starts_with('/') || folder.is_empty() { name } else { format!("{folder}/{name}") },
+                        producer: producer.clone(),
+                        version: u.header.version(),
+                        readable: known,
+                        lines: self.rows > 0,
+                        code: self.rows > 0,
+                    });
                 }
                 tag if is_type(tag) => types.push(e.offset()),
                 gimli::DW_TAG_subprogram | gimli::DW_TAG_inlined_subroutine | gimli::DW_TAG_lexical_block => {
@@ -326,6 +341,9 @@ impl<'a> Loader<'a, '_> {
                     };
                     let name = self.name(u, e).map(|n| n.0).unwrap_or_default();
                     open.push((depth, Some(self.p.scopes.len() as ScopeId)));
+                    if let Some(unit) = self.p.units.last_mut() {
+                        unit.code = true;
+                    }
                     self.p.scopes.push(Scope { parent, kind, name, ranges, variables: vec![], frame_base });
                 }
                 gimli::DW_TAG_variable | gimli::DW_TAG_formal_parameter => {

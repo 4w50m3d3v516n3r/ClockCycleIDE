@@ -199,7 +199,7 @@ pub fn project_open(app: AppHandle, s: S, dir: PathBuf) -> R<Opened> {
         return Err(format!("{} is no project: it has no Cargo.toml", dir.display()));
     }
     Settings::load(&dir).map_err(text)?;
-    let host_dir = host(&app, &s)?.to_host(&dir).map_err(text)?;
+    let host_dir = host(&app, &s)?.project_to_host(&dir).map_err(text)?;
     let o = Opened {
         name: dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
         tree: files::tree(&dir).map_err(text)?,

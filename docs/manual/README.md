@@ -14,7 +14,9 @@ At its first start the IDE shows what it needs and what is missing. You find thi
 | **C64 SDK** | The library for screen, sprites, sound and disk. | Click **Choose…** and take the SDK's folder. The IDE only reads it. |
 | **VICE** | The emulator that runs your programs. | Get version 3.10 or newer from vice-emu.sourceforge.io, unpack it anywhere, click **Choose…** and take its folder. An older VICE can stay beside it. |
 
-VICE gets its own settings from the IDE. They begin as a copy of yours; your own VICE stays as it is.
+VICE gets its own settings from the IDE. They begin as a copy of yours; your own VICE stays as it is. They are in
+`%APPDATA%\com.clockcycle.ide\vice.ini`: delete the file, and the next start copies yours again. Whatever ROMs you have chosen,
+such as JiffyDOS, VICE puts your program straight into memory and starts it, without the disk drive.
 
 ## Your first program
 
@@ -67,8 +69,18 @@ The yellow arrow is at the line that comes next. From there:
 | Shift+F5 | End debugging, and VICE with it |
 | Ctrl+Shift+F5 | Build and start again |
 
-**Debug > Detach** ends debugging and lets the program run on. **Debug > Attach to VICE** takes up a program that the IDE has
-started without the debugger.
+**Debug > Detach** ends debugging and lets the program run on. **Debug > Attach to Process…** (Ctrl+Alt+P) takes up a program that
+already runs. It asks where:
+
+- **In the VICE that the IDE started**, with Ctrl+F5 or before a Detach.
+- **In a VICE at an address**: VICEBOOT, or a VICE started with `-binarymonitor`, on this PC or another one. Write its name or number
+  and the port, as in `192.168.1.20:6502`.
+- **On an Ultimate 64 or 1541 Ultimate**, with its address in your network and its network password, if it has one. It needs firmware
+  3.11 or newer. **Start the program there first** sends it over. An Ultimate can't stop at breakpoints, go step by step or show the
+  registers: there you run, look and patch. **Break All** pauses it, and the windows show and change its memory; **Continue** lets
+  it go on. Steps and breakpoints are greyed out meanwhile.
+
+In each case the program must be the one that was built last: the debugger takes its names and lines from there.
 
 ### Breakpoints
 
@@ -106,8 +118,17 @@ Breakpoints are kept in the project's folder, in `.clockcycle/debug.json`.
 | **Call Stack** | Ctrl+Alt+C | Who has called whom. Click a line to go there |
 | **Breakpoints** | Ctrl+Alt+B | All breakpoints, and how often each was hit |
 | **Disassembly** | Ctrl+Alt+D | The machine code with your lines between it. In it F10 and F11 go by instruction |
+| **Instruction History** | | The last 200 instructions before the stop, with registers. Click a line of yours to go there. Only in VICE |
+| **Chips** | | The VIC-II, the SID and both CIAs: each register, and what its value means |
+| **Graphics** | | The picture as VICE shows it, the eight sprites and the characters, all read from the C64's memory |
+| **Modules** | Ctrl+Alt+U | What the program's debug information has, and what it lacks |
 
 What has changed since the last stop is red. Click a value to change it. In the editor, keep the mouse on a name to see its value.
+
+The SID's registers can't be read back: **Chips** shows what VICE says was written last. **Debug > Save C64 Screen As…** saves the
+picture, with the colours chosen in the sprite editor, as a PNG.
+
+![The C64's screen, its sprites and characters while the program stands still](pictures/graphics.png)
 
 Two things in the **Debug** menu change how steps work. **Just My Code** is on at first: steps don't stop in the SDK. **Step into
 Interrupts** is off at first: an interrupt runs as a whole between two steps.
@@ -120,6 +141,12 @@ The compiler makes programs small and fast, and the debugger shows what is reall
 - It leaves variables out that it doesn't need. Then they are missing in **Locals**. A `static` variable is mostly there.
 - **Call Stack** says *(probably)* where the C64's stack doesn't tell for sure.
 - When you type while you debug, the marks move with their lines. New lines get into the program with the next build.
+
+Where the debug information is missing, the debugger shows what it can: the name of the function, the machine code, the memory.
+When debugging begins, **Output** lists what is missing, and **Modules** says the same with what it costs you. Each entry is a request
+to those who make the compiler or the SDK: **Copy as requests** puts them on the clipboard.
+
+![What the debug information lacks](pictures/modules.png)
 
 ## Sprites
 
@@ -662,7 +689,8 @@ Those of the debugger are in [its chapter](#the-debugger), those of the sprite e
 | F5 | Save all, build, and debug in VICE |
 | Ctrl+F5 | The same without the debugger |
 | F9, Ctrl+F9, Ctrl+Shift+F9 | Breakpoint on or off in this line, switch it off and on, delete all |
-| Ctrl+Alt+P | Attach the debugger to VICE |
+| Ctrl+Alt+P | Attach the debugger to a program that runs already |
+| Ctrl+Alt+U | What the debug information lacks (Modules) |
 | Ctrl+Shift+B | Save all and build |
 | Ctrl+Break | Stop the build |
 | Ctrl+Shift+N, Ctrl+Shift+O | New project, open project |

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
+  import AttachDialog from "./components/AttachDialog.svelte";
   import BreakpointDialog from "./components/BreakpointDialog.svelte";
   import Dialog from "./components/Dialog.svelte";
   import MenuBar from "./components/MenuBar.svelte";
@@ -37,7 +38,7 @@
     if (found || BROWSER.includes(stroke)) e.preventDefault();
     if (!found) return;
     e.stopPropagation();
-    if (found !== "waiting" && !dialogs.waiting.length && !debug.editing && (found.enabled?.() ?? true)) void found.run();
+    if (found !== "waiting" && !dialogs.waiting.length && !debug.editing && !ide.attaching && (found.enabled?.() ?? true)) void found.run();
   }
 </script>
 
@@ -62,6 +63,7 @@
 {#each debug.editing ? [debug.editing] : [] as breakpoint (breakpoint)}
   <BreakpointDialog {breakpoint} />
 {/each}
+{#if ide.attaching}<AttachDialog />{/if}
 {#each dialogs.waiting.slice(0, 1) as question (question)}
   <Dialog {question} />
 {/each}

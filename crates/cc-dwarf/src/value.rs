@@ -213,6 +213,24 @@ impl Program {
                 None => GONE.into(),
             },
             TypeKind::Struct(_) if t.name == "&str" => self.text(kind, v, m).unwrap_or(GONE.into()),
+            TypeKind::Struct(_) if self.slice_gone(kind, v).is_some() => {
+                format!("‹{} elements; where they are is optimised out›", self.slice_gone(kind, v).expect("just seen"))
+            }
+            TypeKind::Struct(_) if self.slice(kind, v).is_some() => {
+                let (of, at, n) = self.slice(kind, v).expect("just seen");
+                let mut parts = Vec::new();
+                let mut length = 0;
+                for c in self.elements(of, at, n, m) {
+                    if length > SHORT || depth > 3 {
+                        break;
+                    }
+                    let x = self.full(c.kind, &c.value, m, depth + 1);
+                    length += x.len() + 2;
+                    parts.push(x);
+                }
+                // In front: long texts are cut at the end.
+                if parts.len() < n as usize { format!("{n} of them: [{}, …]", parts.join(", ")) } else { format!("[{}]", parts.join(", ")) }
+            }
             TypeKind::Struct(_) if v.bytes.iter().all(Option::is_none) && t.size > 0 => GONE.into(),
             TypeKind::Struct(_) if self.wrapper(kind, v).is_some() => {
                 let (k, v) = self.wrapper(kind, v).expect("just seen");
@@ -268,6 +286,34 @@ impl Program {
             (_, true) => format!("{name}({})", parts.join(", ")),
             _ => format!("{name} {{ {} }}", parts.join(", ")).trim().into(),
         }
+    }
+
+    /// A slice: the type of its elements, where they are and how many.
+    fn slice(&self, kind: TypeId, v: &Value) -> Option<(TypeId, u16, u32)> {
+        let t = self.kind(kind);
+        if !(t.name.starts_with("&[") || t.name.starts_with("&mut [")) {
+            return None;
+        }
+        let f = self.members(kind, v);
+        let data = f.iter().find(|c| c.name == "data_ptr")?;
+        let TypeKind::Pointer(Some(of)) = self.kind(data.kind).kind else { return None };
+        let n = f.iter().find(|c| c.name == "length")?.value.unsigned()?;
+        Some((of, data.value.unsigned()? as u16, n as u32))
+    }
+
+    /// A slice whose length is known, but not where it is.
+    fn slice_gone(&self, kind: TypeId, v: &Value) -> Option<u128> {
+        let t = self.kind(kind);
+        if !(t.name.starts_with("&[") || t.name.starts_with("&mut [")) || self.slice(kind, v).is_some() {
+            return None;
+        }
+        let f = self.members(kind, v);
+        f.iter().find(|c| c.name == "length")?.value.unsigned()
+    }
+
+    fn elements(&self, of: TypeId, at: u16, n: u32, m: &dyn Machine) -> Vec<Child> {
+        let size = self.kind(of).size;
+        (0..n.min(ELEMENTS)).map(|i| Child { name: i.to_string(), kind: of, value: Value::in_memory(m, at.wrapping_add((i * size) as u16), size) }).collect()
     }
 
     fn text(&self, kind: TypeId, v: &Value, m: &dyn Machine) -> Option<String> {
@@ -342,6 +388,9 @@ impl Program {
         if let Some((k, v)) = self.wrapper(kind, v) {
             return self.children(k, &v, m);
         }
+        if let Some((of, at, n)) = self.slice(kind, v) {
+            return self.elements(of, at, n, m);
+        }
         match &self.kind(kind).kind {
             TypeKind::Struct(_) => self.members(kind, v),
             TypeKind::Enum { .. } => self.variant(kind, v).map_or(vec![], |(_, c)| self.members(c.kind, &c.value)),
@@ -360,6 +409,9 @@ impl Program {
     pub fn has_children(&self, kind: TypeId, v: &Value) -> bool {
         if let Some((k, v)) = self.wrapper(kind, v) {
             return self.has_children(k, &v);
+        }
+        if let Some((_, _, n)) = self.slice(kind, v) {
+            return n > 0;
         }
         match &self.kind(kind).kind {
             TypeKind::Struct(m) => !m.is_empty(),
@@ -418,6 +470,9 @@ mod tests {
             ),
             t("Cell<u8>", 1, TypeKind::Struct(vec![member("value", 0, 0)])),
             t("&str", 4, TypeKind::Struct(vec![member("data_ptr", 0, 5), member("length", 2, 1)])),
+            t("*const u8", 2, TypeKind::Pointer(Some(0))),
+            t("&[u8]", 4, TypeKind::Struct(vec![member("data_ptr", 0, 12), member("length", 2, 1)])),
+            t("(u8, bool)", 2, TypeKind::Struct(vec![member("__0", 0, 0), member("__1", 1, 2)])),
         ];
         p.registers = (0..32).map(|n| (n, n as u16 + 2)).collect();
         p
@@ -442,6 +497,21 @@ mod tests {
         assert_eq!(show(10, &[3]), "3 ($03)");
         assert_eq!(show(9, &[1, 42]), "Some(42)");
         assert_eq!(show(11, &[4, 0, 5, 0]), "\"hello\"");
+        assert_eq!(show(13, &[0, 0, 3, 0]), "[5, 254, 255]");
+        assert_eq!(show(13, &[0, 0, 0, 0]), "[]");
+        let gone = Value { bytes: vec![None, None, Some(2), Some(0)], address: None };
+        assert_eq!(program().show(13, &gone, &Memory(vec![])), "‹2 elements; where they are is optimised out›");
+        assert_eq!(show(14, &[7, 0]), "(7, false)");
+    }
+
+    #[test]
+    fn a_slice_opens_into_its_elements() {
+        let (p, m) = (program(), Memory((0..200).collect()));
+        let v = Value { bytes: [10, 0, 100, 0].map(Some).to_vec(), address: None };
+        let c = p.children(13, &v, &m);
+        assert_eq!((c.len(), p.show(c[2].kind, &c[2].value, &m)), (ELEMENTS.min(100) as usize, "12 ($0C)".into()));
+        assert!(p.has_children(13, &v));
+        assert!(p.show(13, &v, &m).starts_with("100 of them: [10, 11, "), "{}", p.show(13, &v, &m));
     }
 
     #[test]

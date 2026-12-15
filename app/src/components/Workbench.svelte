@@ -16,7 +16,11 @@
   import Disassembly from "./Disassembly.svelte";
   import Editor from "./Editor.svelte";
   import FileTree from "./FileTree.svelte";
+  import Chips from "./Chips.svelte";
+  import Graphics from "./Graphics.svelte";
+  import History from "./History.svelte";
   import Locals from "./Locals.svelte";
+  import Modules from "./Modules.svelte";
   import Memory from "./Memory.svelte";
   import Output from "./Output.svelte";
   import MemoryMap from "./MemoryMap.svelte";
@@ -37,9 +41,11 @@
     { id: "watch", label: t.watch },
     { id: "registers", label: t.registers },
     { id: "memory", label: t.memoryWindow },
+    { id: "history", label: t.historyWindow },
+    { id: "chips", label: t.chips },
   ] as const;
   const panels = $derived([
-    ...(debug.on ? ([{ id: "stack", label: t.stack }] as const) : []),
+    ...(debug.on ? ([{ id: "stack", label: t.stack }, { id: "graphics", label: t.graphics }, { id: "modules", label: t.modulesWindow }] as const) : []),
     { id: "breakpoints", label: debug.breakpoints.length ? `${t.breakpoints} (${debug.breakpoints.length})` : t.breakpoints },
     { id: "problems", label: ide.problems.length ? `${t.problems} (${ide.problems.length})` : t.problems },
     { id: "output", label: t.output },
@@ -118,7 +124,8 @@
             {/each}
           </div>
           <div class="content" role="tabpanel" aria-labelledby="tab-{ide.data}">
-            {#if ide.data === "locals"}<Locals />{:else if ide.data === "watch"}<Watch />{:else if ide.data === "registers"}<Registers />{:else}<Memory />{/if}
+            {#if ide.data === "locals"}<Locals />{:else if ide.data === "watch"}<Watch />{:else if ide.data === "registers"}<Registers />{:else if ide.data === "history"}<History
+              />{:else if ide.data === "chips"}<Chips />{:else}<Memory />{/if}
           </div>
         </div>
       {/if}
@@ -130,7 +137,8 @@
           <button class="plain close" title={t.close} aria-label="{t.close} {t.panels}" onclick={() => ide.changeView({ panels: false })}>×</button>
         </div>
         <div class="content" role="tabpanel" aria-labelledby="tab-{panel}">
-          {#if panel === "problems"}<Problems />{:else if panel === "output"}<Output />{:else if panel === "stack"}<CallStack />{:else if panel === "breakpoints"}<Breakpoints />{:else if panel === "map"}<MemoryMap />{:else}<Size />{/if}
+          {#if panel === "problems"}<Problems />{:else if panel === "output"}<Output />{:else if panel === "stack"}<CallStack />{:else if panel === "breakpoints"}<Breakpoints
+            />{:else if panel === "map"}<MemoryMap />{:else if panel === "graphics"}<Graphics />{:else if panel === "modules"}<Modules />{:else}<Size />{/if}
         </div>
       </div>
     </section>

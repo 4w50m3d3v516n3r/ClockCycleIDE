@@ -244,7 +244,7 @@ impl Server {
 
         let elf = host.to_local(&built.elf);
         let data = std::fs::read(&elf).map_err(|e| format!("{}: {e}", elf.display()))?;
-        let program = Program::load(&data, &host.to_host(&l.project).map_err(text)?).map_err(text)?;
+        let program = Program::load(&data, &host.project_to_host(&l.project).map_err(text)?).map_err(text)?;
         let found = cc_vice::find_usable(l.vice.or(c.vice).as_deref()).map_err(text)?;
         let model = match settings.vice.model {
             Model::Pal => cc_vice::Model::Pal,
@@ -420,7 +420,7 @@ impl Server {
         let file = {
             let s = self.state();
             let host = s.host.as_ref().ok_or("the program isn't built")?;
-            host.to_host(Path::new(path)).map_err(text)?
+            host.project_to_host(Path::new(path)).map_err(text)?
         };
         let all = list(a).map(|b| (Ok(Kind::Line { file: file.clone(), line: b["line"].as_u64().unwrap_or(0) as u32 }), b)).collect();
         self.set(Set::File(file.clone()), all)
