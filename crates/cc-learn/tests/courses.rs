@@ -28,6 +28,22 @@ fn the_courses_are_whole() {
     }
 }
 
+/// Every lesson in every language (decided 2026-12-16): each translation is the same lesson, with its own words.
+#[test]
+fn every_lesson_is_translated() {
+    for language in cc_learn::Language::TRANSLATIONS {
+        let lib = Library::open_in(&root().join("courses"), language);
+        assert!(lib.problems.is_empty(), "{}", lib.problems.join("\n"));
+        let suffix = format!(".{}.md", language.code());
+        let missing: Vec<&str> = lib.lessons().map(|(_, e)| e.file.as_str()).filter(|f| !f.ends_with(&suffix)).collect();
+        assert!(missing.is_empty(), "these have no translation into {}: {missing:?}", language.code());
+        let english = courses();
+        for (c, d) in english.courses.iter().zip(&lib.courses) {
+            assert_ne!(c.title, d.title, "{}/course.toml has the English title in [{}]", c.id, language.code());
+        }
+    }
+}
+
 #[test]
 #[ignore = "needs the SDK, its compiler and VICE"]
 fn every_lesson_fits_the_sdk() {

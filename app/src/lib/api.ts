@@ -41,6 +41,8 @@ export interface Config {
   recent: string[];
   fontSize: number | null;
   courses: string | null;
+  /** "en" or "de"; null: Windows' language. */
+  language: string | null;
 }
 
 export interface LessonEntry {
@@ -478,8 +480,17 @@ function channel<T>(on: (message: T) => void): Channel<T> {
   return c;
 }
 
+/** Tools > Connect Claude: the MCP server and what Claude needs to start it. */
+export interface McpServer {
+  path: string;
+  claudeCode: string;
+  claudeDesktop: string;
+}
+
 export const api = {
   environment: () => invoke<Environment>("environment"),
+  mcpServer: () => invoke<McpServer>("mcp_server"),
+  languageSet: (code: string) => invoke<void>("language_set", { code }),
   config: () => invoke<Config>("config_get"),
   learn: {
     library: () => invoke<Library>("learn_library"),

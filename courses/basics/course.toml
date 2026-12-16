@@ -2,3 +2,8 @@ title = "C64 & SDK Basics"
 about = "Your first program, the screen and its colours, and a loop that runs 50 times a second."
 order = 1
 badge = "READY."
+
+[de]
+title = "C64 & SDK: Grundlagen"
+about = "Dein erstes Programm, der Bildschirm und seine Farben, und eine Schleife, die 50-mal pro Sekunde läuft."
+badge = "READY."

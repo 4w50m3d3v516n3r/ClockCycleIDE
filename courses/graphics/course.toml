@@ -2,3 +2,8 @@ title = "Graphics & Sprites"
 about = "Sprites from the sprite editor, how they move and change, and a picture from the image editor."
 order = 2
 badge = "Pixel Pusher"
+
+[de]
+title = "Grafik & Sprites"
+about = "Sprites aus dem Sprite-Editor, wie sie sich bewegen und verändern, und ein Bild aus dem Bildeditor."
+badge = "Pixelschieber"

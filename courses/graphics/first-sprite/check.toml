@@ -5,6 +5,8 @@ what = "sprite 0"
 sprite = 0
 field = "on"
 equals = 1
+[expect.de]
+what = "Sprite 0"
 
 [[expect]]
 what = "sprite 0's X"
@@ -12,6 +14,9 @@ sprite = 0
 field = "x"
 equals = 124
 say = "Sprite 0's X should be 124 (100 on the screen), but it is {value}."
+[expect.de]
+what = "das X von Sprite 0"
+say = "Das X von Sprite 0 sollte 124 sein (100 auf dem Bildschirm), ist aber {value}."
 
 [[expect]]
 what = "sprite 0's Y"
@@ -19,9 +24,14 @@ sprite = 0
 field = "y"
 equals = 130
 say = "Sprite 0's Y should be 130 (80 on the screen), but it is {value}."
+[expect.de]
+what = "das Y von Sprite 0"
+say = "Das Y von Sprite 0 sollte 130 sein (80 auf dem Bildschirm), ist aber {value}."
 
 [[expect]]
 what = "sprite 1, the bird,"
 sprite = 1
 field = "on"
 equals = 1
+[expect.de]
+what = "Sprite 1, der Vogel,"

@@ -50,7 +50,9 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
 | `toolhost/` | `cc-toolhost`: the Linux side, around the SDK's `cargo-c64`. Its own workspace |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
-| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it |
+| `app/src-tauri/tauri.release.json` | what only the installer has: `cc-mcp` as a sidecar beside the IDE. `scripts/release.ps1` uses it |
+| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it. `lib/strings.ts` has the English texts,
+`lib/strings.de.ts` the German ones in the same shape; `main.ts` chooses the language before anything else is loaded |
 | `app/e2e/run.mjs` | drives the real window, compiler and VICE |
 
 ## Commands
@@ -62,6 +64,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `cd app; npx tauri build` | the installer, in `target/release/bundle/nsis` |
 | `scripts/check.ps1` | all checks that CI does on Windows |
 | `scripts/manual-pictures.ps1 -Shots <folder>` | after `check.ps1 -All` with `CC_SHOTS=<folder>`: the manual's pictures from the test's |
+| `scripts/release.ps1 [-Thumbprint <sha1>]` | the installer with `cc-mcp`, signed with the token's certificate; then `docs/RELEASE.md` |
 | `scripts/check.ps1 -All` | also with the compiler and VICE (`CC_VICE`: the folder of VICE 3.10). Before every commit that touches building or running |
 
 Tests start VICE minimised and silent, and the IDE outside of the screen: somebody works on this PC. They must end what they
@@ -146,6 +149,14 @@ started, and nothing else.
 - rust-mos has no rustdoc. The SDK's reference comes from rustup's nightly in WSL, for the PC, as the SDK's `xtask` does it; run from
   outside `c64-rs`, or its 6502 settings come along, and with `--locked`, or cargo writes the SDK's `Cargo.lock`.
 
+- Windows PowerShell 5.1 takes the quotation marks out of JSON that it gives to a program: `release.ps1` gives Tauri a file.
+- Tauri signs a sidecar where it takes it from (`app/src-tauri/binaries/`), not the copy in `target/release`.
+- The window is in English and German, and so is every lesson (`courses/*/NN-id.de.md`, `[de]`, `[expect.de]`). A text or a
+  lesson without its translation fails a test: `strings.de.ts` has the type of the English, `cc-learn`'s `every_lesson_is_translated`.
+  `lib/strings.test.ts` checks that each menu underlines a letter once, in both languages.
+- Modules take their texts when they are loaded: `main.ts` sets the language first and imports the window after it.
+- An `e2e` step that measures with `boundingBox` right after a message changed may get the size from before: wait until it stays.
+
 ## Building C64 programs
 
 The compiler runs in WSL (Ubuntu-24.04), from `~/.cache/viceboot/mos`. Keep `CARGO_TARGET_DIR` inside WSL. Always build with `--release`:
@@ -165,4 +176,6 @@ the program doesn't compile at `opt-level = 0`.
 - M8 debugger v2: done, approved 2026-12-15. Open: the Ultimate only against a pretend device
 - M9 image editor v2: done, approved 2026-12-15. Open: layers, IFLI, character modes as pictures, VICE's palettes, the viewer's FLI on NTSC
 - M10 docs, gallery, demo effects: done, approved 2026-12-15. Effects only where the SDK has them (decided 2026-12-15). Open: DYCP and DYSP (the SDK has them now), tech-tech, plasma, rotozoomer, vector lines, demo framework, VSP, AGSP
-- M11 learning module and MCP: done 2026-12-15, waiting for approval. Open: `cc-mcp` in the installer (M12)
+- M11 learning module and MCP: done, approved 2026-12-16
+- M12 installer, polish, release: done, approved 2026-12-16 as v0.3.0. Waiting for the user: signing with the token and the test
+  on a clean PC (`docs/RELEASE.md`). Open: the Rust side's error messages, the manual and Help are English

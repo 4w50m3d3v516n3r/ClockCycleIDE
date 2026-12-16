@@ -19,6 +19,8 @@ Approved on 2026-12-14. The SDK is used unchanged (spec, rule 9). Evidence for t
 | Help | in the browser, as Visual Studio's: the manual and the hardware reference rendered from Markdown (`pulldown-cmark`); the SDK's reference from the PC's rustdoc in WSL | rust-mos has no rustdoc; the SDK builds its own docs the same way (decided in M10) |
 | Examples | complete projects in `examples/`, built into the IDE by `cc-examples`; tested in stock VICE with `-limitcycles` and `-exitscreenshot` | the same picture on every run, no monitor needed (decided in M10) |
 | Lessons | Markdown with TOML front matter in `courses/`, one `## ` heading per step; an exercise is a project with a `check.toml`. Checked in a VICE that nobody sees, stopped at line 0 of each frame through the binary monitor | the same text is the lesson, the diff Claude proposes and what a person reviews; frames counted from the program's start make a check the same on every run (decided in M11) |
+| Languages | English and German. The window's texts are one object (`strings.ts`), the German one has its type (`strings.de.ts`), chosen before the window's modules load. A lesson's translation is a file beside it (`NN-id.de.md`), held to the same steps, code and answers by `cc-learn`; it falls back to English if it doesn't fit | a missing text is a compile error, a lesson can't drift from its translation (decided in M12) |
+| Installer | NSIS for the user alone, no administrator; `cc-mcp.exe`, the courses, Help and the tool host beside the IDE. Signed on the PC with the token, unsigned in CI (`scripts/release.ps1`) | the spec: signing on the user's machine (decided in M12) |
 | MCP | `cc-mcp`, newline-delimited JSON-RPC on standard input and output, no SDK of its own: the IDE's crates and settings. Changes to lessons are proposals in `courses/.proposals/`, accepted in the IDE's diff view | the spec: never a silent overwrite (decided in M11) |
 
 ## 2. Processes
@@ -402,7 +404,9 @@ outline aren't in M9's list and wait.
 once a day, so that we notice when a change there breaks something here. One open point: VICE needs ROMs, which must not be in our
 repository. A self-hosted runner on your PC solves that at first.
 
-**Signing.** Tauri's `signCommand` can call `signtool` with the certificate on the USB token. CI builds unsigned files; a script on your PC signs.
+**Signing.** `scripts/release.ps1 -Thumbprint <sha1>` gives Tauri the certificate on the USB token; Tauri calls `signtool` for the
+IDE, `cc-mcp.exe` (in `app/src-tauri/binaries/`, where the installer takes it from), NSIS's plugins, the uninstaller and the
+installer. CI runs the same script without a thumbprint. [RELEASE.md](RELEASE.md) has the steps and the test on a clean PC.
 
 ## 12. Lessons and their checks
 

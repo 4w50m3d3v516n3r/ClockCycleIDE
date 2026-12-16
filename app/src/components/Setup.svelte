@@ -2,7 +2,7 @@
   import { open } from "@tauri-apps/plugin-dialog";
   import type { Snippet } from "svelte";
   import { ide } from "../lib/ide.svelte";
-  import { t } from "../lib/strings";
+  import { LANGUAGES, t } from "../lib/strings";
 
   const e = $derived(ide.environment);
   const linux = $derived(!!e?.linux?.length);
@@ -78,6 +78,18 @@
       {@render item(t.compiler, e.compiler, compilerBody)}
       {@render item(t.sdk, !!e.sdk && !e.sdkProblem, sdkBody)}
       {@render item(t.vice, e.viceOk, viceBody)}
+      <section class="option">
+        <div>
+          <h2><label for="language">{t.language}</label></h2>
+          <p class="quiet">{t.languageAbout}</p>
+          <div class="row">
+            <select id="language" value={ide.config?.language ?? ""} onchange={(x) => ide.configure({ language: x.currentTarget.value || null })}>
+              <option value="">{t.languageAuto}</option>
+              {#each LANGUAGES as l (l)}<option value={l}>{t.languageNames[l]}</option>{/each}
+            </select>
+          </div>
+        </div>
+      </section>
       <section class="option">
         <div>
           <h2>{t.coursesFolder}</h2>

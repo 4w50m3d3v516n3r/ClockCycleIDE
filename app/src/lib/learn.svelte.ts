@@ -34,6 +34,8 @@ class Learn {
 
   /** Help > Courses: the window, at the list of courses. */
   async showCourses(): Promise<void> {
+    // The lessons are beside the start page and the workbench, not beside Setup or a new project.
+    ide.page = "main";
     ide.changeView({ lessons: true });
     this.lesson = null;
     await this.refresh();
@@ -41,6 +43,7 @@ class Learn {
 
   /** View > Lessons: the window as it was. */
   async toggle(): Promise<void> {
+    if (!ide.view.lessons) ide.page = "main";
     ide.changeView({ lessons: !ide.view.lessons });
     if (ide.view.lessons && !this.library) await this.refresh();
   }

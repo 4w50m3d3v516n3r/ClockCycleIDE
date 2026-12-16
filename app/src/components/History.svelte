@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   // The instructions that the processor carried out last, the newest at the bottom.
   import { api, type Executed } from "../lib/api";
   import { debug } from "../lib/debug.svelte";
@@ -36,7 +37,7 @@
   const place = (e: Executed) => (e.file ? `${ide.inProject(e.file) ?? e.file.split("/").at(-1)}:${e.line}` : "");
 </script>
 
-<div class={["scroll all", !debug.isStopped && "old"]} bind:this={box}>
+<div class={["scroll all", !debug.isStopped && "old"]} use:scrolls bind:this={box}>
   {#if problem}
     <p class="quiet">{problem}</p>
   {:else if !all.length}

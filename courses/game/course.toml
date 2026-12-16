@@ -2,3 +2,8 @@ title = "Your First Game"
 about = "What every game needs: things that fall, things that collide, and a score."
 order = 4
 badge = "High Score"
+
+[de]
+title = "Dein erstes Spiel"
+about = "Was jedes Spiel braucht: Dinge, die fallen, Dinge, die zusammenstoßen, und einen Punktestand."
+badge = "Highscore"

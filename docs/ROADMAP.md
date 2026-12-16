@@ -30,8 +30,8 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M8 | Debugger v2 ([manual](manual/README.md#the-debugger)) | done, approved 2026-12-15 | – | call stack without frame information; the Ultimate is tested against a pretend device only |
 | M9 | Image editor v2 ([manual](manual/README.md#pictures)) | done, approved 2026-12-15 | G-09 (FLI) | cycle-exact FLI display code |
 | M10 | Docs, gallery, demo effects ([manual](manual/README.md#examples)) | done, approved 2026-12-15 | G-07, G-12, G-13 | effects the SDK doesn't have yet |
-| M11 | Learning module, MCP ([manual](manual/README.md#lessons), [MCP](MCP.md)) | done 2026-12-15, waiting for approval | – | amount of content to write |
-| M12 | Installer, polish, release | 4–6 | G-03 | WSL2 on a clean PC |
+| M11 | Learning module, MCP ([manual](manual/README.md#lessons), [MCP](MCP.md)) | done, approved 2026-12-16 | – | amount of content to write |
+| M12 | Installer, polish, release ([release](RELEASE.md)) | done, approved 2026-12-16 as v0.3.0; the clean PC is the user's | G-03 | WSL2 on a clean PC |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
@@ -122,6 +122,15 @@ the IDE shows the proposal in Monaco's diff view to accept or reject; `docs_chec
 snippets. The MCP server isn't in the installer yet (M12). The SDK now has DYCP and DYSP (`fx::sine`, after M10): G-13 can begin.
 
 **M12 Release.** Signed installer, performance, accessibility, German. *Done when* it installs and works on a clean Windows PC.
+Decided 2026-12-16: German for the window and all lessons, the manual and the hardware reference stay English; the test on a clean
+PC is the user's, with the checklist in [RELEASE.md](RELEASE.md), not on the development PC. Done: `scripts/release.ps1` builds the
+installer with `cc-mcp.exe` beside the IDE and signs every file with the token's certificate (`-Thumbprint`); CI makes it unsigned.
+**Tools > Connect Claude** copies the command for Claude Code or the lines for Claude Desktop. **Tools > Setup** chooses English,
+German or Windows' language; menus keep Visual Studio's German names, and a test wants each menu's letters unique in both. Each lesson
+has a German twin that `cc-learn` holds to the same steps, code, answers and hints; checks speak German. The end-to-end test checks
+the window with axe-core (WCAG 2.1 AA) at 20 places, after fixes to tab strips, lists, the tracker's grid, the disassembly,
+contrast and panels that scroll; and it measures the start: 1.1 s to a usable menu bar the first time, 0.4 to 0.6 s after. Open: the Rust side's error messages, the manual and
+Help in German.
 
 ## Risks
 

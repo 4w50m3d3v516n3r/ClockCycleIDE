@@ -6,15 +6,24 @@ what = "the first bar"
 dot = [160, 33]
 equals = 2
 say = "The bar at line 80 should be red, but there the picture is {value}."
+[expect.de]
+what = "der erste Balken"
+say = "Der Balken bei Zeile 80 sollte rot sein, aber dort ist das Bild {value}."
 
 [[expect]]
 what = "the second bar"
 dot = [160, 133]
 equals = 2
 say = "A second bar at line 180 should be red, but there the picture is {value}."
+[expect.de]
+what = "der zweite Balken"
+say = "Ein zweiter Balken bei Zeile 180 sollte rot sein, aber dort ist das Bild {value}."
 
 [[expect]]
 what = "the space between the bars"
 dot = [160, 80]
 equals = 0
 say = "Between the bars the background should stay black, but it is {value}."
+[expect.de]
+what = "der Raum zwischen den Balken"
+say = "Zwischen den Balken sollte der Hintergrund schwarz bleiben, ist aber {value}."

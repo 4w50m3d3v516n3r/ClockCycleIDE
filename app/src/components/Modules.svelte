@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   // What the program's debug information has, and what it lacks: as requests to those who could add it.
   import { api, type Modules } from "../lib/api";
   import { debug } from "../lib/debug.svelte";
@@ -30,7 +31,7 @@
   }
 </script>
 
-<div class="scroll all">
+<div class="scroll all" use:scrolls>
   {#if problem}
     <p class="quiet">{problem}</p>
   {:else if m}

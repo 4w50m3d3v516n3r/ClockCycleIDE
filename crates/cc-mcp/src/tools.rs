@@ -53,7 +53,7 @@ pub fn list() -> Vec<Value> {
         tool(
             "learning_read",
             "Read a lesson",
-            "A lesson's Markdown and its exercise's files (the start, check.toml, the solution), each with its path in the courses folder. A lesson begins with TOML between +++ lines (id, title, sdk, requires, minutes); each '## ' heading is a step; ```quiz, ```exercise and ```rust program blocks make quizzes, the exercise and programs to run. Lines in other ```rust blocks must be lines of the lesson's programs.",
+            "A lesson's Markdown, its translations (01-x.de.md) and its exercise's files (the start, check.toml, the solution), each with its path in the courses folder. A lesson begins with TOML between +++ lines (id, title, sdk, requires, minutes); each '## ' heading is a step; ```quiz, ```exercise and ```rust program blocks make quizzes, the exercise and programs to run. Lines in other ```rust blocks must be lines of the lesson's programs.",
             json!({ "id": { "type": "string", "description": "The lesson's id" } }),
             &["id"],
             true,
@@ -250,6 +250,13 @@ fn learning_read(server: &Server, id: &str) -> Result<Content, String> {
     let lib = library(server)?;
     let (_, e) = lib.find(id).ok_or_else(|| format!("there is no lesson \"{id}\""))?;
     let mut out = format!("=== {} ===\n{}", e.file, std::fs::read_to_string(lib.root.join(&e.file)).map_err(|x| x.to_string())?);
+    // Its translations, which change with it.
+    for l in cc_learn::Language::TRANSLATIONS {
+        let file = e.file.replace(".md", &format!(".{}.md", l.code()));
+        if let Ok(t) = std::fs::read_to_string(lib.root.join(&file)) {
+            out += &format!("\n=== {file} ===\n{t}");
+        }
+    }
     if let Some(dir) = lib.exercise_dir(id).filter(|d| d.is_dir()) {
         let mut files = Vec::new();
         let mut stack = vec![dir.clone()];

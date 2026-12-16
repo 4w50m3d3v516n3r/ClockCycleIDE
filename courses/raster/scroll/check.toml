@@ -8,6 +8,9 @@ mask = 7
 frame = 41
 equals = 0
 say = "Above row 20 the screen should stand still, but its fine scrolling is {value}: the whole screen moves."
+[expect.de]
+what = "das feine Scrollen über der Zeile"
+say = "Über Zeile 20 sollte der Bildschirm stillstehen, aber sein feines Scrollen ist {value}: Der ganze Bildschirm bewegt sich."
 
 [[expect]]
 what = "the fine scrolling above the row"
@@ -16,6 +19,9 @@ mask = 7
 frame = 44
 equals = 0
 say = "Above row 20 the screen should stand still, but its fine scrolling is {value}: the whole screen moves."
+[expect.de]
+what = "das feine Scrollen über der Zeile"
+say = "Über Zeile 20 sollte der Bildschirm stillstehen, aber sein feines Scrollen ist {value}: Der ganze Bildschirm bewegt sich."
 
 [[expect]]
 what = "the fine scrolling above the row"
@@ -24,9 +30,15 @@ mask = 7
 frame = 47
 equals = 0
 say = "Above row 20 the screen should stand still, but its fine scrolling is {value}: the whole screen moves."
+[expect.de]
+what = "das feine Scrollen über der Zeile"
+say = "Über Zeile 20 sollte der Bildschirm stillstehen, aber sein feines Scrollen ist {value}: Der ganze Bildschirm bewegt sich."
 
 [[expect]]
 # The text comes in from the right, a character every 8 frames: after 120 frames its beginning is there.
 what = "the scroller"
 text = "Rust on the"
 say = "The scroller's text should run in from the right, but after two seconds \"Rust on the\" isn't on the screen."
+[expect.de]
+what = "der Scroller"
+say = "Der Text des Scrollers sollte von rechts hereinlaufen, aber nach zwei Sekunden steht „Rust on the“ nicht auf dem Bildschirm."

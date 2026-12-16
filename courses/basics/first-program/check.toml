@@ -7,6 +7,8 @@ at = "$d020"
 mask = 15
 show = "color"
 equals = 2
+[expect.de]
+what = "der Rahmen"
 
 [[expect]]
 what = "the background"
@@ -14,8 +16,12 @@ at = "$d021"
 mask = 15
 show = "color"
 equals = 0
+[expect.de]
+what = "der Hintergrund"
 
 [[expect]]
 what = "the screen"
 text = "I can code"
 row = 2
+[expect.de]
+what = "der Bildschirm"

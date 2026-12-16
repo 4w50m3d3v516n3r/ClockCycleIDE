@@ -87,22 +87,44 @@
 
 <div class={["all", !debug.isStopped && "old"]}>
   <div class="tools"><label>{t.address}: <input bind:value={text} placeholder="main, $0801" disabled={!debug.isStopped} onkeydown={(e) => e.key === "Enter" && go()} /></label></div>
+  <!-- A grid: an instruction is a row with its gutter, address, bytes and text; labels and source lines are rows between them. -->
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-  <div class="scroll list" bind:this={box} onscroll={scroll} onkeydown={key} role="listbox" aria-label={t.disassembly} tabindex="0">
+  <div
+    class="scroll list"
+    bind:this={box}
+    onscroll={scroll}
+    onkeydown={key}
+    role="grid"
+    aria-label={t.disassembly}
+    aria-activedescendant={chosen === null ? undefined : `at-${chosen}`}
+    tabindex="0"
+  >
     {#each lines as l, i (l.address)}
       {@const stop = debug.atAddress(l.address)}
-      {#if l.label}<div class="label">{l.label}:</div>{/if}
+      {#if l.label}<div class="label" role="row"><span role="gridcell">{l.label}:</span></div>{/if}
       {#if l.file && (l.line !== lines[i - 1]?.line || l.file !== lines[i - 1]?.file)}
-        <button class="plain source" tabindex="-1" onclick={() => ide.showLine(l.file!, debug.toEditor(l.file!, l.line))}>{baseName(l.file)}:{l.line}&ensp;{ide.sourceLine(l.file, l.line)}</button>
+        <div role="row"><div role="gridcell">
+          <button class="plain source" tabindex="-1" onclick={() => ide.showLine(l.file!, debug.toEditor(l.file!, l.line))}>{baseName(l.file)}:{l.line}&ensp;{ide.sourceLine(l.file, l.line)}</button>
+        </div></div>
       {/if}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
-      <div class={["row", l.address === pc && "current", l.address === here && here !== pc && "caller"]} role="option" aria-selected={chosen === l.address} tabindex="-1" data-at={l.address} onclick={() => choose(l.address)}>
-        <button class="plain gutter" tabindex="-1" aria-label="{t.toggleBreakpoint} ${hex(l.address)}" onclick={() => debug.toggle({ kind: "address", address: l.address })}>
-          <span class={["dot", stop && "stop", stop && !stop.enabled && "off"]}></span>{#if l.address === pc}<span class="arrow">➜</span>{/if}
-        </button>
-        <span class="quiet">{hex(l.address)}</span>
-        <span class="bytes">{l.bytes.map((b) => hex(b, 2)).join(" ")}</span>
-        <span class="text">{l.text}</span>
+      <div
+        class={["row", l.address === pc && "current", l.address === here && here !== pc && "caller"]}
+        role="row"
+        id="at-{l.address}"
+        aria-selected={chosen === l.address}
+        tabindex="-1"
+        data-at={l.address}
+        onclick={() => choose(l.address)}
+      >
+        <span class="gcell" role="gridcell">
+          <button class="plain gutter" tabindex="-1" aria-label="{t.toggleBreakpoint} ${hex(l.address)}" onclick={() => debug.toggle({ kind: "address", address: l.address })}>
+            <span class={["dot", stop && "stop", stop && !stop.enabled && "off"]}></span>{#if l.address === pc}<span class="arrow">➜</span>{/if}
+          </button>
+        </span>
+        <span class="quiet" role="gridcell">{hex(l.address)}</span>
+        <span class="bytes" role="gridcell">{l.bytes.map((b) => hex(b, 2)).join(" ")}</span>
+        <span class="text" role="gridcell">{l.text}</span>
       </div>
     {/each}
   </div>
@@ -118,13 +140,16 @@
   .row[aria-selected="true"] { background: #26243a; }
   .row.current { background: #4a3f1c; }
   .row.caller { background: #243a26; }
-  .gutter { width: 36px; padding: 0; border: 0; border-radius: 0; display: flex; align-items: center; gap: 3px; padding-left: 5px; flex: none; margin-right: -10px; }
+  .gcell { display: flex; flex: none; margin-right: -10px; }
+  .gutter { width: 36px; padding: 0; border: 0; border-radius: 0; display: flex; align-items: center; gap: 3px; padding-left: 5px; flex: none; }
   .dot { width: 11px; height: 11px; border-radius: 50%; }
   .gutter:hover .dot { background: #7a3b45; }
   .dot.stop { background: #e0485a; }
   .dot.off { background: none; border: 1.5px solid #e0485a; }
   .arrow { color: var(--warning); }
-  .bytes { width: 74px; color: #77738f; }
+  .bytes { width: 74px; color: #9894b0; }
+  /* On the coloured rows the quiet text must stay readable (4.5 : 1). */
+  .row.current .quiet, .row.current .bytes, .row.caller .quiet, .row.caller .bytes { color: #d2cee6; }
   .label { padding: 6px 0 0 36px; color: #7fd0c6; white-space: pre; }
-  .source { display: block; width: 100%; text-align: left; font: inherit; color: #8d88a6; padding: 0 0 0 36px; border: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .source { display: block; width: 100%; text-align: left; font: inherit; color: var(--quiet); padding: 0 0 0 36px; border: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 </style>

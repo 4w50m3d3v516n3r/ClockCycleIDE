@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   import type { RegisterName } from "../lib/api";
   import { debug } from "../lib/debug.svelte";
   import { hex } from "../lib/format";
@@ -18,7 +19,7 @@
   }
 </script>
 
-<div class={["scroll all", !debug.isStopped && "old"]}>
+<div class={["scroll all", !debug.isStopped && "old"]} use:scrolls>
   {#if r}
     <div class="registers">
       {#each NAMES as [name, label, digits] (name)}

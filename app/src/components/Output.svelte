@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   import { ide } from "../lib/ide.svelte";
   import { t } from "../lib/strings";
 
@@ -14,6 +15,7 @@
 <pre
   bind:this={box}
   class={["scroll", !ide.output.length && "quiet"]}
+  use:scrolls
   onscroll={() => (follow = box.scrollTop + box.clientHeight > box.scrollHeight - 20)}>{ide.output.length ? ide.output.join("\n") : t.noOutput}</pre>
 
 <style>

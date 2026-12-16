@@ -6,3 +6,6 @@ what = "voice 3's envelope"
 at = "$d41c"
 between = [200, 255]
 say = "Voice 3's envelope ($D41C) should stay above 200 while the note is held, but after two seconds it is {value}."
+[expect.de]
+what = "die Hüllkurve von Stimme 3"
+say = "Die Hüllkurve von Stimme 3 ($D41C) sollte über 200 bleiben, solange die Note gehalten wird, ist aber nach zwei Sekunden {value}."

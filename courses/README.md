@@ -94,3 +94,18 @@ equals = 0
 
 The C64 is the same on every run: the same frame shows the same memory. `cargo test -p cc-learn --test courses -- --ignored`
 (with `CC_LESSONS=id`) wants every exercise's start to fail its check and its solution to pass.
+
+## In German
+
+Every lesson is also in German, and `cargo test -p cc-learn --test courses` fails while one isn't. The learner chooses the
+language in **Tools > Setup**; a lesson without a translation would be shown in English.
+
+- `<course>/NN-<id>.de.md` beside the lesson: the same `+++` settings but `title`, the same steps in the same order, the same
+  programs and quiz code, the same answers and as many choices and hints. Only the words change. Code stays as it is, its
+  comments too: the exercise's files are the same in both languages.
+- `course.toml` gets `[de]` with `title`, `about` and `badge`.
+- Each `[[expect]]` of `check.toml` gets `[expect.de]` with `what` and, if it has one, `say`.
+- Menus are named as the German IDE names them: **Erstellen > Übung prüfen**, **Als Projekt öffnen**.
+
+The IDE checks all of this when it reads the courses, and so does a proposal from Claude: a change to a lesson changes its
+translation too.

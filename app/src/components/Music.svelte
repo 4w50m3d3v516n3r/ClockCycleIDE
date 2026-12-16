@@ -215,25 +215,25 @@
 
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
       <div class="patterns scroll" bind:this={grid} tabindex="0" role="grid" aria-label={t.patterns}>
-        <div class="head row">
-          <span class="number"></span>
+        <div class="head row" role="row">
+          <span class="number" role="columnheader"></span>
           {#each [0, 1, 2] as v (v)}
             {@const p = d.patterns[v]}
-            <button
+            <span role="columnheader"><button
               class={["plain", "cell", (d.mute >> v) & 1 && "muted"]}
               title={t.muteTip}
               onclick={(e) => d.toggleMute(v, e.ctrlKey)}
-            >{t.voice(v + 1)} · {p === null || p === undefined ? "–" : p.toString(16).toUpperCase().padStart(2, "0")}</button>
+            >{t.voice(v + 1)} · {p === null || p === undefined ? "–" : p.toString(16).toUpperCase().padStart(2, "0")}</button></span>
           {/each}
         </div>
         {#each { length: d.rows } as _, r (r)}
-          <div class={["row", r % 4 === 0 && "beat", r === d.row && "cursor"]}>
-            <span class="number">{r.toString(16).toUpperCase().padStart(2, "0")}</span>
+          <div class={["row", r % 4 === 0 && "beat", r === d.row && "cursor"]} role="row">
+            <span class="number" role="rowheader">{r.toString(16).toUpperCase().padStart(2, "0")}</span>
             {#each [0, 1, 2] as v (v)}
               {@const text = rowOf(v, r)}
               {@const here = r === d.row && v === d.voice}
               {@const [a, b] = d.mark !== null && v === d.voice ? [Math.min(d.mark, d.row), Math.max(d.mark, d.row)] : [-1, -2]}
-              <span class={["cell", heard[v] === r && "heard", r >= a && r <= b && "marked", (d.mute >> v) & 1 && "muted"]}>
+              <span role="gridcell" class={["cell", heard[v] === r && "heard", r >= a && r <= b && "marked", (d.mute >> v) & 1 && "muted"]}>
                 {#if text !== null}
                   {@const [note, ins, cmd] = parts(text)}
                   {#each [note, ins.charAt(0), ins.charAt(1), cmd.charAt(0), cmd.charAt(1), cmd.charAt(2)] as piece, c (c)}

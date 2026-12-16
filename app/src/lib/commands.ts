@@ -43,6 +43,27 @@ const idle = () => open() && !ide.busy;
 const still = () => idle() && !debug.on;
 /** Help opens in the browser, as Visual Studio's does. */
 const help = (book: "manual" | "hardware") => api.helpShow(book).catch((e) => dialogs.tell(t.help, e));
+
+/** Tools > Connect Claude: what to give Claude Code or Claude Desktop, to copy. */
+async function connectClaude(): Promise<void> {
+  try {
+    const s = await api.mcpServer();
+    const buttons = [
+      { id: "code", label: t.copyClaudeCode },
+      { id: "desktop", label: t.copyClaudeDesktop },
+      { id: "close", label: t.close },
+    ];
+    // It stays open: the person may want both.
+    for (let copied = ""; ; ) {
+      const a = await dialogs.ask(t.connectClaude, t.connectClaudeText(s.path) + copied, buttons);
+      if (a !== "code" && a !== "desktop") return;
+      await navigator.clipboard.writeText(a === "code" ? s.claudeCode : s.claudeDesktop);
+      copied = `\n\n${a === "code" ? t.copiedClaudeCode : t.copiedClaudeDesktop}`;
+    }
+  } catch (e) {
+    await dialogs.tell(t.connectClaude, e);
+  }
+}
 const debugging = () => open() && debug.on;
 const stopped = () => open() && debug.isStopped;
 /** An Ultimate can't go step by step. */
@@ -428,6 +449,7 @@ const c = {
 
   setup: { label: m.setup, enabled: () => ide.page !== "setup", run: () => (ide.page = "setup") },
   restartRust: { label: m.restartRust, enabled: open, run: () => language.restart() },
+  connectClaude: { label: m.connectClaude, run: () => connectClaude() },
 
   nextTab: { label: m.nextTab, keys: ["ctrl+tab"], enabled: moreTabs, run: () => ide.nextTab(1) },
   previousTab: { label: m.previousTab, keys: ["ctrl+shift+tab"], enabled: moreTabs, run: () => ide.nextTab(-1) },
@@ -495,7 +517,7 @@ const always: Submenu[] = [
       ...[c.toggleBreakpoint, c.switchBreakpoint, c.editBreakpoint, c.newBreakpoint, c.deleteBreakpoints, "-", c.onlyOurs, c.interrupts] as const,
     ],
   },
-  { label: m.toolsMenu, items: () => [c.setup, c.restartRust] },
+  { label: m.toolsMenu, items: () => [c.setup, c.restartRust, "-", c.connectClaude] },
   { label: m.windowMenu, items: () => [c.nextTab, c.previousTab, c.closeAll, ...openFiles()] },
   { label: m.helpMenu, items: () => [c.viewHelp, c.hardware, c.sdkReference, c.courses, "-", c.about] },
 ];
@@ -570,6 +592,9 @@ export const menus = (): Submenu[] =>
         : songs()
           ? always.toSpliced(4, 0, musicMenu)
           : always;
+
+/** Each menu bar there can be, for the test that every letter is underlined once. */
+export const allMenuBars = (): Submenu[][] => [always, ...[spriteMenu, mapMenu, imageMenu, musicMenu].map((x) => always.toSpliced(4, 0, x))];
 
 /** The tracker's own bar. */
 export const musicToolbar = (): (Command | "-")[] => [

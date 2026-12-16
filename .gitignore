@@ -8,3 +8,4 @@ node_modules/
 /app/src/engine/
 # Claude's proposals for lessons wait here until somebody accepts or rejects them in the IDE.
 /courses/.proposals/
+/app/src-tauri/binaries/

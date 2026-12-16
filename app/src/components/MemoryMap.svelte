@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   import { hex, thousands } from "../lib/format";
   import { ide } from "../lib/ide.svelte";
   import { t } from "../lib/strings";
@@ -23,7 +24,7 @@
 </script>
 
 {#if p}
-  <div class="scroll all">
+  <div class="scroll all" use:scrolls>
     {#if p.problems.length}
       <ul class="problems">{#each p.problems as x, i (i)}<li>{x}</li>{/each}</ul>
     {:else}

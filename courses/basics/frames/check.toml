@@ -9,6 +9,9 @@ show = "color"
 frame = 90
 same_since = 60
 say = "The border changed between frame 60 and frame 90: it should change only once a second, every 50 frames. Now it is {value}."
+[expect.de]
+what = "der Rahmen"
+say = "Der Rahmen hat sich zwischen Frame 60 und Frame 90 geändert: Er soll sich nur einmal pro Sekunde ändern, alle 50 Frames. Jetzt ist er {value}."
 
 [[expect]]
 what = "the border"
@@ -17,6 +20,9 @@ mask = 15
 show = "color"
 changed_since = 60
 say = "The border should have a new colour a second later, but it is still {value}."
+[expect.de]
+what = "der Rahmen"
+say = "Der Rahmen sollte eine Sekunde später eine neue Farbe haben, ist aber immer noch {value}."
 
 [[expect]]
 what = "the background"
@@ -24,3 +30,5 @@ at = "$d021"
 mask = 15
 show = "color"
 equals = 0
+[expect.de]
+what = "der Hintergrund"

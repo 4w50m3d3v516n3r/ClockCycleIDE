@@ -2,3 +2,8 @@ title = "Making Music"
 about = "The SID, the C64's sound chip: its voices, their notes and how loud they are from moment to moment."
 order = 3
 badge = "SID Kid"
+
+[de]
+title = "Musik machen"
+about = "Der SID, der Soundchip des C64: seine Stimmen, ihre Noten und wie laut sie von Moment zu Moment sind."
+badge = "SID-Kid"

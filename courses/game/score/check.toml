@@ -7,3 +7,6 @@ what = "the score"
 text = "Score: 00030"
 row = 0
 say = "After three bounces row 0 should show \"Score: 00030\", but it shows \"{value}\"."
+[expect.de]
+what = "der Punktestand"
+say = "Nach drei Sprüngen sollte Zeile 0 „Score: 00030“ zeigen, zeigt aber „{value}“."

@@ -6,6 +6,9 @@ at = "$d41c"
 frame = 15
 between = [200, 255]
 say = "While the note is held, at frame 15, voice 3's envelope ($D41C) should be above 200, but it is {value}."
+[expect.de]
+what = "die Hüllkurve von Stimme 3"
+say = "Solange die Note gehalten wird, bei Frame 15, sollte die Hüllkurve von Stimme 3 ($D41C) über 200 sein, ist aber {value}."
 
 [[expect]]
 what = "voice 3's envelope"
@@ -13,3 +16,6 @@ at = "$d41c"
 frame = 60
 equals = 0
 say = "Voice 3's envelope ($D41C) should be 0 at frame 60: the note ends at frame 25 and fades out in a fifth of a second. It is {value}."
+[expect.de]
+what = "die Hüllkurve von Stimme 3"
+say = "Die Hüllkurve von Stimme 3 ($D41C) sollte bei Frame 60 auf 0 sein: Die Note endet bei Frame 25 und klingt in einer Fünftelsekunde aus. Sie ist {value}."

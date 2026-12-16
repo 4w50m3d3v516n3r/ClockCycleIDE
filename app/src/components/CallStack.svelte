@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   import { debug } from "../lib/debug.svelte";
   import { hex } from "../lib/format";
   import { ide } from "../lib/ide.svelte";
@@ -7,7 +8,7 @@
   const frames = $derived(debug.stopped?.frames ?? []);
 </script>
 
-<div class={["scroll all", !debug.isStopped && "old"]}>
+<div class={["scroll all", !debug.isStopped && "old"]} use:scrolls>
   {#each frames as f, i (i)}
     <button class={["plain", !f.ours && "quiet"]} aria-current={debug.frame === i} disabled={!debug.isStopped} onclick={() => debug.showFrame(i)} title={f.guess ? t.guessTip : (f.file ?? "")}>
       <span class="mark">{debug.frame === i ? (i ? "↪" : "➜") : ""}</span>

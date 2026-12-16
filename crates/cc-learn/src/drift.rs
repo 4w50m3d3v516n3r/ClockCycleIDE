@@ -88,14 +88,14 @@ pub fn check(lib: &Library, only: &[String], host: &Host, vice: &Path, job: &Job
         let vice_dir = temp.path().join(format!("{id}-vice"));
         let _ = std::fs::create_dir_all(&vice_dir);
         // As the learner begins: it builds, and there is something left to do.
-        match build(host, &dir, job).and_then(|prg| crate::run_check(vice, &prg, check, &vice_dir).map_err(|x| x.to_string())) {
+        match build(host, &dir, job).and_then(|prg| crate::run_check(vice, &prg, check, &vice_dir, crate::Language::En).map_err(|x| x.to_string())) {
             Ok(o) if o.iter().all(|o| o.ok) => say(format!("{}: the exercise's start passes its check already", e.file), true),
             Ok(_) => say(format!("{}: the exercise's start builds and fails its check", e.file), false),
             Err(x) => say(format!("{}: the exercise's start: {x}", e.file), true),
         }
         // With the solution, it passes.
         let solved = library::put_files(&dir, id, &files.solution).and_then(|()| build(host, &dir, job));
-        match solved.and_then(|prg| crate::run_check(vice, &prg, check, &vice_dir).map_err(|x| x.to_string())) {
+        match solved.and_then(|prg| crate::run_check(vice, &prg, check, &vice_dir, crate::Language::En).map_err(|x| x.to_string())) {
             Ok(o) if o.iter().all(|o| o.ok) => say(format!("{}: the solution passes", e.file), false),
             Ok(o) => {
                 let wrong: Vec<&str> = o.iter().filter(|o| !o.ok).map(|o| o.message.as_str()).collect();

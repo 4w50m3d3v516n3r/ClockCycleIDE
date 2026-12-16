@@ -4,8 +4,9 @@
 //! ```text
 //! courses/
 //!   basics/
-//!     course.toml          title, about, order, badge
-//!     01-hello.md          a lesson (see lesson.rs)
+//!     course.toml          title, about, order, badge; [de] title, about, badge in German
+//!     01-hello.md          a lesson (see lesson.rs), in English
+//!     01-hello.de.md       the same lesson in German: the same id, steps, programs, quizzes' answers
 //!     hello/               its exercise, named by the lesson's id:
 //!       src/main.rs          the program the learner begins with
 //!       check.toml           what it must do (see check.rs)
@@ -17,8 +18,9 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::Language;
 use crate::check::Check;
-use crate::lesson::{self, Lesson};
+use crate::lesson::{self, Kind, Lesson};
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -27,6 +29,16 @@ struct CourseFile {
     about: String,
     order: u32,
     /// What the learner earns when every lesson is done.
+    badge: String,
+    /// The texts in German.
+    de: Option<CourseText>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CourseText {
+    title: String,
+    about: String,
     badge: String,
 }
 
@@ -53,6 +65,8 @@ pub struct Entry {
 #[derive(Clone, Debug, Default)]
 pub struct Library {
     pub root: PathBuf,
+    /// The language of the texts. A lesson without a translation stays English.
+    pub language: Language,
     pub courses: Vec<Course>,
     /// Files that couldn't be read, and lessons that contradict each other: "basics/01-hello.md: ...".
     pub problems: Vec<String>,
@@ -71,9 +85,27 @@ pub struct Files {
 /// The file in a project that says which lesson it belongs to.
 pub const MARK: &str = "lesson.toml";
 
+/// A lesson's translation, which must fit the original.
+struct Translation {
+    language: Language,
+    file: String,
+    lesson: Lesson,
+    original: Lesson,
+    course: String,
+    course_translated: bool,
+}
+
 impl Library {
+    /// In English.
     pub fn open(root: &Path) -> Library {
-        let mut lib = Library { root: root.to_path_buf(), ..Library::default() };
+        Library::open_in(root, Language::En)
+    }
+
+    /// In a language: the translations where they are, and English where they aren't. All translations are read and
+    /// checked in any language.
+    pub fn open_in(root: &Path, language: Language) -> Library {
+        let mut lib = Library { root: root.to_path_buf(), language, ..Library::default() };
+        let mut translations = Vec::new();
         let Ok(dirs) = std::fs::read_dir(root) else {
             lib.problems.push(format!("{}: there are no courses there", root.display()));
             return lib;
@@ -92,21 +124,61 @@ impl Library {
                     continue;
                 }
             };
-            let mut files: Vec<PathBuf> =
-                std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|d| d.path()).filter(|p| p.extension().is_some_and(|e| e == "md")).collect();
+            // `01-hello.md`; `01-hello.de.md` is its translation.
+            let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .map(|d| d.path())
+                .filter(|p| p.extension().is_some_and(|e| e == "md") && p.file_stem().is_some_and(|s| !s.to_string_lossy().contains('.')))
+                .collect();
             files.sort();
             let mut lessons = Vec::new();
             for f in files {
                 let file = format!("{id}/{}", f.file_name().unwrap_or_default().to_string_lossy());
-                match std::fs::read_to_string(&f).map_err(|e| e.to_string()).and_then(|t| lesson::parse(&t)) {
-                    Ok(lesson) => lessons.push(Entry { lesson, file }),
-                    Err(e) => lib.problems.push(format!("{file}: {e}")),
+                let original = match std::fs::read_to_string(&f).map_err(|e| e.to_string()).and_then(|t| lesson::parse(&t)) {
+                    Ok(l) => l,
+                    Err(e) => {
+                        lib.problems.push(format!("{file}: {e}"));
+                        continue;
+                    }
+                };
+                let mut shown = Entry { lesson: original.clone(), file };
+                for l in Language::TRANSLATIONS {
+                    let name = f.with_extension(format!("{}.md", l.code()));
+                    if !name.is_file() {
+                        continue;
+                    }
+                    let file = format!("{id}/{}", name.file_name().unwrap_or_default().to_string_lossy());
+                    match std::fs::read_to_string(&name).map_err(|e| e.to_string()).and_then(|t| lesson::parse(&t)) {
+                        Ok(lesson) => {
+                            let fits = differences(&original, &lesson).is_empty();
+                            if l == language && fits {
+                                shown = Entry { lesson: lesson.clone(), file: file.clone() };
+                            }
+                            translations.push(Translation {
+                                language: l,
+                                file,
+                                lesson,
+                                original: original.clone(),
+                                course: id.clone(),
+                                course_translated: settings.de.is_some(),
+                            });
+                        }
+                        Err(e) => lib.problems.push(format!("{file}: {e}")),
+                    }
                 }
+                lessons.push(shown);
             }
-            lib.courses.push(Course { id, title: settings.title, about: settings.about, order: settings.order, badge: settings.badge, lessons });
+            let (title, about, badge) = match (&settings.de, language) {
+                (Some(d), Language::De) => (d.title.clone(), d.about.clone(), d.badge.clone()),
+                _ => (settings.title, settings.about, settings.badge),
+            };
+            lib.courses.push(Course { id, title, about, order: settings.order, badge, lessons });
         }
         lib.courses.sort_by_key(|c| c.order);
         lib.validate();
+        lib.validate_translations(&translations);
         lib
     }
 
@@ -127,6 +199,31 @@ impl Library {
     pub fn files(&self, id: &str) -> Result<Files, String> {
         let dir = self.exercise_dir(id).ok_or_else(|| format!("there is no lesson \"{id}\""))?;
         files_in(&dir)
+    }
+
+    /// A translation must be the same lesson: the same steps, programs and answers, and the exercise's check and
+    /// the course need its texts. Its code must be in the programs, as the original's.
+    fn validate_translations(&mut self, all: &[Translation]) {
+        for t in all {
+            for d in differences(&t.original, &t.lesson) {
+                self.problems.push(format!("{}: {d}", t.file));
+            }
+            if !t.course_translated {
+                self.problems.push(format!("{}: {}/course.toml needs [{}] title, about and badge", t.file, t.course, t.language.code()));
+            }
+            let mut programs: Vec<String> = t.original.programs().map(str::to_string).collect();
+            if t.original.exercise().is_some()
+                && let Ok(f) = self.files(&t.original.front.id)
+            {
+                if let Some(c) = &f.check {
+                    for e in c.expect.iter().filter(|e| e.de.is_none()) {
+                        self.problems.push(format!("{}: check.toml needs [expect.{}] for \"{}\"", t.file, t.language.code(), e.what));
+                    }
+                }
+                programs.extend(f.start.iter().chain(&f.solution).filter(|(p, _)| p.ends_with(".rs")).map(|(_, b)| String::from_utf8_lossy(b).into_owned()));
+            }
+            self.problems.extend(code_not_in(&t.file, &t.lesson, &programs));
+        }
     }
 
     /// What doesn't fit together: ids twice, lessons required that don't exist, exercises without their
@@ -168,17 +265,48 @@ impl Library {
                     Err(x) => problems.push(format!("{}: {x}", e.file)),
                 }
             }
-            let code = |line: &str| line.split("//").next().unwrap_or("").trim().to_string();
-            let lines: HashSet<String> = programs.iter().flat_map(|p| p.lines().map(code)).collect();
-            for s in l.snippets() {
-                let c = code(s);
-                if !c.is_empty() && !c.contains("...") && !lines.contains(&c) {
-                    problems.push(format!("{}: this line isn't in the lesson's programs: {c}", e.file));
-                }
-            }
+            problems.extend(code_not_in(&e.file, l, &programs));
         }
         self.problems.extend(problems);
     }
+}
+
+/// Lines of code in a lesson's text that aren't in its programs.
+fn code_not_in(file: &str, l: &Lesson, programs: &[String]) -> Vec<String> {
+    let code = |line: &str| line.split("//").next().unwrap_or("").trim().to_string();
+    let lines: HashSet<String> = programs.iter().flat_map(|p| p.lines().map(code)).collect();
+    l.snippets()
+        .into_iter()
+        .map(code)
+        .filter(|c| !c.is_empty() && !c.contains("...") && !lines.contains(c))
+        .map(|c| format!("{file}: this line isn't in the lesson's programs: {c}"))
+        .collect()
+}
+
+/// Where a translation isn't the same lesson as the original: only the words may differ.
+fn differences(original: &Lesson, t: &Lesson) -> Vec<String> {
+    let (a, b) = (&original.front, &t.front);
+    let mut v = Vec::new();
+    if (&a.id, &a.sdk, &a.requires, a.minutes) != (&b.id, &b.sdk, &b.requires, b.minutes) {
+        v.push("id, sdk, requires and minutes must be the original's".to_string());
+    }
+    if original.steps.len() != t.steps.len() {
+        v.push(format!("it has {} steps, the original {}", t.steps.len(), original.steps.len()));
+        return v;
+    }
+    for (n, (x, y)) in original.steps.iter().zip(&t.steps).enumerate() {
+        let same = match (&x.kind, &y.kind) {
+            (Kind::Text, Kind::Text) => true,
+            (Kind::Program { code: p }, Kind::Program { code: q }) => p == q,
+            (Kind::Quiz(p), Kind::Quiz(q)) => (p.ask, p.answer, p.choices.len(), &p.code) == (q.ask, q.answer, q.choices.len(), &q.code),
+            (Kind::Exercise(p), Kind::Exercise(q)) => p.hints.len() == q.hints.len(),
+            _ => false,
+        };
+        if !same {
+            v.push(format!("step {} (\"{}\") isn't the original's: the same kind, program, answer and number of hints", n + 1, y.title));
+        }
+    }
+    v
 }
 
 /// An exercise's folder: the start, the solution over it, the check.
@@ -305,6 +433,49 @@ mod tests {
         assert!(all.contains("basics/02-again.md: the id \"red\" is there twice"), "{all}");
         assert!(all.contains("requires \"nothing\""), "{all}");
         assert!(all.contains("isn't in the lesson's programs: vic::BORDER.write(Color::Blue);"), "{all}");
+    }
+
+    #[test]
+    fn a_lesson_in_german() {
+        let d = library();
+        let r = d.path();
+        write(
+            r,
+            "basics/course.toml",
+            "title = \"Basics\"\nabout = \"x\"\norder = 1\nbadge = \"Starter\"\n[de]\ntitle = \"Grundlagen\"\nabout = \"y\"\nbadge = \"Anfänger\"\n",
+        );
+        write(r, "basics/01-red.de.md", &LESSON.replace("title = \"Red\"", "title = \"Rot\"").replace("Think.", "Denk nach.").replace("Do it", "Mach es"));
+        write(
+            r,
+            "basics/red/check.toml",
+            "frames = 50\n[[expect]]\nwhat = \"the border\"\nat = \"$d020\"\nmask = 15\nequals = 2\n[expect.de]\nwhat = \"der Rahmen\"\n",
+        );
+        let en = Library::open(r);
+        assert_eq!(en.problems, Vec::<String>::new());
+        assert_eq!(en.lessons().count(), 1, "the translation is no lesson of its own");
+        assert_eq!(en.find("red").unwrap().1.lesson.front.title, "Red");
+        let de = Library::open_in(r, Language::De);
+        assert_eq!(de.problems, Vec::<String>::new());
+        let (c, e) = de.find("red").unwrap();
+        assert_eq!(
+            (c.title.as_str(), c.badge.as_str(), e.file.as_str(), e.lesson.front.title.as_str()),
+            ("Grundlagen", "Anfänger", "basics/01-red.de.md", "Rot")
+        );
+    }
+
+    #[test]
+    fn a_translation_must_be_the_same_lesson() {
+        let d = library();
+        let r = d.path();
+        write(r, "basics/01-red.de.md", &LESSON.replace("minutes = 5", "minutes = 6").replace("Color::Red", "Color::Green"));
+        let de = Library::open_in(r, Language::De);
+        let all = de.problems.join("\n");
+        assert!(all.contains("01-red.de.md: id, sdk, requires and minutes"), "{all}");
+        assert!(all.contains("course.toml needs [de]"), "{all}");
+        assert!(all.contains("check.toml needs [expect.de] for \"the border\""), "{all}");
+        assert!(all.contains("01-red.de.md: this line isn't in the lesson's programs: vic::BORDER.write(Color::Green);"), "{all}");
+        // What doesn't fit isn't shown: the learner gets the original.
+        assert_eq!(de.find("red").unwrap().1.file, "basics/01-red.md");
     }
 
     #[test]

@@ -23,8 +23,9 @@ const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const INSTRUCTIONS: &str = "ClockCycleIDE: an IDE for Commodore 64 programs in Rust, on the C64 SDK. Its lessons are Markdown \
 files with steps; exercises have a check that runs in VICE. Read a lesson with learning_read before you change it; \
 courses/README.md in the courses folder describes the format of lessons, quizzes and checks. learning_update \
-and learning_create don't change lessons: they leave a proposal that a person reviews in the IDE (Help > Courses). When the SDK \
-changes, call sdk_inventory and docs_check_drift, then propose updates for what broke.";
+and learning_create don't change lessons: they leave a proposal that a person reviews in the IDE (Help > Courses). Every lesson \
+is also in German (01-x.de.md, [de] in course.toml, [expect.de] in check.toml): a change to a lesson changes its translation \
+in the same proposal. When the SDK changes, call sdk_inventory and docs_check_drift, then propose updates for what broke.";
 
 /// What the IDE keeps in its settings, as far as this server needs it.
 #[derive(Clone, Debug, Default, serde::Deserialize)]

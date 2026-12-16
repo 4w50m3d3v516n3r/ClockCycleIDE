@@ -127,17 +127,23 @@ impl Progress {
     }
 
     pub fn badges(&self, lib: &Library) -> Vec<Badge> {
+        let l = lib.language;
         let mut v = vec![
-            Badge { name: "First Check".into(), why: "An exercise passed its check".into(), earned: self.lessons.values().any(|d| d.passed) },
             Badge {
-                name: "Sharp Eye".into(),
-                why: "Ten quizzes right at the first try".into(),
+                name: l.pick("First Check", "Erster Check").into(),
+                why: l.pick("An exercise passed its check", "Eine Übung hat ihren Check bestanden").into(),
+                earned: self.lessons.values().any(|d| d.passed),
+            },
+            Badge {
+                name: l.pick("Sharp Eye", "Scharfes Auge").into(),
+                why: l.pick("Ten quizzes right at the first try", "Zehn Quizfragen beim ersten Versuch richtig").into(),
                 earned: self.lessons.values().flat_map(|d| d.quizzes.values()).filter(|a| a.right && a.tries == 1).count() >= 10,
             },
         ];
         for c in &lib.courses {
             let all = !c.lessons.is_empty() && c.lessons.iter().all(|l| self.is_done(lib, &l.lesson.front.id));
-            v.push(Badge { name: c.badge.clone(), why: format!("Every lesson of \"{}\"", c.title), earned: all });
+            let why = l.pick(format!("Every lesson of \"{}\"", c.title), format!("Alle Lektionen von „{}“", c.title));
+            v.push(Badge { name: c.badge.clone(), why, earned: all });
         }
         v
     }

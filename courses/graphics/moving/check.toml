@@ -8,6 +8,9 @@ field = "x"
 frame = 30
 changed_since = 20
 say = "The bird doesn't move: its X is {value} at frame 20 and at frame 30."
+[expect.de]
+what = "das X von Sprite 0"
+say = "Der Vogel bewegt sich nicht: Sein X ist {value} bei Frame 20 und bei Frame 30."
 
 [[expect]]
 what = "sprite 0's shape"
@@ -17,6 +20,9 @@ field = "shape"
 frame = 25
 changed_since = 20
 say = "The bird doesn't flap its wings: it shows the same shape at frame 20 and at frame 25."
+[expect.de]
+what = "die Form von Sprite 0"
+say = "Der Vogel schlägt nicht mit den Flügeln: Er zeigt bei Frame 20 und bei Frame 25 dieselbe Form."
 
 [[expect]]
 what = "sprite 0"
@@ -24,6 +30,9 @@ sprite = 0
 field = "on"
 equals = 1
 say = "At frame 220 the bird should be back on the screen, on its second way, but it is gone."
+[expect.de]
+what = "Sprite 0"
+say = "Bei Frame 220 sollte der Vogel wieder auf dem Bildschirm sein, auf seinem zweiten Weg, aber er ist weg."
 
 [[expect]]
 what = "sprite 0's X"
@@ -31,3 +40,6 @@ sprite = 0
 field = "x"
 between = [24, 180]
 say = "At frame 220 the bird should be on its second way, near the left, but its X is {value}."
+[expect.de]
+what = "das X von Sprite 0"
+say = "Bei Frame 220 sollte der Vogel auf seinem zweiten Weg sein, nahe links, aber sein X ist {value}."

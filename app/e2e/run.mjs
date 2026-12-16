@@ -8,6 +8,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -44,7 +45,11 @@ function variables() {
 }
 const environment = variables();
 
+/** How long each start took until the menu bar could be used, in ms. */
+const startups = [];
+
 async function start() {
+  const began = Date.now();
   const app = spawn(APP, [], {
     env: {
       ...environment,
@@ -69,6 +74,8 @@ async function start() {
       browser.on("disconnected", () => noise.push(`disconnected after ${process.uptime()} s`));
       page.on("pageerror", (e) => noise.push(String(e)));
       page.on("console", (m) => m.type() === "error" && noise.push(m.text()));
+      await page.getByRole("menubar").getByRole("menuitem").first().waitFor();
+      startups.push(Date.now() - began);
       return { app, ended, browser, page, noise };
     } catch (e) {
       if (i > 60) throw e;
@@ -98,6 +105,19 @@ async function crash() {
 }
 
 const shot = async (page, name) => SHOTS && page.screenshot({ path: join(SHOTS, `${name}.png`) });
+
+// WCAG 2.1 A and AA, as axe-core checks them in the real window. What it finds is collected and named at the end.
+const axe = readFileSync(join(dirname(fileURLToPath(import.meta.resolve("axe-core"))), "axe.min.js"), "utf8");
+const barriers = [];
+async function accessible(page, where) {
+  // Through the debugging protocol: the page's own rules for scripts don't apply.
+  await page.evaluate(axe);
+  const found = await page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] });
+    return r.violations.map((v) => `${v.id} (${v.impact}): ${v.help}: ${v.nodes.slice(0, 4).map((n) => n.target.join(" ")).join(" | ")}`);
+  });
+  barriers.push(...found.map((f) => `${where}: ${f}`));
+}
 /** Not every call to the page has a time limit of its own. A step that hangs must fail, not wait forever. */
 const STEP_MINUTES = 6;
 let watchdog;
@@ -123,7 +143,29 @@ try {
   let { page } = now;
   await page.getByRole("heading", { name: "Setup" }).waitFor();
   await page.getByText("Choose the folder of the C64 SDK.").waitFor();
-  await shot(page, "1-setup");
+  await shot(page, "1-setup"); await accessible(page, "1-setup");
+
+  step("in German: the menus, the courses, the language in Setup");
+  await crash();
+  const settingsFile = join(config, "settings.json");
+  writeFileSync(settingsFile, JSON.stringify({ sdk: SDK, vice: VICE ?? null, projects, courses, language: "de" }));
+  now = await start();
+  page = now.page;
+  await page.getByRole("menubar").getByRole("menuitem", { name: "Datei", exact: true }).waitFor();
+  await menu(page, "Hilfe", "Kurse");
+  const lektionen = page.getByRole("region", { name: "Lektionen" });
+  await lektionen.getByText("C64 & SDK: Grundlagen").first().waitFor();
+  await lektionen.getByRole("button", { name: "Weiter: Dein erstes Programm" }).click();
+  await lektionen.getByRole("button", { name: "4. Welcher Teil?" }).click();
+  await lektionen.getByText("Was macht vic::BACKGROUND0.write(Color::Black) schwarz?").waitFor();
+  await shot(page, "33-german"); await accessible(page, "33-german");
+  await menu(page, "Extras", "Einrichtung");
+  assert.equal(await page.locator("#language").inputValue(), "de");
+  await page.locator("#language").selectOption("");
+  for (let i = 0; JSON.parse(readFileSync(settingsFile, "utf8")).language !== null; i++) {
+    assert(i < 50, "the language wasn't saved");
+    await new Promise((r) => setTimeout(r, 100));
+  }
 
   step("settings from before: a new project");
   await crash();
@@ -139,9 +181,13 @@ try {
   await menu(page, "View");
   await page.getByRole("menubar").getByRole("menuitemcheckbox", { name: "Lessons" }).click();
   await page.getByRole("region", { name: "Lessons" }).waitFor({ state: "detached" });
+  // Claude's MCP server is beside the IDE. Copying isn't tried: the clipboard belongs to the person at this PC.
+  await menu(page, "Tools", "Connect Claude");
+  await page.locator("dialog").getByText(/cc-mcp\.exe/).waitFor();
+  await page.locator("dialog").getByRole("button", { name: "Close", exact: true }).click();
   await menu(page, "File", "New Project");
   await page.locator("label:has(input[value=hello]) img").waitFor();
-  await shot(page, "2-new");
+  await shot(page, "2-new"); await accessible(page, "2-new");
   // The gallery: the examples in two groups, each with its picture.
   await page.getByText("Examples: demo effects").scrollIntoViewIfNeeded();
   await page.locator("label:has(input[value='example:fli'])").waitFor().catch(() => {});
@@ -161,7 +207,7 @@ try {
   assert(existsSync(join(projects, "hello-c64/build/hello-c64.prg")));
   await page.getByRole("tab", { name: "Size" }).click();
   await page.getByText("What takes the space").waitFor();
-  await shot(page, "3-running");
+  await shot(page, "3-running"); await accessible(page, "3-running");
 
   step("rust-analyzer gets ready and knows the SDK");
   await page.locator("#rust").filter({ hasText: "ready" }).waitFor({ timeout: 180_000 });
@@ -327,7 +373,7 @@ try {
   await page.keyboard.press("F10");
   await stopped("Stopped");
   await waitForLine("vic::BORDER.write(Color::Blue)");
-  await shot(page, "11-debugger");
+  await shot(page, "11-debugger"); await accessible(page, "11-debugger");
   const first = await currentText();
   await page.keyboard.press("F10");
   for (let i = 0; (await currentText()) === first; i++) {
@@ -372,7 +418,7 @@ try {
     assert(i < 100, "the step went nowhere");
     await page.waitForTimeout(100);
   }
-  await shot(page, "12-disassembly");
+  await shot(page, "12-disassembly"); await accessible(page, "12-disassembly");
   await page.getByRole("button", { name: "Close Disassembly" }).click();
 
   step("the debugger: the chips, the processor's history, the graphics, the debug information");
@@ -396,7 +442,7 @@ try {
     return new Set(Array.from({ length: d.length / 4 }, (_, i) => d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2])).size;
   });
   assert(colours >= 2, `the screen has ${colours} colours`);
-  await shot(page, "12b-graphics");
+  await shot(page, "12b-graphics"); await accessible(page, "12b-graphics");
   const png = join(dir, "screen.png");
   // The backend, as the button's file dialog would call it.
   await page.evaluate((file) => window.__TAURI_INTERNALS__.invoke("debug_save_screen", { file, palette: "colodore" }), png);
@@ -405,7 +451,7 @@ try {
   await page.getByRole("heading", { name: "What the debug information lacks" }).waitFor();
   await page.getByText("How calls use the stack (.debug_frame)").waitFor();
   await page.getByRole("table", { name: "Modules" }).getByRole("row").nth(1).waitFor();
-  await shot(page, "12c-modules");
+  await shot(page, "12c-modules"); await accessible(page, "12c-modules");
   await page.getByRole("tab", { name: "Output" }).click();
   await page.getByText("The debug information lacks this").first().waitFor();
   await page.getByRole("tab", { name: "Locals" }).click();
@@ -419,7 +465,7 @@ try {
   const form = page.locator("dialog");
   await form.getByLabel("Stop", { exact: true }).selectOption("raster");
   await form.getByLabel("Line of the picture").fill("120");
-  await shot(page, "13-breakpoint");
+  await shot(page, "13-breakpoint"); await accessible(page, "13-breakpoint");
   await form.getByRole("button", { name: "OK" }).click();
   await form.waitFor({ state: "detached" });
   await page.keyboard.press("F5");
@@ -663,7 +709,7 @@ try {
   await page.keyboard.press("Shift+Period");
   assert.equal(await saved(), text);
   await page.keyboard.press("Enter");
-  await shot(page, "14-sprites");
+  await shot(page, "14-sprites"); await accessible(page, "14-sprites");
   await page.keyboard.press("Enter");
   // With the keyboard alone.
   // A picture of it, and back as another sprite. Without the menu: the system's dialog would open on somebody's screen.
@@ -683,7 +729,7 @@ try {
   await page.getByText("8 of the C64's 8 sprites").waitFor();
   await page.getByRole("button", { name: "Put SPACE_SHIP on the stage" }).click();
   await page.getByText("10 sprites on the lines 20 to 40. The C64 shows 8 on a line.").waitFor();
-  await shot(page, "16-stage");
+  await shot(page, "16-stage"); await accessible(page, "16-stage");
   // The stage takes its size a moment after the message below it changes.
   let box = null;
   for (let was = undefined; JSON.stringify(box) !== JSON.stringify(was); await page.waitForTimeout(200)) {
@@ -883,7 +929,7 @@ fn start() {
   await page.keyboard.press("Tab");
   world = await savedWorld();
   assert(world.includes('(name: "COIN", fields: [(name: "value", type: U8)]),') && /\(kind: "COIN", x: 13\d, y: 15\d, values: \{"value": 5\}\),/.test(world), world);
-  await shot(page, "18-map-editor");
+  await shot(page, "18-map-editor"); await accessible(page, "18-map-editor");
   await menu(page, "View", "Error List");
   await shot(page, "18b-errors");
   // As the C64 shows it, moved to the right with the arrow keys.
@@ -896,7 +942,7 @@ fn start() {
   await page.keyboard.up("ArrowRight");
   const where = Number((await page.locator(".preview p").innerText()).match(/(\d+), 0$/)?.[1]);
   assert(where > 0 && where <= 480 - 304, `the preview is at ${where}`);
-  await shot(page, "19-preview");
+  await shot(page, "19-preview"); await accessible(page, "19-preview");
   await page.keyboard.press("Escape");
   await mapView.waitFor();
   // The menu, and the keys of the map editor once.
@@ -1034,7 +1080,7 @@ fn start() {
   assert.equal(pictureRows(pictureText)[20], "1".repeat(160), "the line");
   assert(new Set(pictureRows(pictureText).join("")).size > 4, "the photo is there");
   await page.getByText("Every field keeps to the C64's rules.").waitFor();
-  await shot(page, "22-image-editor");
+  await shot(page, "22-image-editor"); await accessible(page, "22-image-editor");
   // In hires, with the dialog.
   await menu(page, "Image", "Convert to Another Mode…");
   const convertBox = page.locator("dialog[open]");
@@ -1042,7 +1088,7 @@ fn start() {
   await convertBox.locator("label", { hasText: /^Dither(?! strength)/ }).locator("select").selectOption("floydSteinberg");
   await convertBox.getByRole("status").filter({ hasText: "On the C64" }).waitFor();
   await page.waitForTimeout(300);
-  await shot(page, "23-convert");
+  await shot(page, "23-convert"); await accessible(page, "23-convert");
   await convertBox.getByRole("button", { name: "Take it" }).click();
   await convertBox.waitFor({ state: "detached" });
   pictureText = await savedPicture();
@@ -1226,7 +1272,7 @@ fn start() {
   const cycles = Number(/(\d+) cycles/.exec(await raster.innerText())[1]);
   assert(cycles > 100 && cycles < 3000, `${cycles} cycles`);
   const sizes = /(\d+) player, (\d+) song/.exec(await page.getByText(/bytes from \$A000/).innerText()).slice(1).map(Number);
-  await shot(page, "26-tracker");
+  await shot(page, "26-tracker"); await accessible(page, "26-tracker");
   await page.keyboard.press("Escape");
   await page.getByText("When something plays").waitFor({ timeout: 5000 }).catch(() => {});
   // A sound effect from a preset.
@@ -1235,7 +1281,7 @@ fn start() {
   await page.getByRole("button", { name: "New sound effect" }).click();
   await page.getByRole("button", { name: "2: EXPLOSION" }).waitFor();
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  await shot(page, "27-effects");
+  await shot(page, "27-effects"); await accessible(page, "27-effects");
   // The menu, and the keys of the tracker once.
   once(await letters(page.getByRole("menubar")), "menu bar with Music");
   await page.getByRole("menubar").getByRole("menuitem", { name: "Music", exact: true }).click();
@@ -1327,7 +1373,7 @@ fn start() {
   await page.getByRole("button", { name: "Stop", exact: true }).first().waitFor();
   await page.getByRole("button", { name: "Analyse", exact: true }).click();
   await page.getByRole("region", { name: "What the player does" }).waitFor({ timeout: 30_000 });
-  await shot(page, "29-sid-player");
+  await shot(page, "29-sid-player"); await accessible(page, "29-sid-player");
   await player.locator(".close").click();
   await player.waitFor({ state: "detached" });
   // The formats, from the tracker's menu.
@@ -1367,7 +1413,7 @@ fn start() {
   await status(page, "not yet as the lesson asks", 240_000);
   await lessons.getByText("The border should be red (2), but it is light blue (14).").waitFor();
   await lessons.locator(".hints li").first().waitFor();
-  await shot(page, "31-lessons");
+  await shot(page, "31-lessons"); await accessible(page, "31-lessons");
   // Corrected, as the person would do it.
   writeFileSync(exercise, readFileSync(join(courses, "basics/first-program/solution/src/main.rs"), "utf8"));
   // The file in the editor is unchanged: back in the window, the IDE takes the new one.
@@ -1404,7 +1450,7 @@ fn start() {
   await lessons.getByRole("button", { name: "Review" }).click();
   const review = page.getByRole("region", { name: "Proposed change: first-program" });
   await review.locator(".monaco-diff-editor").waitFor();
-  await shot(page, "32-review");
+  await shot(page, "32-review"); await accessible(page, "32-review");
   await review.getByRole("button", { name: "Accept" }).click();
   await review.waitFor({ state: "detached" });
   assert.equal(readFileSync(lessonFile, "utf8"), lessonAfter);
@@ -1419,8 +1465,10 @@ fn start() {
     assert(i < 50, "it wasn't saved");
     await new Promise((r) => setTimeout(r, 100));
   }
+  assert.deepEqual(barriers, [], `barriers for people who use a screen reader, the keyboard or a magnifier:\n${barriers.join("\n")}`);
   // Exit closes the window: that may be heard already.
   assert.equal(now.noise.filter((n) => n !== "the page closed" && !n.startsWith("disconnected after")).join("\n"), "");
+  console.log(`started in ${startups.join(", ")} ms`);
   console.log("ok");
 } catch (e) {
   if (now) {

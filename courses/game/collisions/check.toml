@@ -8,6 +8,9 @@ field = "on"
 frame = 50
 equals = 1
 say = "The bird should be there before the ball reaches it, at frame 50, but it is gone."
+[expect.de]
+what = "der Vogel"
+say = "Der Vogel sollte da sein, bevor der Ball ihn erreicht, bei Frame 50, aber er ist weg."
 
 [[expect]]
 what = "the bird"
@@ -15,3 +18,6 @@ sprite = 1
 field = "on"
 equals = 0
 say = "The ball has met the bird: the bird should be gone at frame 150, but it is still there."
+[expect.de]
+what = "der Vogel"
+say = "Der Ball hat den Vogel getroffen: Der Vogel sollte bei Frame 150 weg sein, ist aber noch da."

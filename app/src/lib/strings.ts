@@ -1,4 +1,6 @@
-// All texts of the window. Another language is another object of the same shape.
+// All texts of the window. Another language is another object of the same shape: strings.de.ts.
+import { de } from "./strings.de";
+
 const en = {
   app: "ClockCycleIDE",
   ok: "OK",
@@ -252,6 +254,7 @@ const en = {
     toolsMenu: "&Tools",
     setup: "&Setup…",
     restartRust: "&Restart Rust Help",
+    connectClaude: "&Connect Claude…",
 
     windowMenu: "&Window",
     nextTab: "&Next File",
@@ -337,6 +340,13 @@ const en = {
   menuBar: "Menu bar",
   editor: "Editor",
   toolbar: "Toolbar",
+  connectClaude: "Connect Claude",
+  connectClaudeText: (path: string) =>
+    `Claude can build and run your projects, look into VICE and propose changes to lessons through the IDE's MCP server:\n${path}\n\nFor Claude Code, copy the command and run it in a terminal. For Claude Desktop, copy the lines into %APPDATA%\\Claude\\claude_desktop_config.json and start it again. The manual's chapter "Claude" says more.`,
+  copyClaudeCode: "Copy for Claude Code",
+  copyClaudeDesktop: "Copy for Claude Desktop",
+  copiedClaudeCode: "The command for Claude Code is on the clipboard.",
+  copiedClaudeDesktop: "The lines for Claude Desktop are on the clipboard.",
   aboutText: (v: string) => `Version ${v}\nFree software under the GNU General Public License, version 3 or later.`,
   goToLine: (last: number) => `Go to line (1–${last})`,
 
@@ -890,6 +900,8 @@ const en = {
   proposals: (n: number) => (n === 1 ? "Claude proposes a change to a lesson" : `Claude proposes changes to ${n} lessons`),
   review: "Review",
   reviewTitle: (lesson: string) => `Proposed change: ${lesson}`,
+  reviewNow: "As it is",
+  reviewProposed: "As Claude proposes it",
   accept: "Accept",
   reject: "Reject",
   problemsInCourses: "Problems in the courses",
@@ -898,6 +910,33 @@ const en = {
   coursesChoose: "Choose the folder of the courses",
   coursesOwnButton: "Use the IDE's own",
   coursesAbout: "Lessons come from here. Those who write lessons choose the repository's courses folder: Claude's proposals go there too.",
+  language: "Language",
+  languageAbout: "Menus, dialogs and lessons. The IDE starts in it next time.",
+  languageAuto: "As Windows",
+  languageNames: { en: "English", de: "Deutsch" },
 } as const;
 
-export const t = en;
+/** The same shape with any words: `as const` makes each text its own type. */
+type Words<T> = T extends string
+  ? string
+  : T extends (...a: infer A) => infer R
+    ? (...a: A) => Words<R>
+    : T extends readonly (infer U)[]
+      ? readonly Words<U>[]
+      : { readonly [K in keyof T]: Words<T[K]> };
+export type Strings = Words<typeof en>;
+
+export const LANGUAGES = ["en", "de"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+/** The texts of the language chosen at the start. Modules read them when they are loaded: main.ts chooses first. */
+export const t: Strings = { ...en };
+
+/** The language chosen in Setup, else Windows'; what isn't known is English. */
+export function chooseLanguage(chosen: string | null, windows = navigator.language): Language {
+  const code = (chosen ?? windows).slice(0, 2).toLowerCase();
+  const l: Language = code === "de" ? "de" : "en";
+  Object.assign(t, l === "de" ? de : en);
+  if (typeof document !== "undefined") document.documentElement.lang = l;
+  return l;
+}

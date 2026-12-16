@@ -4,20 +4,27 @@
 builds and runs projects, looks into VICE, exports assets, runs the gallery and keeps the lessons up to date with the SDK. It
 speaks JSON-RPC on its standard input and output and uses the same crates as the IDE: what it builds is what the IDE builds.
 
-## Building it
+## Where it is
+
+The installer puts it beside the IDE: `%LOCALAPPDATA%\ClockCycleIDE\cc-mcp.exe`, with the courses and the tool host (the Linux
+half of every build) in the same folder. **Tools > Connect Claude** in the IDE shows the path and copies the command for Claude
+Code or the lines for Claude Desktop.
+
+It needs what the IDE needs (WSL with the compiler, the SDK, VICE 3.10) and takes them from the IDE's settings in
+`%APPDATA%\com.clockcycle.ide\settings.json`: set the IDE up first (**Tools > Setup**).
+
+To build it from the repository:
 
 ```powershell
 cargo build --release -p cc-mcp
 ```
 
-The program is `target\release\cc-mcp.exe`. It needs what the IDE needs (WSL with the compiler, the SDK, VICE 3.10) and takes
-them from the IDE's settings in `%APPDATA%\com.clockcycle.ide\settings.json`: set the IDE up first (**Tools > Setup**). The tool
-host, the Linux half of every build, comes from `app\src-tauri\resources\cc-toolhost` in the repository it was built in
-(`scripts\build-toolhost.ps1`).
+That one is `target\release\cc-mcp.exe`. It takes the courses and the tool host from the repository it was built in
+(`app\src-tauri\resources\cc-toolhost`, from `scripts\build-toolhost.ps1`).
 
 | Argument | What |
 |---|---|
-| `--courses DIR` | The courses to read and propose changes to. Default: the folder chosen in the IDE's Setup, else the repository's `courses` |
+| `--courses DIR` | The courses to read and propose changes to. Default: the folder chosen in the IDE's Setup, else the repository's `courses` when it was built there, else those beside it |
 | `--settings DIR` | Another folder with a `settings.json`, as the IDE writes it |
 | `--toolhost FILE` | Another `cc-toolhost` |
 | `api-snapshot` | Instead of the server: writes `courses/sdk-api.txt`, the SDK's public items that the lessons are written against |
@@ -25,7 +32,7 @@ host, the Linux half of every build, comes from `app\src-tauri\resources\cc-tool
 ## Claude Code
 
 ```powershell
-claude mcp add clockcycle -- C:\src\ClockCycleIDE\target\release\cc-mcp.exe
+claude mcp add clockcycle -- "$env:LOCALAPPDATA\ClockCycleIDE\cc-mcp.exe"
 ```
 
 With `--scope project` the server is in the project's `.mcp.json` for everybody who works on it. `claude mcp list` shows whether
@@ -39,7 +46,7 @@ In `%APPDATA%\Claude\claude_desktop_config.json`:
 {
   "mcpServers": {
     "clockcycle": {
-      "command": "C:\\src\\ClockCycleIDE\\target\\release\\cc-mcp.exe",
+      "command": "C:\\Users\\you\\AppData\\Local\\ClockCycleIDE\\cc-mcp.exe",
       "args": []
     }
   }

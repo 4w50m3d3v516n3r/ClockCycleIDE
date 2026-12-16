@@ -146,10 +146,13 @@
         </div>
       {/if}
       <div class="bottom">
-        <div class="panels" role="tablist" tabindex="-1" onkeydown={(e) => (ide.panel = arrows(e, panels, panel))}>
-          {#each panels as p (p.id)}
-            <button role="tab" id="tab-{p.id}" aria-selected={panel === p.id} tabindex={panel === p.id ? 0 : -1} class="plain" onclick={() => (ide.panel = p.id)}>{p.label}</button>
-          {/each}
+        <div class="strip">
+          <div class="panels" role="tablist" tabindex="-1" onkeydown={(e) => (ide.panel = arrows(e, panels, panel))}>
+            {#each panels as p (p.id)}
+              <button role="tab" id="tab-{p.id}" aria-selected={panel === p.id} tabindex={panel === p.id ? 0 : -1} class="plain" onclick={() => (ide.panel = p.id)}>{p.label}</button>
+            {/each}
+          </div>
+          <!-- Beside the tabs, not among them: it isn't one. -->
           <button class="plain close" title={t.close} aria-label="{t.close} {t.panels}" onclick={() => ide.changeView({ panels: false })}>×</button>
         </div>
         <div class="content" role="tabpanel" aria-labelledby="tab-{panel}">
@@ -193,9 +196,12 @@
   .tab .close { padding: 0 10px 0 4px; }
   .tab .close:hover { color: #fff; }
   .empty { position: absolute; inset: 40% 0 auto; text-align: center; }
-  .panels { display: flex; flex: none; gap: 2px; padding: 3px 8px; }
+  /* Narrow, the tabs take a second row: each stays reachable, and the × beside them too. */
+  .panels { display: flex; flex: none; flex-wrap: wrap; gap: 2px; padding: 3px 8px; }
   .panels button { padding: 2px 8px; white-space: nowrap; color: var(--quiet); }
-  .panels .close { margin-left: auto; }
+  .strip { display: flex; flex: none; }
+  .strip .panels { flex: 1; min-width: 0; }
+  .strip .close { align-self: flex-start; padding: 2px 8px; margin: 3px 8px 3px 0; color: var(--quiet); }
   .panels button[aria-selected="true"] { color: var(--text); background: var(--hover); }
   .content { flex: 1; min-height: 0; }
 </style>

@@ -8,6 +8,9 @@ field = "y"
 frame = 300
 changed_since = 296
 say = "The ball should still be bouncing at frame 300, but it lies still: its Y is {value}."
+[expect.de]
+what = "das Y des Balls"
+say = "Der Ball sollte bei Frame 300 noch springen, liegt aber still: Sein Y ist {value}."
 
 [[expect]]
 what = "the ball's Y"
@@ -16,3 +19,6 @@ field = "y"
 frame = 300
 between = [50, 221]
 say = "The ball should stay between the screen's top and the floor, but its Y is {value}."
+[expect.de]
+what = "das Y des Balls"
+say = "Der Ball sollte zwischen dem oberen Rand des Bildschirms und dem Boden bleiben, aber sein Y ist {value}."

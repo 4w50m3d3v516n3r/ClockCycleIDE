@@ -83,7 +83,7 @@ pub struct LibraryShown {
 #[tauri::command(async)]
 pub fn learn_library(app: AppHandle, s: S) -> R<LibraryShown> {
     let folder = courses_dir(&app, &s);
-    let lib = Library::open(&folder);
+    let lib = Library::open_in(&folder, *s.ui_language.lock().unwrap());
     let (states, badges, next, done) = with_progress(&s, |p| {
         let done: Vec<String> = lib.lessons().filter(|(_, l)| p.is_done(&lib, &l.lesson.front.id)).map(|(_, l)| l.lesson.front.id.clone()).collect();
         (p.courses(&lib), p.badges(&lib), p.next(&lib), done)
@@ -145,7 +145,7 @@ pub struct LessonShown {
 }
 
 fn library(app: &AppHandle, s: &crate::State) -> Library {
-    Library::open(&courses_dir(app, s))
+    Library::open_in(&courses_dir(app, s), *s.ui_language.lock().unwrap())
 }
 
 fn shown(lib: &Library, id: &str, p: &Progress) -> R<LessonShown> {
@@ -292,7 +292,7 @@ pub fn learn_check(app: AppHandle, s: S, built: cc_proto::Built) -> R<Checked> {
     let vice = cc_learn::machine::vice_program(s.config.get().vice.as_deref()).map_err(text)?;
     let host = host(&app, &s)?;
     let temp = tempfile::tempdir().map_err(text)?;
-    let outcomes = cc_learn::run_check(&vice, &host.to_local(&built.prg), &check, temp.path()).map_err(text)?;
+    let outcomes = cc_learn::run_check(&vice, &host.to_local(&built.prg), &check, temp.path(), lib.language).map_err(text)?;
     let passed = outcomes.iter().all(|o| o.ok);
     let all_hints = lib.find(&id).and_then(|(_, e)| e.lesson.exercise().map(|(_, x)| x.hints.clone())).unwrap_or_default();
     let (hints, badges) = with_progress(&s, |p| {

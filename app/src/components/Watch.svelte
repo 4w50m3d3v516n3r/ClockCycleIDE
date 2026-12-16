@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   import { debug, type Row } from "../lib/debug.svelte";
   import { t } from "../lib/strings";
   import Variables from "./Variables.svelte";
@@ -30,7 +31,7 @@
   }
 </script>
 
-<div class={["scroll all", debug.state === "running" && "old"]}>
+<div class={["scroll all", debug.state === "running" && "old"]} use:scrolls>
   <Variables {rows} onrename={rename} />
   <input bind:value={text} placeholder={t.addWatch} aria-label={t.addWatch} onkeydown={(e) => e.key === "Enter" && add()} onblur={add} />
 </div>

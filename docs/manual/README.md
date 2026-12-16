@@ -4,6 +4,15 @@ ClockCycleIDE is for writing Commodore 64 programs in Rust, with the C64 SDK. Th
 the editor, building, running in VICE, the debugger, the editors for sprites, maps, pictures and music, the examples, the lessons,
 and what Claude can do with the IDE.
 
+## Installing
+
+`ClockCycleIDE_<version>_x64-setup.exe` installs the IDE for you alone, without administrator rights, in
+`%LOCALAPPDATA%\ClockCycleIDE`, with an entry in the Start menu. With it come the manual, the C64's hardware reference, the
+courses and `cc-mcp.exe`, the server for [Claude](#claude). Windows 11 has the WebView2 that the window needs; on Windows 10 the
+installer downloads it if it is missing. **Settings > Apps** removes the IDE again; your projects and settings stay.
+
+What the IDE needs besides comes in [Setup](#setup): Linux in WSL, the compiler, the SDK and VICE.
+
 ## Setup
 
 At its first start the IDE shows what it needs and what is missing. You find this page again under **Tools > Setup**.
@@ -14,6 +23,15 @@ At its first start the IDE shows what it needs and what is missing. You find thi
 | **Compiler** | Turns Rust into a program for the C64. | Click **Download and install**. It needs about 1.2 GB on the disk. You can cancel and go on later. |
 | **C64 SDK** | The library for screen, sprites, sound and disk. | Click **Choose…** and take the SDK's folder. The IDE only reads it. |
 | **VICE** | The emulator that runs your programs. | Get version 3.10 or newer from vice-emu.sourceforge.io, unpack it anywhere, click **Choose…** and take its folder. An older VICE can stay beside it. |
+
+Below them:
+
+- **Language**: English or Deutsch for menus, dialogs and lessons, or **As Windows**. The IDE starts in it next time. This
+  manual and the hardware reference are in English.
+
+  ![The IDE in German, with a lesson](pictures/german.png)
+
+- **Courses**: where the lessons come from (see [Lessons](#lessons)).
 
 VICE gets its own settings from the IDE. They begin as a copy of yours; your own VICE stays as it is. They are in
 `%APPDATA%\com.clockcycle.ide\vice.ini`: delete the file, and the next start copies yours again. Whatever ROMs you have chosen,
@@ -69,7 +87,8 @@ plasma, VSP and AGSP, vector lines.
 
 ## Lessons
 
-**Help > Courses** opens the lessons on the right, also on the start page before any project; **View > Lessons** shows and hides them. Five courses teach the C64 and
+**Help > Courses** opens the lessons on the right, also on the start page before any project; **View > Lessons** shows and hides them.
+The lessons are in English and in German, as the IDE's [language](#setup). Five courses teach the C64 and
 the SDK from the first program on: *C64 & SDK Basics*, *Graphics & Sprites*, *Making Music*, *Your First Game* and *Raster Tricks
 & Demo Effects*. **Continue** goes on where you stopped. A course lists its lessons with their time; a lesson you need first is
 named, but nothing is locked.
@@ -107,7 +126,15 @@ you change; **Use the IDE's own** goes back.
 
 The IDE comes with an MCP server, `cc-mcp`, for Claude Code, Claude Desktop and other programs that speak the Model Context
 Protocol. With it Claude can build and run your projects, look at what VICE shows and at the C64's memory, export assets, run the
-examples and check the lessons against the SDK. `docs/MCP.md` in the repository says how to set it up and what each tool does.
+examples and check the lessons against the SDK.
+
+**Tools > Connect Claude** shows where `cc-mcp.exe` is and copies what Claude needs:
+
+- **Copy for Claude Code**: a command, `claude mcp add clockcycle -- "…\cc-mcp.exe"`. Run it once in a terminal.
+- **Copy for Claude Desktop**: lines for `%APPDATA%\Claude\claude_desktop_config.json`. Put them into the file (or merge
+  them with the `mcpServers` there), then start Claude Desktop again.
+
+`cc-mcp` uses the IDE's settings: set the IDE up first. `docs/MCP.md` in the repository says what each tool does.
 
 ## The editor
 
@@ -836,13 +863,16 @@ button to see its name.
 | **Music** | Only while the tracker is in front: playing, patterns, tunes, instruments, sound effects, voices, MIDI, export |
 | **Build** | Build without running, check a lesson's exercise, stop a build |
 | **Debug** | Starting a program with and without the debugger, steps, breakpoints, and the debugger's windows |
-| **Tools** | Setup, starting the Rust help anew |
+| **Tools** | Setup with the language, starting the Rust help anew, connecting Claude |
 | **Window** | The open files |
 | **Help** | This manual, the C64's hardware, the SDK's reference: in the browser; the courses |
 
 With the keyboard: Alt and the underlined letter open a menu, for example Alt+F for **File**. Then the underlined letters or the
 arrow keys go on, Enter chooses, and Escape closes. Alt alone goes to the menu bar. A click with the right button on a file or
 in the editor opens a menu with what fits there.
+
+Tab reaches every window, also those that only show something, such as **Size** or **Output**; the arrow keys then scroll them.
+Lists, tabs and the tracker's patterns tell a screen reader what they are and what is chosen.
 
 ## Keys
 

@@ -422,10 +422,12 @@
     </section>
 
     <section class="middle">
-      <div class="maps" role="tablist" aria-label={t.maps}>
-        {#each w.maps as m, i (i)}
-          <button role="tab" class="plain" aria-selected={d.map === i} onclick={() => d.chooseMap(i)}>{m.name}</button>
-        {/each}
+      <div class="maps">
+        <div class="items" role="tablist" aria-label={t.maps}>
+          {#each w.maps as m, i (i)}
+            <button role="tab" class="plain" aria-selected={d.map === i} onclick={() => d.chooseMap(i)}>{m.name}</button>
+          {/each}
+        </div>
         <button class="plain add" onclick={() => d.addMap(false)}>+ {t.oneMap}</button>
       </div>
       {#if d.previewing}
@@ -475,8 +477,8 @@
             <canvas use:picture={{ source: d.pictures[i], size: Math.max(1, Math.floor(32 / Math.max(tw, th))) }}></canvas>
           </button>
         {/each}
-        <button class="plain add" title={plain(t.menu.newTile)} onclick={() => d.addTile(false)}>+</button>
       </div>
+      <button class="plain add" title={plain(t.menu.newTile)} onclick={() => d.addTile(false)}>+ {t.tile}</button>
       {#if d.nowTile}
         <label>{t.name}<input value={d.nowTile.name} onchange={renameTile} spellcheck="false" /></label>
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions, a11y_no_interactive_element_to_noninteractive_role -->
@@ -550,6 +552,7 @@
   .dots { cursor: crosshair; touch-action: none; align-self: flex-start; }
   .middle { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; min-width: 0; min-height: 0; }
   .maps { display: flex; gap: 2px; padding: 4px 8px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .maps .items { display: flex; gap: 2px; }
   .maps button { padding: 2px 10px; font-family: var(--mono); font-size: 12px; flex: none; }
   .maps [aria-selected="true"] { background: var(--hover); border-color: var(--accent); }
   .mapbox { position: relative; min-height: 0; overflow: hidden; background: var(--field); }
@@ -584,5 +587,6 @@
   .kind select { max-width: 110px; }
   .small { font-size: 12px; }
   .add { color: var(--quiet); }
+  .right > .add { align-self: flex-start; }
   .message { grid-column: 1 / -1; grid-row: 1 / -1; align-self: center; justify-self: center; text-align: center; display: grid; gap: 8px; padding: 20px; }
 </style>

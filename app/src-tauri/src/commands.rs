@@ -70,6 +70,50 @@ fn tool_host(app: &AppHandle) -> R<PathBuf> {
     if dev.exists() { Ok(dev) } else { Err(format!("{} is missing: install the IDE again", p.display())) }
 }
 
+/// The MCP server for Claude, and what to give Claude so that it starts it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct McpServer {
+    path: PathBuf,
+    claude_code: String,
+    claude_desktop: String,
+}
+
+/// The window says which language it speaks: lessons and checks follow it.
+#[tauri::command]
+pub fn language_set(s: S, code: String) {
+    *s.ui_language.lock().unwrap() = cc_learn::Language::from_code(&code);
+}
+
+/// Tools > Connect Claude: the installer puts `cc-mcp` beside the IDE; while the IDE is being developed it is in `target`.
+#[tauri::command]
+pub fn mcp_server() -> R<McpServer> {
+    let exe = std::env::current_exe().map_err(text)?;
+    let name = if cfg!(windows) { "cc-mcp.exe" } else { "cc-mcp" };
+    let path = exe
+        .parent()
+        .map(|d| d.join(name))
+        .filter(|p| p.is_file())
+        .or_else(|| Some(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/release").join(name)).filter(|p| p.is_file()))
+        .ok_or("cc-mcp is missing: install the IDE again (while developing: cargo build --release -p cc-mcp)")?;
+    let path = dunce(path);
+    let desktop = serde_json::json!({ "mcpServers": { "clockcycle": { "command": path, "args": [] } } });
+    Ok(McpServer {
+        claude_code: format!("claude mcp add clockcycle -- \"{}\"", path.display()),
+        claude_desktop: serde_json::to_string_pretty(&desktop).map_err(text)?,
+        path,
+    })
+}
+
+/// Without `..` and without Windows' `\\?\`, as a person would write it.
+fn dunce(p: PathBuf) -> PathBuf {
+    let p = p.canonicalize().unwrap_or(p);
+    match p.to_str().and_then(|s| s.strip_prefix(r"\\?\")) {
+        Some(s) if !s.starts_with("UNC") => PathBuf::from(s),
+        _ => p,
+    }
+}
+
 pub(crate) fn host(app: &AppHandle, s: &State) -> R<Host> {
     let sdk = s.config.get().sdk.ok_or("the IDE doesn't know yet where the SDK is")?;
     Ok(Host { place: place(s)?, program: tool_host(app)?, sdk })

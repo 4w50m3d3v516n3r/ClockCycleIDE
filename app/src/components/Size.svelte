@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   import { aboutPart, hex, thousands } from "../lib/format";
   import { ide } from "../lib/ide.svelte";
   import { t } from "../lib/strings";
@@ -20,7 +21,7 @@
 </script>
 
 {#if m}
-  <div class="scroll all">
+  <div class="scroll all" use:scrolls>
     <section>
       <h3>{t.memory} <small class="quiet">{t.memoryMap(hex(m.start), hex(m.limit - 1))}</small></h3>
       <div class="bar" role="img" aria-label={segments.map((s) => `${s.label}: ${bytes(s)}`).join(", ")}>

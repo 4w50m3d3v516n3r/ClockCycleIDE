@@ -6,6 +6,9 @@ at = "$d011"
 mask = 32
 equals = 32
 say = "The VIC isn't in bitmap mode: bit 5 of $D011 is off. Does the program show the picture?"
+[expect.de]
+what = "der Bitmap-Modus"
+say = "Der VIC ist nicht im Bitmap-Modus: Bit 5 von $D011 ist aus. Zeigt das Programm das Bild?"
 
 [[expect]]
 what = "multicolour"
@@ -13,3 +16,6 @@ at = "$d016"
 mask = 16
 equals = 16
 say = "The VIC isn't in multicolour: bit 4 of $D016 is off. Does the program show the picture?"
+[expect.de]
+what = "Multicolor"
+say = "Der VIC ist nicht in Multicolor: Bit 4 von $D016 ist aus. Zeigt das Programm das Bild?"

@@ -1,7 +1,7 @@
 {
   "name": "clockcycle-ide",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -27,6 +27,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^22.20.8",
+    "axe-core": "^4.14.1",
     "playwright-core": "^1.66.0",
     "svelte": "^5.61.0",
     "svelte-check": "^4.8.0",

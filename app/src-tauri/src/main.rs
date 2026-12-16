@@ -27,6 +27,8 @@ pub struct State {
     pub debugger: Mutex<Option<std::sync::Arc<cc_debug::Session>>>,
     /// The standard one of the Linux systems in WSL, once it is known.
     pub standard_linux: Mutex<Option<String>>,
+    /// The window's language, as it chose it from the settings or from Windows' language.
+    pub ui_language: Mutex<cc_learn::Language>,
     pub language: language_server::Server,
     /// The photo that the window converts, and the number of its newest question.
     pub photo: Mutex<Option<std::sync::Arc<assets::Photo>>>,
@@ -55,6 +57,7 @@ fn main() {
                 running: Mutex::default(),
                 debugger: Mutex::default(),
                 standard_linux: Mutex::default(),
+                ui_language: Mutex::default(),
                 language: language_server::Server::default(),
                 photo: Mutex::default(),
                 converting: Default::default(),
@@ -74,6 +77,8 @@ fn main() {
             commands::environment,
             commands::config_get,
             commands::config_set,
+            commands::mcp_server,
+            commands::language_set,
             commands::install_compiler,
             commands::help_show,
             commands::sdk_reference,

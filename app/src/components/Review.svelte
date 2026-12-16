@@ -24,6 +24,9 @@
     const old = models;
     models = [monaco.editor.createModel(f.now, language(f.path)), monaco.editor.createModel(f.proposed, language(f.path))];
     diff.setModel({ original: models[0]!, modified: models[1]! });
+    // Monaco 0.58 forgets originalAriaLabel and modifiedAriaLabel when the diff view's options change: each half gets its own.
+    diff.getOriginalEditor().updateOptions({ ariaLabel: t.reviewNow });
+    diff.getModifiedEditor().updateOptions({ ariaLabel: t.reviewProposed });
     for (const m of old) m.dispose();
   });
 

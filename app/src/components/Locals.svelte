@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   import { debug, type Row } from "../lib/debug.svelte";
   import { t } from "../lib/strings";
   import Variables from "./Variables.svelte";
@@ -14,7 +15,7 @@
   });
 </script>
 
-<div class={["scroll all", !debug.isStopped && "old"]}>
+<div class={["scroll all", !debug.isStopped && "old"]} use:scrolls>
   {#if all.problem}<p class="quiet">{all.problem}</p>{/if}
   {#if !all.problem && !all.locals.length}<p class="quiet">{t.noLocals}</p>{/if}
   <Variables rows={all.locals} />

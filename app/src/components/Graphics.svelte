@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   // What the C64 shows at the stop: VICE's picture, the eight sprites and the characters, from its memory.
   import { save } from "@tauri-apps/plugin-dialog";
   import { api, type Graphics, type Screen } from "../lib/api";
@@ -90,7 +91,7 @@
   }
 </script>
 
-<div class={["scroll all", !debug.isStopped && "old"]}>
+<div class={["scroll all", !debug.isStopped && "old"]} use:scrolls>
   {#if problem}
     <p class="quiet">{problem}</p>
   {:else if !g}

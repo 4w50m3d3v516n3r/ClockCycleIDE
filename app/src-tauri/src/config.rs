@@ -23,6 +23,8 @@ pub struct Config {
     pub font_size: Option<u32>,
     /// The courses, if not the IDE's own: for those who write lessons, the repository's.
     pub courses: Option<PathBuf>,
+    /// "en" or "de"; none: Windows' language. It changes when the IDE starts next.
+    pub language: Option<String>,
 }
 
 impl Config {

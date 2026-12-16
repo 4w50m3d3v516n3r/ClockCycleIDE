@@ -195,12 +195,14 @@
       {/each}
     </div>
 
-    <div class="list scroll" role="listbox" aria-label={t.sprites}>
-      {#each d.sheet.sprites as s, i (i)}
-        <button role="option" aria-selected={d.sprite === i} class="plain" onclick={() => d.choose(i)}>
-          <Shape sheet={d.sheet} look={s} frame={s.frames[0]!} size={1} /><span>{s.name}</span>
-        </button>
-      {/each}
+    <div class="list scroll">
+      <div class="items" role="listbox" aria-label={t.sprites}>
+        {#each d.sheet.sprites as s, i (i)}
+          <button role="option" aria-selected={d.sprite === i} class="plain" onclick={() => d.choose(i)}>
+            <Shape sheet={d.sheet} look={s} frame={s.frames[0]!} size={1} /><span>{s.name}</span>
+          </button>
+        {/each}
+      </div>
       <button class="plain add" onclick={() => d.addSprite(false)}>+ {t.newSprite}</button>
     </div>
 
@@ -271,12 +273,14 @@
         </label>
       </div>
 
-      <div class="frames scroll" role="listbox" aria-label={t.frames} aria-orientation="horizontal">
-        {#each d.now.frames as f, i (i)}
-          <button role="option" aria-selected={shown === i} class="plain" onclick={() => d.choose(d.sprite, i)}>
-            <Shape sheet={d.sheet} look={d.now} frame={i === d.frame && d.preview ? (d.overlay ? [f[0], d.preview] : [d.preview, f[1]]) : f} size={2} /><span>{i + 1}</span>
-          </button>
-        {/each}
+      <div class="frames scroll">
+        <div class="items" role="listbox" aria-label={t.frames} aria-orientation="horizontal">
+          {#each d.now.frames as f, i (i)}
+            <button role="option" aria-selected={shown === i} class="plain" onclick={() => d.choose(d.sprite, i)}>
+              <Shape sheet={d.sheet} look={d.now} frame={i === d.frame && d.preview ? (d.overlay ? [f[0], d.preview] : [d.preview, f[1]]) : f} size={2} /><span>{i + 1}</span>
+            </button>
+          {/each}
+        </div>
         <button class="plain add" title={t.newFrameTip} onclick={() => d.addFrame(true)}>+ {t.newFrame}</button>
       </div>
     {:else}
@@ -292,6 +296,7 @@
   .bar button[aria-pressed="true"] { background: var(--hover); border-color: var(--accent); }
   .gap { width: 1px; height: 18px; background: var(--line); margin: 0 5px; }
   .list { grid-row: 2 / 4; border-right: 1px solid var(--line); padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+  .list .items { display: flex; flex-direction: column; gap: 2px; }
   .list button { display: flex; align-items: center; gap: 8px; padding: 4px 6px; text-align: left; flex: none; }
   .list span { overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 12px; }
   [role="option"][aria-selected="true"] { background: var(--hover); border-color: var(--accent); }
@@ -315,6 +320,7 @@
   .colors .chosen { box-shadow: 0 0 0 2px #fff; }
   .preview { display: grid; place-items: center; height: 96px; border: 1px solid var(--line); border-radius: 4px; flex: none; }
   .frames { grid-column: 2 / 4; border-top: 1px solid var(--line); display: flex; gap: 4px; padding: 6px 8px; align-items: center; }
+  .frames .items { display: flex; gap: 4px; align-items: center; }
   .frames [role="option"] { display: grid; justify-items: center; gap: 2px; padding: 4px; flex: none; font-size: 11px; line-height: 1.2; }
   .message { grid-column: 2 / -1; grid-row: 2; align-self: center; justify-self: center; text-align: center; display: grid; gap: 8px; padding: 20px; }
 </style>

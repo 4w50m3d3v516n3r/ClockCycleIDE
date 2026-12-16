@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { scrolls } from "../lib/scrolls";
   import { ide } from "../lib/ide.svelte";
   import type { Problem } from "../lib/problems";
   import { t } from "../lib/strings";
@@ -7,7 +8,7 @@
   const where = (p: Problem) => (p.file ? `${ide.inProject(p.file) ?? p.file}:${p.line}` : "");
 </script>
 
-<div class="scroll all">
+<div class="scroll all" use:scrolls>
   {#each ide.problems as p, i (i)}
     <button class="plain" onclick={() => ide.openProblem(p)} title={p.rendered}>
       <span class={p.level} aria-label={p.level}>{MARK[p.level]}</span>
