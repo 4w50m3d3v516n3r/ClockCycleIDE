@@ -3,7 +3,7 @@
   Prepares a Windows PC to build and sign ClockCycleIDE's installer, and brings it up to date. Run it again at any time.
 
 .DESCRIPTION
-  Installs or updates, with winget: Git, the GitHub CLI, Node.js 22, Rust (rustup, stable, MSVC, the WebAssembly target),
+  Installs or updates, with winget: Git, the GitHub CLI, Node.js 22 (unless a newer one is there), Rust (rustup, stable, MSVC, the WebAssembly target),
   Visual Studio's C++ build tools and the Windows SDK with signtool. Then it signs in to GitHub if needed, clones or updates
   the repository, downloads the Linux tool host that CI built for the same commit (no WSL needed) and installs the window's
   packages. At the end it lists the code-signing certificates it sees, with the thumbprint for release.ps1.
@@ -82,10 +82,24 @@ if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
 winget --version
 
 # --- The tools ------------------------------------------------------------------------------------------------------
-Write-Step "Git, GitHub CLI, Node.js 22, rustup"
+Write-Step "Git, GitHub CLI, Node.js, rustup"
 Install-Package "Git.Git" "Git"
 Install-Package "GitHub.cli" "GitHub CLI"
-Install-Package "OpenJS.NodeJS.22" "Node.js 22"
+# The window's build (Vite) needs Node.js 22.12 or newer. A newer one that is there stays: Node's installer refuses to put an
+# older version over it.
+Update-Path
+$nodeVersion = $null
+if (Get-Command node -ErrorAction SilentlyContinue) {
+  try { $nodeVersion = [version]((node --version).Trim().TrimStart("v") -replace "-.*$", "") } catch { $nodeVersion = $null }
+}
+if ($nodeVersion -and $nodeVersion -ge [version]"22.12.0") {
+  Write-Host "Node.js $nodeVersion is there: 22.12 or newer is enough"
+  & winget list --id OpenJS.NodeJS.22 --exact --accept-source-agreements --disable-interactivity | Out-Null
+  if ($LASTEXITCODE -eq 0) { Install-Package "OpenJS.NodeJS.22" "Node.js 22" }
+} else {
+  if ($nodeVersion) { Write-Host "Node.js $nodeVersion is too old" }
+  Install-Package "OpenJS.NodeJS.22" "Node.js 22"
+}
 Install-Package "Rustlang.Rustup" "rustup"
 Update-Path
 
