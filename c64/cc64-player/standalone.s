@@ -1,10 +1,12 @@
 ; A song from ClockCycleIDE's tracker as a program of its own: RUN starts it. It puts the player and the song to $A000
-; (under BASIC's ROM, which it switches off), shows the title, and a raster interrupt calls the player each frame.
+; (under BASIC's ROM, which it switches off), shows the title, and a raster interrupt calls the player each frame. With
+; multispeed the KERNAL's interrupt of CIA 1 calls it: the player's init has set its timer.
 ; Keys 1 to 9 choose the tune. The border shows how long the player takes.
 ;
 ; MIT or Apache-2.0, as the player. The IDE assembles it with these from outside:
 ;   song_len   bytes of the player with the song, which follow this program at `data`
 ;   songs      how many tunes
+;   songspeed  calls of the player in each frame
 ; and puts the text to show at `text`, up to `text_end`.
 
 chrout  = $ffd2
@@ -61,13 +63,16 @@ show:   lda text,x
 
         lda #0
         jsr player              ; the first tune
-        lda #$7f                ; no interrupts of CIA 1: the raster's instead
-        sta $dc0d
-        lda $dc0d
         lda #<irq
         sta $0314
         lda #>irq
         sta $0315
+        lda #songspeed
+        cmp #2
+        bcs go                  ; multispeed: CIA 1's timer, as init set it
+        lda #$7f                ; no interrupts of CIA 1: the raster's instead
+        sta $dc0d
+        lda $dc0d
         lda #$1b
         sta $d011
         lda #$30
@@ -75,7 +80,7 @@ show:   lda text,x
         lda #1
         sta $d01a
         sta $d019
-        cli
+go:     cli
 
 keys:   jsr getin
         beq keys

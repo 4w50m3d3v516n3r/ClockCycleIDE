@@ -18,6 +18,8 @@ pub struct Shown {
     pub released: String,
     pub model: Model,
     pub video: Video,
+    pub speed: u8,
+    pub second_sid: Option<u16>,
     pub hard_restart: [u8; 2],
     pub tunes: Vec<TuneShown>,
     pub instruments: Vec<InstrumentShown>,
@@ -32,7 +34,8 @@ pub struct TuneShown {
     pub tempo: u8,
     #[serde(default)]
     pub groove: Vec<u8>,
-    pub voices: [String; 3],
+    /// 3, or 6 with a second SID.
+    pub voices: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -114,6 +117,12 @@ pub enum SongEdit {
         released: String,
         model: Model,
         video: Video,
+        /// Calls of the player in each frame; an older window doesn't send it.
+        #[serde(default)]
+        speed: Option<u8>,
+        /// Voices 4 to 6 on a second SID at this address, or none.
+        #[serde(default, rename = "secondSid")]
+        second_sid: Option<u16>,
         #[serde(rename = "hardRestart")]
         hard_restart: [u8; 2],
     },
@@ -189,11 +198,18 @@ impl Song {
             released: self.released.clone(),
             model: self.model,
             video: self.video,
+            speed: self.speed,
+            second_sid: self.second_sid,
             hard_restart: [self.hard_restart.0, self.hard_restart.1],
             tunes: self
                 .tunes
                 .iter()
-                .map(|t| TuneShown { name: t.name.clone(), tempo: t.tempo, groove: t.groove.clone(), voices: t.voices.clone().map(|v| orders_text(&v)) })
+                .map(|t| TuneShown {
+                    name: t.name.clone(),
+                    tempo: t.tempo,
+                    groove: t.groove.clone(),
+                    voices: t.voices.iter().map(|v| orders_text(v)).collect(),
+                })
                 .collect(),
             instruments: self
                 .instruments
@@ -231,7 +247,33 @@ impl Song {
     pub fn edit(&mut self, edit: SongEdit) -> Result<(), String> {
         let at = |i: usize, len: usize, what: &str| if i < len { Ok(()) } else { Err(format!("there is no {what} {i}")) };
         match edit {
-            SongEdit::Song { title, author, released, model, video, hard_restart } => {
+            SongEdit::Song { title, author, released, model, video, speed, second_sid, hard_restart } => {
+                if let Some(a) = second_sid
+                    && !crate::song::is_second_sid(a)
+                {
+                    return Err(format!("a second SID is at $D420 to $D7E0 or $DE00 to $DFE0, a multiple of $20, not ${a:04X}"));
+                }
+                // With a second SID each tune gets three more voices, on an empty pattern of their own; without it they go.
+                if second_sid.is_some() != self.second_sid.is_some() {
+                    let voices = crate::song::voices_of(second_sid);
+                    if second_sid.is_some() {
+                        if self.patterns.len() == crate::song::PATTERNS {
+                            return Err(format!("the new voices need an empty pattern, and the song has {} already", crate::song::PATTERNS));
+                        }
+                        self.patterns.push(vec![Row::default(); 32]);
+                    }
+                    let empty = vec![Order::Pattern((self.patterns.len() - 1) as u8), Order::Loop(0)];
+                    for t in &mut self.tunes {
+                        t.voices.resize(voices, empty.clone());
+                    }
+                }
+                self.second_sid = second_sid;
+                if let Some(speed) = speed {
+                    if !(1..=crate::song::SPEED).contains(&speed) {
+                        return Err(format!("the speed is 1 to {} calls of the player in each frame", crate::song::SPEED));
+                    }
+                    self.speed = speed;
+                }
                 for (what, text) in [("title", &title), ("author", &author), ("released", &released)] {
                     if text.chars().count() > 32 || text.chars().any(|c| c as u32 > 255 || c.is_control()) {
                         return Err(format!("the {what} is up to 32 letters, without signs that SID files can't hold"));
@@ -245,9 +287,12 @@ impl Song {
                 if value.tempo == 0 || value.groove.len() == 1 || value.groove.len() > crate::song::GROOVE || value.groove.contains(&0) {
                     return Err(format!("the tempo is 1 to 255 frames for each row, or a groove of 2 to {} such values", crate::song::GROOVE));
                 }
-                let mut voices: [Vec<Order>; 3] = Default::default();
+                if value.voices.len() != self.voices() {
+                    return Err(format!("the tune has {} voices", self.voices()));
+                }
+                let mut voices = vec![];
                 for (v, t) in value.voices.iter().enumerate() {
-                    voices[v] = parse_orders(t).map_err(|e| format!("voice {}: {e}", v + 1))?;
+                    voices.push(parse_orders(t).map_err(|e| format!("voice {}: {e}", v + 1))?);
                 }
                 self.tunes[index] = Tune { name: value.name, tempo: value.tempo, groove: value.groove, voices };
             }
@@ -260,14 +305,17 @@ impl Song {
                     None => {
                         // Each voice its own new empty pattern.
                         let first = self.patterns.len();
-                        for _ in 0..3 {
+                        if first + self.voices() > crate::song::PATTERNS {
+                            return Err(format!("a new tune needs {} empty patterns, and the song can have {}", self.voices(), crate::song::PATTERNS));
+                        }
+                        for _ in 0..self.voices() {
                             self.patterns.push(vec![Row::default(); 32]);
                         }
                         Tune {
                             name: "TUNE".into(),
                             tempo: 6,
                             groove: vec![],
-                            voices: std::array::from_fn(|v| vec![Order::Pattern((first + v) as u8), Order::Loop(0)]),
+                            voices: (0..self.voices()).map(|v| vec![Order::Pattern((first + v) as u8), Order::Loop(0)]).collect(),
                         }
                     }
                 };
@@ -617,6 +665,30 @@ mod tests {
 
         let t = edited(&s, SongEdit::AddTune { copy: None }).unwrap();
         assert_eq!((t.tunes[1].name.as_str(), t.patterns.len()), ("TUNE", 6));
+
+        // A second SID: three more voices in each tune, on a new empty pattern; without it they go again.
+        let settings = |second_sid, speed| SongEdit::Song {
+            title: String::new(),
+            author: String::new(),
+            released: String::new(),
+            model: s.model,
+            video: s.video,
+            speed: Some(speed),
+            second_sid,
+            hard_restart: [0, 0],
+        };
+        let two = edited(&s, settings(Some(0xD500), 2)).unwrap();
+        assert_eq!((two.second_sid, two.speed, two.tunes[0].voices.len(), two.patterns.len()), (Some(0xD500), 2, 6, 4));
+        assert_eq!(two.tunes[0].voices[5], [Order::Pattern(3), Order::Loop(0)]);
+        assert_eq!(two.shown().tunes[0].voices.len(), 6);
+        let t = edited(&two, SongEdit::AddTune { copy: None }).unwrap();
+        assert_eq!((t.tunes[1].voices.len(), t.patterns.len()), (6, 10));
+        assert_eq!(edited(&two, settings(None, 1)).unwrap().tunes[0].voices.len(), 3);
+        assert!(edited(&s, settings(Some(0xD401), 1)).unwrap_err().contains("multiple of $20"));
+        assert!(edited(&s, settings(None, 9)).unwrap_err().contains("1 to 8"));
+        let mut tune = two.shown().tunes[0].clone();
+        tune.voices.pop();
+        assert!(edited(&two, SongEdit::Tune { index: 0, value: tune }).unwrap_err().contains("6 voices"));
         let t = edited(&s, SongEdit::AddTune { copy: Some(0) }).unwrap();
         assert_eq!(t.tunes[1].name, "TITLE_2");
         assert!(edited(&s, SongEdit::RemoveTune { index: 0 }).is_err());

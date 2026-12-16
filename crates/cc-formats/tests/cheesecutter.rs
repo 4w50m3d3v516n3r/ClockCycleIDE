@@ -20,10 +20,6 @@ fn cheesecutter_songs() {
         let bytes = std::fs::read(s).unwrap();
         let name = s.file_stem().unwrap().to_string_lossy().to_string();
         let ct = Ct::read(&bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
-        if ct.multiplier > 1 {
-            println!("{name:<36} plays {} times a frame: not compared", ct.multiplier);
-            continue;
-        }
         let imported = match import(&bytes) {
             Ok(i) => i,
             Err(e) => {
@@ -32,7 +28,7 @@ fn cheesecutter_songs() {
                 continue;
             }
         };
-        let a = common::program(LOAD, &ct.program(), INIT, PLAY, FRAMES);
+        let a = common::program(LOAD, &ct.program(), INIT, PLAY, ct.multiplier, FRAMES);
         let b = common::ours(&imported.song, FRAMES);
         let v = common::same(&a, &b);
         // CC_CT_SHOW=name:voice shows the frames of a voice that differ.

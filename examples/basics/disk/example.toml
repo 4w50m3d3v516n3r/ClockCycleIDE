@@ -1,6 +1,6 @@
 title = "Disk I/O"
 about = "Levels loaded from the disk, a high score saved on it"
-order = 8
+order = 9
 level = 2
 
 [disk]

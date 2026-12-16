@@ -12,14 +12,17 @@
   let { d }: { d: MusicDesigner } = $props();
   let grid = $state<HTMLElement>();
   /** Mistakes of the orderlists and the tune, beside their fields. */
-  let wrong = $state<(string | null)[]>([null, null, null, null]);
+  /** For each voice's orderlist; the tune's and song's settings have their own. */
+  let wrong = $state<(string | null)[]>([null, null, null, null, null, null]);
+  let wrongSettings = $state<string | null>(null);
 
   const song = $derived(d.song);
   const tune = $derived(song?.tunes[d.tune]);
   const status = $derived(sound.owner === d ? sound.status : null);
   /** Where each voice is heard, if it is the pattern that is shown. */
+  const voices = $derived(Array.from({ length: d.voices }, (_, v) => v));
   const heard = $derived(
-    [0, 1, 2].map((v) => {
+    voices.map((v) => {
       const p = status?.tune === d.tune ? status.positions[v] : null;
       return p && p.pattern === d.patterns[v] ? p.row : -1;
     }),
@@ -74,7 +77,7 @@
     } else if (onGrid && (stroke === "arrowleft" || stroke === "arrowright")) {
       d.moveColumn(stroke === "arrowleft" ? -1 : 1);
     } else if (onGrid && (stroke === "tab" || stroke === "shift+tab")) {
-      d.goTo((d.voice + (stroke === "tab" ? 1 : 2)) % 3, d.row, 0);
+      d.goTo((d.voice + (stroke === "tab" ? 1 : d.voices - 1)) % d.voices, d.row, 0);
     } else if (stroke === "escape" && d.mark !== null) {
       d.mark = null;
     } else if (target.matches("button") && (stroke === "enter" || stroke === " ")) {
@@ -146,14 +149,14 @@
           </select>
         </label>
         <label>{t.name}
-          <input value={tune.name} onchange={(e) => (wrong[3] = d.setTune({ name: e.currentTarget.value.trim().toUpperCase() }))} spellcheck="false" />
+          <input value={tune.name} onchange={(e) => (wrongSettings = d.setTune({ name: e.currentTarget.value.trim().toUpperCase() }))} spellcheck="false" />
         </label>
         <label title={t.tempoTip}>{t.tempo}
-          <input value={tune.groove?.length ? tune.groove.join(" ") : String(tune.tempo)} onchange={(e) => (wrong[3] = d.setTempo(e.currentTarget.value))} spellcheck="false" />
+          <input value={tune.groove?.length ? tune.groove.join(" ") : String(tune.tempo)} onchange={(e) => (wrongSettings = d.setTempo(e.currentTarget.value))} spellcheck="false" />
         </label>
-        {#if wrong[3]}<p class="bad small">{wrong[3]}</p>{/if}
+        {#if wrongSettings}<p class="bad small">{wrongSettings}</p>{/if}
         <h3>{t.orderlists}</h3>
-        {#each [0, 1, 2] as v (v)}
+        {#each voices as v (v)}
           <div class="voice">
             <span class="quiet small">{t.voice(v + 1)}</span>
             <div class="entries">
@@ -185,7 +188,7 @@
         <h3>{t.songSettings}</h3>
         {#each ["title", "author", "released"] as const as k (k)}
           <label title={t.songInfoTip}>{t.songInfo[k]}
-            <input value={song[k]} maxlength="32" spellcheck="false" onchange={(e) => (wrong[3] = d.setSong({ [k]: e.currentTarget.value }))} />
+            <input value={song[k]} maxlength="32" spellcheck="false" onchange={(e) => (wrongSettings = d.setSong({ [k]: e.currentTarget.value }))} />
           </label>
         {/each}
         <label title={t.chipTip}>{t.chip}
@@ -198,6 +201,27 @@
           <select value={song.video} onchange={(e) => void d.setSong({ video: e.currentTarget.value as "Pal" })}>
             <option value="Pal">PAL, 50 Hz</option>
             <option value="Ntsc">NTSC, 60 Hz</option>
+          </select>
+        </label>
+        <label title={t.speedTip}>{t.speed}
+          <select value={song.speed} onchange={(e) => void d.setSong({ speed: Number(e.currentTarget.value) })}>
+            {#each [1, 2, 3, 4, 5, 6, 7, 8] as n (n)}
+              <option value={n}>{n === 1 ? t.speedOnce : t.speedTimes(n)}</option>
+            {/each}
+          </select>
+        </label>
+        <label title={t.secondSidTip}>{t.secondSid}
+          <select
+            value={song.secondSid ?? 0}
+            onchange={(e) => {
+              const a = Number(e.currentTarget.value);
+              wrongSettings = d.setSong({ secondSid: a || null });
+            }}
+          >
+            <option value={0}>{t.secondSidNone}</option>
+            {#each [0xd420, 0xd500, 0xde00] as a (a)}
+              <option value={a}>${a.toString(16).toUpperCase()}</option>
+            {/each}
           </select>
         </label>
         <label title={t.hardRestartTip}>{t.hardRestartAdsr}
@@ -217,7 +241,7 @@
       <div class="patterns scroll" bind:this={grid} tabindex="0" role="grid" aria-label={t.patterns}>
         <div class="head row" role="row">
           <span class="number" role="columnheader"></span>
-          {#each [0, 1, 2] as v (v)}
+          {#each voices as v (v)}
             {@const p = d.patterns[v]}
             <span role="columnheader"><button
               class={["plain", "cell", (d.mute >> v) & 1 && "muted"]}
@@ -229,7 +253,7 @@
         {#each { length: d.rows } as _, r (r)}
           <div class={["row", r % 4 === 0 && "beat", r === d.row && "cursor"]} role="row">
             <span class="number" role="rowheader">{r.toString(16).toUpperCase().padStart(2, "0")}</span>
-            {#each [0, 1, 2] as v (v)}
+            {#each voices as v (v)}
               {@const text = rowOf(v, r)}
               {@const here = r === d.row && v === d.voice}
               {@const [a, b] = d.mark !== null && v === d.voice ? [Math.min(d.mark, d.row), Math.max(d.mark, d.row)] : [-1, -2]}

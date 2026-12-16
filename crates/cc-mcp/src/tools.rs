@@ -497,7 +497,16 @@ fn assets_list(dir: &Path) -> Result<Content, String> {
                 .unwrap_or_else(|p| format!("can't be read: line {}: {}", p.line, p.text))
         } else if name.ends_with(".song.ron") {
             cc_assets::song::Song::read(&text)
-                .map(|s| format!("a song: {} tunes", s.tunes.len()))
+                .map(|s| {
+                    let mut t = format!("a song: {} tunes", s.tunes.len());
+                    if s.speed > 1 {
+                        let _ = write!(t, ", the player {} times a frame", s.speed);
+                    }
+                    if let Some(a) = s.second_sid {
+                        let _ = write!(t, ", 6 voices with a second SID at ${a:04X}");
+                    }
+                    t
+                })
                 .unwrap_or_else(|p| format!("can't be read: line {}: {}", p.line, p.text))
         } else {
             "a file the IDE doesn't generate code for".into()

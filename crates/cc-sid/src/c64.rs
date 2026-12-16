@@ -275,7 +275,7 @@ struct Board<'a> {
     rom: &'a [u8; 8192],
     io: &'a mut Io,
     writes: &'a mut Vec<Write>,
-    shadow: &'a mut [u8; 32],
+    shadow: &'a mut [u8; 64],
 }
 
 impl Board<'_> {

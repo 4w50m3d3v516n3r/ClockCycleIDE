@@ -215,9 +215,31 @@ describe("the tracker", () => {
       error: null,
     };
     d.follow();
-    expect([d.entries, d.row]).toEqual([[3, 0, 0], 5]);
+    expect([d.entries.slice(0, d.voices), d.row]).toEqual([[3, 0, 0], 5]);
     d.toggleMute(1, true);
     expect(d.mute).toBe(0b101);
     expect(backend.music.mute).toHaveBeenLastCalledWith(0b101);
+  });
+
+  test("a second SID: six voices, and undo takes them away", async () => {
+    const { model, d } = begin();
+    expect([d.voices, d.song!.secondSid, d.song!.speed]).toEqual([3, null, 1]);
+    expect(d.setSong({ secondSid: 0xd500, speed: 2 })).toBeNull();
+    expect([d.voices, d.song!.secondSid, d.song!.speed]).toEqual([6, 0xd500, 2]);
+    expect(model.getValue()).toContain("second_sid: 0xD500,");
+    // Voices 4 to 6 begin with a new empty pattern each.
+    expect(d.patterns).toHaveLength(6);
+    expect(d.song!.tunes[0]!.voices).toHaveLength(6);
+    await d.play(true);
+    expect(backend.music.play).toHaveBeenLastCalledWith(expect.any(String), 0, [0, 0, 0, 0, 0, 0]);
+    d.toggleMute(4, true);
+    expect(d.mute).toBe(0b101111);
+    d.toggleMute(4, true);
+    expect(d.mute).toBe(0);
+    expect(d.setSong({ secondSid: 0xd000 })).not.toBeNull();
+    expect(d.setSong({ secondSid: null })).toBeNull();
+    expect([d.voices, d.song!.tunes[0]!.voices.length]).toEqual([3, 3]);
+    model.undo();
+    expect(d.voices).toBe(6);
   });
 });

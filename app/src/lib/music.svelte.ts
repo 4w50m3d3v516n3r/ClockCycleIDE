@@ -21,7 +21,8 @@ export interface TuneShown {
   tempo: number;
   /** Frames of the rows in turn, 2 to 8 values; empty: the tempo for each row. */
   groove?: number[];
-  voices: [string, string, string];
+  /** 3, or 6 with a second SID. */
+  voices: string[];
 }
 export interface InstrumentShown {
   name: string;
@@ -51,6 +52,10 @@ export interface SongShown {
   released: string;
   model: Model;
   video: Video;
+  /** Calls of the player in each frame: multispeed. */
+  speed: number;
+  /** Where voices 4 to 6 play, if the song has a second SID. */
+  secondSid: number | null;
   hardRestart: [number, number];
   tunes: TuneShown[];
   instruments: InstrumentShown[];
@@ -264,7 +269,7 @@ export class MusicDesigner {
   view = $state<"tracker" | "effects">("tracker");
   tune = $state(0);
   /** For each voice, the entry of its orderlist whose pattern is shown. */
-  entries = $state<[number, number, number]>([0, 0, 0]);
+  entries = $state<number[]>([0, 0, 0, 0, 0, 0]);
   voice = $state(0);
   row = $state(0);
   column = $state(0);
@@ -273,11 +278,13 @@ export class MusicDesigner {
   /** The instrument for new notes, from 1. */
   instrument = $state(1);
   effect = $state(0);
-  /** Voices that are silent: 1, 2 and 4. */
+  /** Voices that are silent: 1, 2 and 4, and 8, 16 and 32 for the second SID's. */
   mute = $state(0);
   /** A note that sounds while a key is held, to end it when the key comes up. */
   #held: string | null = null;
 
+  /** 3, or 6 with a second SID. */
+  readonly voices = $derived(this.song?.secondSid ? 6 : 3);
   readonly orderlists = $derived(this.song?.tunes[this.tune]?.voices.map(orders) ?? [[], [], []]);
   readonly patterns = $derived(this.orderlists.map((o, v) => patternAt(o, this.entries[v]!)));
   readonly rows = $derived(Math.max(1, ...this.patterns.map((p) => (p === null ? 0 : (this.song?.patterns[p]?.length ?? 0)))));
@@ -297,7 +304,7 @@ export class MusicDesigner {
       this.tune = Math.min(this.tune, s.tunes.length - 1);
       this.instrument = Math.min(Math.max(1, this.instrument), s.instruments.length);
       this.effect = Math.min(this.effect, Math.max(0, s.effects.length - 1));
-      this.entries = this.entries.map((e, v) => Math.min(e, Math.max(0, (s.tunes[this.tune]?.voices[v] ? orders(s.tunes[this.tune]!.voices[v]!).length : 1) - 1))) as [number, number, number];
+      this.entries = this.entries.map((e, v) => Math.min(e, Math.max(0, (s.tunes[this.tune]?.voices[v] ? orders(s.tunes[this.tune]!.voices[v]!).length : 1) - 1)));
       this.row = Math.min(this.row, this.rows - 1);
     } catch (e) {
       this.song = null;
@@ -391,7 +398,7 @@ export class MusicDesigner {
   showEntry(voice: number, entry: number): void {
     const all = this.orderlists[voice] ?? [];
     if (entry < 0 || entry >= all.length) return;
-    const e = [...this.entries] as [number, number, number];
+    const e = [...this.entries];
     e[voice] = entry;
     this.entries = e;
     this.row = Math.min(this.row, this.rows - 1);
@@ -403,7 +410,7 @@ export class MusicDesigner {
       const all = this.orderlists[v] ?? [];
       for (let i = e + by; i >= 0 && i < all.length; i += by) if (all[i]!.kind === "pattern") return i;
       return e;
-    }) as [number, number, number];
+    });
     this.row = Math.min(this.row, this.rows - 1);
   }
 
@@ -559,7 +566,7 @@ export class MusicDesigner {
   setOrders(voice: number, text: string): string | null {
     const tune = this.song?.tunes[this.tune];
     if (!tune) return null;
-    const voices = [...tune.voices] as [string, string, string];
+    const voices = [...tune.voices];
     voices[voice] = text;
     return this.setTune({ voices });
   }
@@ -602,15 +609,15 @@ export class MusicDesigner {
 
   newTune(copy: boolean): void {
     const n = this.song?.tunes.length ?? 0;
-    if (this.edit({ op: "addTune", copy: copy ? this.tune : null })) [this.tune, this.entries] = [n, [0, 0, 0]];
+    if (this.edit({ op: "addTune", copy: copy ? this.tune : null })) [this.tune, this.entries] = [n, [0, 0, 0, 0, 0, 0]];
   }
 
   removeTune(): void {
-    if (this.edit({ op: "removeTune", index: this.tune })) [this.tune, this.entries] = [Math.max(0, this.tune - 1), [0, 0, 0]];
+    if (this.edit({ op: "removeTune", index: this.tune })) [this.tune, this.entries] = [Math.max(0, this.tune - 1), [0, 0, 0, 0, 0, 0]];
   }
 
   chooseTune(i: number): void {
-    [this.tune, this.entries, this.row] = [i, [0, 0, 0], 0];
+    [this.tune, this.entries, this.row] = [i, [0, 0, 0, 0, 0, 0], 0];
   }
 
   setInstrument(change: Partial<InstrumentShown>): string | null {
@@ -645,11 +652,11 @@ export class MusicDesigner {
     this.instrument = Math.max(1, Math.min(n, this.instrument + by));
   }
 
-  setSong(change: Partial<Pick<SongShown, "title" | "author" | "released" | "model" | "video" | "hardRestart">>): string | null {
+  setSong(change: Partial<Pick<SongShown, "title" | "author" | "released" | "model" | "video" | "speed" | "secondSid" | "hardRestart">>): string | null {
     const s = this.song;
     if (!s) return null;
-    const { title, author, released, model, video, hardRestart } = { ...s, ...change };
-    return this.try({ op: "song", title, author, released, model, video, hardRestart });
+    const { title, author, released, model, video, speed, secondSid, hardRestart } = { ...s, ...change };
+    return this.try({ op: "song", title, author, released, model, video, speed, secondSid, hardRestart });
   }
 
   // --- sound effects
@@ -688,7 +695,7 @@ export class MusicDesigner {
 
   async play(fromHere: boolean): Promise<void> {
     sound.owner = this;
-    await sound.run(api.music.play(this.#text, this.tune, fromHere ? this.entries : null));
+    await sound.run(api.music.play(this.#text, this.tune, fromHere ? this.entries.slice(0, this.voices) : null));
   }
 
   async stop(): Promise<void> {
@@ -727,7 +734,8 @@ export class MusicDesigner {
 
   toggleMute(voice: number, solo = false): void {
     const bit = 1 << voice;
-    this.mute = solo ? (this.mute === (7 & ~bit) ? 0 : 7 & ~bit) : this.mute ^ bit;
+    const all = (1 << this.voices) - 1;
+    this.mute = solo ? (this.mute === (all & ~bit) ? 0 : all & ~bit) : this.mute ^ bit;
     void sound.run(api.music.mute(this.mute));
   }
 
@@ -756,7 +764,7 @@ export class MusicDesigner {
   follow(): void {
     const s = sound.status;
     if (!this.playing || !options.follow || !s || s.tune !== this.tune) return;
-    const e = s.positions.map((p, v) => p?.entry ?? this.entries[v]!) as [number, number, number];
+    const e = this.entries.map((x, v) => s.positions[v]?.entry ?? x);
     if (e.some((x, v) => x !== this.entries[v])) this.entries = e;
     const p = s.positions[this.voice];
     if (p && p.row !== this.row) this.row = p.row;
@@ -773,7 +781,7 @@ export class MusicDesigner {
       this.model.pushStackElement();
       this.model.pushEditOperations([], [{ range: this.model.getFullModelRange(), text }], () => null);
       this.model.pushStackElement();
-      [this.tune, this.entries, this.row, this.instrument, this.effect] = [0, [0, 0, 0], 0, 1, 0];
+      [this.tune, this.entries, this.row, this.instrument, this.effect] = [0, [0, 0, 0, 0, 0, 0], 0, 1, 0];
       if (report.length) await dialogs.tell(t.importSong, t.importReport(report));
     } catch (e) {
       await dialogs.tell(t.importSong, `${file}: ${e}`);

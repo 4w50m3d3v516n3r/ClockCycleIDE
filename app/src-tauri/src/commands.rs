@@ -446,6 +446,8 @@ pub(crate) struct Emulator {
     pub found: cc_vice::Found,
     model: cc_vice::Model,
     settings: PathBuf,
+    /// Options for VICE: a second SID if a song of the project has one, and those of the tests.
+    more: Vec<String>,
 }
 
 impl Emulator {
@@ -455,18 +457,22 @@ impl Emulator {
             Model::Ntsc => cc_vice::Model::Ntsc,
         };
         let found = cc_vice::find_usable(s.config.get().vice.as_deref()).map_err(text)?;
-        Ok(Emulator { found, model, settings: cc_vice::settings_in(&s.config.dir).map_err(text)? })
+        let mut more = Vice::sid_options(cc_assets::generate::second_sid(dir));
+        // For tests, which run beside other work.
+        more.extend(std::env::var("CLOCKCYCLE_VICE_OPTIONS").unwrap_or_default().split_whitespace().map(String::from));
+        Ok(Emulator { found, model, settings: cc_vice::settings_in(&s.config.dir).map_err(text)?, more })
+    }
+
+    fn more(&self) -> Vec<&str> {
+        self.more.iter().map(String::as_str).collect()
     }
 
     pub fn fits(&self, v: &mut Vice) -> bool {
-        v.fits(&self.found.path, self.model)
+        v.fits(&self.found.path, self.model, &self.more())
     }
 
     pub fn start(&self, file: Option<&Path>) -> R<Vice> {
-        // For tests, which run beside other work.
-        let more = std::env::var("CLOCKCYCLE_VICE_OPTIONS").unwrap_or_default();
-        let more: Vec<&str> = more.split_whitespace().collect();
-        Vice::start(&self.found.path, file, self.model, &self.settings, &more).map_err(text)
+        Vice::start(&self.found.path, file, self.model, &self.settings, &self.more()).map_err(text)
     }
 }
 

@@ -18,7 +18,7 @@ use crate::commands::{R, S, text};
 pub struct Music {
     audio: Mutex<Option<Audio>>,
     /// The song the engine has, as text, and from where it plays.
-    loaded: Mutex<Option<(String, Option<[usize; 3]>)>>,
+    loaded: Mutex<Option<(String, Option<Vec<usize>>)>>,
     midi: Mutex<Option<Midi>>,
 }
 
@@ -33,13 +33,13 @@ impl Music {
     }
 
     /// The song goes to the engine if it changed; what plays stops then.
-    fn load(&self, song: &str, from: Option<[usize; 3]>) -> R<()> {
+    fn load(&self, song: &str, from: Option<Vec<usize>>) -> R<()> {
         let mut loaded = self.loaded.lock().unwrap();
         if loaded.as_ref().is_some_and(|(t, f)| t == song && *f == from) {
             return Ok(());
         }
         let s = Song::read(song).map_err(|p| format!("line {}: {}", p.line, p.text))?;
-        let compiled = s.compile(from)?;
+        let compiled = s.compile(from.as_deref())?;
         self.with(|a| a.send(Command::Load { song: Box::new(compiled), model: s.model, video: s.video }))?;
         *loaded = Some((song.to_string(), from));
         Ok(())
@@ -53,7 +53,7 @@ impl Music {
 
 /// Plays a tune from 0, from the beginning or from these entries of its voices' orderlists.
 #[tauri::command(async)]
-pub fn music_play(s: S, song: String, tune: u8, from: Option<[usize; 3]>) -> R<()> {
+pub fn music_play(s: S, song: String, tune: u8, from: Option<Vec<usize>>) -> R<()> {
     // Once more from the beginning, also when nothing changed.
     *s.music.loaded.lock().unwrap() = None;
     s.music.load(&song, from)?;

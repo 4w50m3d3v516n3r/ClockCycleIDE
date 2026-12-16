@@ -404,12 +404,14 @@ export interface MusicPosition {
 export interface MusicStatus {
   /** The tune that plays, from 0. */
   tune: number | null;
-  positions: [MusicPosition | null, MusicPosition | null, MusicPosition | null];
+  /** For each voice: 3, or 6 with a second SID. */
+  positions: (MusicPosition | null)[];
   /** Cycles of the player in a frame: the last, over the last 50 frames, and the most since the tune began. */
   raster: { last: number; average: number; peak: number };
-  /** The SID's 25 registers. */
+  /** The SID's 25 registers, and the second SID's 25 after them. */
   registers: number[];
-  envelopes: [number, number, number];
+  /** For each voice. */
+  envelopes: number[];
   effect: boolean;
   mute: number;
   /** How often the player was called in the last frame: more than 1 is multispeed. */
@@ -559,7 +561,7 @@ export const api = {
   stopLanguage: () => invoke<void>("language_stop"),
   music: {
     /** A tune from 0; `from`: the entry of each voice's orderlist to begin with. */
-    play: (song: string, tune: number, from: [number, number, number] | null) => invoke<void>("music_play", { song, tune, from }),
+    play: (song: string, tune: number, from: number[] | null) => invoke<void>("music_play", { song, tune, from }),
     stop: () => invoke<void>("music_stop"),
     jam: (song: string, note: number, instrument: number, voice: number) => invoke<void>("music_jam", { song, note, instrument, voice }),
     release: () => invoke<void>("music_release"),

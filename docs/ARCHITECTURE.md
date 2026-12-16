@@ -312,18 +312,20 @@ flowchart LR
   player["c64/cc64-player/player.s"] --> song
   song -- "bytes for $A000" --> engine["cc-audio: Engine (its own thread)"]
   engine -- "samples, lock-free ring" --> device["cpal callback"]
-  song -- "bytes for $A000" --> code["src/assets.rs: SidTune::from_prg"]
+  song -- "bytes for $A000, or a PSID" --> code["src/assets.rs: SidTune"]
   song --> sid[".sid (PSID)"]
 ```
 
 - **The player** (`c64/cc64-player/player.s`, MIT or Apache-2.0) is plain 6502 assembly. The IDE appends a song's tables to it as
   `.byte` lines and assembles both with its own assembler (`cc_6502::asm`) for $A000. The same bytes play in the tracker, in the
-  program and in an exported PSID. Init at $A000 (A = tune), play at $A003, the requests for effects and notes at $A009–$A00C.
+  program and in an exported PSID. Init at $A000 (A = tune), play at $A003, the requests for effects and notes at $A009–$A00C. The
+  song sets two constants before the first pass: `voices` (3, or 6 with a second SID) and `sid2`, its address.
 - **In the program** the generated code hands the bytes to the SDK's `SidTune::from_prg`, which copies them to $A000 and calls play each
-  frame. A sound effect writes its number to $A009 (`mem::ram_write`); the player starts it in the next frame, borrows the effect's voice
+  frame. A multispeed song goes as a PSID to `SidTune::new` instead: its speed bits say that init sets CIA 1's timer, and the SDK keeps
+  it. A song with a second SID makes the IDE start VICE with one (`-sidextra 1 -sid2address`). A sound effect writes its number to $A009 (`mem::ram_write`); the player starts it in the next frame, borrows the effect's voice
   and gives it back. The memory planner shows $A000 and the biggest song there.
-- **In the IDE** `cc-audio`'s engine runs on its own thread: each frame one call of play, then reSID for that frame's cycles, with each
-  SID write at its cycle. It keeps 60 ms ahead of the device. The `cpal` callback only takes samples from a lock-free ring (`rtrb`); it
+- **In the IDE** `cc-audio`'s engine runs on its own thread: each frame one call of play, or `speed` calls spread over it, then reSID for
+  that frame's cycles, with each SID write at its cycle. A second SID is a second reSID; `cc-sid` keeps its registers from 32 on. It keeps 60 ms ahead of the device. The `cpal` callback only takes samples from a lock-free ring (`rtrb`); it
   never allocates or waits. Edits reach the engine as commands through a channel.
 - **What is shown follows what is heard.** The engine notes each frame's state (rows, raster time, registers) with the number of its first
   sample; the window asks for the newest one whose sample the device has taken. Only samples from the engine count, so a late start

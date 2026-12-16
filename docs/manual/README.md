@@ -53,7 +53,7 @@ built, too. Run it again, and it starts in the same VICE window. The finished pr
 
 ## Examples
 
-**File > New Project** also offers 26 examples: complete projects that build and run as they are. Each comes with a `README.md`
+**File > New Project** also offers 27 examples: complete projects that build and run as they are. Each comes with a `README.md`
 that opens with it: why it works, where things are in memory, which functions of the SDK it uses, and what to try next.
 **Build it and start it in VICE** below the list does that at once, as Ctrl+F5 would.
 
@@ -67,6 +67,7 @@ that opens with it: why it works, where things are in memory, which functions of
 | Maps and smooth scrolling | A map from the map editor: one screen, then the whole map scrolls by |
 | A picture | A multicolor picture from the image editor, shown by the SDK |
 | Music and sound effects | A tune and three sound effects from the tracker |
+| Two SIDs, twice a frame | Six voices on two SIDs, and a player that runs twice in each frame |
 | Raster interrupts | One screen in three parts, and bars that stand still to the dot |
 | Disk I/O | Levels loaded from the disk, a high score saved on it |
 | Coin cave | A small game made with every editor: picture, map, sprites and music |
@@ -636,6 +637,16 @@ voices: the patterns that voice plays, one after the other. A pattern is a list 
 6 is 125 rows a minute in Europe) the player goes from row to row. Each voice plays its own patterns, so a bass can repeat one pattern while
 the melody goes on.
 
+**Speed** in the song's settings calls the player 2 to 8 times in each frame (multispeed): vibrato, slides and the instruments' tables
+step that much more often, and the tempo counts calls, so tempo 12 at twice a frame is as fast as 6 at once. Sound effects still step once
+a frame. The player's `init` sets CIA 1's timer for it; the program, the `.sid` and the `.prg` keep it.
+
+**Second SID** gives the song three more voices, 4 to 6, on a second SID at `$D420`, `$D500` or `$DE00`, with a filter of its own: the
+patterns get six columns, each tune six orderlists, and a filter command on voices 4 to 6 changes the second SID's filter. Many C64s have
+one today (SIDFX, ARM2SID, an Ultimate). When a song of the project has a second SID, the IDE starts VICE with one at the same address. On
+a C64 without it, the second SID's addresses are only the first one's again. Switching it off takes voices 4 to 6 away; Ctrl+Z brings them
+back.
+
 On the left are the tune, its orderlists and the song's settings; in the middle the patterns that the voices play at the chosen places of
 their orderlists; on the right the instrument and what the SID does.
 
@@ -670,7 +681,7 @@ The note sounds while you hold the key. In the other columns type hexadecimal di
 can also be a **groove**: several values that the rows take in turn, like `4 4 6` (2 to 8 values). Funktempo (command E) is a groove of two.
 
 **Orderlists.** `00 01 +5 02 loop 0`: pattern 00, then 01, then 02 five semitones higher, then again from the first entry. `-3` and `+0`
-transpose the patterns after them, `end` lets the voice stop. Click an entry to see its pattern; **New Pattern** puts an empty one after it,
+transpose the patterns after them, `end` lets the voice stop. A song has up to 190 patterns, `00` to `BD`. Click an entry to see its pattern; **New Pattern** puts an empty one after it,
 **Remove Pattern from Orderlist** takes it away.
 
 ### Instruments
@@ -682,7 +693,7 @@ transpose the patterns after them, `end` lets the voice stop. Click an entry to 
 | Hard restart | In those frames the envelope also gets the song's **Hard restart** values (usually 00 00), so that each note begins clean. Without it, notes can stumble on a real SID |
 | First frame | The waveform of each note's first frame, before the wave table begins: 09 resets the oscillator with the test bit, so that each note begins the same; FF keeps the waveform with the gate on; 00 is nothing |
 | Vibrato | After **Delay** frames the pitch goes up and down, **Speed** frames each way, **Depth** 0 to F |
-| Wave | One step each frame: the waveform (11 triangle, 21 saw, 41 pulse, 81 noise, with the gate) and the pitch: `+0` the note, `+12` an octave higher, `=` as before, or a note like `C-7` for drums. `..` keeps the waveform. `wait 3 +12`: 3 frames without a change, then the pitch. `loop 1` goes back to step 1. An arpeggio: `41 +0`, `41 +4`, `41 +7`, `loop 0` |
+| Wave | One step each call of the player: the waveform (11 triangle, 21 saw, 41 pulse, 81 noise, with the gate) and the pitch: `+0` the note, `+12` an octave higher, `=` as before, or a note like `C-7` for drums. `..` keeps the waveform. `wait 3 +12`: 3 frames without a change, then the pitch. `loop 1` goes back to step 1. An arpeggio: `41 +0`, `41 +4`, `41 +7`, `loop 0` |
 | Pulse | `set 800` the pulse width (000 to FFF), `sweep +20 30` changes it for 30 frames, `loop 1` |
 | Filter | `set low 80 F 1`: low, band, high, a mix like `low+high`, or `off`; the cutoff, the resonance, and the voices. `cutoff 60` only the cutoff. `sweep -2 40` |
 
@@ -709,8 +720,8 @@ effect with the same or a higher **priority**.
 ### What it costs
 
 While something plays, the right side shows the **raster time**: how many of a frame's 19,656 cycles the player needs, on average and at
-most. A raster line has 63 cycles. **Memory** says how many bytes the player and the song take from $A000 on. The oscilloscope, the voices'
-loudness and the SID's registers show what the SID does. A click on a voice's name mutes it, Ctrl and a click hears only that one.
+most; at a speed above 1, those of all calls in the frame. A raster line has 63 cycles. **Memory** says how many bytes the player and the song take from $A000 on. The oscilloscope, the voices'
+loudness and the SID's registers show what the SID does, and the second SID's below them. A click on a voice's name mutes it, Ctrl and a click hears only that one.
 
 ### In your program
 
@@ -722,7 +733,8 @@ assets::music::COIN.play();       // a sound effect
 c64::sound::stop_tune();
 ```
 
-The SDK's `SidTune` puts the player and the song at $A000 when the tune begins, and calls it 50 times a second. Your program must end
+The SDK's `SidTune` puts the player and the song at $A000 when the tune begins, and calls it 50 times a second, or as often as
+**Speed** says: the IDE gives it a SID file whose tunes set CIA 1's timer. Your program must end
 before $A000; the **Memory Map** shows the place and says so if it doesn't. A sound effect starts the player in silence if no tune plays.
 
 ### Import and export
@@ -733,7 +745,7 @@ afterwards. **Music > Export Song…** writes the song as:
 
 | Ending | What |
 |---|---|
-| `.sid` | A PSID file (version 2NG) with all tunes, which SID players on the PC and on the C64 play |
+| `.sid` | A PSID file with all tunes, which SID players on the PC and on the C64 play: version 2NG, or 3 with a second SID |
 | `.prg` | A C64 program that plays the song by itself: load it and RUN |
 | `.wav` | The sound of the tune that is shown, ten minutes at most, ending where it begins again |
 | `.sng` | A GoatTracker 2 song |
@@ -743,16 +755,17 @@ afterwards. **Music > Export Song…** writes the song as:
 | Format | Import | Export | SID player | How near |
 |---|---|---|---|---|
 | GoatTracker 2 | yes | yes | — | 99.4 % of GoatTracker's 14 examples; there and back 99.5 % |
-| SID Factory II | driver 11 | — | every driver | 92.7 % of 48 songs; 6 songs too big for ours |
-| CheeseCutter 2 | the tune that was open | — | yes | 94.8 % of 10 songs; 2 too big, 2 multispeed songs not compared |
+| SID Factory II | driver 11 | — | every driver | 89.6 % of 53 songs; 1 song too big for ours |
+| CheeseCutter 2 | the tune that was open | — | yes | 94.0 % of 14 songs, the multispeed ones too |
 | SID-Wizard | not yet | — | — | — |
 
 "How near" is measured by playing a song for a minute with its own player and, imported, with ours, and comparing the SID's registers frame
 by frame: the share of the frames in which a voice sounds the same note, one frame earlier or later allowed. What differs: ours has one
 vibrato depth for all notes; it slides between rows, not in a row's first frame (imports make the slides a little faster to make up for it);
 filter sweeps finer than ours, tempo programs of more than 8 rows and commands that ours doesn't have (SID Factory II's fret slide,
-CheeseCutter's detune) are left out. A song whose instruments need more than 254 steps in one of the three tables doesn't fit and is
-refused.
+CheeseCutter's detune) are left out. A song whose instruments need more than 508 steps in their wave tables, or 254 in their pulse or
+filter tables, doesn't fit and is refused. GoatTracker has one SID and no multispeed of its own: the export leaves voices 4 to 6 out, and
+says which speed to choose when GoatTracker packs the song.
 
 ### The SID player
 

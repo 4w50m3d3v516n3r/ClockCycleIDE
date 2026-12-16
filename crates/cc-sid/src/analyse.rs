@@ -104,7 +104,7 @@ pub fn log_sid(file: &SidFile, tune: u8, frames: usize) -> Result<Vec<FrameLog>,
             }
             break;
         }
-        log.push(FrameLog { registers: p.machine.registers, writes: p.machine.writes.clone(), calls: f.calls });
+        log.push(FrameLog { registers: p.machine.registers[..32].try_into().unwrap(), writes: p.machine.writes.clone(), calls: f.calls });
     }
     Ok(log)
 }

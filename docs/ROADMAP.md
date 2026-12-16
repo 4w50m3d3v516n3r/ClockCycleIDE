@@ -33,7 +33,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M11 | Learning module, MCP ([manual](manual/README.md#lessons), [MCP](MCP.md)) | done, approved 2026-12-16 | – | amount of content to write |
 | M12 | Installer, polish, release ([release](RELEASE.md)) | done, approved 2026-12-16, released as v0.3.0; the clean PC is the user's | G-03 | WSL2 on a clean PC |
 | M13 | Demo effects from the SDK ([manual](manual/README.md#examples)) | done, approved 2026-12-16 | G-13 | effects that corrupt memory on some C64s (VSP) |
-| M14 | Music: multispeed, two SIDs, bigger tables | – | – | the player's size and time per frame |
+| M14 | Music: multispeed, two SIDs, bigger tables ([manual](manual/README.md#music)) | done, approved 2026-12-16 | – | the player's size and time per frame |
 | M15 | Image editor v3: layers, IFLI, character modes, VICE's palettes, NTSC FLI, hires colours | – | G-09 | IFLI's flicker in VICE's pictures |
 | M16 | German everywhere: the Rust side's messages, the manual | – | – | amount of text |
 | | **Total** | **61–82** | | |
@@ -127,6 +127,15 @@ snippets. The MCP server isn't in the installer yet (M12). The SDK now has DYCP 
 
 **After M12** (decided 2026-12-16): the open items of M3 to M12, as milestones M13 to M16. Still blocked for want of
 something to test with: SpritePad files after version 1, CharPad's `.ctm`, SID-Wizard songs, a real Ultimate.
+
+**M14 Music.** Done 2026-12-16. **Speed** calls the player 2 to 8 times a frame: its `init` sets CIA 1's timer, and the
+program gets a PSID whose speed bits tell the SDK's `SidTune` to keep it. A **second SID** at `$D420`, `$D500` or `$DE00`
+gives six voices and a second filter; the player is assembled for 3 or 6 voices (`voices` and `sid2` come in as constants),
+the PSID is version 3, the tracker has six columns and a second register table, and VICE starts with `-sidextra 1` when a
+song of the project needs it. Bigger tables: 190 patterns (`$C0` to `$FD` in an orderlist are 128 to 189) and two pages
+of wave steps, 508. Imports: CheeseCutter's multispeed songs now come over and are compared (94.0 % of 14); SID Factory II
+refuses 1 song of 53 instead of 6 of 48. The gallery's *Two SIDs, twice a frame* shows both in VICE. Pulse and filter
+tables still have 254 steps; nothing refused needed more.
 
 **M13 Demo effects.** The SDK now has every effect that M10 left open. Done 2026-12-16: ten examples in the gallery,
 each a project with a README (how it works, a timing diagram, the code, Rust or assembly, what to try) and a picture

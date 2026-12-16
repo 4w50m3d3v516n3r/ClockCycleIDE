@@ -1,0 +1,7 @@
+title = "Two SIDs, twice a frame"
+about = "Six voices on two SIDs, and a player that runs twice in each frame"
+order = 7
+level = 2
+
+[test]
+seconds = 6

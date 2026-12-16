@@ -87,7 +87,9 @@ fn hello_c64_builds_and_runs() {
     drop(m);
     wait_for(v, |s| s.contains("Nice to meet you, bob!"));
     // Again in the same window, this time from the disk: the old text goes.
-    assert!(v.fits(&vice.path, Model::Pal) && !v.fits(&vice.path, Model::Ntsc));
+    let more = ["-minimized", "-sounddev", "dummy"];
+    assert!(v.fits(&vice.path, Model::Pal, &more) && !v.fits(&vice.path, Model::Ntsc, &more));
+    assert!(!v.fits(&vice.path, Model::Pal, &["-sidextra", "1"]), "other options: another VICE");
     v.restart(&d64).unwrap();
     wait_for(v, |s| s.contains("What is your name") && !s.contains("bob"));
     v.stop();

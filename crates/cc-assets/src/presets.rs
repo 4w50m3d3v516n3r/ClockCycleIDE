@@ -133,7 +133,7 @@ pub fn demo_song(sound: Sound) -> Song {
         name: "DEMO".into(),
         tempo: 6,
         groove: vec![],
-        voices: [vec![Order::Pattern(0), Order::Loop(0)], vec![Order::Pattern(1), Order::Loop(0)], vec![Order::Pattern(1), Order::Loop(0)]],
+        voices: vec![vec![Order::Pattern(0), Order::Loop(0)], vec![Order::Pattern(1), Order::Loop(0)], vec![Order::Pattern(1), Order::Loop(0)]],
     }];
     s
 }
@@ -157,7 +157,7 @@ mod tests {
         for _ in 0..16 * 6 * 4 {
             m.writes.clear();
             m.call(c.play(), 0, 0, 0, 0, 19_656).unwrap();
-            log.push(FrameLog { registers: m.registers, writes: m.writes.clone(), calls: 1 });
+            log.push(FrameLog { registers: m.registers[..32].try_into().unwrap(), writes: m.writes.clone(), calls: 1 });
         }
         analyse(&log).found.iter().map(|f| f.kind).collect()
     }

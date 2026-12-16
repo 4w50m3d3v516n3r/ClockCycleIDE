@@ -146,6 +146,8 @@ pub struct Vice {
     port: u16,
     model: Model,
     program: PathBuf,
+    /// The options it was started with.
+    more: Vec<String>,
 }
 
 impl Vice {
@@ -171,7 +173,7 @@ impl Vice {
         c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         no_console(&mut c);
         let child = c.spawn().map_err(|e| Error::Vice(format!("cannot start {}: {e}", program.display())))?;
-        let mut v = Vice { child, port, model, program: program.to_path_buf() };
+        let mut v = Vice { child, port, model, program: program.to_path_buf(), more: more.iter().map(|s| s.to_string()).collect() };
         // Does it give up at once, for example because of a missing file?
         let until = Instant::now() + Duration::from_secs(20);
         loop {
@@ -209,8 +211,20 @@ impl Vice {
     }
 
     /// Can this one take the next program, or does it need a new window?
-    pub fn fits(&mut self, program: &Path, model: Model) -> bool {
-        self.is_running() && self.model == model && self.program == program
+    /// Running, and started as `program` with this model and these options: another program can run in it.
+    pub fn fits(&mut self, program: &Path, model: Model, more: &[&str]) -> bool {
+        self.is_running()
+            && self.model == model
+            && self.program == program
+            && self.more.iter().eq(more.iter().map(|s| s.to_string()).collect::<Vec<_>>().iter())
+    }
+
+    /// The options for VICE's SIDs: a second one at `address`, or none, whatever its settings say.
+    pub fn sid_options(second: Option<u16>) -> Vec<String> {
+        match second {
+            Some(a) => vec!["-sidextra".into(), "1".into(), "-sid2address".into(), format!("0x{a:04X}")],
+            None => vec!["-sidextra".into(), "0".into()],
+        }
     }
 
     /// Starts another program in the window that is open already.

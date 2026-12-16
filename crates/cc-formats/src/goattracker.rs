@@ -686,7 +686,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         }
         let wish = if n == 0 { stem.clone() } else { format!("{stem}_{}", n + 1) };
         let name = free_name(&wish, tunes.iter().map(|t| t.name.as_str()));
-        tunes.push(Tune { name, tempo, groove: vec![], voices });
+        tunes.push(Tune { name, tempo, groove: vec![], voices: voices.to_vec() });
     }
 
     let song = Song {
@@ -695,6 +695,8 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         released: g.copyright.clone(),
         model: Model::Mos6581,
         video: Video::Pal,
+        second_sid: None,
+        speed: 1,
         hard_restart: (0x0F, 0x00),
         tunes,
         instruments: ours,
@@ -764,6 +766,12 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
     }
     if !song.effects.is_empty() {
         report.note("sound effects stay here: GoatTracker has its own");
+    }
+    if song.second_sid.is_some() {
+        report.note("GoatTracker has one SID: voices 4 to 6 were left out");
+    }
+    if song.speed > 1 {
+        report.note(format!("GoatTracker's files don't say how fast a song plays: choose {} times when it packs the song", song.speed));
     }
     let mut speeds: Vec<(u8, u8)> = vec![];
     let speed_index = |entry: (u8, u8), speeds: &mut Vec<(u8, u8)>| -> Result<u8, String> {
@@ -998,7 +1006,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
             report.note("a tempo other than 6 is in instrument 63, as GoatTracker reads it");
         }
         let mut voices: [GtOrders; 3] = Default::default();
-        for (v, list) in t.voices.iter().enumerate() {
+        for (v, list) in t.voices.iter().take(3).enumerate() {
             let mut entries = vec![];
             let mut at = vec![];
             let mut restart = 0;

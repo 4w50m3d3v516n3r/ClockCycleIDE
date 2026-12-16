@@ -4,7 +4,8 @@
 ; It ends up in your programs, so you may use it as you like (LICENSE-MIT, LICENSE-APACHE beside this file).
 ;
 ; The IDE assembles it together with a song's tables (labels below that this file doesn't define), for $A000.
-; The SDK's SidTune plays it: init at the start, play 3 bytes later, once per frame.
+; The SDK's SidTune plays it: init at the start, play 3 bytes later, once per frame. With multispeed (songspeed > 1)
+; init sets CIA 1's timer A to a part of a frame, and the SDK (or a SID player) calls play that often.
 ;
 ;   $A000  init: A = song from 0. A song that isn't there, like $FF: silence, and the player waits for notes and effects.
 ;   $A003  play: once per frame.
@@ -13,6 +14,9 @@
 ;   $A00A  a note from 1 to play at once with the instrument in $A00B on the voice in $A00C; $FF ends it.
 ;
 ; Zero page: $FB to $FD, which the SDK leaves to tunes.
+;
+; Two constants come from outside, before the first pass: voices (3, or 6 with a second SID) and sid2, the second
+; SID's address. Voices 4 to 6 are written there through ptr; their filter is the second SID's.
 ;
 ; Everything that goes to the SID is written with STA $D4xx,Y (also absolute), so the SDK's with_effects() finds it.
 ;
@@ -30,17 +34,35 @@ req_jam: .byte 0
 jam_ins: .byte 0
 jam_voice: .byte 0
 
-sidoff: .byte 0, 7, 14
+sidoff: .byte 0, 7, 14, 0, 7, 14
+vsid:   .byte 0, 0, 0, 1, 1, 1      ; the SID of each voice
 
 ; --- init ----------------------------------------------------------------------------------------------------
 init:   pha
-        ldx #state_end-state    ; up to 256 bytes
         lda #0
+        ldx #state_mid-state    ; in two parts of up to 255 bytes
 in_clr: sta state-1,x
         dex
         bne in_clr
+        ldx #state_end-state_mid
+in_clr2:
+        sta state_mid-1,x
+        dex
+        bne in_clr2
         lda #15
         sta volume
+        lda #1                  ; sound effects step in the first call of each frame
+        sta fx_calls
+        lda #songspeed
+        cmp #2
+        bcc in_once
+        lda #<ciatimer          ; multispeed: CIA 1's timer A, which calls play, runs so many times as fast
+        sta $dc04
+        lda #>ciatimer
+        sta $dc05
+        lda #$11                ; load it and start it
+        sta $dc0e
+in_once:
         lda #9                  ; funktempo as in GoatTracker, until command E or the tune's groove says otherwise
         sta groove
         lda #6
@@ -48,17 +70,21 @@ in_clr: sta state-1,x
         lda #2
         sta groove_len
         lda #$ff
-        sta gatemask
-        sta gatemask+1
-        sta gatemask+2
+        ldx #voices-1
+in_gate:
+        sta gatemask,x
+        dex
+        bpl in_gate
         pla
         cmp #songs
         bcs in_done             ; no such song: silence
         tay
         lda songtempo,y
-        sta v_tempo
-        sta v_tempo+1
-        sta v_tempo+2
+        ldx #voices-1
+in_tempo:
+        sta v_tempo,x
+        dex
+        bpl in_tempo
         tya                     ; the tune's groove: its rows' frames in turn, if it has one
         pha
         ldx songgroove,y
@@ -74,9 +100,11 @@ in_g:   inx
         dec tmp
         bne in_g
         lda #1
-        sta v_funk
-        sta v_funk+1
-        sta v_funk+2
+        ldx #voices-1
+in_funk:
+        sta v_funk,x
+        dex
+        bpl in_funk
 in_nogroove:
         pla
         tay
@@ -101,7 +129,7 @@ in_v:   lda songorder_lo,y
         pla
         tax
         inx
-        cpx #3
+        cpx #voices
         bne in_v
 in_done:
         rts
@@ -121,6 +149,7 @@ np_read:
         lda (ptr),y
         bmi np_special
         tay                     ; a pattern
+np_pattern:
         lda patt_lo,y
         sta v_plo,x
         lda patt_hi,y
@@ -128,9 +157,15 @@ np_read:
         inc v_opos,x
         rts
 np_special:
+        cmp #$c0
+        bcc np_transpose
         cmp #$fe
         beq np_stop
         bcs np_jump
+        sbc #$3f                ; $C0 to $FD: the patterns from 128 (the carry is clear)
+        tay
+        jmp np_pattern
+np_transpose:
         sec                     ; $80 to $BF: transpose by A - $A0
         sbc #$a0
         sta v_trans,x
@@ -172,9 +207,9 @@ pl_rows:
         jsr row
 pl_nrow:
         inx
-        cpx #3
+        cpx #voices
         bne pl_rows
-        ldx #2
+        ldx #voices-1
 pl_count:
         lda v_tick,x
         bne pl_dec
@@ -208,10 +243,19 @@ pl_voice:
 pl_nohr:
         jsr voice
         inx
-        cpx #3
+        cpx #voices
         bne pl_voice
+        ldx #1                  ; each SID's filter; the second one's table is empty without it
+pl_filter:
         jsr filter
+        dex
+        bpl pl_filter
+        dec fx_calls            ; with multispeed, sound effects only in one call of each frame
+        bne pl_write
+        lda #songspeed
+        sta fx_calls
         jsr effect_frame
+pl_write:
         jmp write
 
 ; --- row: X = voice, its next row ----------------------------------------------------------------------------
@@ -399,16 +443,20 @@ c_pulse:
         lda #0
         sta v_pptr,x
         rts
+; The filter of the voice's SID.
 c_cutoff:
-        sta f_cut
+        ldy vsid,x
+        sta f_cut,y
         lda #0
-        sta f_ptr
+        sta f_ptr,y
         rts
 c_resonance:
-        sta f_res
+        ldy vsid,x
+        sta f_res,y
         rts
-c_type: and #$70
-        sta f_type
+c_type: ldy vsid,x
+        and #$70
+        sta f_type,y
         rts
 c_volume:
         and #$0f
@@ -418,7 +466,7 @@ c_volume:
 c_tempo:
         tay
         bmi ct_one
-        ldy #2
+        ldy #voices-1
 ct_all: jsr ct_set
         dey
         bpl ct_all
@@ -442,6 +490,8 @@ c_tables:
         lda i_wave,y
         beq ct_nowave
         sta v_wptr,x
+        lda i_wpage,y
+        sta v_wpage,x
         lda #0
         sta v_wtime,x
 ct_nowave:
@@ -453,9 +503,13 @@ ct_nowave:
 ct_nopulse:
         lda i_filter,y
         beq ct_done
-        sta f_ptr
+        pha                     ; the filter of the voice's SID
+        lda vsid,x
+        tay
+        pla
+        sta f_ptr,y
         lda #0
-        sta f_time
+        sta f_time,y
 ct_done:
         rts
 ; E: funktempo for all voices, rows of X frames and of Y frames in turn, from this row on. 0 for X or Y: 16;
@@ -478,9 +532,10 @@ cf_b:   sta groove+1
         lda #2
         sta groove_len
 cf_on:  lda #1
-        sta v_funk
-        sta v_funk+1
-        sta v_funk+2
+        ldy #voices-1
+cf_all: sta v_funk,y
+        dey
+        bpl cf_all
         rts
 
 ; A * 4 into v_slo, v_shi
@@ -520,6 +575,8 @@ start_note:
         sta v_sr,x
         lda i_wave,y
         sta v_wptr,x
+        lda i_wpage,y
+        sta v_wpage,x
         lda #0
         sta v_wtime,x
         lda i_pulse,y
@@ -530,9 +587,14 @@ start_note:
 sn_nopulse:
         lda i_filter,y
         beq sn_nofilter
-        sta f_ptr
+        pha                     ; the filter of the voice's SID
+        lda vsid,x
+        tay
+        pla
+        sta f_ptr,y
         lda #0
-        sta f_time
+        sta f_time,y
+        ldy v_ins,x
 sn_nofilter:
         lda i_vdelay,y
         sta v_vdelay,x
@@ -635,17 +697,40 @@ voice:  lda v_first,x
         lda #0                  ; the note's first frame: the tables wait
         sta v_first,x
         rts
+vo_nowave:
+        jmp vo_pulse
 vo_table:
         ldy v_wptr,x
-        beq vo_pulse
+        beq vo_nowave
+        lda v_wpage,x           ; the wave table has two pages; an instrument's steps are in one of them
+        bne vo_page2
         lda wave_w,y
         cmp #$ff
-        bne vo_wave
+        bne vo_got1
         lda wave_n,y            ; a jump; 0: the end
         sta v_wptr,x
         tay
-        beq vo_pulse
+        beq vo_nowave
         lda wave_w,y
+vo_got1:
+        sta tmp
+        lda wave_n,y
+        jmp vo_got
+vo_page2:
+        lda wave_w2,y
+        cmp #$ff
+        bne vo_got2
+        lda wave_n2,y
+        sta v_wptr,x
+        tay
+        beq vo_nowave
+        lda wave_w2,y
+vo_got2:
+        sta tmp
+        lda wave_n2,y
+vo_got:
+        sta w_n                 ; the step's pitch
+        lda tmp                 ; and its waveform
 vo_wave:
         cmp #$10
         bcs vo_newwave
@@ -664,7 +749,7 @@ vo_newwave:
 vo_store:
         sta v_wave,x
 vo_keep:
-        lda wave_n,y
+        lda w_n
         cmp #$80
         beq vo_wnext            ; the frequency stays
         bcs vo_abs
@@ -853,50 +938,50 @@ vv_count:
 vv_done:
         rts
 
-; --- filter: one frame of the filter's table ------------------------------------------------------------------
-filter: ldy f_ptr
+; --- filter: X = the SID, one frame of its filter's table ----------------------------------------------------------
+filter: ldy f_ptr,x
         beq fi_done
         lda filter_k,y
         cmp #$ff
         bne fi_k
         lda filter_a,y
-        sta f_ptr
+        sta f_ptr,x
         tay
         beq fi_done
         lda #0
-        sta f_time
+        sta f_time,x
 fi_k:   lda filter_k,y
         beq fi_cut
         bpl fi_mod
         and #$70                ; set: type, cutoff, resonance and voices
-        sta f_type
+        sta f_type,x
         lda filter_a,y
-        sta f_cut
+        sta f_cut,x
         lda filter_b,y
-        sta f_res
-        inc f_ptr
+        sta f_res,x
+        inc f_ptr,x
 fi_done:
         rts
 fi_cut: lda filter_a,y           ; only the cutoff
-        sta f_cut
-        inc f_ptr
+        sta f_cut,x
+        inc f_ptr,x
         rts
-fi_mod: lda f_time
+fi_mod: lda f_time,x
         bne fi_run
         lda filter_k,y
-        sta f_time
-fi_run: lda f_cut
+        sta f_time,x
+fi_run: lda f_cut,x
         clc
         adc filter_a,y
-        sta f_cut
-        dec f_time
+        sta f_cut,x
+        dec f_time,x
         bne fi_done
-        inc f_ptr
+        inc f_ptr,x
         rts
 
 ; --- jam: a note from outside, to try an instrument ----------------------------------------------------------
 jam:    ldx jam_voice
-        cpx #3
+        cpx #voices
         bcc jm_ok
         ldx #0
 jm_ok:  lda #0
@@ -1046,21 +1131,75 @@ wr_filter:
         lda f_type
         ora volume
         sta $d418
+        lda #voices
+        cmp #6
+        beq wr_second
+        rts
+; The second SID through ptr, in the same order; sound effects only play on the first.
+wr_second:
+        lda #>sid2
+        sta ptr+1
+        ldx #3
+w2_v:   lda #<sid2              ; a multiple of $20: the voice's offset fits beside it
+        ora sidoff,x
+        sta ptr
+        ldy #5
+        lda v_ad,x
+        sta (ptr),y
+        iny
+        lda v_sr,x
+        sta (ptr),y
+        ldy #2
+        lda v_pwlo,x
+        sta (ptr),y
+        iny
+        lda v_pwhi,x
+        sta (ptr),y
+        ldy #0
+        lda v_flo,x
+        sta (ptr),y
+        iny
+        lda v_fhi,x
+        sta (ptr),y
+        ldy #4
+        lda v_wave,x
+        and gatemask,x
+        sta (ptr),y
+        inx
+        cpx #6
+        bne w2_v
+        lda #<sid2
+        sta ptr
+        ldy #$15
+        lda #0
+        sta (ptr),y
+        iny
+        lda f_cut+1
+        sta (ptr),y
+        iny
+        lda f_res+1
+        sta (ptr),y
+        iny
+        lda f_type+1
+        ora volume
+        sta (ptr),y
         rts
 
 ; --- what the player keeps: init clears it all -----------------------------------------------------------------
+w_n:    .byte 0
 rw_len: .byte 0
 rw_cmd: .byte 0
 rw_par: .byte 0
 rw_ins: .byte 0
 state:
 volume: .byte 0
-f_ptr:  .byte 0
-f_time: .byte 0
-f_cut:  .byte 0
-f_res:  .byte 0
-f_type: .byte 0
+f_ptr:  .fill 2                 ; for each SID
+f_time: .fill 2
+f_cut:  .fill 2
+f_res:  .fill 2
+f_type: .fill 2
 fx_active: .byte 0
+fx_calls: .byte 0
 fx_plo: .byte 0
 fx_phi: .byte 0
 fx_prio_now: .byte 0
@@ -1073,42 +1212,44 @@ fx_fhi: .byte 0
 fx_pwhi: .byte 0
 groove: .fill 8
 groove_len: .byte 0
-gatemask: .fill 3
-v_on:   .fill 3
-v_olo:  .fill 3
-v_ohi:  .fill 3
-v_opos: .fill 3
-v_plo:  .fill 3
-v_phi:  .fill 3
-v_trans: .fill 3
-v_rest: .fill 3
-v_note: .fill 3
-v_ins:  .fill 3
-v_flo:  .fill 3
-v_fhi:  .fill 3
-v_tlo:  .fill 3
-v_thi:  .fill 3
-v_slo:  .fill 3
-v_shi:  .fill 3
-v_wave: .fill 3
-v_ad:   .fill 3
-v_sr:   .fill 3
-v_pwlo: .fill 3
-v_pwhi: .fill 3
-v_wptr: .fill 3
-v_pptr: .fill 3
-v_ptime: .fill 3
-v_cmd:  .fill 3
-v_vdelay: .fill 3
-v_vspeed: .fill 3
-v_vphase: .fill 3
-v_vdir: .fill 3
-v_vlo:  .fill 3
-v_vhi:  .fill 3
-v_first: .fill 3
-v_wtime: .fill 3
-v_tick: .fill 3
-v_tempo: .fill 3
-v_funk: .fill 3
-v_still: .fill 3
+state_mid:                      ; for each voice
+gatemask: .fill voices
+v_on:   .fill voices
+v_olo:  .fill voices
+v_ohi:  .fill voices
+v_opos: .fill voices
+v_plo:  .fill voices
+v_phi:  .fill voices
+v_trans: .fill voices
+v_rest: .fill voices
+v_note: .fill voices
+v_ins:  .fill voices
+v_flo:  .fill voices
+v_fhi:  .fill voices
+v_tlo:  .fill voices
+v_thi:  .fill voices
+v_slo:  .fill voices
+v_shi:  .fill voices
+v_wave: .fill voices
+v_ad:   .fill voices
+v_sr:   .fill voices
+v_pwlo: .fill voices
+v_pwhi: .fill voices
+v_wptr: .fill voices
+v_pptr: .fill voices
+v_ptime: .fill voices
+v_cmd:  .fill voices
+v_vdelay: .fill voices
+v_vspeed: .fill voices
+v_vphase: .fill voices
+v_vdir: .fill voices
+v_vlo:  .fill voices
+v_vhi:  .fill voices
+v_first: .fill voices
+v_wtime: .fill voices
+v_wpage: .fill voices
+v_tick: .fill voices
+v_tempo: .fill voices
+v_funk: .fill voices
+v_still: .fill voices
 state_end:

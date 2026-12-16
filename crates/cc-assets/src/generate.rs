@@ -125,6 +125,14 @@ pub fn update(project: &Path) -> Result<bool, Vec<FileProblem>> {
     Ok(true)
 }
 
+/// The second SID that a song of the project's `assets` needs, if one does: VICE must have it. The first one found, in the
+/// order of the files' names; a song that can't be read has none.
+pub fn second_sid(project: &Path) -> Option<u16> {
+    let mut all = vec![];
+    find(&project.join(FOLDER), "", &mut all);
+    all.iter().filter(|(name, _)| name.ends_with(SONG)).find_map(|(_, path)| Song::read(&std::fs::read_to_string(path).ok()?).ok()?.second_sid)
+}
+
 /// All sources in the folder and below, in an order that doesn't depend on the disk.
 fn find(dir: &Path, prefix: &str, all: &mut Vec<(String, PathBuf)>) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
@@ -242,14 +250,26 @@ fn picture(text: &str) -> Result<What, Vec<Problem>> {
 /// A song and its player, for $A000.
 fn song(text: &str) -> Result<What, Vec<Problem>> {
     let song = Song::read(text).map_err(|p| vec![p])?;
-    let c = song.compile(None).map_err(|e| vec![Problem { line: 1, column: 1, text: e }])?;
-    Ok(What::Song(song, c.bytes))
+    let wrong = |e| vec![Problem { line: 1, column: 1, text: e }];
+    // Multispeed needs the PSID's header: with it the SDK keeps the timer that the player's init sets.
+    let file = if song.speed > 1 {
+        song.psid_for_program().map_err(wrong)?
+    } else {
+        let c = song.compile(None).map_err(wrong)?;
+        crate::song::ADDRESS.to_le_bytes().iter().chain(&c.bytes).copied().collect()
+    };
+    Ok(What::Song(song, file))
 }
 
-fn song_code(w: &mut String, song: &Song, player: &[u8]) {
-    let _ = writeln!(w, "    /// The player and the music, a program for ${:04X}.", crate::song::ADDRESS);
+fn song_code(w: &mut String, song: &Song, file: &[u8]) {
     // Names with _ can't be those of tunes and effects.
-    w.push_str("    static _PLAYER: super::SidTune = super::SidTune::from_prg(&_BYTES);\n");
+    if song.speed > 1 {
+        let _ = writeln!(w, "    /// The player and the music for ${:04X}, called {} times a frame: a SID file.", crate::song::ADDRESS, song.speed);
+        w.push_str("    static _PLAYER: super::SidTune = super::SidTune::new(&_BYTES);\n");
+    } else {
+        let _ = writeln!(w, "    /// The player and the music, a program for ${:04X}.", crate::song::ADDRESS);
+        w.push_str("    static _PLAYER: super::SidTune = super::SidTune::from_prg(&_BYTES);\n");
+    }
     for (n, t) in song.tunes.iter().enumerate() {
         let _ = writeln!(w, "    pub static {}: super::Song = super::Song {{ tune: &_PLAYER, number: {} }};", t.name, n + 1);
     }
@@ -262,8 +282,6 @@ fn song_code(w: &mut String, song: &Song, player: &[u8]) {
             n + 1
         );
     }
-    let address = crate::song::ADDRESS.to_le_bytes();
-    let file: Vec<u8> = address.iter().chain(player).copied().collect();
     let _ = writeln!(w, "    static _BYTES: [u8; {}] = [", file.len());
     for row in file.chunks(40) {
         let _ = writeln!(w, "        {},", row.iter().map(|b| format!("0x{b:02X}")).collect::<Vec<_>>().join(", "));
@@ -492,13 +510,14 @@ mod tests {
         let p = dir.path();
         std::fs::create_dir_all(p.join("assets")).unwrap();
         std::fs::write(p.join("assets/music.song.ron"), Song::new().write()).unwrap();
+        assert_eq!(second_sid(p), None);
         assert!(update(p).unwrap());
         let t = std::fs::read_to_string(p.join(CODE)).unwrap();
         assert!(t.contains("pub mod music {"), "{t}");
         assert!(t.contains("    static _PLAYER: super::SidTune = super::SidTune::from_prg(&_BYTES);"));
         assert!(t.contains("    pub static TITLE: super::Song = super::Song { tune: &_PLAYER, number: 1 };"));
         assert!(t.contains("    pub static COIN: super::SoundEffect = super::SoundEffect { tune: &_PLAYER, number: 1 };"));
-        assert!(t.contains("        0x00, 0xA0, 0x4C, 0x10, 0xA0,"), "the load address, then the player");
+        assert!(t.contains("        0x00, 0xA0, 0x4C, 0x19, 0xA0,"), "the load address, then the player");
         // The player's place for requests is where the runtime looks.
         assert_eq!(Song::new().compile(None).unwrap().label("req_fx"), 0xA009);
         assert!(RUNTIME.contains("const REQUEST: u16 = 0xA009;"));

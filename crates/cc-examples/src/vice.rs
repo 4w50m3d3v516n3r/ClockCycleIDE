@@ -50,6 +50,10 @@ pub fn run(vice: &Path, (prg, disk): &(PathBuf, Option<PathBuf>), e: &Example, d
         .args(["-limitcycles", &cycles.to_string()])
         .arg("-exitscreenshot")
         .arg(&shot);
+    // A song for two SIDs: VICE gets the second one, where the song has it.
+    if let Some(a) = e.second_sid() {
+        c.args(["-sidextra", "1", "-sid2address"]).arg(format!("0x{a:04X}"));
+    }
     if !e.test.keys.is_empty() {
         c.arg("-keybuf").arg(&e.test.keys);
     }

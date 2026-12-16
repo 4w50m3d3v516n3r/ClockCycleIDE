@@ -462,13 +462,22 @@ export const de: Strings = {
   showPattern: "Dieses Pattern zeigen",
   orderlistOf: (n: number) => `Orderlist der Stimme ${n}`,
   orderlistHelp:
-    "Patterns als 00 bis 7F, +3 oder -5 transponiert die danach, loop 0 spielt wieder ab dem ersten Eintrag, end hält die Stimme an.",
+    "Patterns als 00 bis BD, +3 oder -5 transponiert die danach, loop 0 spielt wieder ab dem ersten Eintrag, end hält die Stimme an.",
   rowsOf: (p: string) => `Zeilen von ${p}`,
   rowsTip: "Die Länge des Patterns unter dem Cursor",
   songSettings: "Song",
   chip: "SID",
   chipTip: "Der 6581 der ersten C64 oder der 8580 der späteren: Ihre Filter klingen verschieden",
   video: "Video",
+  speed: "Tempo des Players",
+  speedTip:
+    "Multispeed: Der Player wird in jedem Bild so oft aufgerufen. Zeilen, Tabellen und Befehle zählen Aufrufe, also stell das Tempo entsprechend höher; Soundeffekte gehen weiter einen Schritt pro Bild. In einem Programm ruft das SDK ihn über den Timer von CIA 1 auf.",
+  speedOnce: "Einmal pro Bild",
+  secondSid: "Zweiter SID",
+  secondSidTip:
+    "Die Stimmen 4 bis 6 spielen auf einem zweiten SID an dieser Adresse, mit einem eigenen Filter. Ohne ihn verschwinden sie wieder (Strg+Z holt sie zurück). VICE bekommt den zweiten SID, wenn das Programm läuft; ein echter C64 braucht einen eingebauten, oder einen Ultimate.",
+  secondSidNone: "Keiner",
+  speedTimes: (n: number) => `${n}-mal pro Bild`,
   hardRestartAdsr: "Hard Restart",
   hardRestartTip:
     "Vor einer neuen Note geht das Gate für einige Frames aus, und die Hüllkurve bekommt diese Werte (Attack/Decay und Sustain/Release), damit die Note sauber beginnt",

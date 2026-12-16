@@ -13,6 +13,11 @@
   const lines = (c: number) => (c / line).toFixed(1);
   const hex = (v: number) => v.toString(16).toUpperCase().padStart(2, "0");
   const NAMES = ["FL", "FH", "PL", "PH", "CR", "AD", "SR"];
+  /** 25 registers for each SID: one, or two. */
+  const chips = $derived(Math.max(1, Math.floor((s?.registers.length ?? 25) / 25)));
+  const voices = $derived(Array.from({ length: chips * 3 }, (_, v) => v));
+  /** Where a voice's registers begin. */
+  const base = (v: number) => Math.floor(v / 3) * 25 + (v % 3) * 7;
 
   $effect(() => {
     if (!scope) return;
@@ -43,7 +48,7 @@
 <section class="sid" aria-label={t.sidState}>
   <canvas bind:this={scope} width="276" height="56" aria-label={t.scope}></canvas>
   <div class="levels" title={t.envelopesTip}>
-    {#each [0, 1, 2] as v (v)}
+    {#each voices as v (v)}
       <span><i style:width="{((s?.envelopes[v] ?? 0) / 255) * 100}%" class:muted={(mute >> v) & 1}></i></span>
     {/each}
   </div>
@@ -59,16 +64,18 @@
   </dl>
   <table class="registers" aria-label={t.registers}>
     <tbody>
-      {#each [0, 1, 2] as v (v)}
+      {#each voices as v (v)}
         <tr>
           <th>{v + 1}</th>
-          {#each NAMES as n, i (n)}<td title={n}>{hex(s?.registers[v * 7 + i] ?? 0)}</td>{/each}
+          {#each NAMES as n, i (n)}<td title={n}>{hex(s?.registers[base(v) + i] ?? 0)}</td>{/each}
         </tr>
+        {#if v % 3 === 2}
+          <tr>
+            <th>{chips > 1 ? `F${Math.floor(v / 3) + 1}` : "F"}</th>
+            {#each ["CL", "CH", "RF", "MV"] as n, i (n)}<td title={n}>{hex(s?.registers[Math.floor(v / 3) * 25 + 21 + i] ?? 0)}</td>{/each}
+          </tr>
+        {/if}
       {/each}
-      <tr>
-        <th>F</th>
-        {#each ["CL", "CH", "RF", "MV"] as n, i (n)}<td title={n}>{hex(s?.registers[21 + i] ?? 0)}</td>{/each}
-      </tr>
     </tbody>
   </table>
 </section>

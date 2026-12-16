@@ -168,6 +168,14 @@ impl Example {
         self.file("picture.png")
     }
 
+    /// The second SID that a song of the example needs, if one does: VICE must have it.
+    pub fn second_sid(&self) -> Option<u16> {
+        self.files
+            .iter()
+            .filter(|(p, _)| p.ends_with(cc_assets::generate::SONG))
+            .find_map(|(_, b)| cc_assets::song::Song::read(std::str::from_utf8(b).ok()?).ok()?.second_sid)
+    }
+
     pub fn readme(&self) -> &'static str {
         self.file("README.md").and_then(|b| std::str::from_utf8(b).ok()).unwrap_or("")
     }

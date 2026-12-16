@@ -6,9 +6,9 @@ use cc_assets::song::Song;
 use cc_sid::{Machine, Model, Video};
 
 /// The SID's registers after each frame.
-pub type Frames = Vec<[u8; 32]>;
+pub type Frames = Vec<[u8; 64]>;
 
-/// Our player with the song, for so many frames.
+/// Our player with the song, for so many frames, each with as many calls as its speed.
 pub fn ours(song: &Song, frames: usize) -> Frames {
     let c = song.compile(None).unwrap();
     let mut m = Machine::new(Model::Mos6581, Video::Pal, 44100);
@@ -16,21 +16,25 @@ pub fn ours(song: &Song, frames: usize) -> Frames {
     m.call(c.init(), 0, 0, 0, 0, 1_000_000).unwrap();
     (0..frames)
         .map(|_| {
-            m.call(c.play(), 0, 0, 0, 0, 19_656).expect("play returns");
+            for _ in 0..c.speed {
+                m.call(c.play(), 0, 0, 0, 0, 19_656 / c.speed as u32).expect("play returns");
+            }
             m.writes.clear();
             m.registers
         })
         .collect()
 }
 
-/// A program at `load` with its init and the routine for each frame.
-pub fn program(load: u16, bytes: &[u8], init: u16, play: u16, frames: usize) -> Frames {
+/// A program at `load` with its init and the routine that runs `calls` times in each frame.
+pub fn program(load: u16, bytes: &[u8], init: u16, play: u16, calls: u8, frames: usize) -> Frames {
     let mut m = Machine::new(Model::Mos6581, Video::Pal, 44100);
     m.load(load, bytes);
     m.call(init, 0, 0, 0, 0, 1_000_000).unwrap();
     (0..frames)
         .map(|_| {
-            m.call(play, 0, 0, 0, 0, 19_656).expect("play returns");
+            for _ in 0..calls {
+                m.call(play, 0, 0, 0, 0, 19_656 / calls as u32).expect("play returns");
+            }
             m.writes.clear();
             m.registers
         })
@@ -38,7 +42,7 @@ pub fn program(load: u16, bytes: &[u8], init: u16, play: u16, frames: usize) -> 
 }
 
 /// The semitone of a frequency, if the voice sounds: gate on and a waveform.
-pub fn heard(r: &[u8; 32], v: usize) -> Option<i32> {
+pub fn heard(r: &[u8; 64], v: usize) -> Option<i32> {
     let control = r[v * 7 + 4];
     let f = u16::from_le_bytes([r[v * 7], r[v * 7 + 1]]) as f64;
     (control & 1 != 0 && control & 0xF0 != 0 && control & 8 == 0 && f > 0.0).then(|| (12.0 * (f / 278.4).log2()).round() as i32)
@@ -77,7 +81,7 @@ pub fn show(a: &Frames, b: &Frames, v: usize, most: usize) {
     let (a, b) = (&a[fa..], &b[fb..]);
     let n = a.len().min(b.len());
     let differs = |f: usize| heard(&a[f], v).is_some_and(|x| ![f.saturating_sub(1), f, (f + 1).min(n - 1)].iter().any(|&g| heard(&b[g], v) == Some(x)));
-    let reg = |r: &[u8; 32]| {
+    let reg = |r: &[u8; 64]| {
         format!(
             "{:02X} {:04X} {:03X} {:02X}{:02X}",
             r[v * 7 + 4],

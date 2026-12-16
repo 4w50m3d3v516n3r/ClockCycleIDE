@@ -64,7 +64,7 @@ fn goattracker_examples() {
             let n = FRAMES - fa.max(fb);
             let differs = |f: usize| heard(&a[f], v).is_some_and(|x| ![f.saturating_sub(1), f, (f + 1).min(n - 1)].iter().any(|&g| heard(&b[g], v) == Some(x)));
             for f in (0..n).filter(|&f| (f.saturating_sub(2)..(f + 3).min(n)).any(differs)).take(120) {
-                let reg = |r: &[u8; 32]| {
+                let reg = |r: &[u8; 64]| {
                     format!(
                         "{:02X} {:04X} {:03X} {:02X}{:02X}",
                         r[v * 7 + 4],

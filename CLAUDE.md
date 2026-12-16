@@ -109,6 +109,12 @@ started, and nothing else.
   CheeseCutter slide in every frame and add slides to the wave table's pitch, SID Factory II's commands and arpeggios last over notes.
   The comparison tests find such things; read the other player's source before guessing.
 - Our pattern byte $7F is `+++`: a rest is 30 rows at most.
+- The player's `init` is at `$A019` (behind `sidoff` and `vsid`); `$A000` jumps there. `voices` and `sid2` reach `cc_6502::asm`
+  through `defined`: the assembler has no conditionals, and only constants known before the first pass decide a `.fill`.
+- The SDK's `SidTune::from_prg` always calls play 50 times a second. A multispeed song goes to the program as a PSID with its
+  speed bits set: then `SidTune` keeps the timer that `init` set. It refuses PSIDs with a second SID: the program's copy says none.
+- Without a second SID, VICE answers at `$D420` to `$D43F` with the first one's registers: a test for two SIDs must start VICE with
+  `-sidextra 1 -sid2address`.
 - The window sends serde's names: a Rust field `hard_restart` needs `#[serde(rename = "hardRestart")]` where the window writes it.
 - The IDE's `vice.ini` begins as a copy of the person's, with their ROMs (JiffyDOS here) and drives. VICE's default autostart
   goes through the emulated 1541; `cc-vice` starts VICE with `-autostartprgmode 1`, which puts the program into memory.
@@ -184,5 +190,6 @@ the program doesn't compile at `opt-level = 0`.
 - M11 learning module and MCP: done, approved 2026-12-16
 - M12 installer, polish, release: done, approved 2026-12-16, released as v0.3.0 (signed). Waiting for the user: the test on a
   clean PC without WSL (`docs/RELEASE.md`). Open: the Rust side's error messages, the manual and Help are English
-- M13 demo effects from the SDK: done, approved 2026-12-16. Next: M14 music, M15 image editor v3, M16 German
+- M13 demo effects from the SDK: done, approved 2026-12-16
+- M14 music: multispeed, two SIDs, bigger tables: done, approved 2026-12-16. Next: M15 image editor v3, M16 German
   everywhere (`docs/ROADMAP.md`)

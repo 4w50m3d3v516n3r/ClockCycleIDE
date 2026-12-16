@@ -411,8 +411,8 @@ impl Ct {
 pub fn import(bytes: &[u8]) -> Result<Imported, String> {
     let ct = Ct::read(bytes)?;
     let mut report = Report::default();
-    if ct.multiplier > 1 {
-        report.note(format!("the song plays {} times in each frame; ours plays once", ct.multiplier));
+    if ct.multiplier > cc_assets::song::SPEED {
+        report.note(format!("the song plays {} times in each frame; ours at most {}", ct.multiplier, cc_assets::song::SPEED));
     }
     report.note("only the tune that was open in CheeseCutter came over");
 
@@ -757,8 +757,10 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         released: ct.released.clone(),
         model: ct.model,
         video: ct.video,
+        second_sid: None,
+        speed: ct.multiplier.min(cc_assets::song::SPEED),
         hard_restart: hard_restart.unwrap_or((0x0F, 0x00)),
-        tunes: vec![Tune { name: "TUNE".into(), tempo, groove, voices }],
+        tunes: vec![Tune { name: "TUNE".into(), tempo, groove, voices: voices.to_vec() }],
         instruments: ours,
         patterns,
         effects: vec![],
