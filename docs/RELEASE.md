@@ -17,6 +17,25 @@ uninstaller and the installer with `signtool` from the Windows SDK, SHA-256 with
 default DigiCert's). `-SignCommand "tool … %1"` takes another tool instead. At its end the script names the installer, its size,
 its SHA-256 and the signature of each file: `Valid` is signed, `NotSigned` isn't.
 
+### On a PC without WSL
+
+Only the tool host, the Linux half of every build, needs WSL. CI builds it on every push and keeps it as the artifact
+`cc-toolhost`. `scripts\prepare-signing-pc.ps1` prepares such a PC and brings it up to date, as often as it is run: Git, the GitHub
+CLI, Node.js 22, Rust with the WebAssembly target, Visual Studio's C++ build tools and the Windows SDK with `signtool`, all through
+winget; then the GitHub sign-in, the repository (`%USERPROFILE%\src\ClockCycleIDE`, or `-Folder`), the tool host of the same
+commit from CI and the window's packages. At its end it lists the code-signing certificates with their thumbprints. The repository
+is private: copy the script to the PC, then
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\prepare-signing-pc.ps1
+cd $env:USERPROFILE\src\ClockCycleIDE
+scripts\release.ps1 -Thumbprint <sha1>
+```
+
+The token's driver (for example SafeNet Authentication Client) comes from the certificate's vendor. The tool host must belong to
+the same commit as the rest, because the IDE and the tool host speak `cc-proto`: for a commit that CI hasn't finished, the script
+takes an older one only if `toolhost/` and `cc-proto` haven't changed since.
+
 `Get-ChildItem cert:\CurrentUser\My` shows the thumbprint of the certificate on the token while the token is plugged in.
 
 CI makes the same installer unsigned for every push (`.github/workflows/ci.yml`, artifact `installer`). The script refuses to

@@ -65,6 +65,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `scripts/check.ps1` | all checks that CI does on Windows |
 | `scripts/manual-pictures.ps1 -Shots <folder>` | after `check.ps1 -All` with `CC_SHOTS=<folder>`: the manual's pictures from the test's |
 | `scripts/release.ps1 [-Thumbprint <sha1>]` | the installer with `cc-mcp`, signed with the token's certificate; then `docs/RELEASE.md` |
+| `scripts/prepare-signing-pc.ps1` | prepares and updates a PC without WSL to sign: every tool through winget, the repository, CI's tool host |
 | `scripts/check.ps1 -All` | also with the compiler and VICE (`CC_VICE`: the folder of VICE 3.10). Before every commit that touches building or running |
 
 Tests start VICE minimised and silent, and the IDE outside of the screen: somebody works on this PC. They must end what they
