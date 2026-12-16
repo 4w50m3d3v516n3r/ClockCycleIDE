@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::bitmap::{self, CELLS, COLUMNS, HEIGHT, Mode, distance, subsets};
+use crate::chars;
 use crate::fli::{self, Kind};
 use crate::{Palette, oklab_linear};
 
@@ -18,6 +19,24 @@ pub enum Target {
     /// Colours for every line: multicolour (FLI) and hires (AFLI).
     Fli,
     Afli,
+    /// Two FLI pictures in turn, the second a hires dot further right: their colours mix.
+    Ifli,
+    /// Characters of the picture's own: one colour each on the background, in multicolour with two shared ones,
+    /// and on four backgrounds (ECM).
+    Characters,
+    MulticolorCharacters,
+    Ecm,
+}
+
+impl Target {
+    fn chars(self) -> Option<chars::Kind> {
+        match self {
+            Target::Characters => Some(chars::Kind::Hires),
+            Target::MulticolorCharacters => Some(chars::Kind::Multicolor),
+            Target::Ecm => Some(chars::Kind::Ecm),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -95,6 +114,10 @@ pub enum Converted {
     Petscii { background: u8, codes: Vec<u8>, colors: Vec<u8> },
     /// The colour of each dot, and a background for each line (FLI; AFLI has none).
     Fli { kind: Kind, backgrounds: Vec<u8>, dots: Vec<u8> },
+    /// Both pictures, one after the other, and a background for each line.
+    Ifli { backgrounds: Vec<u8>, dots: Vec<u8> },
+    /// The colour of each dot, the background and the shared colours; the shapes fit into the set.
+    Chars { kind: chars::Kind, colors: Vec<u8>, dots: Vec<u8> },
 }
 
 /// A hires dot of a PAL C64 is a little narrower than high.
@@ -103,42 +126,120 @@ pub const ASPECT: f32 = 0.936;
 /// None: `stop` said so. PETSCII needs the character set: 2048 bytes, 8 for each character.
 pub fn convert(photo: &Photo, s: &Settings, palette: &Palette, characters: Option<&[u8]>, stop: &dyn Fn() -> bool) -> Option<Converted> {
     let width = match s.target {
-        Target::Multicolor | Target::Fli => 160,
+        Target::Multicolor | Target::Fli | Target::Ifli | Target::MulticolorCharacters => 160,
         _ => 320,
     };
     let lab = look(photo, s, width);
-    let colors = palette.map(crate::oklab);
+    let colors = Colors::new(palette);
+    let colors = &colors;
     match s.target {
-        Target::Petscii => petscii(&lab, s, &colors, characters.unwrap_or(&[0; 2048]), stop),
+        Target::Petscii => petscii(&lab, s, colors, characters.unwrap_or(&[0; 2048]), stop),
         Target::Hires | Target::Multicolor => {
             let mode = if s.target == Target::Hires { Mode::Hires } else { Mode::Multicolor };
             let background = match mode {
                 Mode::Hires => s.background.unwrap_or(0),
-                Mode::Multicolor => s.background.unwrap_or_else(|| best_background(&lab, mode, &colors)),
+                Mode::Multicolor => s.background.unwrap_or_else(|| best_background(&lab, mode, colors)),
             };
             let mut sets = Vec::with_capacity(CELLS);
             for cell in 0..CELLS {
                 if cell % COLUMNS == 0 && stop() {
                     return None;
                 }
-                sets.push(best_set(&lab, mode, cell, background, &colors, s.dither != Dither::None));
+                sets.push(best_set(&lab, mode, cell, background, colors, s.dither != Dither::None));
             }
-            let dots = dither(&lab, mode.width(), |x, y| mode.cell(x, y), &sets, &colors, s);
+            let dots = dither(&lab, mode.width(), |x, y| mode.cell(x, y), &sets, colors, s);
             debug_assert!(bitmap::clashes(mode, background, &dots).is_empty());
             Some(Converted::Bitmap { mode, background, dots })
         }
         Target::Fli | Target::Afli => {
             let kind = if s.target == Target::Fli { Kind::Fli } else { Kind::Afli };
             let backgrounds = match kind {
-                Kind::Fli => line_backgrounds(&lab, s.background, &colors),
+                Kind::Fli => line_backgrounds(&lab, s.background, colors),
                 Kind::Afli => vec![0; HEIGHT],
             };
-            let sets = line_sets(&lab, kind, &backgrounds, &colors, s.dither != Dither::None, stop)?;
-            let dots = dither(&lab, kind.width(), |x, y| kind.piece_of(x, y), &sets, &colors, s);
+            let (sets, _) = line_sets(&lab, kind, &backgrounds, colors, s.dither != Dither::None, None, stop)?;
+            let dots = dither(&lab, kind.width(), |x, y| kind.piece_of(x, y), &sets, colors, s);
             debug_assert!(fli::clashes(kind, &backgrounds, &dots).is_empty());
             Some(Converted::Fli { kind, backgrounds, dots })
         }
+        Target::Ifli => {
+            // The first picture as FLI. The second, a hires dot further right, adds what the first lacks: each of its
+            // dots lies over two hires dots, which the eye sees as the mean of both pictures' light.
+            let kind = Kind::Fli;
+            let mixing = s.dither != Dither::None;
+            let backgrounds = line_backgrounds(&lab, s.background, colors);
+            let (sets, shared) = line_sets(&lab, kind, &backgrounds, colors, mixing, None, stop)?;
+            let first = dither(&lab, 160, |x, y| kind.piece_of(x, y), &sets, colors, s);
+            let fine = look(photo, s, 320);
+            let mut want = vec![[0.0; 3]; 160 * HEIGHT];
+            for y in 0..HEIGHT {
+                let seen = |x: usize| light_of(fine[y * 320 + x.min(319)]);
+                let had = |b: usize| colors.light[first[y * 160 + b.min(159)] as usize];
+                for b in 0..160 {
+                    let (t1, t2, a1, a2) = (seen(2 * b + 1), seen(2 * b + 2), had(b), had(b + 1));
+                    want[y * 160 + b] = oklab_linear([0, 1, 2].map(|i| (t1[i] + t2[i] - (a1[i] + a2[i]) / 2.0).clamp(0.0, 1.0)));
+                }
+            }
+            // The same colour RAM, which both pictures share.
+            let (sets, _) = line_sets(&want, kind, &backgrounds, colors, mixing, Some(&shared), stop)?;
+            let second = dither(&want, 160, |x, y| kind.piece_of(x, y), &sets, colors, s);
+            let dots = [first, second].concat();
+            debug_assert!(fli::clashes(kind, &backgrounds, &dots).is_empty());
+            Some(Converted::Ifli { backgrounds, dots })
+        }
+        Target::Characters | Target::MulticolorCharacters | Target::Ecm => {
+            let kind = s.target.chars()?;
+            let shared = shared_colors(&lab, kind, s.background, colors);
+            let all = kind.sets(&shared);
+            let mixing = s.dither != Dither::None;
+            let mut sets = Vec::with_capacity(CELLS);
+            for cell in 0..CELLS {
+                if cell % COLUMNS == 0 && stop() {
+                    return None;
+                }
+                let dots: Vec<[f32; 3]> = kind.dots(cell).map(|i| lab[i]).collect();
+                let error = |set: &[u8]| -> f32 { dots.iter().map(|p| set_error(*p, set, colors, mixing)).sum() };
+                sets.push(all.iter().min_by(|a, b| error(a).total_cmp(&error(b))).cloned().unwrap_or_default());
+            }
+            let mut dots = dither(&lab, kind.width(), |x, y| kind.cell(x, y), &sets, colors, s);
+            // As many shapes as the set has room for.
+            chars::reduce(kind, &shared, &mut dots, palette);
+            Some(Converted::Chars { kind, colors: shared, dots })
+        }
     }
+}
+
+/// How near the colours of `set` come to `p`: each alone, and with `mixing` each two dithered.
+fn set_error(p: [f32; 3], set: &[u8], colors: &Colors, mixing: bool) -> f32 {
+    let mut best = f32::MAX;
+    for (i, a) in set.iter().enumerate() {
+        best = best.min(distance(p, colors[*a as usize]));
+        if mixing {
+            for b in &set[i + 1..] {
+                best = best.min(colors.mix(p, *a, *b).0);
+            }
+        }
+    }
+    best
+}
+
+/// The background and the shared colours of characters: those that are among the four most fitting of most fields.
+/// A background that was chosen comes first.
+fn shared_colors(lab: &[[f32; 3]], kind: chars::Kind, chosen: Option<u8>, colors: &[[f32; 3]; 16]) -> Vec<u8> {
+    let mut votes = [0_u32; 16];
+    for cell in 0..CELLS {
+        let mut n = [0_u32; 16];
+        kind.dots(cell).for_each(|i| n[nearest(lab[i], colors, 0..16) as usize] += 1);
+        let mut order: Vec<usize> = (0..16).filter(|c| n[*c] > 0).collect();
+        order.sort_by_key(|c| std::cmp::Reverse(n[*c]));
+        order.iter().take(4).for_each(|c| votes[*c] += 1);
+    }
+    let mut ranked: Vec<u8> = (0..16).collect();
+    ranked.sort_by_key(|c| (std::cmp::Reverse(votes[*c as usize]), *c));
+    let mut out: Vec<u8> = chosen.into_iter().collect();
+    out.extend(ranked.into_iter().filter(|c| Some(*c) != chosen));
+    out.truncate(1 + kind.shared());
+    out
 }
 
 /// FLI: for each line the colour that most of its dots are nearest to, or the one that was chosen.
@@ -157,9 +258,21 @@ fn line_backgrounds(lab: &[[f32; 3]], chosen: Option<u8>, colors: &[[f32; 3]; 16
 
 /// The colours of each piece of a line (40 x 200): the line's background, the line's two, and the field's
 /// colour RAM (FLI); the line's two (AFLI). In the bug only the colour the C64 shows there.
-fn line_sets(lab: &[[f32; 3]], kind: Kind, backgrounds: &[u8], colors: &[[f32; 3]; 16], mixing: bool, stop: &dyn Fn() -> bool) -> Option<Vec<Vec<u8>>> {
+/// The colours of each piece, and of each field's colour RAM (FLI); `forced`: those of the colour RAM.
+type LineSets = (Vec<Vec<u8>>, Vec<Option<u8>>);
+
+fn line_sets(
+    lab: &[[f32; 3]],
+    kind: Kind,
+    backgrounds: &[u8],
+    colors: &Colors,
+    mixing: bool,
+    forced: Option<&[Option<u8>]>,
+    stop: &dyn Fn() -> bool,
+) -> Option<LineSets> {
     let w = kind.width();
     let mut sets = vec![vec![]; COLUMNS * HEIGHT];
+    let mut chosen = vec![None; CELLS];
     for cell in 0..CELLS {
         if cell % COLUMNS == 0 && stop() {
             return None;
@@ -190,7 +303,7 @@ fn line_sets(lab: &[[f32; 3]], kind: Kind, backgrounds: &[u8], colors: &[[f32; 3
                         best = best.min(distance(*p, colors[*a as usize]));
                         if mixing {
                             for b in &s[i + 1..] {
-                                best = best.min(mix(*p, colors[*a as usize], colors[*b as usize]).0);
+                                best = best.min(colors.mix(*p, *a, *b).0);
                             }
                         }
                     }
@@ -214,9 +327,14 @@ fn line_sets(lab: &[[f32; 3]], kind: Kind, backgrounds: &[u8], colors: &[[f32; 3
             }
             total
         };
-        let choices: Vec<Option<u8>> = if kind == Kind::Fli { candidates.iter().copied().map(Some).collect() } else { vec![None] };
+        let choices: Vec<Option<u8>> = match forced {
+            Some(f) => vec![f[cell]],
+            None if kind == Kind::Fli => candidates.iter().copied().map(Some).collect(),
+            None => vec![None],
+        };
         let (shared, pairs) =
             choices.into_iter().map(|s| (s, pairs_for(s))).min_by(|a, b| a.1.0.total_cmp(&b.1.0)).map(|(s, (_, p))| (s, p)).unwrap_or((None, vec![]));
+        chosen[cell] = shared;
         for (lines, pair) in groups.iter().zip(pairs) {
             for &y in lines {
                 let bg = (kind == Kind::Fli).then(|| backgrounds[y]);
@@ -229,7 +347,7 @@ fn line_sets(lab: &[[f32; 3]], kind: Kind, backgrounds: &[u8], colors: &[[f32; 3
             sets[y * COLUMNS + column] = vec![kind.bug_color(backgrounds, y)];
         }
     }
-    Some(sets)
+    Some((sets, chosen))
 }
 
 /// The photo with `width` x 200 dots, as OKLab, with brightness, contrast and saturation.
@@ -326,23 +444,56 @@ fn nearest(p: [f32; 3], colors: &[[f32; 3]; 16], among: impl IntoIterator<Item =
     among.into_iter().min_by(|a, b| distance(p, colors[*a as usize]).total_cmp(&distance(p, colors[*b as usize]))).unwrap_or(0)
 }
 
-/// How far `p` is from what a mix of `a` and `b` can look like, and how much of `b` that mix has. A mix
-/// of colours far apart is grainy: that counts a little.
-fn mix(p: [f32; 3], a: [f32; 3], b: [f32; 3]) -> (f32, f32) {
-    let ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-    let len = ab.iter().map(|v| v * v).sum::<f32>();
-    if len < 1e-9 {
-        return (distance(p, a), 0.0);
-    }
-    let t = ((0..3).map(|i| (p[i] - a[i]) * ab[i]).sum::<f32>() / len).clamp(0.0, 1.0);
-    let m = [a[0] + t * ab[0], a[1] + t * ab[1], a[2] + t * ab[2]];
-    (distance(p, m) + GRAIN * t * (1.0 - t) * len, t)
+/// The palette as the converter needs it: each colour in OKLab and as light, and what dots of two colours look like
+/// mixed, seen from a little away. The eye mixes light, not OKLab: half black and half white looks lighter than the
+/// grey halfway between them in OKLab.
+struct Colors {
+    lab: [[f32; 3]; 16],
+    light: [[f32; 3]; 16],
+    /// For each two colours `a * 16 + b`: the mixes with 0, 1/16, … 16/16 of `b`, in OKLab.
+    mixes: Vec<[[f32; 3]; MIXES]>,
 }
 
-const GRAIN: f32 = 0.15;
+/// Steps of a mix: as many as Bayer 4 x 4 has, and one.
+const MIXES: usize = 17;
+
+impl Colors {
+    fn new(palette: &Palette) -> Colors {
+        let light = palette.map(|c| c.map(to_linear));
+        let mixes = (0..256)
+            .map(|ab| {
+                let (a, b) = (light[ab / 16], light[ab % 16]);
+                std::array::from_fn(|i| {
+                    let t = i as f32 / (MIXES - 1) as f32;
+                    crate::oklab_linear([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * t))
+                })
+            })
+            .collect();
+        Colors { lab: palette.map(crate::oklab), light, mixes }
+    }
+
+    /// How far `p` is from the nearest mix of `a` and `b`, and how much of `b` that mix has.
+    fn mix(&self, p: [f32; 3], a: u8, b: u8) -> (f32, f32) {
+        let mut best = (f32::MAX, 0.0);
+        for (i, m) in self.mixes[a as usize * 16 + b as usize].iter().enumerate() {
+            let d = distance(p, *m);
+            if d < best.0 {
+                best = (d, i as f32 / (MIXES - 1) as f32);
+            }
+        }
+        best
+    }
+}
+
+impl std::ops::Deref for Colors {
+    type Target = [[f32; 3]; 16];
+    fn deref(&self) -> &Self::Target {
+        &self.lab
+    }
+}
 
 /// The colours for a field: the background (multicolour) and those of its own.
-fn best_set(lab: &[[f32; 3]], mode: Mode, cell: usize, background: u8, colors: &[[f32; 3]; 16], mixing: bool) -> Vec<u8> {
+fn best_set(lab: &[[f32; 3]], mode: Mode, cell: usize, background: u8, colors: &Colors, mixing: bool) -> Vec<u8> {
     let dots: Vec<[f32; 3]> = mode.dots(cell).map(|i| lab[i]).collect();
     let shared: Vec<u8> = if mode == Mode::Multicolor { vec![background] } else { vec![] };
     // The colours nearest to the field's dots come into question.
@@ -357,7 +508,7 @@ fn best_set(lab: &[[f32; 3]], mode: Mode, cell: usize, background: u8, colors: &
                     best = best.min(distance(*p, colors[*a as usize]));
                     if mixing {
                         for b in &set[i + 1..] {
-                            best = best.min(mix(*p, colors[*a as usize], colors[*b as usize]).0);
+                            best = best.min(colors.mix(*p, *a, *b).0);
                         }
                     }
                 }
@@ -369,6 +520,18 @@ fn best_set(lab: &[[f32; 3]], mode: Mode, cell: usize, background: u8, colors: &
         .map(|s| shared.iter().copied().chain(s.iter().map(|i| candidates[*i])).collect::<Vec<u8>>())
         .min_by(|a, b| error(a).total_cmp(&error(b)))
         .unwrap_or(shared)
+}
+
+/// OKLab back to light: red, green and blue from 0 to 1.
+fn light_of([l, a, b]: [f32; 3]) -> [f32; 3] {
+    let l_ = (l + 0.396_337_78 * a + 0.215_803_76 * b).powi(3);
+    let m_ = (l - 0.105_561_346 * a - 0.063_854_17 * b).powi(3);
+    let s_ = (l - 0.089_484_18 * a - 1.291_485_5 * b).powi(3);
+    [
+        4.076_741_7 * l_ - 3.307_711_6 * m_ + 0.230_969_94 * s_,
+        -1.268_438 * l_ + 2.609_757_4 * m_ - 0.341_319_38 * s_,
+        -0.004_196_086_3 * l_ - 0.703_418_6 * m_ + 1.707_614_7 * s_,
+    ]
 }
 
 /// The threshold for a place: 0 to 1.
@@ -392,12 +555,13 @@ fn pattern(d: Dither, x: usize, y: usize) -> f32 {
 }
 
 /// Each dot gets a colour of its piece's set (`piece`: which one).
-fn dither(lab: &[[f32; 3]], w: usize, piece: impl Fn(usize, usize) -> usize, sets: &[Vec<u8>], colors: &[[f32; 3]; 16], s: &Settings) -> Vec<u8> {
+fn dither(lab: &[[f32; 3]], w: usize, piece: impl Fn(usize, usize) -> usize, sets: &[Vec<u8>], colors: &Colors, s: &Settings) -> Vec<u8> {
     let set = |x: usize, y: usize| &sets[piece(x, y)];
     let mut dots = vec![0; w * HEIGHT];
     match s.dither {
         Dither::FloydSteinberg | Dither::Atkinson => {
             let mut error = vec![[0.0_f32; 3]; w * (HEIGHT + 2)];
+            let light: Vec<[f32; 3]> = lab.iter().map(|p| light_of(*p)).collect();
             let spread: &[(i32, usize, f32)] = if s.dither == Dither::Atkinson {
                 &[(1, 0, 0.125), (2, 0, 0.125), (-1, 1, 0.125), (0, 1, 0.125), (1, 1, 0.125), (0, 2, 0.125)]
             } else {
@@ -409,11 +573,11 @@ fn dither(lab: &[[f32; 3]], w: usize, piece: impl Fn(usize, usize) -> usize, set
                 for i in 0..w {
                     let x = if back { w - 1 - i } else { i };
                     let at = y * w + x;
-                    let want = [0, 1, 2].map(|k| lab[at][k] + error[at][k]);
-                    let want = [want[0].clamp(-0.2, 1.2), want[1].clamp(-0.5, 0.5), want[2].clamp(-0.5, 0.5)];
-                    let c = nearest(want, colors, set(x, y).iter().copied());
+                    // The error goes on as light, which is what the eye adds up.
+                    let want = [0, 1, 2].map(|k| (light[at][k] + error[at][k]).clamp(-0.1, 1.1));
+                    let c = nearest(crate::oklab_linear(want.map(|v| v.max(0.0))), colors, set(x, y).iter().copied());
                     dots[at] = c;
-                    let e = [0, 1, 2].map(|k| (want[k] - colors[c as usize][k]) * s.strength);
+                    let e = [0, 1, 2].map(|k| (want[k] - colors.light[c as usize][k]) * s.strength);
                     for &(dx, dy, k) in spread {
                         let dx = if back { -dx } else { dx };
                         let nx = x as i32 + dx;
@@ -441,7 +605,7 @@ fn dither(lab: &[[f32; 3]], w: usize, piece: impl Fn(usize, usize) -> usize, set
                             continue;
                         }
                         for b in &all[i + 1..] {
-                            let (d, t) = mix(p, colors[*a as usize], colors[*b as usize]);
+                            let (d, t) = colors.mix(p, *a, *b);
                             if d < best {
                                 (best, pick) = (d, (*a, *b, t));
                             }
@@ -603,6 +767,166 @@ mod tests {
         let s = Settings { target: Target::Hires, fit: Fit::Whole, ..Settings::default() };
         let (_, _, dots) = bitmap(convert(&Photo { width: 10, height: 40, rgb: &rgb }, &s, &COLODORE, None, &|| false));
         assert_eq!((dots[100 * 320], dots[100 * 320 + 160]), (0, 1));
+    }
+
+    /// A colourful scene of our own: a sky, a sun, hills with flowers, a house.
+    fn scene() -> Vec<u8> {
+        let mix = |a: [f32; 3], b: [f32; 3], t: f32| [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * t.clamp(0.0, 1.0));
+        photo(320, 200, |x, y| {
+            let (fx, fy) = (x as f32, y as f32);
+            let hash = |x: usize, y: usize| ((x * 73_856_093) ^ (y * 19_349_663)) % 1000;
+            let hill = 120.0 + 18.0 * (fx / 37.0).sin() + 8.0 * (fx / 13.0).cos();
+            let mut c = mix([20.0, 40.0, 140.0], [140.0, 210.0, 240.0], fy / 120.0);
+            let sun = ((fx - 250.0).powi(2) + (fy - 45.0).powi(2)).sqrt();
+            if sun < 28.0 {
+                c = mix([255.0, 240.0, 80.0], [240.0, 110.0, 20.0], sun / 28.0);
+            }
+            if fy > hill {
+                c = mix([90.0, 200.0, 60.0], [20.0, 70.0, 30.0], (fy - hill) / 70.0);
+                let f = hash(x / 6, y / 6);
+                if f < 60 && (x % 6).abs_diff(3) + (y % 6).abs_diff(3) < 3 {
+                    c = [[230.0, 40.0, 60.0], [160.0, 60.0, 200.0], [250.0, 220.0, 40.0]][f % 3];
+                }
+            }
+            if (60..130).contains(&x) && (95..160).contains(&y) {
+                c = mix([200.0, 70.0, 50.0], [120.0, 40.0, 30.0], (fx - 60.0) / 70.0);
+                if (75..95).contains(&x) && (110..130).contains(&y) {
+                    c = [250.0, 230.0, 150.0];
+                }
+            }
+            if y < 95 && (60..130).contains(&x) && y as i32 >= 60 + (x as i32 - 95).abs() {
+                c = mix([150.0, 90.0, 50.0], [90.0, 50.0, 30.0], (fy - 60.0) / 35.0);
+            }
+            let n = hash(x, y) as f32 / 1000.0 * 16.0 - 8.0;
+            c.map(|v| (v + n).clamp(0.0, 255.0) as u8)
+        })
+    }
+
+    /// How the result looks next to the photo from a little away: both blurred over 4 x 4 dots of 320 x 200, the mean
+    /// distance in OKLab, and how much of the photo's chroma the result has.
+    /// What the screen shows, in light. IFLI (two pictures): the mean of both, the second a hires dot further right.
+    fn shown(dots: &[u8], wide: usize, palette: &Palette) -> Vec<[f32; 3]> {
+        let light = |c: u8| palette[c as usize & 15].map(to_linear);
+        (0..320 * 200)
+            .map(|i| {
+                let (x, y) = (i % 320, i / 320);
+                if wide == 2 && dots.len() == 2 * 160 * 200 {
+                    let (a, b) = (light(dots[y * 160 + x / 2]), light(dots[32000 + y * 160 + x.saturating_sub(1) / 2]));
+                    [0, 1, 2].map(|k| (a[k] + b[k]) / 2.0)
+                } else {
+                    light(dots[y * (320 / wide) + x / wide])
+                }
+            })
+            .collect()
+    }
+
+    fn seen(rgb: &[u8], dots: &[u8], wide: usize, palette: &Palette) -> (f32, f32) {
+        let photo: Vec<[f32; 3]> = rgb.as_chunks::<3>().0.iter().map(|p| p.map(to_linear)).collect();
+        let shown = shown(dots, wide, palette);
+        let blur = |img: &[[f32; 3]], x: usize, y: usize| {
+            let mut s = [0.0; 3];
+            for dy in 0..4 {
+                for dx in 0..4 {
+                    let p = img[(y + dy) * 320 + x + dx];
+                    (0..3).for_each(|k| s[k] += p[k] / 16.0);
+                }
+            }
+            crate::oklab_linear(s)
+        };
+        let (mut error, mut chroma, mut want) = (0.0, 0.0, 0.0);
+        let mut n = 0.0;
+        for y in (0..196).step_by(2) {
+            for x in (0..316).step_by(2) {
+                let (a, b) = (blur(&photo, x, y), blur(&shown, x, y));
+                error += distance(a, b).sqrt();
+                want += a[1].hypot(a[2]);
+                chroma += b[1].hypot(b[2]);
+                n += 1.0;
+            }
+        }
+        (error / n, chroma / want)
+    }
+
+    /// How near each mode comes to a colourful scene, seen from a little away: the limits are a little above what the
+    /// converter reached when mixes were first judged as light (2026-12-16); before, hires was at 0.053.
+    /// `CC_CONVERT_OUT=folder` writes the pictures to look at (`.ppm`); `CC_CONVERT_PHOTOS=folder` takes its photos of
+    /// 320 x 200 too (`name.rgb`, red, green and blue): photos of others stay out of the repository.
+    #[test]
+    fn a_colourful_scene() {
+        let rgb = scene();
+        let out = std::env::var_os("CC_CONVERT_OUT").map(std::path::PathBuf::from);
+        let ppm = |name: &str, w: usize, pixels: Vec<u8>| {
+            if let Some(o) = &out {
+                let mut b = format!("P6 {w} 200 255\n").into_bytes();
+                b.extend(pixels);
+                std::fs::write(o.join(format!("{name}.ppm")), b).unwrap();
+            }
+        };
+        // With `CC_CONVERT_PHOTOS=folder`: also its photos of 320 x 200, red, green and blue (`name.rgb`).
+        let mut photos = vec![("scene".to_string(), rgb)];
+        if let Some(dir) = std::env::var_os("CC_CONVERT_PHOTOS") {
+            for e in std::fs::read_dir(dir).unwrap().flatten() {
+                let name = e.file_name().to_string_lossy().into_owned();
+                if let Some(n) = name.strip_suffix(".rgb") {
+                    photos.push((n.to_string(), std::fs::read(e.path()).unwrap()));
+                }
+            }
+        }
+        for (name, rgb) in &photos {
+            let p = Photo { width: 320, height: 200, rgb };
+            ppm(name, 320, rgb.clone());
+            let targets = [
+                (Target::Hires, 1),
+                (Target::Multicolor, 2),
+                (Target::Afli, 1),
+                (Target::Fli, 2),
+                (Target::Ifli, 2),
+                (Target::Characters, 1),
+                (Target::MulticolorCharacters, 2),
+                (Target::Ecm, 1),
+            ];
+            for (target, wide) in targets {
+                for dither in [Dither::Bayer4, Dither::FloydSteinberg] {
+                    let s = Settings { target, fit: Fit::Stretch, dither, ..Settings::default() };
+                    let start = std::time::Instant::now();
+                    let dots = match convert(&p, &s, &COLODORE, None, &|| false) {
+                        Some(Converted::Bitmap { dots, .. } | Converted::Fli { dots, .. }) => dots,
+                        Some(Converted::Ifli { backgrounds, dots }) => {
+                            assert_eq!(fli::clashes(Kind::Fli, &backgrounds, &dots), Vec::<usize>::new());
+                            dots
+                        }
+                        Some(Converted::Chars { kind, colors, dots }) => {
+                            assert_eq!(colors.len(), 1 + kind.shared());
+                            assert!(chars::clashes(kind, &colors, &dots).is_empty(), "{target:?} {dither:?}");
+                            dots
+                        }
+                        x => panic!("{x:?}"),
+                    };
+                    assert!(start.elapsed().as_millis() < 3000, "{target:?} {dither:?}: {:?}", start.elapsed());
+                    let srgb = |v: f32| ((if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }) * 255.0).round() as u8;
+                    ppm(&format!("{name}-{target:?}-{dither:?}"), 320, shown(&dots, wide, &COLODORE).iter().flat_map(|p| p.map(srgb)).collect());
+                    let (error, chroma) = seen(rgb, &dots, wide, &COLODORE);
+                    println!("{name} {target:?} {dither:?}: error {error:.4}, colour kept {:.0} %", chroma * 100.0);
+                    if name == "scene" {
+                        let most = match (target, dither) {
+                            (Target::Hires | Target::Multicolor, Dither::Bayer4) => 0.046,
+                            (Target::Afli, _) => 0.062,
+                            // IFLI's mixes come nearer than FLI.
+                            (Target::Ifli, Dither::Bayer4) => 0.047,
+                            (Target::Ifli, _) => 0.053,
+                            // Characters: a dither that repeats needs fewer shapes, one that doesn't loses in merging them.
+                            (Target::Characters | Target::MulticolorCharacters | Target::Ecm, Dither::Bayer4) => 0.075,
+                            (Target::Characters | Target::MulticolorCharacters | Target::Ecm, _) => 0.11,
+                            _ => 0.056,
+                        };
+                        assert!(error < most, "{target:?} {dither:?}: {error}");
+                        // Characters have one colour of their own in each field: less colour stays.
+                        let least = if target.chars().is_some() { 0.6 } else { 0.75 };
+                        assert!(chroma > least, "{target:?} {dither:?}: colour kept {chroma}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]

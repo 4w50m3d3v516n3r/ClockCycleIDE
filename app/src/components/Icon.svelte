@@ -66,6 +66,8 @@
     lines: { line: "M1.5 3.5h13 M1.5 6.5h13 M1.5 9.5h13 M1.5 12.5h13", fill: "M1.5 5.5h13v2h-13z" },
     wrap: { line: "M2.5 2.5h11v11h-11z M1 8h4 M11 8h4", fill: "M3.5 6.5l2 1.5l-2 1.5z M12.5 6.5l2 1.5l-2 1.5z" },
     stencil: { line: "M2.5 2.5h11v11h-11z", fill: "M5 5h6v6h-6z" },
+    newLayer: { line: "M1.5 9.5l6.5 3.5l6.5-3.5 M1.5 6.5l6.5-3.5l6.5 3.5l-6.5 3.5z M12 0.5v4 M10 2.5h4" },
+    mergeDown: { line: "M1.5 10.5l6.5 3.5l6.5-3.5 M8 1.5v7 M5 5.5l3 3l3-3" },
     magnifier: { line: "M10.5 10.5L14 14 M11 6.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0z", fill: "M5 5h3v3h-3z" },
   };
   let { name }: { name: string } = $props();

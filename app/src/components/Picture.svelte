@@ -1,8 +1,9 @@
 <script lang="ts">
+  import PaletteSelect from "./PaletteSelect.svelte";
   import { onMount } from "svelte";
   import { imageKeys, imageToolbar } from "../lib/commands";
   import { keyText, plain, strokeOf } from "../lib/menu";
-  import { CORNERS, hasBug, options, render, rom, tallOf, TWO_POINTS, wideOf, type GradientDither, type GradientShape, type PictureDesigner, type Put } from "../lib/picture.svelte";
+  import { CLEAR_INK, CORNERS, hasBug, lineBackgrounds, mostShapes, options, render, rom, tallOf, TWO_POINTS, wideOf, type GradientDither, type GradientShape, type PictureDesigner, type Put } from "../lib/picture.svelte";
   import { shared, type Point } from "../lib/sprites.svelte";
   import { t } from "../lib/strings";
   import Convert from "./Convert.svelte";
@@ -73,7 +74,9 @@
       g.strokeStyle = "#ff3030";
       const tallField = p.clashHeight || 8;
       for (const c of p.clashes) {
-        const [x, y] = [(c % 40) * 8 * z, Math.floor(c / 40) * tallField * z];
+        // IFLI: the second picture's pieces come after the first's, at the same places.
+        const at = c % 8000;
+        const [x, y] = [(at % 40) * 8 * z, Math.floor(at / 40) * tallField * z];
         g.fillRect(x, y, 8 * z, tallField * z);
         g.strokeRect(x + 0.5, y + 0.5, 8 * z - 1, tallField * z - 1);
       }
@@ -301,7 +304,9 @@
     e.stopPropagation();
   }
 
-  const colorName = (i: number) => t.colorNames[i] ?? "";
+  const colorName = (i: number) => (i === CLEAR_INK ? t.clearInk : (t.colorNames[i] ?? ""));
+  /** The swatch of a color; the clear one is a checkerboard. */
+  const swatch = (i: number) => (i === CLEAR_INK ? "repeating-conic-gradient(#888 0 25%, #ccc 0 50%) 0 0 / 8px 8px" : shared.colors[i]);
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -356,10 +361,17 @@
         <button title={t.convertModeTip} onclick={() => d.convertSelf()}>{t.convertMode}</button>
       </p>
       {#if hasBug(p.mode)}<p class="quiet small">{t.fliBug}</p>{/if}
+      {#if p.mode === "Ifli"}
+        <label title={t.drawOnTip}>{t.drawOn}
+          <select value={d.frame} onchange={(e) => (d.frame = Number(e.currentTarget.value))}>
+            {#each t.ifliFrames as name, i (i)}<option value={i}>{name}</option>{/each}
+          </select>
+        </label>
+      {/if}
 
       <div class="buttons" title={t.buttonsTip}>
-        <span><i style:background={shared.colors[d.ink]}></i>{t.leftButton}: {colorName(d.ink)}</span>
-        <span><i style:background={shared.colors[d.paper]}></i>{t.rightButton}: {colorName(d.paper)}</span>
+        <span><i style:background={swatch(d.ink)}></i>{t.leftButton}: {colorName(d.ink)}</span>
+        <span><i style:background={swatch(d.paper)}></i>{t.rightButton}: {colorName(d.paper)}</span>
       </div>
       <div class="colors" aria-label={t.colors} role="group">
         {#each shared.colors as c, i (i)}
@@ -373,26 +385,66 @@
             oncontextmenu={(e) => (e.preventDefault(), d.chooseColor(i, true))}
           ></button>
         {/each}
+        {#if d.active > 0}
+          <button
+            style:background={swatch(CLEAR_INK)}
+            class={{ ink: d.ink === CLEAR_INK, paper: d.paper === CLEAR_INK }}
+            title={t.clearInkTip}
+            aria-label={t.clearInk}
+            aria-pressed={d.ink === CLEAR_INK}
+            onclick={() => d.chooseColor(CLEAR_INK, false)}
+            oncontextmenu={(e) => (e.preventDefault(), d.chooseColor(CLEAR_INK, true))}
+          ></button>
+        {/if}
       </div>
 
       {#if p.mode !== "Hires" && p.mode !== "Afli"}
-        <label title={p.mode === "Fli" ? t.allLinesTip : undefined}>{p.mode === "Fli" ? t.allLines : t.background}
+        <label title={lineBackgrounds(p.mode) ? t.allLinesTip : undefined}>{lineBackgrounds(p.mode) ? t.allLines : t.background}
           <select value={p.background} onchange={(e) => d.setColors({ background: Number(e.currentTarget.value) })}>
             {#each t.colorNames as n, i (i)}<option value={i}>{n}</option>{/each}
           </select>
         </label>
+      {/if}
+      {#each p.shared as c, i (i)}
+        <label title={t.sharedTip}>{p.mode === "Ecm" ? t.sharedBackground(i + 1) : t.sharedColor(i + 1)}
+          <select value={c} onchange={(e) => d.setShared(i, Number(e.currentTarget.value))}>
+            {#each t.colorNames as n, j (j)}<option value={j}>{n}</option>{/each}
+          </select>
+        </label>
+      {/each}
+      {#if mostShapes(p.mode)}
+        <p class="small" class:bad={p.shapes > mostShapes(p.mode)} title={t.characterCountTip} role="status">{t.characterCount(p.shapes, mostShapes(p.mode))}</p>
       {/if}
       <label>{t.border}
         <select value={p.border} onchange={(e) => d.setColors({ border: Number(e.currentTarget.value) })}>
           {#each t.colorNames as n, i (i)}<option value={i}>{n}</option>{/each}
         </select>
       </label>
-      <label>{t.palette}
-        <select value={shared.options.palette} onchange={(e) => shared.change({ palette: e.currentTarget.value as "colodore" })}>
-          <option value="colodore">Colodore</option>
-          <option value="pepto">Pepto</option>
-        </select>
-      </label>
+      <PaletteSelect />
+
+      {#if !d.petscii && p.mode !== "Ifli"}
+        <div class="layers" role="group" aria-label={t.layers}>
+          <span class="small">{t.layers}</span>
+          {#each d.layers.map((l, i) => ({ ...l, i })).toReversed() as l (l.i)}
+            <div class="layer" class:active={l.i === d.active}>
+              <input
+                type="checkbox"
+                checked={!l.hidden}
+                disabled={l.i === 0}
+                title={t.showLayerTip}
+                aria-label={t.showLayerTip}
+                onchange={(e) => d.showLayer(l.i, e.currentTarget.checked)}
+              />
+              <button
+                title={l.i === 0 ? t.ownLayerTip : t.layerTip}
+                aria-pressed={l.i === d.active}
+                onclick={() => d.chooseLayer(l.i)}
+                ondblclick={() => void d.renameLayer(l.i)}>{l.i === 0 ? t.ownLayer : l.name}</button
+              >
+            </div>
+          {/each}
+        </div>
+      {/if}
 
       {#if d.petscii}
         <label class="check" title={t.lowerTip}><input type="checkbox" checked={p.lower} onchange={(e) => d.setLower(e.currentTarget.checked)} />{t.lower}</label>
@@ -422,7 +474,7 @@
         </label>
         <p class="quiet small">{t.gradientHint}</p>
       {/if}
-      {#if options.tool === "lines" && p.mode === "Fli"}<p class="quiet small">{t.linesHint}</p>{/if}
+      {#if options.tool === "lines" && lineBackgrounds(p.mode)}<p class="quiet small">{t.linesHint}</p>{/if}
       {#if !d.petscii}
         <div class="stencil" role="group" aria-label={t.stencil} title={t.stencilTip}>
           <span class="small">{t.stencil}</span>
@@ -481,13 +533,17 @@
   .colors .paper::after { content: ""; position: absolute; inset: 5px; border: 2px dashed #fff; border-radius: 2px; mix-blend-mode: difference; }
   .characters { width: 100%; image-rendering: pixelated; cursor: pointer; border: 1px solid var(--line); }
   .state { display: grid; gap: 6px; }
-  .state .bad { color: var(--bad); }
+  .state .bad, .side .bad { color: var(--bad); }
   .small { font-size: 12px; }
   figure { margin: 0; display: grid; gap: 4px; justify-items: start; }
   .overview { width: 200px; border: 6px solid; image-rendering: pixelated; }
   .magnifier { width: 200px; image-rendering: pixelated; border: 1px solid var(--line); }
   .stencil { display: grid; grid-template-columns: auto repeat(16, 1fr); gap: 2px; align-items: center; }
   .stencil span { margin-right: 4px; }
+  .layers { display: flex; flex-direction: column; gap: 1px; }
+  .layer { display: flex; align-items: center; gap: 4px; padding: 1px 2px; border-radius: 2px; }
+  .layer.active { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+  .layer button { flex: 1; text-align: left; background: none; border: none; padding: 2px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .stencil button { padding: 0; height: 12px; border-radius: 2px; opacity: 0.35; }
   .stencil button.on { opacity: 1; box-shadow: 0 0 0 2px #fff; }
   .message { grid-column: 1 / -1; grid-row: 2; align-self: center; justify-self: center; text-align: center; display: grid; gap: 8px; padding: 20px; }

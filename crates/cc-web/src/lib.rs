@@ -67,6 +67,9 @@ enum Question {
     EditPicture {
         text: String,
         edit: PictureEdit,
+        /// The layer it changes, from the bottom; without one the top.
+        #[serde(default = "top")]
+        layer: usize,
     },
     /// What a tool would do to a picture, while the mouse moves: without its text, which is long.
     DrawPicture {
@@ -136,6 +139,15 @@ struct ShownPicture {
     /// FLI: the background of each line, a digit for each.
     #[serde(default)]
     backgrounds: String,
+    /// Characters: the colours all fields share besides the background.
+    #[serde(default)]
+    shared: Vec<u8>,
+    /// Characters: how many shapes the picture has; the set has room for 256, ECM 64.
+    #[serde(default, skip_deserializing)]
+    shapes: usize,
+    /// The layers from the bottom up, without their dots: `dots` is what they show. Empty: the picture has one.
+    #[serde(default, skip_deserializing)]
+    layers: Vec<ShownLayer>,
     /// Where the C64 can't show the colours: fields of 8 x 8 screen dots, in FLI and AFLI pieces of a line, 8 x 1.
     /// By their number, 40 in each row of them.
     #[serde(default, skip_deserializing)]
@@ -162,6 +174,16 @@ fn from_hex(text: &str, two: bool) -> Vec<u8> {
     if two { text.as_bytes().chunks(2).map(|p| digit(p[0]) << 4 | p.get(1).map_or(0, |b| digit(*b))).collect() } else { text.bytes().map(digit).collect() }
 }
 
+#[derive(Serialize, Default)]
+struct ShownLayer {
+    name: String,
+    hidden: bool,
+}
+
+fn top() -> usize {
+    usize::MAX
+}
+
 fn shown_picture(p: &Image) -> ShownPicture {
     let petscii = p.mode == Mode::Petscii;
     ShownPicture {
@@ -172,6 +194,9 @@ fn shown_picture(p: &Image) -> ShownPicture {
         dots: to_hex(&p.dots, petscii),
         colors: to_hex(&p.colors, false),
         backgrounds: to_hex(&p.backgrounds, false),
+        shared: p.shared.clone(),
+        shapes: p.mode.chars().map_or(0, |k| cc_vic::chars::used(k, &p.char_colors(), &p.dots)),
+        layers: p.layers.iter().map(|l| ShownLayer { name: l.name.clone(), hidden: l.hidden }).collect(),
         clashes: p.clashes(),
         clash_height: p.mode.clash_height(),
     }
@@ -188,9 +213,15 @@ fn from_shown(s: ShownPicture) -> Result<Image, Value> {
         dots: from_hex(&s.dots, petscii),
         colors: from_hex(&s.colors, false),
         backgrounds: from_hex(&s.backgrounds, false),
+        shared: s.shared.iter().map(|c| c & 15).collect(),
+        layers: vec![],
     };
-    let size = s.mode.width() * s.mode.height();
-    if p.dots.len() != size || (petscii && p.colors.len() != size) || (s.mode == Mode::Fli && p.backgrounds.len() != s.mode.height()) {
+    let size = s.mode.width() * s.mode.height() * s.mode.frames();
+    if p.dots.len() != size
+        || (petscii && p.colors.len() != size)
+        || (s.mode.line_backgrounds() && p.backgrounds.len() != s.mode.height())
+        || s.mode.chars().is_some_and(|k| p.shared.len() != k.shared())
+    {
         return Err(json!({ "text": "this picture has the wrong number of dots" }));
     }
     Ok(p)
@@ -359,9 +390,9 @@ fn answer(q: Question) -> Result<Value, Value> {
         }
         Question::PresetSong { sound } => json!(cc_assets::presets::demo_song(sound).write()),
         Question::ReadPicture { text } => json!(shown_picture(&read_picture(&text)?)),
-        Question::EditPicture { text, edit } => {
+        Question::EditPicture { text, edit, layer } => {
             let mut p = read_picture(&text)?;
-            p.edit(&edit).map_err(|e| json!({ "text": e }))?;
+            p.edit_in(&edit, layer).map_err(|e| json!({ "text": e }))?;
             json!(difference(&text, &p.write()))
         }
         Question::DrawPicture { picture, edit } => {
@@ -476,6 +507,14 @@ mod tests {
         assert_eq!(get(json!({ "ask": "turn", "width": 3, "dots": "120", "turn": "right", "wide": 1 })), json!({ "ok": "012" }));
         assert_eq!(get(json!({ "ask": "read", "text": "(" }))["error"]["line"], 1);
         assert!(get(json!({ "ask": "what" }))["error"]["text"].is_string());
+        // A brush half as big: its colours come from the palette, ours or one of VICE's.
+        let brush = json!({ "ask": "scaleBrush", "width": 2, "dots": [1, 1, 1, 1], "colors": [], "newWidth": 1, "newHeight": 1 });
+        let grey: Vec<[u8; 3]> = (0..16).map(|i| [i * 17; 3]).collect();
+        for palette in [json!("pepto"), json!({ "colors": grey })] {
+            let mut q = brush.clone();
+            q["palette"] = palette;
+            assert_eq!(get(q)["ok"]["dots"], json!([1]));
+        }
 
         let empty = World::default().write();
         let w = get(json!({ "ask": "readWorld", "text": empty }));

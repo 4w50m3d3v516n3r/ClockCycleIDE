@@ -3,7 +3,7 @@
 // crash work as for code.
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type { editor } from "monaco-editor";
-import { api } from "./api";
+import { api, type PaletteName, type VicePalette } from "./api";
 import { dialogs } from "./dialog.svelte";
 import { ask, EngineError } from "./engine";
 import { PALETTES, playOrder, type Play } from "./c64";
@@ -56,7 +56,8 @@ export interface Change {
 
 /** What stays when another file is opened: how the person likes to work. */
 interface Options {
-  palette: keyof typeof PALETTES;
+  /** `colodore`, `pepto`, or `vice:` and the name of one of VICE's palette files. */
+  palette: string;
   grid: boolean;
   onion: boolean;
 }
@@ -71,8 +72,33 @@ class Shared {
     localStorage.setItem("sprites", JSON.stringify(this.options));
   }
 
+  /** VICE's palettes, once they are asked for ([`loadPalettes`]). */
+  vicePalettes = $state.raw<VicePalette[]>([]);
+  #asked = false;
+
+  async loadPalettes(): Promise<void> {
+    if (this.#asked) return;
+    this.#asked = true;
+    this.vicePalettes = (await api.vicePalettes().catch(() => null)) ?? [];
+  }
+
+  #vice(): VicePalette | undefined {
+    const file = this.options.palette.startsWith("vice:") ? this.options.palette.slice(5) : null;
+    return file === null ? undefined : this.vicePalettes.find((p) => p.file === file);
+  }
+
+  /** The chosen palette as #rrggbb. One of VICE's that isn't there (yet) is Colodore. */
   get colors(): string[] {
-    return PALETTES[this.options.palette] ?? PALETTES.colodore;
+    const v = this.#vice();
+    if (v) return v.colors.map((c) => "#" + c.map((x) => x.toString(16).padStart(2, "0")).join(""));
+    return PALETTES[this.options.palette as keyof typeof PALETTES] ?? PALETTES.colodore;
+  }
+
+  /** The same for Rust. */
+  get paletteName(): PaletteName {
+    const v = this.#vice();
+    if (v) return { colors: v.colors };
+    return this.options.palette === "pepto" ? "pepto" : "colodore";
   }
 }
 export const shared = new Shared();

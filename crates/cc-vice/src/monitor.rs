@@ -105,9 +105,11 @@ fn screen(b: &[u8]) -> Option<Screen> {
     let word = |o: usize| b.get(o..o + 2).map(|w| u16::from_le_bytes([w[0], w[1]]));
     let info = u32::from_le_bytes(b.get(..4)?.try_into().ok()?) as usize;
     let (width, height) = (word(4)?, word(6)?);
-    // VICE 3.10 says that the inner part begins a line lower than it does: the first line of a bitmap (line 51 of
-    // the C64) is in the line above (`cc-formats/tests/viewer.rs` compares every dot).
-    let inner = (word(8)?, word(10)?.saturating_sub(1), word(12)?, word(14)?);
+    // VICE 3.10 gives the whole frame, and on PAL (312 lines) says that the inner part begins a line lower than it
+    // does: the first line of a bitmap (line 51 of the C64) is in the line above. On NTSC (263 or 262 lines) it is
+    // right (`cc-formats/tests/viewer.rs` compares every dot of both).
+    let top = word(10)?;
+    let inner = (word(8)?, if height > 263 { top.saturating_sub(1) } else { top }, word(12)?, word(14)?);
     if *b.get(16)? != 8 {
         return None;
     }
@@ -510,7 +512,7 @@ mod tests {
         assert_eq!(executed(&b[..b.len() - 1]), None);
 
         let mut p = 13u32.to_le_bytes().to_vec();
-        // The inner part's top as VICE says it: 1, really 0.
+        // A small frame, as NTSC's: the inner part's top as VICE says it.
         for w in [4u16, 2, 1, 1, 2, 2] {
             p.extend(w.to_le_bytes());
         }
@@ -518,11 +520,20 @@ mod tests {
         p.extend(8u32.to_le_bytes());
         p.extend([0, 1, 2, 3, 4, 5, 6, 7]);
         let s = screen(&p).unwrap();
-        assert_eq!((s.width, s.height, s.inner, s.dots[5]), (4, 2, (1, 0, 2, 2), 5));
+        assert_eq!((s.width, s.height, s.inner, s.dots[5]), (4, 2, (1, 1, 2, 2), 5));
         // As VICE 3.10 really sends it: 4 bytes short.
         let s = screen(&p[..p.len() - 4]).unwrap();
         assert_eq!(s.dots, [0, 1, 2, 3, 3, 3, 3, 3]);
         assert_eq!(screen(&p[..p.len() - 5]), None);
+        // PAL's frame of 312 lines: VICE says 51, the bitmap begins in 50.
+        let mut p = 13u32.to_le_bytes().to_vec();
+        for w in [1u16, 312, 0, 51, 1, 200] {
+            p.extend(w.to_le_bytes());
+        }
+        p.push(8);
+        p.extend(312u32.to_le_bytes());
+        p.extend([0; 312]);
+        assert_eq!(screen(&p).unwrap().inner, (0, 50, 1, 200));
     }
 
     #[test]

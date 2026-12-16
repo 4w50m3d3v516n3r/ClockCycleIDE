@@ -92,50 +92,67 @@ const fn pair_line(y: usize) -> usize {
     if y > LAST_OWN { LAST_OWN } else { y }
 }
 
+/// How many pictures `dots` holds, one after the other: FLI one, IFLI two. Their fields share the colour RAM.
+pub fn frames(kind: Kind, dots: &[u8]) -> usize {
+    (dots.len() / kind.size()).max(1)
+}
+
+/// The pieces of one picture (40 x 200): those of the second come after them.
+pub const PIECES: usize = COLUMNS * HEIGHT;
+
+/// A line of a field: its picture, and y.
+type Line = (usize, usize);
+
 /// The dots of a field that count, by line: their places, and how often each colour is there besides the
-/// background and the bug. Lines with the same two colours are one group.
+/// background and the bug. Lines with the same two colours are one group. With two pictures (IFLI) the field
+/// has the lines of both: they share its colour RAM.
 struct Field {
-    /// For each group: its lines, as y.
-    groups: Vec<Vec<usize>>,
-    /// For each line of the field, from its top: how often each colour.
-    counts: [[u16; 16]; 8],
+    /// For each group: its lines.
+    groups: Vec<Vec<Line>>,
+    /// For each line of the field, picture by picture from its top: how often each colour.
+    counts: Vec<[u16; 16]>,
     top: usize,
 }
 
 impl Field {
     fn new(kind: Kind, backgrounds: &[u8], dots: &[u8], cell: usize) -> Field {
         let (x0, top) = (cell % COLUMNS * kind.piece(), cell / COLUMNS * 8);
-        let mut counts = [[0; 16]; 8];
-        for (r, n) in counts.iter_mut().enumerate() {
-            let y = top + r;
-            for x in x0..x0 + kind.piece() {
-                let c = dots[y * kind.width() + x] & 15;
-                if !kind.in_bug(x, y) && !kind.free(backgrounds, y, c) {
-                    n[c as usize] += 1;
+        let frames = frames(kind, dots);
+        let mut counts = vec![[0; 16]; 8 * frames];
+        let mut groups: Vec<Vec<Line>> = vec![];
+        for f in 0..frames {
+            for r in 0..8 {
+                let y = top + r;
+                for x in x0..x0 + kind.piece() {
+                    let c = dots[f * kind.size() + y * kind.width() + x] & 15;
+                    if !kind.in_bug(x, y) && !kind.free(backgrounds, y, c) {
+                        counts[f * 8 + r][c as usize] += 1;
+                    }
                 }
-            }
-        }
-        let mut groups: Vec<Vec<usize>> = vec![];
-        for y in top..top + 8 {
-            match groups.last_mut() {
-                Some(g) if pair_line(g[0]) == pair_line(y) => g.push(y),
-                _ => groups.push(vec![y]),
+                match groups.last_mut() {
+                    Some(g) if g[0].0 == f && pair_line(g[0].1) == pair_line(y) => g.push((f, y)),
+                    _ => groups.push(vec![(f, y)]),
+                }
             }
         }
         Field { groups, counts, top }
     }
 
+    fn index(&self, (f, y): Line) -> usize {
+        f * 8 + y - self.top
+    }
+
     /// How often each colour is in a group.
-    fn count(&self, group: &[usize]) -> [u16; 16] {
+    fn count(&self, group: &[Line]) -> [u16; 16] {
         let mut n = [0; 16];
-        for y in group {
-            (0..16).for_each(|c| n[c] += self.counts[y - self.top][c]);
+        for l in group {
+            (0..16).for_each(|c| n[c] += self.counts[self.index(*l)][c]);
         }
         n
     }
 
     /// The colours of a group, the most used first, without `shared`.
-    fn own(&self, group: &[usize], shared: Option<u8>) -> Vec<u8> {
+    fn own(&self, group: &[Line], shared: Option<u8>) -> Vec<u8> {
         let n = self.count(group);
         let mut c: Vec<u8> = (0..16).filter(|c| n[*c as usize] > 0 && Some(*c) != shared).collect();
         c.sort_by_key(|c| (std::cmp::Reverse(n[*c as usize]), *c));
@@ -144,7 +161,7 @@ impl Field {
 
     /// All colours of the field.
     fn colors(&self) -> Vec<u8> {
-        let all: Vec<usize> = (self.top..self.top + 8).collect();
+        let all: Vec<Line> = self.groups.iter().flatten().copied().collect();
         self.own(&all, None)
     }
 
@@ -163,21 +180,23 @@ impl Field {
     }
 }
 
-/// The pieces (40 x 200) that the C64 can't show so: too many colours, or a colour in the bug.
+/// The pieces (40 x 200 for each picture) that the C64 can't show so: too many colours, or a colour in the bug.
 pub fn clashes(kind: Kind, backgrounds: &[u8], dots: &[u8]) -> Vec<usize> {
     let mut bad = vec![];
     for cell in 0..CELLS {
         let f = Field::new(kind, backgrounds, dots, cell);
         for g in f.bad(f.best_shared(kind)) {
-            bad.extend(f.groups[g].iter().map(|y| y * COLUMNS + cell % COLUMNS));
+            bad.extend(f.groups[g].iter().map(|(fr, y)| fr * PIECES + y * COLUMNS + cell % COLUMNS));
         }
     }
-    for y in 1..HEIGHT {
-        for column in 0..BUG_COLUMNS {
-            let x0 = column * kind.piece();
-            let bug = kind.bug_color(backgrounds, y);
-            if (x0..x0 + kind.piece()).any(|x| dots[y * kind.width() + x] & 15 != bug) {
-                bad.push(y * COLUMNS + column);
+    for fr in 0..frames(kind, dots) {
+        for y in 1..HEIGHT {
+            for column in 0..BUG_COLUMNS {
+                let x0 = column * kind.piece();
+                let bug = kind.bug_color(backgrounds, y);
+                if (x0..x0 + kind.piece()).any(|x| dots[fr * kind.size() + y * kind.width() + x] & 15 != bug) {
+                    bad.push(fr * PIECES + y * COLUMNS + column);
+                }
             }
         }
     }
@@ -186,10 +205,10 @@ pub fn clashes(kind: Kind, backgrounds: &[u8], dots: &[u8]) -> Vec<usize> {
     bad
 }
 
-/// The fields (40 x 25) in which dots differ.
+/// The fields (40 x 25) in which dots differ, in any picture.
 pub fn changed(kind: Kind, old: &[u8], new: &[u8]) -> Vec<usize> {
     let w = kind.width();
-    let mut cells: Vec<usize> = old.iter().zip(new).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| kind.cell(i % w, i / w)).collect();
+    let mut cells: Vec<usize> = old.iter().zip(new).enumerate().filter(|(_, (a, b))| a != b).map(|(i, _)| kind.cell(i % w, i / w % HEIGHT)).collect();
     cells.sort_unstable();
     cells.dedup();
     cells
@@ -197,9 +216,12 @@ pub fn changed(kind: Kind, old: &[u8], new: &[u8]) -> Vec<usize> {
 
 /// The dots of the bug get what the C64 shows there.
 pub fn mend_bug(kind: Kind, backgrounds: &[u8], dots: &mut [u8]) {
-    for y in 1..HEIGHT {
-        let bug = kind.bug_color(backgrounds, y);
-        dots[y * kind.width()..y * kind.width() + BUG_COLUMNS * kind.piece()].fill(bug);
+    let frames = frames(kind, dots);
+    for picture in dots.chunks_mut(kind.size()).take(frames) {
+        for y in 1..HEIGHT {
+            let bug = kind.bug_color(backgrounds, y);
+            picture[y * kind.width()..y * kind.width() + BUG_COLUMNS * kind.piece()].fill(bug);
+        }
     }
 }
 
@@ -231,11 +253,11 @@ pub fn keep(kind: Kind, backgrounds: &[u8], dots: &mut [u8], cells: &[usize], in
 
 /// The dots of a field in `lines` that `stays` doesn't keep become `to` of their colour. Bug and background
 /// stay.
-fn change(kind: Kind, backgrounds: &[u8], dots: &mut [u8], cell: usize, lines: &[usize], stays: impl Fn(u8) -> bool, to: impl Fn(u8) -> u8) {
+fn change(kind: Kind, backgrounds: &[u8], dots: &mut [u8], cell: usize, lines: &[Line], stays: impl Fn(u8) -> bool, to: impl Fn(u8) -> u8) {
     let x0 = cell % COLUMNS * kind.piece();
-    for &y in lines {
+    for &(fr, y) in lines {
         for x in x0..x0 + kind.piece() {
-            let d = &mut dots[y * kind.width() + x];
+            let d = &mut dots[fr * kind.size() + y * kind.width() + x];
             if !kind.in_bug(x, y) && !kind.free(backgrounds, y, *d & 15) && !stays(*d & 15) {
                 *d = to(*d & 15);
             }
@@ -263,9 +285,9 @@ pub fn fix(kind: Kind, backgrounds: &[u8], dots: &mut [u8], cells: &[usize], pal
                 let error = |pair: &[u8]| -> f32 {
                     lines
                         .iter()
-                        .map(|y| {
-                            let n = f.counts[y - f.top];
-                            let bg = (kind == Kind::Fli).then(|| backgrounds[*y] & 15);
+                        .map(|l| {
+                            let n = f.counts[f.index(*l)];
+                            let bg = (kind == Kind::Fli).then(|| backgrounds[l.1] & 15);
                             (0..16u8)
                                 .filter(|c| n[*c as usize] > 0)
                                 .map(|c| n[c as usize] as f32 * pair.iter().chain(&shared).chain(&bg).map(|s| far(c, *s)).fold(f32::MAX, f32::min))
@@ -287,10 +309,10 @@ pub fn fix(kind: Kind, backgrounds: &[u8], dots: &mut [u8], cells: &[usize], pal
             choices.into_iter().map(|s| (s, best_pairs(s))).min_by(|a, b| a.1.0.total_cmp(&b.1.0)).map(|(s, (_, p))| (s, p)).unwrap_or((None, vec![]));
         for (lines, pair) in f.groups.iter().zip(&pairs) {
             let x0 = cell % COLUMNS * kind.piece();
-            for &y in lines {
+            for &(fr, y) in lines {
                 let bg = (kind == Kind::Fli).then(|| backgrounds[y] & 15);
                 for x in x0..x0 + kind.piece() {
-                    let d = &mut dots[y * kind.width() + x];
+                    let d = &mut dots[fr * kind.size() + y * kind.width() + x];
                     let c = *d & 15;
                     if kind.in_bug(x, y) || Some(c) == bg || Some(c) == shared || pair.contains(&c) {
                         continue;
@@ -303,7 +325,8 @@ pub fn fix(kind: Kind, backgrounds: &[u8], dots: &mut [u8], cells: &[usize], pal
 }
 
 /// What the chip reads: the bitmap, a screen for each of the 8 lines of a row, and for FLI the colour RAM
-/// and the backgrounds.
+/// and the backgrounds. IFLI: the second picture's bitmap after the first's, and its 8 screens after the
+/// first's; the colour RAM and the backgrounds are the same for both.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Bytes {
     pub bitmap: Vec<u8>,
@@ -324,9 +347,10 @@ pub fn encode(kind: Kind, backgrounds: &[u8], dots: &[u8]) -> Result<Bytes, Vec<
     if !bad.is_empty() {
         return Err(bad);
     }
+    let frames = frames(kind, dots);
     let mut b = Bytes {
-        bitmap: vec![0; DOTS_BYTES],
-        screens: vec![vec![0; CELLS]; 8],
+        bitmap: vec![0; DOTS_BYTES * frames],
+        screens: vec![vec![0; CELLS]; 8 * frames],
         colors: vec![0; CELLS],
         backgrounds: if kind == Kind::Fli { (0..HEIGHT).map(|y| backgrounds[y] & 15).collect() } else { vec![0; HEIGHT] },
     };
@@ -347,11 +371,11 @@ pub fn encode(kind: Kind, backgrounds: &[u8], dots: &[u8]) -> Result<Bytes, Vec<
                 (Kind::Fli, [one]) => one << 4,
                 (Kind::Fli, [a, b2, ..]) => a << 4 | b2,
             };
-            for &y in lines {
-                b.screens[y % 8][cell] = screen;
+            for &(fr, y) in lines {
+                b.screens[fr * 8 + y % 8][cell] = screen;
                 let row = y - top;
                 for x in x0..x0 + kind.piece() {
-                    let c = dots[y * kind.width() + x] & 15;
+                    let c = dots[fr * kind.size() + y * kind.width() + x] & 15;
                     let bits: u8 = match kind {
                         _ if kind.in_bug(x, y) => 0,
                         Kind::Afli => (pair.len() == 2 && c == pair[1]) as u8,
@@ -360,43 +384,49 @@ pub fn encode(kind: Kind, backgrounds: &[u8], dots: &[u8]) -> Result<Bytes, Vec<
                         Kind::Fli => pair.iter().position(|p| *p == c).map_or(0, |p| p as u8 + 1),
                     };
                     let per = 8 / kind.piece();
-                    b.bitmap[cell * 8 + row] |= bits << (8 - per * (x - x0 + 1));
+                    b.bitmap[fr * DOTS_BYTES + cell * 8 + row] |= bits << (8 - per * (x - x0 + 1));
                 }
             }
         }
         // Lines 197 to 199 read nothing: their screens get the colours of 196, as a person would expect.
         if top + 8 > LAST_OWN {
-            for y in LAST_OWN + 1..top + 8 {
-                b.screens[y % 8][cell] = b.screens[LAST_OWN % 8][cell];
+            for fr in 0..frames {
+                for y in LAST_OWN + 1..top + 8 {
+                    b.screens[fr * 8 + y % 8][cell] = b.screens[fr * 8 + LAST_OWN % 8][cell];
+                }
             }
         }
     }
     Ok(b)
 }
 
-/// The colour of each dot as the C64 shows it, from the chip's bytes.
+/// The colour of each dot as the C64 shows it, from the chip's bytes; IFLI: both pictures, one after the other.
 pub fn decode(kind: Kind, b: &Bytes) -> Vec<u8> {
     let w = kind.width();
     let per = 8 / kind.piece();
-    let mut dots = vec![0; kind.size()];
-    for y in 0..HEIGHT {
-        for x in 0..w {
-            let cell = kind.cell(x, y);
-            if kind.in_bug(x, y) {
-                dots[y * w + x] = kind.bug_color(&b.backgrounds, y);
-                continue;
+    let frames = (b.screens.len() / 8).max(1);
+    let mut dots = vec![0; kind.size() * frames];
+    for fr in 0..frames {
+        for y in 0..HEIGHT {
+            for x in 0..w {
+                let cell = kind.cell(x, y);
+                let at = fr * kind.size() + y * w + x;
+                if kind.in_bug(x, y) {
+                    dots[at] = kind.bug_color(&b.backgrounds, y);
+                    continue;
+                }
+                let s = b.screens[fr * 8 + pair_line(y) % 8][cell];
+                let column = x % kind.piece();
+                let bits = b.bitmap[fr * DOTS_BYTES + cell * 8 + y % 8] >> (8 - per * (column + 1)) & ((1 << per) - 1);
+                dots[at] = match (kind, bits) {
+                    (Kind::Afli, 0) => s & 15,
+                    (Kind::Afli, _) => s >> 4,
+                    (Kind::Fli, 0) => b.backgrounds[y] & 15,
+                    (Kind::Fli, 1) => s >> 4,
+                    (Kind::Fli, 2) => s & 15,
+                    (Kind::Fli, _) => b.colors[cell] & 15,
+                };
             }
-            let s = b.screens[pair_line(y) % 8][cell];
-            let column = x % kind.piece();
-            let bits = b.bitmap[cell * 8 + y % 8] >> (8 - per * (column + 1)) & ((1 << per) - 1);
-            dots[y * w + x] = match (kind, bits) {
-                (Kind::Afli, 0) => s & 15,
-                (Kind::Afli, _) => s >> 4,
-                (Kind::Fli, 0) => b.backgrounds[y] & 15,
-                (Kind::Fli, 1) => s >> 4,
-                (Kind::Fli, 2) => s & 15,
-                (Kind::Fli, _) => b.colors[cell] & 15,
-            };
         }
     }
     dots
@@ -483,6 +513,29 @@ mod tests {
         assert_eq!((Kind::Fli.width(), Kind::Afli.piece(), Kind::Fli.cell(159, 199), Kind::Afli.piece_of(319, 199)), (160, 8, 999, 7999));
         assert!(!Kind::Fli.in_bug(0, 0) && Kind::Fli.in_bug(11, 1) && !Kind::Fli.in_bug(12, 1) && Kind::Afli.in_bug(23, 199));
         assert_eq!((pair_line(195), pair_line(196), pair_line(199)), (195, 196, 196));
+    }
+
+    #[test]
+    fn two_pictures_share_the_colour_ram() {
+        // IFLI: two FLI pictures, the second other colours in each line, the colour RAM the same.
+        let (backgrounds, first) = sample(Kind::Fli);
+        let second: Vec<u8> =
+            first.iter().enumerate().map(|(i, d)| if Kind::Fli.in_bug(i % 160, i / 160) || *d == backgrounds[i / 160] { *d } else { (*d + 5) % 16 }).collect();
+        let mut both = [first.clone(), second].concat();
+        mend_bug(Kind::Fli, &backgrounds, &mut both);
+        assert_eq!(frames(Kind::Fli, &both), 2);
+        // Each alone is right; together, many fields want two colours in their colour RAM.
+        let bad = clashes(Kind::Fli, &backgrounds, &both);
+        assert!(!bad.is_empty() && bad.iter().any(|p| *p >= PIECES), "{}", bad.len());
+        fix(Kind::Fli, &backgrounds, &mut both, &(0..CELLS).collect::<Vec<_>>(), &COLODORE);
+        assert_eq!(clashes(Kind::Fli, &backgrounds, &both), Vec::<usize>::new());
+        // The bytes: two bitmaps, sixteen screens, one colour RAM; and back.
+        let b = encode(Kind::Fli, &backgrounds, &both).unwrap();
+        assert_eq!((b.bitmap.len(), b.screens.len(), b.colors.len()), (2 * DOTS_BYTES, 16, CELLS));
+        assert_eq!(decode(Kind::Fli, &b), both);
+        // The first picture alone is what it was where its fields had room.
+        assert_eq!(&both[..32000], &decode(Kind::Fli, &Bytes { bitmap: b.bitmap[..DOTS_BYTES].to_vec(), screens: b.screens[..8].to_vec(), ..b.clone() })[..]);
+        assert!(both[..32000].iter().zip(&first).filter(|(a, b)| a == b).count() > 25000);
     }
 
     #[test]

@@ -12,7 +12,7 @@ import { learn } from "./learn.svelte";
 import type { Command, Item, Submenu } from "./menu";
 import { shared, SpriteDesigner, type Tool, type Turn } from "./sprites.svelte";
 import { options, TileDesigner, type MapTool } from "./tiles.svelte";
-import { options as po, palette, PictureDesigner, type PictureTool } from "./picture.svelte";
+import { lineBackgrounds, options as po, palette, PictureDesigner, type PictureTool } from "./picture.svelte";
 import { chooseMidi, MusicDesigner, options as mo, PRESETS, INSTRUMENTS, sound } from "./music.svelte";
 import { t } from "./strings";
 
@@ -210,6 +210,8 @@ function image(label: string, run: (d: PictureDesigner) => unknown, more: Partia
 const imageTool = (label: string, id: PictureTool, key: string, icon: string = id, enabled?: () => boolean): Command =>
   image(label, (d) => (d.dropBrush(), (po.tool = id)), { keys: [key], icon, checked: () => po.tool === id && !pictures()?.brush, ...(enabled ? { enabled } : {}) });
 const bitmap = () => !!pictures()?.picture && !pictures()!.petscii;
+/** A layer over the picture's own is drawn on. */
+const upperLayer = () => bitmap() && pictures()!.active > 0;
 const zoom = (by: number) => (po.zoom = Math.max(1, Math.min(8, po.zoom + by)));
 const p = {
   pencil: imageTool(m.pencil, "pencil", "p"),
@@ -224,7 +226,7 @@ const p = {
   fill: imageTool(m.fill, "fill", "f"),
   gradient: imageTool(m.gradient, "gradient", "shift+f", "gradient", bitmap),
   spray: imageTool(m.airbrush, "spray", "a"),
-  lines: imageTool(m.lineBackground, "lines", "k", "lines", () => pictures()?.picture?.mode === "Fli"),
+  lines: imageTool(m.lineBackground, "lines", "k", "lines", () => !!pictures()?.picture && lineBackgrounds(pictures()!.mode)),
   picker: imageTool(m.pickColor, "picker", "i"),
   select: imageTool(m.selection, "select", "s"),
   across: image(m.mirrorAcross, () => (po.across = !po.across), { keys: ["m"], icon: "mirror", checked: () => po.across }),
@@ -247,6 +249,18 @@ const p = {
   import: image(m.importPicture, (d) => d.import(), { enabled: () => !!pictures() }),
   export: image(m.exportPicture, (d) => d.export()),
   convert: image(m.convertPicture, (d) => d.convertSelf()),
+  newLayer: image(m.newLayer, (d) => d.addLayer(), { keys: ["shift+n"], icon: "newLayer", enabled: () => bitmap() && pictures()!.mode !== "Ifli" }),
+  deleteLayer: image(m.deleteLayer, (d) => d.deleteLayer(), { enabled: () => upperLayer() }),
+  renameLayer: image(m.renameLayer, (d) => d.renameLayer(), { enabled: () => upperLayer() }),
+  showLayer: image(m.showLayer, (d) => d.showLayer(d.active, !!d.layers[d.active]?.hidden), {
+    enabled: () => upperLayer(),
+    checked: () => !!pictures() && !pictures()!.layers[pictures()!.active]?.hidden,
+  }),
+  layerUp: image(m.moveLayerUp, (d) => d.moveLayer(1), { keys: ["ctrl+]"], enabled: () => upperLayer() && pictures()!.active < pictures()!.layers.length - 1 }),
+  layerDown: image(m.moveLayerDown, (d) => d.moveLayer(-1), { keys: ["ctrl+["], enabled: () => upperLayer() && pictures()!.active > 1 }),
+  mergeDown: image(m.mergeDown, (d) => d.mergeDown(), { keys: ["ctrl+e"], icon: "mergeDown", enabled: () => upperLayer() }),
+  layerAbove: image(m.layerAbove, (d) => d.chooseLayer(d.active + 1), { keys: ["alt+]"], enabled: () => !!pictures() && pictures()!.active < pictures()!.layers.length - 1 }),
+  layerBelow: image(m.layerBelow, (d) => d.chooseLayer(d.active - 1), { keys: ["alt+["], enabled: () => !!pictures() && pictures()!.active > 0 }),
 } satisfies Record<string, Command>;
 
 const s = {
@@ -540,11 +554,15 @@ const imageTools: Submenu = {
 const mirror: Submenu = { label: m.mirror, items: () => [p.across, p.down, "-", p.wrap] };
 const stencil: Submenu = { label: m.stencil, items: () => [p.stencil, p.noStencil] };
 const brush: Submenu = { label: m.brush, items: () => [p.quarter, "-", p.bigger, p.smaller] };
+const layers: Submenu = {
+  label: m.layers,
+  items: () => [p.newLayer, p.deleteLayer, p.renameLayer, "-", p.showLayer, "-", p.layerUp, p.layerDown, p.mergeDown, "-", p.layerAbove, p.layerBelow],
+};
 /** As Visual Studio has a menu Image while one is open. */
 const imageMenu: Submenu = {
   label: m.imageMenu,
   items: () => [
-    ...[p.import, p.export, p.convert, "-", imageTools, mirror, stencil, "-", p.flipH, p.flipV, brush, p.clear, "-"] as const,
+    ...[p.import, p.export, p.convert, "-", imageTools, mirror, stencil, layers, "-", p.flipH, p.flipV, brush, p.clear, "-"] as const,
     ...[p.fix, p.clashes, p.grid, p.magnifier, "-", p.zoomIn, p.zoomOut] as const,
   ],
 };
@@ -618,7 +636,8 @@ export const mapKeys = (): Command[] => [...Object.values(w), c.undo, c.redo, c.
 /** The image editor's own bar. */
 export const imageToolbar = (): (Command | "-")[] => [
   ...[p.pencil, p.line, p.curve, p.rectangle, p.box, p.ellipse, p.disc, p.polygon, p.filledPolygon, p.fill, p.gradient, p.spray, p.lines, p.picker, p.select, "-"] as const,
-  ...[p.across, p.down, p.wrap, p.stencil, "-", p.flipH, p.flipV, p.quarter, "-", p.grid, p.clashes, p.fix, p.magnifier, "-", p.zoomOut, p.zoomIn] as const,
+  ...[p.across, p.down, p.wrap, p.stencil, "-", p.flipH, p.flipV, p.quarter, "-", p.newLayer, p.mergeDown, "-"] as const,
+  ...[p.grid, p.clashes, p.fix, p.magnifier, "-", p.zoomOut, p.zoomIn] as const,
 ];
 export const imageKeys = (): Command[] => [...Object.values(p), c.undo, c.redo, c.cut, c.copy, c.paste, c.selectAll];
 

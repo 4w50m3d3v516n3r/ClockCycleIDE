@@ -293,6 +293,8 @@ sprites, for example all of one level.
   of the C64's eight.
 - **Background** is only for looking at the sprite in the editor. In the program the sprite is transparent there.
 - To change a color, choose it above the palette, then click the new one.
+- **Palette** chooses how the 16 colors look in the editors, here and in the image editor: Colodore (the default), Pepto, or one of the
+  palettes of your VICE (its `.vpl` files, from the VICE the IDE uses). A photo is converted with the palette you see.
 
 ### Animations
 
@@ -469,7 +471,7 @@ Not there yet: extended color mode, rules that choose tiles by their neighbors (
 ## Pictures
 
 **Project > Add New Image…** makes a picture in the folder `assets` (`title.picture.ron`) and opens it in the image editor. A new
-picture is in multicolor; **Image > Convert to Another Mode…** makes it hires, PETSCII, FLI or AFLI.
+picture is in multicolor; **Image > Convert to Another Mode…** makes it hires, PETSCII, FLI, AFLI, IFLI or one of the modes of characters.
 
 ![The image editor](pictures/image.png)
 
@@ -480,6 +482,10 @@ picture is in multicolor; **Image > Convert to Another Mode…** makes it hires,
 | **PETSCII** | 40 x 25 characters of the C64 | One color for each character, and the background. **Small letters** takes the C64's other set |
 | **FLI** | 160 x 200, twice as wide as high | In each piece of 4 x 1 dots three colors, and the line's own background. Each line can have another background |
 | **AFLI** | 320 x 200 | In each piece of 8 x 1 dots two colors |
+| **IFLI** | Two FLI pictures, 160 x 200 each | As FLI in each picture; both have the same third color in each field (the color RAM) and the same backgrounds of the lines |
+| **Characters** | 320 x 200 | In each field of 8 x 8 dots one color on the background. Up to 256 different fields |
+| **Multicolor characters** | 160 x 200, twice as wide as high | In each field of 4 x 8 dots the background, two **shared colors** and one of the first eight colors. Up to 256 different fields |
+| **ECM** | 320 x 200 | In each field of 8 x 8 dots one color on one of four backgrounds. Up to 64 different fields |
 
 ![An FLI picture: a gradient at the top, lines with a blue background, the FLI bug hatched on the left](pictures/fli.png)
 
@@ -493,7 +499,19 @@ program that tells its graphics chip in each line where the next colors are; the
 - The picture takes the memory from $C000 to $FFFF, so the program starts with `c64::main!(start, stack_top = 0xC000)`. The **Memory Map**
   says so if it doesn't.
 
-**Image > Tool > Background of Lines** (K, only in FLI) gives lines their own background: drag over them with the left button for its
+**Characters** are pictures made of a character set of their own, as games draw their screens: each field is a character, and the
+set has room for 256 of them (ECM: 64). Fields that look the same take one character, so a picture with large areas of one color fits
+easily. They need only 3 KB, and the processor has all its time. On the right, **Shared color** 1 and 2 (multicolor) or **Background** 2
+to 4 (ECM) choose the colors that all fields share, and the line below says how many characters the picture has. More than the set has
+room for count as clashes: **Fix Colors** merges shapes that look alike.
+
+**IFLI** shows two FLI pictures in turn, 25 times a second each, the second one hires dot further right. The eye mixes them: where the
+two pictures have different colors it sees a color between them, and the dots look half as wide. It flickers a little, the more the two
+colors differ in brightness. **Draw on** on the right chooses whether the tools draw on both
+pictures (a color of its own) or on one of them (a mix). The editor shows what the eye sees. Your program can't show IFLI yet, since the
+SDK has no IFLI (its effects have FLI and AFLI): **Export** makes it a program of its own, or bytes. IFLI pictures have no layers.
+
+**Image > Tool > Background of Lines** (K, only in FLI and IFLI) gives lines their own background: drag over them with the left button for its
 color, with the right one for the other. **All lines** on the right sets the background of every line.
 
 The left button draws with the first color, the right one with the second. Click a color below for the left button, right-click it for the
@@ -534,6 +552,28 @@ that. Ctrl+X, Ctrl+C, Ctrl+V and Ctrl+A work with the brush; Ctrl+A takes the wh
 
 **Image > Magnifier** (Z) shows the dots around the mouse five times as big, beside the picture.
 
+### Layers
+
+A picture can have **layers** over its own one: a sun over a sky, a figure that you move around without spoiling what is behind it.
+**Image > Layers > New Layer** (Shift+N) puts an empty one over the layer you draw on, and you draw on the new one. The list on the right
+shows them, the top one first: a click chooses the one to draw on, a double click renames it, the box shows or hides it. **Picture** is the
+picture's own layer, with every dot; the others have dots only where you drew. On them a further color, **Clear** (the checkerboard after the
+16), takes dots away, so that the layers below show again.
+
+The C64 shows one picture: what you see, all shown layers one over the other. Its rules are for that one. Where they change a dot, it changes
+in the layer that is seen there; hiding or moving a layer can bring clashes, which **Fix Colors** makes right. Export and your program take
+what you see. A new background color changes its dots in every layer, as on the C64.
+
+| Layers | What |
+|---|---|
+| New Layer (Shift+N), Delete Layer, Rename Layer… | Over the one you draw on; delete and rename the one you draw on |
+| Show Layer | Shows or hides it. A hidden layer stays in the file |
+| Move Up (Ctrl+]), Move Down (Ctrl+[) | Its place among the others. The picture's own stays at the bottom |
+| Merge Down (Ctrl+E) | Its dots go into the layer below, and it is gone |
+| Layer Above (Alt+]), Layer Below (Alt+[) | Choose the layer to draw on |
+
+In the file each layer has its name and its rows, with `.` where it has no dot. PETSCII pictures have no layers.
+
 ### Photos
 
 **Image > Import Picture or Photo…** takes a PNG, JPG, GIF, BMP, WebP or TGA, or a picture of the C64 (see below). A photo opens in a
@@ -543,9 +583,9 @@ window: on the left the photo, on the right what the C64 shows. Each change is s
 
 | Setting | What it does |
 |---|---|
-| Mode | Multicolor, hires, PETSCII, FLI or AFLI. FLI chooses a background for each line, the one most of its dots are nearest to |
+| Mode | Multicolor, hires, PETSCII, FLI, AFLI, IFLI or characters. FLI chooses a background for each line, the one most of its dots are nearest to; IFLI makes its first picture as FLI, then the second from what the first lacks, so that both together come nearest; characters choose the shared colors that fit most fields. They come out best with Bayer's patterns, which repeat: Floyd–Steinberg makes nearly every field different, and merging them costs more |
 | Fit | **Fill the screen** cuts off what is too much, **Whole photo** puts black around it, **Stretch** changes its shape. The C64's dots are a little narrower than high (PAL); the IDE knows that |
-| Dither | Mixes two colors where the C64 has none in between: ordered patterns (2 x 2, 4 x 4, 8 x 8), checker, Floyd–Steinberg or Atkinson. **Strength** says how much |
+| Dither | Mixes two colors where the C64 has none in between: ordered patterns (2 x 2, 4 x 4, 8 x 8), checker, Floyd–Steinberg or Atkinson. **Strength** says how much. The colors are judged as light mixes them: a dithered pattern of two colors is compared by the color it shows from afar, so bright and saturated parts of a photo keep their colors. |
 | Background | Chosen from the photo, or the one you choose |
 | Brightness, contrast, saturation | Before the colors are chosen |
 
@@ -563,6 +603,9 @@ assets::title::PICTURE.show();
 A picture in multicolor or hires puts its dots at $E000 and its colors at $C000, as the SDK's `Picture` does, and sets the border. The
 **Memory Map** shows these places. `show_at` takes another place (`VideoLayout`). A PETSCII picture is on the normal text screen at $0400.
 `print!` writes there, too.
+
+A picture of characters is text, as with the SDK's `Characters`: its set goes under the chips at $D800, its screen to $C000.
+`vic::set_mode(vic::Mode::Text)` and `Characters::start()` bring the normal text back.
 
 An FLI or AFLI picture is the SDK's `fx::Fli`. `show()` puts its 8 screens at $C000 and its dots at $E000, and starts a raster table that
 has only the FLI entry. A program with a raster table of its own calls `place()` instead, and puts `c64::fx::fli()` first in its table:
@@ -587,7 +630,7 @@ fn start() {
 | Amica Paint (`.ami`, packed) | yes | multicolor |
 | FLI Graph 2.2 (`.bml`, `.fli`, 17474 bytes), the file the SDK's `fx::Fli` takes | yes | FLI |
 | AFLI-editor 2.0 (`.afl`, 16386 bytes), which `fx::Fli` takes, too | yes | AFLI |
-| Bytes (`.bin`): dots, colors of the screen, and in multicolor the color RAM and the background, each in its own file. FLI: the 8 screens in one file, the color RAM, and the background of each line | | multicolor, hires, FLI, AFLI |
+| Bytes (`.bin`): dots, colors of the screen, and in multicolor the color RAM and the background, each in its own file. FLI: the 8 screens in one file, the color RAM, and the background of each line; IFLI: both bitmaps in one file, both pictures' 16 screens in another. Characters: the set, the screen, and the color RAM followed by the background and the shared colors | | all but PETSCII |
 | PETSCII bytes (`.bin`, `.pet`, 2002 bytes): characters, colors, border, background | yes | PETSCII |
 | PETSCII as Rust (`.rs`): the codes and the colors as tables, for a program of the SDK | | PETSCII |
 | A C64 program (`.prg`) that shows the picture: LOAD and RUN, a key ends it | | all |
@@ -597,8 +640,8 @@ The IDE knows a C64 picture by its length (Amica Paint by its name, since packed
 with another name works, too. **Image > Export…** asks for the format by the file's type.
 
 The program that shows the picture is the IDE's own, in `c64/cc64-viewer` (MIT or Apache-2.0, as you like): it is about 30 KB, since the
-picture lies in it as the graphics chip reads it. Its FLI and AFLI need a PAL C64 (the SDK's `fx::Fli` works on both): on NTSC
-the program shows them with the colors of the first line of each row.
+picture lies in it as the graphics chip reads it, an IFLI picture about 46 KB. Its FLI, AFLI and IFLI work on PAL and NTSC C64s, the
+first NTSC ones (6567R56A) too: the program finds out which one it runs on.
 
 ### Keys in the image editor
 
@@ -621,8 +664,8 @@ the program shows them with the colors of the first line of each row.
 | Arrows, Space | Move the mark by one dot; draw there, as a click does |
 | Escape | Drop the brush, or stop what is being drawn |
 | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A | Cut, copy, paste a brush, take the whole picture |
-
-Not there yet: layers, IFLI, the character modes (as pictures; the map editor has them), and VICE's own palettes.
+| Shift+N, Ctrl+E | New layer, merge it down |
+| Ctrl+], Ctrl+[, Alt+], Alt+[ | Move the layer up, down; draw on the one above, below |
 
 ## Music
 

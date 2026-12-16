@@ -36,7 +36,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `c64/cc64-viewer` | the program that shows an exported picture, MIT or Apache-2.0. FLI exact to the cycle; `cc-formats/tests/viewer.rs` checks every dot in VICE (`CC_VICE`; `CC_VIEWER_CALIBRATE` measures its waits) |
 | `crates/cc-dwarf` | reads a program's debug information: lines, functions, variables, types |
 | `crates/cc-debug` | the debugger: breakpoints, steps, values. A `Session` is its own thread. `testdata/` is the program its tests debug. `vice.rs` and `ultimate.rs` are its targets, `views.rs` the chips, graphics, history and modules, `chips.rs` what their registers mean |
-| `crates/cc-vic` | what the VIC can show: colours, sprites. `bitmap.rs`: the rules of hires and multicolor fields, and their bytes. `fli.rs`: the same for FLI and AFLI. `convert.rs`: photos become pictures |
+| `crates/cc-vic` | what the VIC can show: colours, sprites. `bitmap.rs`: the rules of hires and multicolor fields, and their bytes. `fli.rs`: the same for FLI and AFLI, and IFLI as two FLI pictures in one array. `chars.rs`: pictures of characters (hires, multicolour, ECM). `convert.rs`: photos become pictures (`CC_CONVERT_OUT` writes them, `CC_CONVERT_PHOTOS=folder` adds your own `*.rgb` of 320 x 200) |
 | `crates/cc-paint` | drawing tools: only dots, no colours. Curves, polygons, gradients and their dithers |
 | `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage. `world.rs` and `world_edit.rs`: the same for `*.tiles.ron` (characters, tiles, maps, objects). `picture.rs`: `*.picture.ron`. `song.rs` and `song_edit.rs`: `*.song.ron`, and the player with the song's tables. `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
 | `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1; `tiles.rs`: character sets and pictures of maps; `bitmap.rs`: Koala, Art Studio, Doodle, Amica, FLI Graph, AFLI, photos; `viewer.rs`: a picture as a program of its own; `goattracker.rs`, `sidfactory.rs`, `cheesecutter.rs`: other trackers' songs. `tests/`: their songs with their player and with ours, with `CC_GOATTRACKER`, `CC_SIDFACTORY`, `CC_CHEESECUTTER` (`*_SHOW=name:voice` shows the frames that differ) |
@@ -166,6 +166,14 @@ started, and nothing else.
   `lib/strings.test.ts` checks that each menu underlines a letter once, in both languages.
 - Modules take their texts when they are loaded: `main.ts` sets the language first and imports the window after it.
 - An `e2e` step that measures with `boundingBox` right after a message changed may get the size from before: wait until it stays.
+- VICE's `DISPLAY_GET` puts the inner part one line too low only on PAL: `cc-vice` corrects it only for frames of more than 263 lines.
+- The viewer's waits differ for PAL, NTSC and the old NTSC: `CC_VIEWER_CALIBRATE=pal|ntsc|old` measures them; the program patches
+  each line's code by the machine's last raster line. Its interrupts and syncs must stay on one page (`program` checks it).
+- VICE's palettes are its `.vpl` files beside its `C64` data: `# NAME:`, then 16 lines `RR GG BB` (sometimes a fourth number).
+- The SDK's `Characters` refuse while a bitmap is shown: the generated `CharPicture` calls `gfx::show_text()` first.
+- A picture's `dots` is what is seen: with layers it is made from them (`compose`); edits change a layer, and the rules' changes go to
+  the layer seen at each dot (`store`). IFLI's `dots` are both pictures, one after the other; `fli.rs` counts frames by the length.
+- Hires and IFLI both have 64,000 dots: tell them apart by the mode, never by the length alone.
 
 ## Building C64 programs
 
@@ -191,5 +199,6 @@ the program doesn't compile at `opt-level = 0`.
 - M12 installer, polish, release: done, approved 2026-12-16, released as v0.3.0 (signed). Waiting for the user: the test on a
   clean PC without WSL (`docs/RELEASE.md`). Open: the Rust side's error messages, the manual and Help are English
 - M13 demo effects from the SDK: done, approved 2026-12-16
-- M14 music: multispeed, two SIDs, bigger tables: done, approved 2026-12-16. Next: M15 image editor v3, M16 German
+- M14 music: multispeed, two SIDs, bigger tables: done, approved 2026-12-16
+- M15 image editor v3: done, approved 2026-12-16. Open: IFLI in a program needs the SDK. Next: M16 German
   everywhere (`docs/ROADMAP.md`)

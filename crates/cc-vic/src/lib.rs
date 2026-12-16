@@ -1,6 +1,7 @@
 //! What the C64's graphics chip can show. The one place that knows its rules.
 
 pub mod bitmap;
+pub mod chars;
 pub mod convert;
 pub mod fli;
 pub mod sprite;
@@ -92,6 +93,29 @@ pub const COLODORE: Palette = palette([
     0xaeaeae,
 ]);
 
+/// A palette file of VICE (`.vpl`): its name from the line `# NAME:`, and the 16 colours. Each colour is a line of
+/// red, green and blue in hexadecimal, sometimes with a fourth number that VICE uses for dithering; `#` begins a
+/// comment. `None` if it has fewer than 16 colours or is something else.
+pub fn read_vpl(text: &str) -> Option<(Option<String>, Palette)> {
+    let mut name = None;
+    let mut colors = Vec::with_capacity(16);
+    for line in text.lines() {
+        let line = line.trim();
+        if let Some(c) = line.strip_prefix('#') {
+            if let Some(n) = c.trim().strip_prefix("NAME:") {
+                name = Some(n.trim().to_string()).filter(|n| !n.is_empty());
+            }
+            continue;
+        }
+        if line.is_empty() || colors.len() == 16 {
+            continue;
+        }
+        let parts: Vec<u8> = line.split_whitespace().take(3).map(|x| u8::from_str_radix(x, 16)).collect::<Result<_, _>>().ok()?;
+        colors.push(<[u8; 3]>::try_from(parts).ok()?);
+    }
+    Some((name, colors.try_into().ok()?))
+}
+
 /// Björn Ottosson's colour space: equal distances look equally far.
 pub fn oklab(rgb: [u8; 3]) -> [f32; 3] {
     let linear = |c: u8| {
@@ -126,5 +150,19 @@ mod tests {
         }
         assert_eq!(Color::nearest([140, 30, 40], &COLODORE), Color::Red);
         assert_eq!(Color::from_nibble(0xF6).name(), "Blue");
+    }
+
+    #[test]
+    fn palette_files_of_vice() {
+        let mut text = String::from("#\n# VICE Palette file\n#\n# TYPE:VICII\n# NAME:Some/Body\n\n");
+        for c in COLODORE {
+            text += &format!("# a colour\n{:02X} {:02X} {:02x} 3\n\n", c[0], c[1], c[2]);
+        }
+        assert_eq!(read_vpl(&text), Some((Some("Some/Body".into()), COLODORE)));
+        // Without a name; and too few colours.
+        let plain: String = PEPTO.iter().map(|c| format!("{:02X} {:02X} {:02X}\n", c[0], c[1], c[2])).collect();
+        assert_eq!(read_vpl(&plain), Some((None, PEPTO)));
+        assert_eq!(read_vpl("00 00 00\nFF FF FF\n"), None);
+        assert_eq!(read_vpl("not a palette\n"), None);
     }
 }

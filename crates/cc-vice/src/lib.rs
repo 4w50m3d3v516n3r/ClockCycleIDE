@@ -56,13 +56,47 @@ pub fn find(chosen: Option<&Path>) -> Option<Found> {
 /// The C64's characters: 4096 bytes, capitals and graphics, then small letters and capitals. They are
 /// Commodore's, so the IDE doesn't bring them: VICE has them beside its program.
 pub fn characters(vice: &Found) -> Option<Vec<u8>> {
-    let dir = vice.path.parent()?;
+    let names = ["chargen-901225-01.bin", "chargen"];
+    data_folders(vice).iter().flat_map(|d| names.map(|n| d.join(n))).find_map(|f| std::fs::read(f).ok().filter(|b| b.len() == 4096))
+}
+
+/// Where VICE keeps its files for the C64: ROMs, palettes.
+fn data_folders(vice: &Found) -> Vec<PathBuf> {
+    let Some(dir) = vice.path.parent() else { return vec![] };
     let mut folders = vec![dir.join("C64"), dir.join("../C64"), dir.join("../share/vice/C64"), dir.join("../lib/vice/C64")];
     if !cfg!(windows) {
         folders.extend(["/usr/share/vice/C64", "/usr/lib/vice/C64", "/usr/local/share/vice/C64"].map(PathBuf::from));
     }
-    let names = ["chargen-901225-01.bin", "chargen"];
-    folders.iter().flat_map(|d| names.map(|n| d.join(n))).find_map(|f| std::fs::read(f).ok().filter(|b| b.len() == 4096))
+    folders
+}
+
+/// A palette of VICE: its file's name without `.vpl`, the name it gives itself, its colours.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct VicePalette {
+    pub file: String,
+    pub name: String,
+    pub colors: [[u8; 3]; 16],
+}
+
+/// VICE's palettes for the C64, in the order of their files' names; those of the first folder that has some.
+pub fn palettes(vice: &Found) -> Vec<VicePalette> {
+    for dir in data_folders(vice) {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        let mut found: Vec<VicePalette> = entries
+            .flatten()
+            .filter_map(|e| {
+                let path = e.path();
+                let file = path.file_name()?.to_str()?.strip_suffix(".vpl")?.to_string();
+                let (name, colors) = cc_vic::read_vpl(&std::fs::read_to_string(&path).ok()?)?;
+                Some(VicePalette { name: name.unwrap_or_else(|| file.clone()), file, colors })
+            })
+            .collect();
+        if !found.is_empty() {
+            found.sort_by_key(|p| p.file.to_lowercase());
+            return found;
+        }
+    }
+    vec![]
 }
 
 /// The same, or the reason why there is none that we can use.
@@ -264,6 +298,35 @@ fn free_port() -> Result<u16> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn palettes_beside_the_program() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("bin")).unwrap();
+        std::fs::create_dir_all(dir.path().join("C64")).unwrap();
+        let colours: String = (0..16).map(|i| format!("{i:02X} {i:02X} {i:02X}\n")).collect();
+        std::fs::write(dir.path().join("C64/b.vpl"), format!("# NAME:Bee\n{colours}")).unwrap();
+        std::fs::write(dir.path().join("C64/A.vpl"), &colours).unwrap();
+        std::fs::write(dir.path().join("C64/broken.vpl"), "00 00 00\n").unwrap();
+        std::fs::write(dir.path().join("C64/kernal"), "not a palette").unwrap();
+        let vice = Found { path: dir.path().join("bin").join(PROGRAM), version: (3, 10) };
+        let found = palettes(&vice);
+        assert_eq!(found.iter().map(|p| (p.file.as_str(), p.name.as_str())).collect::<Vec<_>>(), [("A", "A"), ("b", "Bee")]);
+        assert_eq!(found[1].colors[15], [15, 15, 15]);
+    }
+
+    /// With `CC_VICE`: every palette file of that VICE can be read.
+    #[test]
+    #[ignore = "needs VICE"]
+    fn the_palettes_of_a_real_vice() {
+        let dir = std::env::var_os("CC_VICE").expect("CC_VICE: the folder of VICE");
+        let vice = find(Some(Path::new(&dir))).expect("VICE in CC_VICE");
+        let files = std::fs::read_dir(Path::new(&dir).join("C64")).unwrap().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "vpl")).count();
+        let found = palettes(&vice);
+        assert_eq!(found.len(), files, "each .vpl is a palette");
+        assert!(found.iter().any(|p| p.file == "colodore" && p.colors == cc_vic::COLODORE));
+        assert!(found.iter().any(|p| p.file == "pepto-pal" && p.colors == cc_vic::PEPTO));
+    }
 
     #[test]
     fn versions() {

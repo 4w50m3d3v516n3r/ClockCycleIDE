@@ -34,7 +34,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M12 | Installer, polish, release ([release](RELEASE.md)) | done, approved 2026-12-16, released as v0.3.0; the clean PC is the user's | G-03 | WSL2 on a clean PC |
 | M13 | Demo effects from the SDK ([manual](manual/README.md#examples)) | done, approved 2026-12-16 | G-13 | effects that corrupt memory on some C64s (VSP) |
 | M14 | Music: multispeed, two SIDs, bigger tables ([manual](manual/README.md#music)) | done, approved 2026-12-16 | – | the player's size and time per frame |
-| M15 | Image editor v3: layers, IFLI, character modes, VICE's palettes, NTSC FLI, hires colours | – | G-09 | IFLI's flicker in VICE's pictures |
+| M15 | Image editor v3: layers, IFLI, character modes, VICE's palettes, NTSC FLI, hires colours ([manual](manual/README.md#pictures)) | done, approved 2026-12-16 | G-09 | IFLI in a program needs the SDK |
 | M16 | German everywhere: the Rust side's messages, the manual | – | – | amount of text |
 | | **Total** | **61–82** | | |
 
@@ -127,6 +127,23 @@ snippets. The MCP server isn't in the installer yet (M12). The SDK now has DYCP 
 
 **After M12** (decided 2026-12-16): the open items of M3 to M12, as milestones M13 to M16. Still blocked for want of
 something to test with: SpritePad files after version 1, CharPad's `.ctm`, SID-Wizard songs, a real Ultimate.
+
+**M15 Image editor v3.** Done 2026-12-16. **VICE's palettes**: the editors read the `.vpl` files of the VICE the IDE uses
+(27 here; its `colodore` and `pepto-pal` are ours to the byte), and photos are converted with the palette shown. **Colours
+of conversions**: mixes of two colours are judged by the light they give (a table of 17 steps for each pair), and
+Floyd–Steinberg spreads its error in light: the error fell in 39 of 40 cases, a photo in hires keeps 84 % of its colour
+instead of 58 %. **The viewer's FLI on NTSC**: it finds the machine by its last raster line and lengthens each line's code
+by 1 or 2 cycles; the waits are measured in VICE for PAL, NTSC and the old NTSC, and the test checks every dot on all
+three. **Characters as pictures**: hires, multicolour and ECM, up to 256 characters of the picture's own (ECM 64), with
+shared colours; fields that look the same share a character, and Fix Colors merges shapes that look alike. They convert
+best with Bayer (ECM 0.039 on the test scene), become a `CharPicture` with the SDK's `Characters`, and
+VICE shows set, screen and colours exactly. **Layers**: the picture's own and any number over it, with `.` where they
+have no dot; the C64's rules apply to what is seen, and their changes go to the layer that is seen there. **IFLI**: two
+FLI pictures that share the colour RAM, shown in turn a hires dot apart; the FLI rules count both pictures' lines in a
+field, so the shared colour RAM needs no rule of its own. A photo's second picture makes up for what the first lacks:
+15 to 25 % nearer than FLI in all ten tests. The viewer copies the second picture under the chips and swaps the VIC's
+bank and XSCROLL after the last line; VICE shows one of the two pictures, exactly, in each frame. The SDK has no IFLI, so
+a program can't show it yet.
 
 **M14 Music.** Done 2026-12-16. **Speed** calls the player 2 to 8 times a frame: its `init` sets CIA 1's timer, and the
 program gets a PSID whose speed bits tell the SDK's `SidTune` to keep it. A **second SID** at `$D420`, `$D500` or `$DE00`

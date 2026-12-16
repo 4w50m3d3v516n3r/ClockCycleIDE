@@ -363,7 +363,8 @@ fn start() {
     assert!(plan.problems.is_empty(), "{:?}", plan.problems);
 }
 
-/// A photo, converted and drawn on as in the image editor, shown by the program; and a PETSCII picture.
+/// A photo, converted and drawn on as in the image editor, shown by the program; a PETSCII picture, and the photo in
+/// characters of its own (ECM).
 #[test]
 #[ignore = "needs the SDK, its compiler and VICE"]
 fn a_photo_from_the_editor_is_shown() {
@@ -401,6 +402,8 @@ fn a_photo_from_the_editor_is_shown() {
         dots,
         colors: vec![],
         backgrounds: vec![],
+        shared: vec![],
+        layers: vec![],
     };
     // Cleaned up: a white line over everything.
     let line = PictureEdit::Draw {
@@ -425,9 +428,18 @@ fn a_photo_from_the_editor_is_shown() {
         stencil: vec![],
     })
     .unwrap();
+    // The same photo in characters of its own, on four backgrounds.
+    let s = Settings { target: Target::Ecm, dither: Dither::Bayer4, ..Settings::default() };
+    let Some(Converted::Chars { colors, dots, .. }) = convert(&Photo { width: w, height: h, rgb: &rgb }, &s, &cc_vic::COLODORE, None, &|| false) else {
+        panic!("converted")
+    };
+    let mut ecm = Picture::new(Mode::Ecm);
+    (ecm.background, ecm.shared, ecm.dots) = (Color::from_nibble(colors[0]), colors[1..].to_vec(), dots);
+    let ecm_bytes = ecm.char_bytes().unwrap();
     std::fs::create_dir(project.join("assets")).unwrap();
     std::fs::write(project.join("assets/title.picture.ron"), title.write()).unwrap();
     std::fs::write(project.join("assets/logo.picture.ron"), logo.write()).unwrap();
+    std::fs::write(project.join("assets/ecm.picture.ron"), ecm.write()).unwrap();
     std::fs::write(
         project.join("src/main.rs"),
         r#"#![no_std]
@@ -441,6 +453,9 @@ fn start() {
     while mem::ram_read(0x033D) == 0 {}
     assets::title::PICTURE.show();
     mem::ram_write(0x033C, 2);
+    while mem::ram_read(0x033E) == 0 {}
+    assets::ecm::PICTURE.show();
+    mem::ram_write(0x033C, 3);
     loop {}
 }
 "#,
@@ -491,6 +506,7 @@ fn start() {
     let bitmap = m.read_ram(0xE000, 0xE000 + 7999).unwrap();
     let screen = m.read_ram(0xC000, 0xC000 + 999).unwrap();
     let colors = m.read(3, 0xD800, 0xDBE7).unwrap();
+    m.write(cc_vice::monitor::bank::RAM, 0x033E, &[1]).unwrap();
     m.resume().unwrap();
     drop(m);
     assert_eq!((io[0x11] & 0x20, io[0x16] & 0x10), (0x20, 0x10), "multicolor bitmap");
@@ -498,6 +514,22 @@ fn start() {
     assert!(bitmap == koala[2..8002], "the dots");
     assert_eq!(screen, koala[8002..9002], "the screen's colors");
     assert_eq!(colors.iter().map(|c| c & 15).collect::<Vec<_>>(), koala[9002..10002], "the color RAM");
+
+    // ECM: the set under the chips at $D800, the codes on the screen at $C000, four backgrounds.
+    wait(3);
+    let mut m = v.0.monitor().unwrap();
+    let io = m.read(3, 0xD000, 0xD02E).unwrap();
+    let set = m.read_ram(0xD800, 0xD800 + ecm_bytes.set.len() as u16 - 1).unwrap();
+    let screen = m.read_ram(0xC000, 0xC000 + 999).unwrap();
+    let colors = m.read(3, 0xD800, 0xDBE7).unwrap();
+    m.resume().unwrap();
+    drop(m);
+    assert_eq!((io[0x11] & 0x60, io[0x16] & 0x10), (0x40, 0), "extended colour text");
+    let backgrounds: Vec<u8> = io[0x21..0x25].iter().map(|c| c & 15).collect();
+    assert_eq!(backgrounds, ecm.char_colors());
+    assert_eq!(set, ecm_bytes.set, "the set");
+    assert_eq!(screen, ecm_bytes.screen, "the codes");
+    assert_eq!(colors.iter().map(|c| c & 15).collect::<Vec<_>>(), ecm_bytes.colors, "the color RAM");
     let program = cc_dwarf::Program::load(&std::fs::read(host.to_local(&b.elf)).unwrap(), "").unwrap();
     assert!(cc_plan::Uses::of(&program).picture, "the memory plan knows of the picture");
 }

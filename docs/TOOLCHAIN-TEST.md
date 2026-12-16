@@ -46,9 +46,40 @@ That would be a real debug build, and the biggest possible improvement to the de
 
 It is no option to debug with 1.100 and release with 1.87 yet: the SDK's crates would still contain the wrong code.
 
-## The Windows compiler
+## The Windows compiler (2026-12-16)
 
-Not run. Windows Sandbox is not enabled on this PC, and I did not want to run an unofficial program without isolation. I tested the Linux
+`rust-mos-sync`'s Windows port, 1.100.1 (`ee56595c6`, LLVM 23.1.5), from the user's own build of it, against the SDK's 1.87 in WSL. Both built the
+same copy of the SDK (`c1689ba`, 140 test programs now); the SDK's own judge (copied from `xtask`, unchanged) ran every program in VICE 3.10.
+
+| | Rust 1.87 (SDK, WSL) | Rust 1.100.1 (Windows) |
+|---|---|---|
+| Programs built | 140 | 140, natively on Windows, in 46 s with 4 processors |
+| **Runs passed** | **204 of 204** | **197 of 204** |
+| Size of all programs | 4,052,774 bytes | 3,551,944 bytes (12.4 % smaller) |
+
+The seven that fail are the programs that failed with the Linux build of 1.100 (above): `kernal_float`, `kernal_float_text`, `machine_sound`
+on all three machines, `sound_sidtune_ram` (117 calls instead of 118), `sys_mem` (no end within 20 million cycles). `c64_screen` passes now. So the
+port itself adds no mistakes; the compiler's are still there. **WSL stays** until a release passes all runs.
+
+What the IDE would need on Windows, found on the way:
+
+- The toolchain ships `core` only precompiled; the SDK compiles it itself (`build-std`). The test took the library from the source it was
+  built from, through cargo's `__CARGO_TESTS_ONLY_SRC_ROOT`. A release for the IDE would need `rust-src`.
+- It is a stable compiler: the SDK's `-Z` options need `RUSTC_BOOTSTRAP=1`.
+- The linker is `mos-c64-clang.bat` (`CARGO_TARGET_MOS_UNKNOWN_NONE_LINKER`); the SDK's build scripts already call the `.bat` on Windows
+  and need the llvm-mos SDK's `bin` on `PATH`.
+- Cargo 1.100 has no `deps` folder: the linked program and its `.elf` are in `build/<package>/<hash>/out/`. `cargo-c64`'s `find_elf` and
+  our IDE look in `deps`.
+- Rust no longer knows the target feature `static-stack` and warns that it will become an error; it still reaches LLVM, which knows it.
+
+After the test, as the port reports it (not yet tested here): three patches for its next release (`v1.100.1-mos.2`) fix floating-point
+comparisons (`compiler_builtins` gave 16-bit results where LLVM-MOS reads 32), `fmt` on an unaligned stack (an odd address looked like a
+plain string: `machine_sound`, `kernal_float_text`) and the `static-stack` warning, and its archive contains `rust-src`. The other two failures
+are the SDK's tests, which its working tree already changes: `sound_sidtune_ram` starts counting at a frame's beginning, and `sys_mem` gets 40
+million cycles (it needs 21.65 million with 1.100, 18.3 million with 1.87). The SDK's `d7672eb` builds on Windows and finds the `.elf` in
+cargo 1.100's layout. When `mos.2` is published, this test runs again.
+
+Earlier, before the port: Windows Sandbox is not enabled on this PC, and I did not want to run an unofficial program without isolation. I tested the Linux
 version of the same release instead. Its results are the worst of the three, so there is no reason to go further. **WSL2 stays necessary.**
 A Windows build of `rust-mos-sync` would be the way to change that later.
 

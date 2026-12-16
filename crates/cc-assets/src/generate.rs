@@ -222,16 +222,27 @@ fn tiles(text: &str) -> Result<What, Vec<Problem>> {
 /// A picture, and the bytes the SDK shows. Fields with too many colours stop the build, at their row.
 fn picture(text: &str) -> Result<What, Vec<Problem>> {
     let p = Picture::read(text).map_err(|p| vec![p])?;
-    if p.mode == Mode::Petscii {
+    // IFLI: the SDK can't show it yet (its fx has FLI and AFLI). Export makes it a program of its own.
+    if matches!(p.mode, Mode::Petscii | Mode::Ifli) {
         return Ok(What::Picture(p, vec![]));
     }
-    match p.c64_file() {
+    let file = match p.mode.chars() {
+        Some(_) => p.char_bytes().map(|_| vec![]),
+        None => p.c64_file(),
+    };
+    match file {
         Ok(file) => Ok(What::Picture(p, file)),
         Err(bad) => {
             let first = text.lines().position(|l| l.contains("rows:")).map_or(1, |i| i + 2);
             let cell = bad[0];
             let (column, row) = (cell % cc_vic::bitmap::COLUMNS, cell / cc_vic::bitmap::COLUMNS);
-            let text = if p.mode.fli().is_some() {
+            let text = if let Some(k) = p.mode.chars() {
+                let fields = if bad.len() == 1 { "1 field has".to_string() } else { format!("{} fields have", bad.len()) };
+                format!(
+                    "{fields} colors that the C64 can't show there, or shapes for which its set of {} characters has no more room, the first in column {column}, row {row} (counted from 0). The image editor's Fix Colors makes them right",
+                    k.most()
+                )
+            } else if p.mode.fli().is_some() {
                 let pieces = if bad.len() == 1 { "1 piece of a line has".to_string() } else { format!("{} pieces of lines have", bad.len()) };
                 format!(
                     "{pieces} colors that the C64 can't show there, the first in column {column} of line {row} (counted from 0). The image editor's Fix Colors makes them right"
@@ -308,6 +319,9 @@ fn picture_code(w: &mut String, p: &Picture, file: &[u8]) {
             bytes(w, "CODES", &p.dots);
             bytes(w, "COLORS", &p.colors);
         }
+        Mode::Ifli => {
+            let _ = writeln!(w, "\n    // IFLI: the SDK can't show it yet, so there is no PICTURE. Image > Export makes it a program of its own.");
+        }
         Mode::Fli | Mode::Afli => {
             let what = if p.mode == Mode::Fli {
                 "FLI, 160 x 200 dots with colors for every line: an FLI Graph 2.2 file"
@@ -320,6 +334,27 @@ fn picture_code(w: &mut String, p: &Picture, file: &[u8]) {
                 p.border
             );
             bytes(w, "FILE", file);
+        }
+        Mode::Characters | Mode::MulticolorCharacters | Mode::Ecm => {
+            let e = p.char_bytes().expect("picture() checked it");
+            let (what, mode) = match p.mode {
+                Mode::Characters => ("Characters of its own, 320 x 200 dots", "Text"),
+                Mode::MulticolorCharacters => ("Multicolor characters of its own, 160 x 200 dots", "MulticolorText"),
+                _ => ("Characters of its own on four backgrounds (ECM), 320 x 200 dots", "ExtendedColorText"),
+            };
+            let shared: Vec<String> =
+                (0..3).map(|i| format!("super::Color::{:?}", cc_vic::Color::from_nibble(p.shared.get(i).copied().unwrap_or(0)))).collect();
+            let _ = writeln!(
+                w,
+                "\n    /// {what}: {} characters.\n    pub static PICTURE: super::CharPicture = super::CharPicture {{ set: &SET, codes: &CODES, colors: &COLORS, kind: super::vic::Mode::{mode}, background: super::Color::{:?}, shared: [{}], border: super::Color::{:?} }};",
+                e.set.len() / 8,
+                p.background,
+                shared.join(", "),
+                p.border
+            );
+            bytes(w, "SET", &e.set);
+            bytes(w, "CODES", &e.screen);
+            bytes(w, "COLORS", &e.colors);
         }
         mode => {
             let what = if mode == Mode::Hires { "Hires, 320 x 200 dots: an Art Studio file" } else { "Multicolor, 160 x 200 dots: a Koala file" };
@@ -558,6 +593,25 @@ mod tests {
             (first + 24, true),
             "{e:?}"
         );
+
+        // Characters: their set, the codes and the colours; too many shapes stop the build.
+        std::fs::write(p.join("assets/title.picture.ron"), sample(Mode::MulticolorCharacters).write()).unwrap();
+        assert_eq!(update(p), Ok(true));
+        let t = std::fs::read_to_string(p.join(CODE)).unwrap();
+        assert!(
+            t.contains("super::CharPicture { set: &SET, codes: &CODES, colors: &COLORS, kind: super::vic::Mode::MulticolorText, background: super::Color::Black, shared: [super::Color::Gray, super::Color::LightGray, super::Color::Black], border: super::Color::Black };"),
+            "{t}"
+        );
+        assert!(t.contains("    static CODES: [u8; 1000] = [") && t.contains("    static SET: [u8; "));
+        let mut bad = sample(Mode::Ecm);
+        let mut seed = 7_u32;
+        for d in bad.dots.iter_mut() {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            *d = (seed >> 16 & 1) as u8;
+        }
+        std::fs::write(p.join("assets/title.picture.ron"), bad.write()).unwrap();
+        let e = update(p).unwrap_err();
+        assert!(e[0].problem.text.contains("its set of 64 characters has no more room"), "{e:?}");
 
         // FLI: the SDK's fx::Fli with an FLI Graph file; a wrong piece is found at its line.
         std::fs::write(p.join("assets/title.picture.ron"), sample(Mode::Fli).write()).unwrap();

@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use cc_assets::picture::{Mode, Picture};
 use cc_formats::bitmap::{Format, write};
-use cc_formats::viewer::{Data, TIMING, Timing, program_timed};
+use cc_formats::viewer::{Data, TIMINGS, Timing, program_timed};
 use cc_vic::{COLODORE, Color, bitmap, fli};
 use cc_vice::{Model, Vice, monitor::Monitor};
 
@@ -40,6 +40,19 @@ impl Dice {
 fn random(mode: Mode, dice: &mut Dice) -> Picture {
     let mut p = Picture::new(mode);
     p.border = Color::Cyan;
+    if let Some(kind) = mode.chars() {
+        // A whole set, and screen codes and colours by chance. Each field's own colour is none of the backgrounds
+        // and shared colours (one of the first eight but blue), or its dots could be drawn with other shapes, more
+        // than the set has. Multicolour: only fields in multicolour.
+        p.background = Color::Blue;
+        p.shared = [10, 13, 14][..kind.shared()].to_vec();
+        let multicolor = kind == cc_vic::chars::Kind::Multicolor;
+        let own = |c: &u8| if c & 7 == 6 { 2 } else { c & 7 } | if multicolor { 8 } else { 0 };
+        let e =
+            cc_vic::chars::Encoded { set: dice.bytes(2048), screen: dice.bytes(bitmap::CELLS), colors: dice.bytes(bitmap::CELLS).iter().map(own).collect() };
+        p.dots = cc_vic::chars::decode(kind, &p.char_colors(), &e);
+        return p;
+    }
     match mode.fli() {
         Some(kind) => {
             let b = fli::Bytes {
@@ -72,15 +85,28 @@ fn found() -> Option<PathBuf> {
     cc_vice::find(std::env::var_os("CC_VICE").map(PathBuf::from).as_deref()).map(|f| f.path)
 }
 
+/// The C64s whose lines differ in length.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Machine {
+    Pal,
+    Ntsc,
+    Old,
+}
+
 /// The inner 320 x 200 dots of a few frames, a little apart.
-fn frames(vice: &Path, prg: &[u8], n: usize) -> Vec<Vec<u8>> {
+fn frames(vice: &Path, prg: &[u8], n: usize, machine: Machine) -> Vec<Vec<u8>> {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("picture.prg");
     std::fs::write(&file, prg).unwrap();
     if let Some(shots) = std::env::var_os("CC_VIEWER_SHOTS") {
         std::fs::write(Path::new(&shots).join("last.prg"), prg).unwrap();
     }
-    let v = Emulator(Vice::start(vice, Some(&file), Model::Pal, &dir.path().join("vicerc"), &["-minimized", "-sounddev", "dummy"]).unwrap());
+    let (model, old) = match machine {
+        Machine::Pal => (Model::Pal, &[][..]),
+        Machine::Ntsc => (Model::Ntsc, &[][..]),
+        Machine::Old => (Model::Ntsc, &["-ntscold"][..]),
+    };
+    let v = Emulator(Vice::start(vice, Some(&file), model, &dir.path().join("vicerc"), &[&["-minimized", "-sounddev", "dummy"][..], old].concat()).unwrap());
     // RUN, the copies, the first frames; the monitor stops the C64 only after that.
     std::thread::sleep(Duration::from_secs(8));
     let mut m: Monitor = v.0.monitor().unwrap();
@@ -145,16 +171,36 @@ fn pictures_show_themselves() {
     };
     let mut dice = Dice(0x9E37_79B9_7F4A_7C15);
 
-    if std::env::var_os("CC_VIEWER_CALIBRATE").is_some() {
+    // `CC_VIEWER_CALIBRATE=pal`, `ntsc` or `old`, and `=sync,first` for other cycles to begin with.
+    if let Some(c) = std::env::var_os("CC_VIEWER_CALIBRATE") {
+        let c = c.to_string_lossy().into_owned();
+        let (name, around) = c.split_once('=').unwrap_or((&c, ""));
+        let machine = match name {
+            "ntsc" => Machine::Ntsc,
+            "old" => Machine::Old,
+            _ => Machine::Pal,
+        };
+        let chosen = match machine {
+            Machine::Pal => TIMINGS.pal,
+            Machine::Ntsc => TIMINGS.ntsc,
+            Machine::Old => TIMINGS.old,
+        };
         let p = random(Mode::Fli, &mut dice);
         let (colors, screens, bitmap) = data_of(&p);
         let want = expected(&p);
-        let (sync, first) = (cycles(TIMING.sync), cycles(TIMING.first));
+        let (sync, first) =
+            around.split_once(',').map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap())).unwrap_or((cycles(chosen.sync), cycles(chosen.first)));
         for s in sync - 1..=sync + 1 {
             for f in first - 2..=first + 1 {
-                let t = Timing { sync: wait(s), first: wait(f) };
+                let mut t = TIMINGS;
+                let one = Timing { sync: wait(s), first: wait(f) };
+                match machine {
+                    Machine::Pal => t.pal = one,
+                    Machine::Ntsc => t.ntsc = one,
+                    Machine::Old => t.old = one,
+                }
                 let prg = program_timed(&p, &Data { colors: &colors, screens: &screens, bitmap: &bitmap }, t).unwrap();
-                let shown = frames(&vice, &prg, 8);
+                let shown = frames(&vice, &prg, 8, machine);
                 let wrong: Vec<_> = shown.iter().map(|f| wrong_lines(f, &want)).collect();
                 println!(
                     "sync {s} first {f}: {}",
@@ -165,24 +211,69 @@ fn pictures_show_themselves() {
         return;
     }
 
-    for (mode, format) in [(Mode::Multicolor, Format::Viewer), (Mode::Hires, Format::Viewer), (Mode::Fli, Format::Viewer), (Mode::Afli, Format::Viewer)] {
+    let machines = [
+        (Mode::Multicolor, Machine::Pal),
+        (Mode::Hires, Machine::Pal),
+        (Mode::Characters, Machine::Pal),
+        (Mode::MulticolorCharacters, Machine::Pal),
+        (Mode::Ecm, Machine::Pal),
+        (Mode::Fli, Machine::Pal),
+        (Mode::Afli, Machine::Pal),
+    ]
+    .into_iter()
+    .chain([Machine::Ntsc, Machine::Old].into_iter().flat_map(|m| [(Mode::Fli, m), (Mode::Afli, m)]));
+    for (mode, machine) in machines {
         let p = random(mode, &mut dice);
-        let prg = write(&p, format, &COLODORE, None).unwrap().remove(0).1;
+        let prg = write(&p, Format::Viewer, &COLODORE, None).unwrap().remove(0).1;
         let want = expected(&p);
-        for (i, f) in frames(&vice, &prg, 4).iter().enumerate() {
+        for (i, f) in frames(&vice, &prg, 4, machine).iter().enumerate() {
             let wrong = wrong_lines(f, &want);
             if let Some(shots) = std::env::var_os("CC_VIEWER_SHOTS").filter(|_| !wrong.is_empty()) {
                 for (name, dots) in [("got", f), ("want", &want)] {
                     let rgb: Vec<u8> = dots.iter().flat_map(|c| COLODORE[*c as usize & 15]).collect();
-                    let file = std::fs::File::create(Path::new(&shots).join(format!("{mode:?}-{name}.png"))).unwrap();
+                    let file = std::fs::File::create(Path::new(&shots).join(format!("{mode:?}-{machine:?}-{name}.png"))).unwrap();
                     let mut e = png::Encoder::new(file, 320, 200);
                     e.set_color(png::ColorType::Rgb);
                     e.write_header().unwrap().write_image_data(&rgb).unwrap();
                 }
             }
-            assert!(wrong.is_empty(), "{mode:?}, frame {i}: {} lines differ, the first {:?}", wrong.len(), &wrong[..wrong.len().min(8)]);
+            assert!(wrong.is_empty(), "{mode:?} on {machine:?}, frame {i}: {} lines differ, the first {:?}", wrong.len(), &wrong[..wrong.len().min(8)]);
         }
     }
+
+    // IFLI: each frame shows one of its two pictures, the second a hires dot further right; both come in turn.
+    let mut p = Picture::new(Mode::Ifli);
+    p.border = Color::Cyan;
+    let b = fli::Bytes {
+        bitmap: dice.bytes(2 * bitmap::DOTS_BYTES),
+        screens: (0..16).map(|_| dice.bytes(bitmap::CELLS)).collect(),
+        colors: dice.bytes(bitmap::CELLS).iter().map(|c| c & 15).collect(),
+        backgrounds: dice.bytes(bitmap::HEIGHT).iter().map(|c| c & 15).collect(),
+    };
+    p.backgrounds = b.backgrounds.clone();
+    p.dots = fli::decode(fli::Kind::Fli, &b);
+    let prg = write(&p, Format::Viewer, &COLODORE, None).unwrap().remove(0).1;
+    let first: Vec<u8> = (0..200).flat_map(|y| (0..320).map(move |x| (x, y))).map(|(x, y)| p.dots[y * 160 + x / 2]).collect();
+    let second: Vec<u8> = (0..200)
+        .flat_map(|y| (0..320).map(move |x| (x, y)))
+        .map(|(x, y)| if x == 0 { p.backgrounds[y] } else { p.dots[32000 + y * 160 + (x - 1) / 2] })
+        .collect();
+    let mut seen = [false; 2];
+    for (i, f) in frames(&vice, &prg, 8, Machine::Pal).iter().enumerate() {
+        let (a, b) = (wrong_lines(f, &first), wrong_lines(f, &second));
+        if let Some(shots) = std::env::var_os("CC_VIEWER_SHOTS").filter(|_| !a.is_empty() && !b.is_empty()) {
+            for (name, dots) in [("got", f), ("first", &first), ("second", &second)] {
+                let rgb: Vec<u8> = dots.iter().flat_map(|c| COLODORE[*c as usize & 15]).collect();
+                let file = std::fs::File::create(Path::new(&shots).join(format!("Ifli-{i}-{name}.png"))).unwrap();
+                let mut e = png::Encoder::new(file, 320, 200);
+                e.set_color(png::ColorType::Rgb);
+                e.write_header().unwrap().write_image_data(&rgb).unwrap();
+            }
+        }
+        assert!(a.is_empty() || b.is_empty(), "IFLI, frame {i}: neither picture; lines that differ {:?} and {:?}", &a[..a.len().min(6)], &b[..b.len().min(6)]);
+        seen[if a.is_empty() { 0 } else { 1 }] = true;
+    }
+    assert_eq!(seen, [true, true], "IFLI shows both pictures in turn");
 
     // PETSCII: the codes and colours where the C64 shows text.
     let mut p = Picture::new(Mode::Petscii);

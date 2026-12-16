@@ -9,8 +9,8 @@ use std::fmt::Write;
 
 use cc_paint::{Point, Tool};
 use cc_vic::bitmap::{self, CELLS, COLUMNS, HEIGHT, ROWS};
-use cc_vic::fli;
 use cc_vic::{COLODORE, Color, PEPTO, Palette};
+use cc_vic::{chars, fli};
 use serde::{Deserialize, Serialize};
 
 use crate::Problem;
@@ -30,6 +30,15 @@ pub enum Mode {
     /// Colours for every line: multicolour with a background for each line, and hires.
     Fli,
     Afli,
+    /// Two FLI pictures that the C64 shows in turn, the second one hires dot further right: their colours mix.
+    /// They share the colour RAM and the backgrounds of the lines.
+    Ifli,
+    /// Characters of the picture's own, up to 256: one colour in each field on the background.
+    Characters,
+    /// The same with dots twice as wide: the background, two shared colours and one of the first eight in each field.
+    MulticolorCharacters,
+    /// Extended colour mode: 64 characters, each field on one of four backgrounds.
+    Ecm,
 }
 
 impl Mode {
@@ -43,17 +52,37 @@ impl Mode {
 
     pub fn fli(self) -> Option<fli::Kind> {
         match self {
-            Mode::Fli => Some(fli::Kind::Fli),
+            Mode::Fli | Mode::Ifli => Some(fli::Kind::Fli),
             Mode::Afli => Some(fli::Kind::Afli),
+            _ => None,
+        }
+    }
+
+    /// How many pictures `dots` has, one after the other: IFLI two.
+    pub fn frames(self) -> usize {
+        if self == Mode::Ifli { 2 } else { 1 }
+    }
+
+    /// A background for each line.
+    pub fn line_backgrounds(self) -> bool {
+        matches!(self, Mode::Fli | Mode::Ifli)
+    }
+
+    pub fn chars(self) -> Option<chars::Kind> {
+        match self {
+            Mode::Characters => Some(chars::Kind::Hires),
+            Mode::MulticolorCharacters => Some(chars::Kind::Multicolor),
+            Mode::Ecm => Some(chars::Kind::Ecm),
             _ => None,
         }
     }
 
     /// Dots in a row; characters for PETSCII.
     pub fn width(self) -> usize {
-        match (self.bitmap(), self.fli()) {
-            (Some(m), _) => m.width(),
-            (_, Some(k)) => k.width(),
+        match (self.bitmap(), self.fli(), self.chars()) {
+            (Some(m), _, _) => m.width(),
+            (_, Some(k), _) => k.width(),
+            (_, _, Some(k)) => k.width(),
             _ => COLUMNS,
         }
     }
@@ -64,7 +93,7 @@ impl Mode {
 
     /// How many times a dot is as wide as high.
     pub fn wide(self) -> usize {
-        if matches!(self, Mode::Multicolor | Mode::Fli) { 2 } else { 1 }
+        if matches!(self, Mode::Multicolor | Mode::Fli | Mode::Ifli | Mode::MulticolorCharacters) { 2 } else { 1 }
     }
 
     /// The height of what [`Picture::clashes`] counts: fields of 8 lines, or pieces of one (FLI).
@@ -88,6 +117,24 @@ pub struct Picture {
     pub colors: Vec<u8>,
     /// FLI: the background of each of the 200 lines. Empty for the others.
     pub backgrounds: Vec<u8>,
+    /// Characters: the colours that all fields share besides the background. Multicolour: two; ECM: the three other
+    /// backgrounds. Empty for the others.
+    pub shared: Vec<u8>,
+    /// Empty, or the picture's layers from the bottom up: the first is the picture's own, with every dot, the others
+    /// have [`CLEAR`] where the ones below show. `dots` is then what is seen: the shown layers, one over the other.
+    pub layers: Vec<Layer>,
+}
+
+/// A dot of a layer that shows the layers below.
+pub const CLEAR: u8 = 0xFF;
+/// The colour that draws [`CLEAR`] on a layer, in place of one of the 16.
+pub const CLEAR_INK: u8 = 16;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Layer {
+    pub name: String,
+    pub hidden: bool,
+    pub dots: Vec<u8>,
 }
 
 impl Picture {
@@ -102,6 +149,8 @@ impl Picture {
                 dots: vec![SPACE; CELLS],
                 colors: vec![Color::LightBlue as u8; CELLS],
                 backgrounds: vec![],
+                shared: vec![],
+                layers: vec![],
             },
             _ => {
                 let mut p = Picture {
@@ -109,9 +158,15 @@ impl Picture {
                     background: Color::Black,
                     border: Color::Black,
                     lower: false,
-                    dots: vec![0; mode.width() * HEIGHT],
+                    dots: vec![0; mode.width() * HEIGHT * mode.frames()],
                     colors: vec![],
-                    backgrounds: if mode == Mode::Fli { vec![0; HEIGHT] } else { vec![] },
+                    backgrounds: if mode.line_backgrounds() { vec![0; HEIGHT] } else { vec![] },
+                    shared: match mode {
+                        Mode::MulticolorCharacters => vec![Color::Gray as u8, Color::LightGray as u8],
+                        Mode::Ecm => vec![Color::DarkGray as u8, Color::Blue as u8, Color::Brown as u8],
+                        _ => vec![],
+                    },
+                    layers: vec![],
                 };
                 p.mend();
                 p
@@ -129,11 +184,24 @@ impl Picture {
     /// The fields with more colours than the C64 can show there; for FLI and AFLI the pieces of a line (40
     /// in each line, [`Mode::clash_height`]).
     pub fn clashes(&self) -> Vec<usize> {
-        match (self.mode.bitmap(), self.mode.fli()) {
-            (Some(m), _) => bitmap::clashes(m, self.background as u8, &self.dots),
-            (_, Some(k)) => fli::clashes(k, &self.backgrounds, &self.dots),
+        match (self.mode.bitmap(), self.mode.fli(), self.mode.chars()) {
+            (Some(m), _, _) => bitmap::clashes(m, self.background as u8, &self.dots),
+            (_, Some(k), _) => fli::clashes(k, &self.backgrounds, &self.dots),
+            (_, _, Some(k)) => chars::clashes(k, &self.char_colors(), &self.dots),
             _ => vec![],
         }
+    }
+
+    /// Characters: the background, then the shared colours.
+    pub fn char_colors(&self) -> Vec<u8> {
+        [&[self.background as u8][..], &self.shared].concat()
+    }
+
+    /// Characters: the set, the codes and the colours. Err: fields whose colours don't fit, or whose characters are too
+    /// many; or nothing, for the other modes.
+    pub fn char_bytes(&self) -> Result<chars::Encoded, Vec<usize>> {
+        let Some(k) = self.mode.chars() else { return Err(vec![]) };
+        chars::encode(k, &self.char_colors(), &self.dots)
     }
 
     /// After a change from `old`: fields with too many colours keep `ink` (drawing) or get the nearest ones.
@@ -153,7 +221,15 @@ impl Picture {
                     None => fli::fix(k, &self.backgrounds, &mut self.dots, &touched, palette),
                 }
             }
-            _ => {}
+            _ => {
+                if let Some(k) = self.mode.chars() {
+                    let (touched, colors) = (chars::changed(k, old, &self.dots), self.char_colors());
+                    match ink {
+                        Some(ink) => chars::keep(k, &colors, &mut self.dots, &touched, ink, palette),
+                        None => chars::fix(k, &colors, &mut self.dots, &touched, palette),
+                    }
+                }
+            }
         }
     }
 
@@ -161,6 +237,9 @@ impl Picture {
     /// Err: the fields with too many colours; or nothing, for PETSCII.
     /// FLI: FLI Graph 2.2, AFLI: AFLI-editor 2.0, which the SDK's `fx::Fli` shows.
     pub fn c64_file(&self) -> Result<Vec<u8>, Vec<usize>> {
+        if self.mode == Mode::Ifli {
+            return Err(vec![]);
+        }
         if let Some(k) = self.mode.fli() {
             return fli::encode(k, &self.backgrounds, &self.dots).map(|b| fli::file(k, &b));
         }
@@ -175,20 +254,22 @@ impl Picture {
     }
 }
 
-/// Colours for "the nearest one".
+/// Colours for "the nearest one": ours, or those of a palette of VICE (`{"colors": [[r, g, b], …]}`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PaletteName {
     #[default]
     Colodore,
     Pepto,
+    Colors(Palette),
 }
 
 impl PaletteName {
-    pub fn colors(self) -> &'static Palette {
+    pub fn colors(&self) -> &Palette {
         match self {
             PaletteName::Colodore => &COLODORE,
             PaletteName::Pepto => &PEPTO,
+            PaletteName::Colors(c) => c,
         }
     }
 }
@@ -270,10 +351,15 @@ pub enum PictureEdit {
         #[serde(default)]
         stencil: Vec<u8>,
     },
-    /// In multicolour the dots of the background change with it, as on the C64. FLI: all lines get it.
+    /// In multicolour and with characters the dots of the background change with it, as on the C64. FLI: all lines
+    /// get it.
     Colors {
         background: Color,
         border: Color,
+    },
+    /// Characters: the shared colours; their dots change with them.
+    Shared {
+        colors: Vec<Color>,
     },
     /// FLI: the lines `from` to `to` get this background; their dots of the old one change with it.
     LineBackgrounds {
@@ -292,7 +378,35 @@ pub enum PictureEdit {
         #[serde(default)]
         palette: PaletteName,
     },
+    /// A new empty layer over `above` (0: the picture's own).
+    AddLayer {
+        above: usize,
+        name: String,
+    },
+    DeleteLayer {
+        layer: usize,
+    },
+    /// The layer goes to the place `to`, the others move up or down.
+    MoveLayer {
+        layer: usize,
+        to: usize,
+    },
+    ShowLayer {
+        layer: usize,
+        on: bool,
+    },
+    RenameLayer {
+        layer: usize,
+        name: String,
+    },
+    /// The layer's dots go into the one below it, and it is gone.
+    MergeDown {
+        layer: usize,
+    },
 }
+
+/// What the C64's rules need after a drawing: the dots before it, the colour drawn, the palette that judges.
+type Later = (Vec<u8>, Option<u8>, Palette);
 
 impl Picture {
     /// The points of a stroke, and their mirror images.
@@ -329,23 +443,219 @@ impl Picture {
         }
     }
 
+    /// A change of the picture, on its only layer, or on the top one.
     pub fn edit(&mut self, e: &PictureEdit) -> Result<(), String> {
+        self.edit_in(e, usize::MAX)
+    }
+
+    /// A change of the picture on one of its layers (counted from the bottom, 0 is the picture's own). The C64's rules
+    /// apply to what is seen; where they change a dot, it changes in the layer that is seen there.
+    pub fn edit_in(&mut self, e: &PictureEdit, layer: usize) -> Result<(), String> {
+        if let Some(done) = self.layer_edit(e) {
+            return done;
+        }
+        if self.layers.is_empty() {
+            let painting = matches!(e, PictureEdit::Draw { .. } | PictureEdit::Spray { .. } | PictureEdit::Gradient { .. } | PictureEdit::Stamp { .. });
+            let later = if self.mode == Mode::Ifli && painting { self.paint_frames(e, layer)? } else { self.paint(e, false)? };
+            if let Some((old, ink, palette)) = later {
+                self.follow_rules(&old, ink, &palette);
+            }
+            return Ok(());
+        }
+        let layer = layer.min(self.layers.len() - 1);
+        let before = self.dots.clone();
+        let (background, backgrounds, shared) = (self.background as u8, self.backgrounds.clone(), self.shared.clone());
+        match e {
+            PictureEdit::Draw { .. } | PictureEdit::Spray { .. } | PictureEdit::Gradient { .. } | PictureEdit::Stamp { .. } => {
+                let Some((_, ink, palette)) = self.paint(e, layer > 0)? else { return Ok(()) };
+                // What the tool changed goes into the layer, then the rules see all layers.
+                let dots = &mut self.layers[layer].dots;
+                for (d, (now, was)) in dots.iter_mut().zip(self.dots.iter().zip(&before)) {
+                    if now != was {
+                        *d = if *now == CLEAR_INK { CLEAR } else { *now };
+                    }
+                }
+                self.compose();
+                let seen = self.dots.clone();
+                self.follow_rules(&before, ink.filter(|c| *c < 16), &palette);
+                self.store(&seen);
+            }
+            PictureEdit::Turn { turn: Turn::Clear } => {
+                match layer {
+                    0 => {
+                        self.dots.clone_from(&self.layers[0].dots);
+                        self.paint(e, false)?;
+                        self.layers[0].dots.clone_from(&self.dots);
+                    }
+                    _ => self.layers[layer].dots.fill(CLEAR),
+                }
+                self.compose();
+            }
+            PictureEdit::Turn { turn } => {
+                self.paint(e, false)?;
+                let w = self.mode.width();
+                for l in &mut self.layers {
+                    let rows: Vec<&[u8]> = l.dots.chunks(w).collect();
+                    l.dots = match turn {
+                        Turn::FlipHorizontally => rows.iter().flat_map(|r| r.iter().rev().copied()).collect(),
+                        _ => rows.iter().rev().flat_map(|r| r.iter().copied()).collect(),
+                    };
+                }
+                self.compose();
+                let seen = self.dots.clone();
+                self.follow_rules(&before, None, &COLODORE);
+                self.store(&seen);
+            }
+            // Colours that change with their dots, as on the C64: in every layer.
+            PictureEdit::Colors { .. } | PictureEdit::LineBackgrounds { .. } | PictureEdit::Shared { .. } => {
+                self.paint(e, false)?;
+                let w = self.mode.width();
+                let multicolor = self.mode == Mode::Multicolor || self.mode.chars().is_some();
+                let new_background = self.background as u8;
+                let (new_backgrounds, new_shared) = (self.backgrounds.clone(), self.shared.clone());
+                for l in &mut self.layers {
+                    for (i, d) in l.dots.iter_mut().enumerate().filter(|(_, d)| **d != CLEAR) {
+                        let y = i / w;
+                        if let (Some(a), Some(b)) = (backgrounds.get(y), new_backgrounds.get(y)) {
+                            if *d == *a {
+                                *d = *b;
+                                continue;
+                            }
+                        } else if multicolor && *d == background {
+                            *d = new_background;
+                            continue;
+                        }
+                        if let Some(k) = shared.iter().position(|c| c == d) {
+                            *d = new_shared[k];
+                        }
+                    }
+                }
+                self.compose();
+                let seen = self.dots.clone();
+                self.follow_rules(&before, None, &COLODORE);
+                self.store(&seen);
+            }
+            _ => {
+                self.paint(e, false)?;
+                self.store(&before);
+            }
+        }
+        Ok(())
+    }
+
+    /// IFLI: the tool on each picture by itself, so that a fill stays in one. `which`: 1 the first, 2 the second,
+    /// else both.
+    fn paint_frames(&mut self, e: &PictureEdit, which: usize) -> Result<Option<Later>, String> {
+        let size = self.mode.width() * HEIGHT;
+        let old = self.dots.clone();
+        let mut later = None;
+        for f in (0..2).filter(|f| !matches!((which, f), (1, 1) | (2, 0))) {
+            let mut one = Picture::new(Mode::Fli);
+            one.dots = self.dots[f * size..(f + 1) * size].to_vec();
+            one.backgrounds.clone_from(&self.backgrounds);
+            if let Some((_, ink, palette)) = one.paint(e, false)? {
+                later = Some((old.clone(), ink, palette));
+            }
+            self.dots[f * size..(f + 1) * size].copy_from_slice(&one.dots);
+        }
+        Ok(later)
+    }
+
+    /// Edits of the layers themselves; None for the others.
+    fn layer_edit(&mut self, e: &PictureEdit) -> Option<Result<(), String>> {
+        let n = self.layers.len().max(1);
+        let upper = |layer: usize| match layer {
+            0 => Err("the picture's own layer stays at the bottom".to_string()),
+            l if l >= n => Err(format!("the picture has no layer {l}")),
+            l => Ok(l),
+        };
+        let done = match e {
+            PictureEdit::AddLayer { above, name } => {
+                if matches!(self.mode, Mode::Petscii | Mode::Ifli) {
+                    return Some(Err(format!("{} pictures have no layers", if self.mode == Mode::Ifli { "IFLI" } else { "PETSCII" })));
+                }
+                if self.layers.is_empty() {
+                    self.layers.push(Layer { name: String::new(), hidden: false, dots: self.dots.clone() });
+                }
+                let at = (*above + 1).min(self.layers.len());
+                self.layers.insert(at, Layer { name: name.clone(), hidden: false, dots: vec![CLEAR; self.dots.len()] });
+                Ok(())
+            }
+            PictureEdit::DeleteLayer { layer } => upper(*layer).map(|l| {
+                self.layers.remove(l);
+            }),
+            PictureEdit::MoveLayer { layer, to } => upper(*layer).and_then(|l| {
+                let to = upper(*to)?;
+                let moved = self.layers.remove(l);
+                self.layers.insert(to, moved);
+                Ok(())
+            }),
+            PictureEdit::ShowLayer { layer, on } => upper(*layer).map(|l| self.layers[l].hidden = !*on),
+            PictureEdit::RenameLayer { layer, name } => upper(*layer).map(|l| self.layers[l].name.clone_from(name)),
+            PictureEdit::MergeDown { layer } => upper(*layer).map(|l| {
+                let top = self.layers.remove(l);
+                let below = &mut self.layers[l - 1].dots;
+                for (b, d) in below.iter_mut().zip(&top.dots).filter(|(_, d)| **d != CLEAR) {
+                    *b = *d;
+                }
+            }),
+            _ => return None,
+        };
+        if done.is_ok() {
+            self.compose();
+            // With the picture's own layer alone, it has none.
+            if self.layers.len() == 1 {
+                self.layers.clear();
+            }
+        }
+        Some(done)
+    }
+
+    /// `dots` from the shown layers, one over the other.
+    fn compose(&mut self) {
+        let Some((first, rest)) = self.layers.split_first() else { return };
+        self.dots.clone_from(&first.dots);
+        for l in rest.iter().filter(|l| !l.hidden) {
+            for (d, l) in self.dots.iter_mut().zip(&l.dots).filter(|(_, l)| **l != CLEAR) {
+                *d = *l;
+            }
+        }
+        self.mend();
+    }
+
+    /// Dots that changed in `dots` since `seen` change in the layer that is seen there.
+    fn store(&mut self, seen: &[u8]) {
+        for (i, (now, was)) in self.dots.iter().zip(seen).enumerate() {
+            if now == was {
+                continue;
+            }
+            let top = (0..self.layers.len()).rev().find(|l| *l == 0 || (!self.layers[*l].hidden && self.layers[*l].dots[i] != CLEAR));
+            if let Some(top) = top {
+                self.layers[top].dots[i] = *now;
+            }
+        }
+    }
+
+    /// The change itself. A drawing gives what the rules need, and they come after it. `clear`: on a layer, where
+    /// [`CLEAR_INK`] draws.
+    fn paint(&mut self, e: &PictureEdit, clear: bool) -> Result<Option<Later>, String> {
         let (w, h) = (self.mode.width(), self.mode.height());
         // Dots that are colours: all but PETSCII.
         let bits = self.mode != Mode::Petscii;
         let check = |c: u8| if c < 16 { Ok(c) } else { Err(format!("there is no colour {c}")) };
+        let ink_check = |c: u8| if c < 16 || (clear && c == CLEAR_INK) { Ok(c) } else { Err(format!("there is no colour {c}")) };
         match e {
             PictureEdit::Draw { tool, points, color, code, mirror, stencil } => {
                 let strokes = self.mirrored(points, *mirror);
                 match bits {
                     true => {
-                        let Some(ink) = color.map(check).transpose()? else { return Err("drawing needs a colour".into()) };
+                        let Some(ink) = color.map(ink_check).transpose()? else { return Err("drawing needs a colour".into()) };
                         let old = self.dots.clone();
                         let mut p = cc_paint::Picture::new(w, std::mem::take(&mut self.dots)).wrapping(mirror.wrap);
                         strokes.iter().for_each(|s| p.draw(*tool, s, ink));
                         self.dots = p.dots;
                         self.keep_stencil(&old, stencil);
-                        self.follow_rules(&old, Some(ink), &COLODORE);
+                        return Ok(Some((old, Some(ink), COLODORE)));
                     }
                     false => {
                         let color = color.map(check).transpose()?;
@@ -356,7 +666,7 @@ impl Picture {
                 }
             }
             PictureEdit::Spray { points, color, radius, seed, mirror, stencil } => {
-                let ink = check(*color)?;
+                let ink = ink_check(*color)?;
                 if !bits {
                     return Err("PETSCII pictures have no dots to spray".into());
                 }
@@ -367,14 +677,14 @@ impl Picture {
                 }
                 self.dots = p.dots;
                 self.keep_stencil(&old, stencil);
-                self.follow_rules(&old, Some(ink), &COLODORE);
+                return Ok(Some((old, Some(ink), COLODORE)));
             }
             PictureEdit::Gradient { shape, points, from, to, dither, palette, mirror, stencil } => {
                 let (from, to) = (check(*from)?, check(*to)?);
                 if !bits {
                     return Err("PETSCII pictures have no dots for a gradient".into());
                 }
-                let (Some(&a), Some(&b)) = (points.first(), points.last()) else { return Ok(()) };
+                let (Some(&a), Some(&b)) = (points.first(), points.last()) else { return Ok(None) };
                 let old = self.dots.clone();
                 let ramp = Picture::ramp(from, to, palette.colors());
                 for s in self.mirrored(&[a, b], *mirror) {
@@ -383,7 +693,7 @@ impl Picture {
                     self.dots = p.dots;
                 }
                 self.keep_stencil(&old, stencil);
-                self.follow_rules(&old, None, palette.colors());
+                return Ok(Some((old, None, *palette.colors())));
             }
             PictureEdit::Stamp { places, width, dots, colors, palette, stencil } => {
                 let old = self.dots.clone();
@@ -401,21 +711,21 @@ impl Picture {
                     }
                 }
                 self.keep_stencil(&old, stencil);
-                self.follow_rules(&old, None, palette.colors());
+                return Ok(Some((old, None, *palette.colors())));
             }
             PictureEdit::Colors { background, border } => {
-                if self.mode == Mode::Multicolor {
+                if self.mode == Mode::Multicolor || self.mode.chars().is_some() {
                     let old = self.background as u8;
                     self.dots.iter_mut().filter(|d| **d == old).for_each(|d| *d = *background as u8);
                 }
-                if self.mode == Mode::Fli {
+                if self.mode.line_backgrounds() {
                     self.line_backgrounds(0, HEIGHT - 1, *background);
                 }
                 (self.background, self.border) = (*background, *border);
             }
             PictureEdit::LineBackgrounds { from, to, color } => {
-                if self.mode != Mode::Fli {
-                    return Err("only FLI pictures have a background for each line".into());
+                if !self.mode.line_backgrounds() {
+                    return Err("only FLI and IFLI pictures have a background for each line".into());
                 }
                 let (from, to) = ((*from).min(*to), (*from).max(*to));
                 if to >= HEIGHT {
@@ -423,19 +733,41 @@ impl Picture {
                 }
                 self.line_backgrounds(from, to, *color);
             }
+            PictureEdit::Shared { colors } => {
+                let Some(k) = self.mode.chars() else { return Err("only pictures of characters have shared colours".into()) };
+                if colors.len() != k.shared() {
+                    return Err(format!("this picture has {} shared colours", k.shared()));
+                }
+                let old = self.dots.clone();
+                let new: Vec<u8> = colors.iter().map(|c| *c as u8).collect();
+                // Dots of the old colours that are no field's own get the new ones, as on the C64.
+                for (from, to) in self.shared.iter().zip(&new) {
+                    self.dots.iter_mut().filter(|d| **d == *from).for_each(|d| *d = *to);
+                }
+                self.shared = new;
+                self.follow_rules(&old, None, &COLODORE);
+            }
             PictureEdit::Lower { on } => self.lower = *on,
             PictureEdit::Turn { turn } => {
+                // IFLI: each picture by itself.
+                let frames = self.mode.frames();
                 let flip = |v: &mut Vec<u8>, t: Turn| {
-                    let rows: Vec<&[u8]> = v.chunks(w).collect();
-                    *v = match t {
-                        Turn::FlipHorizontally => rows.iter().flat_map(|r| r.iter().rev().copied()).collect(),
-                        _ => rows.iter().rev().flat_map(|r| r.iter().copied()).collect(),
-                    };
+                    let size = v.len() / frames;
+                    *v = v
+                        .chunks(size)
+                        .flat_map(|picture| {
+                            let rows: Vec<&[u8]> = picture.chunks(w).collect();
+                            match t {
+                                Turn::FlipHorizontally => rows.iter().flat_map(|r| r.iter().rev().copied()).collect::<Vec<u8>>(),
+                                _ => rows.iter().rev().flat_map(|r| r.iter().copied()).collect(),
+                            }
+                        })
+                        .collect();
                 };
                 match turn {
-                    Turn::Clear if self.mode == Mode::Fli => {
+                    Turn::Clear if self.mode.line_backgrounds() => {
                         for (y, row) in self.dots.chunks_mut(w).enumerate() {
-                            row.fill(self.backgrounds[y]);
+                            row.fill(self.backgrounds[y % HEIGHT]);
                         }
                     }
                     Turn::Clear if bits => self.dots.fill(self.background as u8),
@@ -466,11 +798,19 @@ impl Picture {
                         bitmap::fix(m, self.background as u8, &mut self.dots, &bad, palette.colors());
                     }
                     (_, Some(k)) => fli::fix(k, &self.backgrounds, &mut self.dots, &all, palette.colors()),
-                    _ => {}
+                    _ => {
+                        // Characters: the colours first, then fewer shapes, so that the set has room for all.
+                        if let Some(k) = self.mode.chars() {
+                            let colors = self.char_colors();
+                            chars::fix(k, &colors, &mut self.dots, &all, palette.colors());
+                            chars::reduce(k, &colors, &mut self.dots, palette.colors());
+                        }
+                    }
                 }
             }
+            _ => {}
         }
-        Ok(())
+        Ok(None)
     }
 
     /// FLI: new backgrounds for lines; their dots of the old background change with it, as on the C64.
@@ -478,7 +818,10 @@ impl Picture {
         let w = self.mode.width();
         for y in from..=to {
             let old = self.backgrounds[y];
-            self.dots[y * w..(y + 1) * w].iter_mut().filter(|d| **d == old).for_each(|d| *d = color as u8);
+            for picture in 0..self.mode.frames() {
+                let at = picture * w * HEIGHT + y * w;
+                self.dots[at..at + w].iter_mut().filter(|d| **d == old).for_each(|d| *d = color as u8);
+            }
             self.backgrounds[y] = color as u8;
         }
         // A dot of the new colour that was a colour of its own: now it is the background. Nothing to do.
@@ -557,6 +900,24 @@ struct File {
     /// FLI: a digit for the background of each line.
     #[serde(default)]
     backgrounds: String,
+    /// Characters: the colours all fields share besides the background.
+    #[serde(default)]
+    shared: Vec<Color>,
+    rows: Vec<String>,
+    /// IFLI: the rows of the second picture.
+    #[serde(default)]
+    second: Vec<String>,
+    /// Over the picture, from the bottom up.
+    #[serde(default)]
+    layers: Vec<FileLayer>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileLayer {
+    name: String,
+    #[serde(default)]
+    hidden: bool,
     rows: Vec<String>,
 }
 
@@ -585,12 +946,30 @@ impl Picture {
         if f.rows.len() != h {
             return Err(problem(f.rows.len(), format!("a picture has {h} rows, and here are {}", f.rows.len())));
         }
-        let mut p = Picture { mode: f.mode, background: f.background, border: f.border, lower: f.lower, dots: vec![], colors: vec![], backgrounds: vec![] };
-        if f.mode == Mode::Fli {
+        let mut p = Picture {
+            mode: f.mode,
+            background: f.background,
+            border: f.border,
+            lower: f.lower,
+            dots: vec![],
+            colors: vec![],
+            backgrounds: vec![],
+            shared: vec![],
+            layers: vec![],
+        };
+        if let Some(k) = f.mode.chars() {
+            if f.shared.len() != k.shared() {
+                let line = text.lines().position(|l| l.contains("shared:")).map_or(1, |i| i + 1);
+                return Err(Problem { line, column: 1, text: format!("{:?} pictures have {} shared colors, here are {}", f.mode, k.shared(), f.shared.len()) });
+            }
+            p.shared = f.shared.iter().map(|c| *c as u8).collect();
+        }
+        if f.mode.line_backgrounds() {
             let line = text.lines().position(|l| l.contains("backgrounds:")).map_or(1, |i| i + 1);
             let wrong = |text: String| Problem { line, column: 1, text };
             if f.backgrounds.is_empty() {
-                return Err(wrong("an FLI picture needs `backgrounds`: a digit for each of its 200 lines".into()));
+                let name = if f.mode == Mode::Ifli { "IFLI" } else { "FLI" };
+                return Err(wrong(format!("an {name} picture needs `backgrounds`: a digit for each of its 200 lines")));
             }
             p.backgrounds =
                 f.backgrounds.bytes().map(hex).collect::<Option<Vec<u8>>>().ok_or_else(|| wrong("a background is a digit from 0 to F, its color".into()))?;
@@ -624,6 +1003,53 @@ impl Picture {
                 }
             }
         }
+        if f.mode == Mode::Ifli {
+            let first = text.lines().position(|l| l.trim_start().starts_with("second:")).map_or(1, |i| i + 2);
+            let problem = |r: usize, text: String| Problem { line: first + r.min(h), column: 1, text };
+            if f.second.len() != h {
+                return Err(problem(f.second.len(), format!("an IFLI picture has {h} rows in `second`, and here are {}", f.second.len())));
+            }
+            for (r, row) in f.second.iter().enumerate() {
+                let bad = |what: &str| problem(r, format!("row {} of the second picture: {what}", r + 1));
+                if row.len() != w {
+                    return Err(bad(&format!("it has {} dots, and must have {w}", row.chars().count())));
+                }
+                for c in row.bytes() {
+                    p.dots.push(hex(c).ok_or_else(|| bad("a dot is a digit from 0 to F, its color"))?);
+                }
+            }
+        } else if !f.second.is_empty() {
+            let line = text.lines().position(|l| l.trim_start().starts_with("second:")).map_or(1, |i| i + 1);
+            return Err(Problem { line, column: 1, text: "only IFLI pictures have a second one".into() });
+        }
+        if !f.layers.is_empty() {
+            if f.mode == Mode::Petscii {
+                let line = text.lines().position(|l| l.contains("layers:")).map_or(1, |i| i + 1);
+                return Err(Problem { line, column: 1, text: "PETSCII pictures have no layers".into() });
+            }
+            p.layers.push(Layer { name: String::new(), hidden: false, dots: p.dots.clone() });
+            // Each layer's rows begin after the n-th `rows:` of the text.
+            let starts: Vec<usize> = text.lines().enumerate().filter(|(_, l)| l.trim_start().starts_with("rows:")).map(|(i, _)| i + 2).collect();
+            for (n, l) in f.layers.iter().enumerate() {
+                let first = starts.get(n + 1).copied().unwrap_or(1);
+                let problem = |r: usize, text: String| Problem { line: first + r.min(h), column: 1, text };
+                if l.rows.len() != h {
+                    return Err(problem(l.rows.len(), format!("the layer {:?} has {} rows, and must have {h}", l.name, l.rows.len())));
+                }
+                let mut dots = Vec::with_capacity(w * h);
+                for (r, row) in l.rows.iter().enumerate() {
+                    let bad = |what: &str| problem(r, format!("row {} of the layer {:?}: {what}", r + 1, l.name));
+                    if row.len() != w {
+                        return Err(bad(&format!("it has {} dots, and must have {w}", row.chars().count())));
+                    }
+                    for c in row.bytes() {
+                        dots.push(if c == b'.' { CLEAR } else { hex(c).ok_or_else(|| bad("a dot is a digit from 0 to F, its color, or . for none"))? });
+                    }
+                }
+                p.layers.push(Layer { name: l.name.clone(), hidden: l.hidden, dots });
+            }
+            p.compose();
+        }
         Ok(p)
     }
 
@@ -633,9 +1059,14 @@ impl Picture {
         let w = &mut t;
         // Writing to a String can't fail.
         let _ = writeln!(w, "    format: {FORMAT},\n    mode: {:?},\n    background: {:?},\n    border: {:?},", self.mode, self.background, self.border);
-        if self.mode == Mode::Fli {
+        if self.mode.line_backgrounds() {
             let digits: String = self.backgrounds.iter().map(|d| HEX[*d as usize & 15] as char).collect();
             let _ = writeln!(w, "    // The background of each line, from the top.\n    backgrounds: \"{digits}\",");
+        }
+        if !self.shared.is_empty() {
+            let names: Vec<String> = self.shared.iter().map(|c| format!("{:?}", Color::from_nibble(*c))).collect();
+            let what = if self.mode == Mode::Ecm { "The other three backgrounds" } else { "The colors that all fields share" };
+            let _ = writeln!(w, "    // {what}.\n    shared: [{}],", names.join(", "));
         }
         if self.mode == Mode::Petscii {
             let _ = writeln!(w, "    lower: {},", self.lower);
@@ -646,12 +1077,38 @@ impl Picture {
             }
         } else {
             w.push_str("    // A digit for the color of each dot: 0 Black, 1 White, 2 Red ... F LightGray.\n    rows: [\n");
-            for row in self.dots.chunks(self.mode.width()) {
-                let row: String = row.iter().map(|d| HEX[*d as usize & 15] as char).collect();
-                let _ = writeln!(w, "        \"{row}\",");
+            let own = self.layers.first().map_or(&self.dots, |l| &l.dots);
+            let (first, second) = own.split_at(own.len().min(self.mode.width() * HEIGHT));
+            let rows = |w: &mut String, dots: &[u8]| {
+                for row in dots.chunks(self.mode.width()) {
+                    let row: String = row.iter().map(|d| HEX[*d as usize & 15] as char).collect();
+                    let _ = writeln!(w, "        \"{row}\",");
+                }
+            };
+            rows(w, first);
+            if !second.is_empty() {
+                w.push_str("    ],\n    // IFLI: the second picture, which the C64 shows a dot further right in every other frame.\n    second: [\n");
+                rows(w, second);
             }
         }
-        w.push_str("    ],\n)\n");
+        w.push_str("    ],\n");
+        if self.layers.len() > 1 {
+            w.push_str("    // Over the picture, from the bottom up: . shows what is below.\n    layers: [\n");
+            for l in &self.layers[1..] {
+                let _ = writeln!(w, "        (\n            name: {:?},", l.name);
+                if l.hidden {
+                    w.push_str("            hidden: true,\n");
+                }
+                w.push_str("            rows: [\n");
+                for row in l.dots.chunks(self.mode.width()) {
+                    let row: String = row.iter().map(|d| if *d == CLEAR { '.' } else { HEX[*d as usize & 15] as char }).collect();
+                    let _ = writeln!(w, "                \"{row}\",");
+                }
+                w.push_str("            ],\n        ),\n");
+            }
+            w.push_str("    ],\n");
+        }
+        w.push_str(")\n");
         t
     }
 }
@@ -674,23 +1131,203 @@ pub(crate) mod tests {
         if mode == Mode::Fli {
             p.backgrounds = (0..HEIGHT).map(|y| [0, 6, 11][y % 3]).collect();
         }
+        // Characters: diagonal lines in the first quarter, on the background.
+        if mode.chars().is_some() {
+            for y in 0..HEIGHT {
+                for x in (0..w / 4).filter(|x| (x + y) % mode.chars().unwrap().cell_width() == 0) {
+                    p.dots[y * w + x] = 5;
+                }
+            }
+        }
         p.mend();
         p
     }
 
     #[test]
     fn there_and_back() {
-        for mode in [Mode::Hires, Mode::Multicolor, Mode::Petscii, Mode::Fli, Mode::Afli] {
+        let all = [Mode::Hires, Mode::Multicolor, Mode::Petscii, Mode::Fli, Mode::Afli, Mode::Characters, Mode::MulticolorCharacters, Mode::Ecm];
+        for mode in all {
             let p = sample(mode);
             let t = p.write();
             assert_eq!(Picture::read(&t), Ok(p.clone()), "{mode:?}");
-            assert_eq!(t.lines().count(), mode.height() + 10 + (mode == Mode::Petscii) as usize + 2 * (mode == Mode::Fli) as usize);
+            let more = (mode == Mode::Petscii) as usize + 2 * (mode == Mode::Fli || !p.shared.is_empty()) as usize;
+            assert_eq!(t.lines().count(), mode.height() + 10 + more, "{mode:?}");
         }
+        let t = sample(Mode::Ecm).write();
+        assert!(t.contains("    // The other three backgrounds.\n    shared: [DarkGray, Blue, Brown],"), "{t}");
+        let wrong = Picture::read(&t.replacen("[DarkGray, Blue, Brown]", "[DarkGray]", 1)).unwrap_err();
+        assert_eq!(wrong.text, "Ecm pictures have 3 shared colors, here are 1");
+        assert_eq!(wrong.line, t.lines().position(|l| l.contains("shared:")).unwrap() + 1);
         let t = sample(Mode::Fli).write();
         assert!(t.contains("    backgrounds: \"06B06B"), "{t}");
         assert_eq!(Picture::read(" \n"), Ok(Picture::new(Mode::Multicolor)));
         let t = sample(Mode::Petscii).write();
         assert!(t.contains("        \"000 010 020 030 040 050 060 070 080 090 0A0 0B0"), "{t}");
+    }
+
+    #[test]
+    fn layers() {
+        let mut p = sample(Mode::Multicolor);
+        let flat = p.clone();
+        let draw = |p: &mut Picture, layer: usize, color: u8, points: Vec<Point>| {
+            let e = PictureEdit::Draw { tool: Tool::Line, points, color: Some(color), code: None, mirror: Mirror::default(), stencil: vec![] };
+            p.edit_in(&e, layer).unwrap();
+        };
+        p.edit(&PictureEdit::AddLayer { above: 0, name: "Sun".into() }).unwrap();
+        assert_eq!((p.layers.len(), &p.dots), (2, &flat.dots));
+        // On the layer: seen, and only there; the picture's own stays.
+        draw(&mut p, 1, 6, vec![(0, 5), (159, 5)]);
+        assert!(p.dots[5 * 160..6 * 160].iter().all(|d| *d == 6));
+        assert_eq!(p.layers[0].dots, flat.dots);
+        assert!(p.layers[1].dots[5 * 160..6 * 160].iter().all(|d| *d == 6) && p.layers[1].dots[..5 * 160].iter().all(|d| *d == CLEAR));
+        assert_eq!(p.clashes(), Vec::<usize>::new());
+        // The file has them, and gives them back.
+        let t = p.write();
+        assert!(t.contains("    layers: [\n        (\n            name: \"Sun\",\n            rows: [\n                \"....."), "{t}");
+        assert_eq!(Picture::read(&t), Ok(p.clone()));
+        // Hidden: the picture is as before, and the file says so.
+        p.edit(&PictureEdit::ShowLayer { layer: 1, on: false }).unwrap();
+        assert_eq!(p.dots, flat.dots);
+        assert!(p.write().contains("            hidden: true,\n"));
+        assert_eq!(Picture::read(&p.write()), Ok(p.clone()));
+        p.edit(&PictureEdit::ShowLayer { layer: 1, on: true }).unwrap();
+        // Drawn below the layer: kept there, but the layer is seen.
+        draw(&mut p, 0, 1, vec![(10, 5), (20, 5)]);
+        assert_eq!((p.dots[5 * 160 + 15], p.layers[0].dots[5 * 160 + 15]), (6, 1));
+        // The clear colour on the layer shows what is below.
+        draw(&mut p, 1, CLEAR_INK, vec![(10, 5), (20, 5)]);
+        assert_eq!((p.dots[5 * 160 + 15], p.layers[1].dots[5 * 160 + 15]), (1, CLEAR));
+        assert!(
+            p.edit_in(
+                &PictureEdit::Draw { tool: Tool::Pencil, points: vec![(0, 0)], color: Some(CLEAR_INK), code: None, mirror: Mirror::default(), stencil: vec![] },
+                0
+            )
+            .is_err()
+        );
+        // The background's dots change in every layer.
+        p.edit(&PictureEdit::AddLayer { above: 1, name: "Top".into() }).unwrap();
+        draw(&mut p, 2, 0, vec![(100, 100), (103, 100)]);
+        assert_eq!(p.layers[2].dots[100 * 160 + 101], 0);
+        p.edit(&PictureEdit::Colors { background: Color::Brown, border: Color::Black }).unwrap();
+        assert_eq!((p.layers[2].dots[100 * 160 + 101], p.dots[100 * 160 + 101], p.layers[0].dots[0]), (9, 9, 9));
+        // Moved, renamed, merged: at last the picture has one layer again.
+        p.edit(&PictureEdit::MoveLayer { layer: 2, to: 1 }).unwrap();
+        assert_eq!(p.layers.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(), ["", "Top", "Sun"]);
+        p.edit(&PictureEdit::RenameLayer { layer: 1, name: "Flowers".into() }).unwrap();
+        assert_eq!(p.layers[1].name, "Flowers");
+        let seen = p.dots.clone();
+        p.edit(&PictureEdit::MergeDown { layer: 2 }).unwrap();
+        p.edit(&PictureEdit::MergeDown { layer: 1 }).unwrap();
+        assert_eq!((p.layers.len(), &p.dots), (0, &seen));
+        assert!(!p.write().contains("layers"));
+        assert!(p.edit(&PictureEdit::DeleteLayer { layer: 0 }).is_err());
+        assert!(Picture::new(Mode::Petscii).edit(&PictureEdit::AddLayer { above: 0, name: "x".into() }).is_err());
+        // A row that is wrong is found in its layer.
+        let mut q = sample(Mode::Hires);
+        q.edit(&PictureEdit::AddLayer { above: 0, name: "Sky".into() }).unwrap();
+        let t = q.write();
+        let second = t.lines().enumerate().filter(|(_, l)| l.trim_start().starts_with("rows:")).nth(1).unwrap().0 + 1;
+        let bad = t.replacen(&format!("\"{}\"", ".".repeat(320)), &format!("\"{}\"", "x".repeat(320)), 1);
+        let e = Picture::read(&bad).unwrap_err();
+        assert_eq!((e.line, e.text.contains("row 1 of the layer \"Sky\"")), (second + 1, true), "{e:?}");
+    }
+
+    #[test]
+    fn ifli() {
+        let mut p = Picture::new(Mode::Ifli);
+        assert_eq!((p.dots.len(), p.backgrounds.len(), p.mode.width(), p.mode.wide()), (2 * 160 * 200, 200, 160, 2));
+        let draw = |p: &mut Picture, which: usize, color: u8, points: Vec<Point>| {
+            let e = PictureEdit::Draw { tool: Tool::Line, points, color: Some(color), code: None, mirror: Mirror::default(), stencil: vec![] };
+            p.edit_in(&e, which).unwrap();
+        };
+        let at = |frame: usize, x: usize, y: usize| frame * 32000 + y * 160 + x;
+        // Both pictures, or one of them.
+        draw(&mut p, 0, 2, vec![(40, 10), (60, 10)]);
+        assert_eq!((p.dots[at(0, 50, 10)], p.dots[at(1, 50, 10)]), (2, 2));
+        draw(&mut p, 2, 5, vec![(40, 20), (60, 20)]);
+        assert_eq!((p.dots[at(0, 50, 20)], p.dots[at(1, 50, 20)]), (0, 5));
+        // A fill stays in its picture.
+        let fill = PictureEdit::Draw { tool: Tool::Fill, points: vec![(100, 100)], color: Some(6), code: None, mirror: Mirror::default(), stencil: vec![] };
+        p.edit_in(&fill, 1).unwrap();
+        assert_eq!((p.dots[at(0, 100, 150)], p.dots[at(1, 100, 150)]), (6, 0));
+        // The colour RAM is the same for both: three colours in a line of the first picture and three others in the
+        // second, in one field, and the rules keep it so the C64 can show it.
+        p.edit_in(&PictureEdit::Turn { turn: Turn::Clear }, 0).unwrap();
+        for (which, colors) in [(1, [1, 2, 3]), (2, [4, 5, 7])] {
+            for (i, c) in colors.into_iter().enumerate() {
+                draw(&mut p, which, c, vec![(80 + i as i32, 33)]);
+            }
+        }
+        assert_eq!(p.clashes(), Vec::<usize>::new());
+        let b = fli::encode(fli::Kind::Fli, &p.backgrounds, &p.dots).unwrap();
+        assert_eq!(fli::decode(fli::Kind::Fli, &b), p.dots);
+        // The file has both, and gives them back.
+        let t = p.write();
+        assert!(t.contains("    second: [\n") && t.contains("    backgrounds: \""), "{t}");
+        assert_eq!(Picture::read(&t), Ok(p.clone()));
+        let short = t.replacen(&format!("        \"{}\",\n    ],\n)", "0".repeat(160)), "    ],\n)", 1);
+        assert!(Picture::read(&short).unwrap_err().text.contains("200 rows in `second`, and here are 199"));
+        // Flipped, each picture stays itself.
+        draw(&mut p, 2, 9, vec![(0, 0), (159, 0)]);
+        p.edit(&PictureEdit::Turn { turn: Turn::FlipVertically }).unwrap();
+        assert_eq!((p.dots[at(1, 70, 199)], p.dots[at(0, 70, 199)]), (9, 0));
+        // A line's background changes in both.
+        p.edit(&PictureEdit::LineBackgrounds { from: 5, to: 5, color: Color::Blue }).unwrap();
+        assert_eq!((p.dots[at(0, 70, 5)], p.dots[at(1, 70, 5)]), (6, 6));
+        assert!(p.edit(&PictureEdit::AddLayer { above: 0, name: "x".into() }).is_err());
+        assert!(p.c64_file().is_err());
+    }
+
+    #[test]
+    fn pictures_of_characters() {
+        let draw = |p: &mut Picture, color: u8, points: Vec<Point>| {
+            let e = PictureEdit::Draw { tool: Tool::Pencil, points, color: Some(color), code: None, mirror: Mirror::default(), stencil: vec![] };
+            p.edit(&e).unwrap();
+        };
+        // Hires characters: a second colour in a field takes the place of the first.
+        let mut p = sample(Mode::Characters);
+        assert_eq!(p.clashes(), Vec::<usize>::new());
+        let field = |p: &Picture, cell: usize| -> Vec<u8> {
+            let k = p.mode.chars().unwrap();
+            let mut c: Vec<u8> = k.dots(cell).map(|i| p.dots[i]).collect();
+            c.sort();
+            c.dedup();
+            c
+        };
+        assert_eq!(field(&p, 0), [0, 5]);
+        draw(&mut p, 3, vec![(2, 2)]);
+        assert_eq!((field(&p, 0), p.clashes()), (vec![0, 3], vec![]));
+        let e = p.char_bytes().unwrap();
+        assert_eq!((e.screen.len(), e.colors.len(), e.set.len() % 8), (1000, 1000, 0));
+
+        // Multicolour: the shared colours are everywhere; a change of them changes their dots.
+        let mut p = sample(Mode::MulticolorCharacters);
+        draw(&mut p, 12, vec![(1, 1)]);
+        draw(&mut p, 15, vec![(2, 1)]);
+        assert_eq!((field(&p, 0), p.clashes()), (vec![0, 5, 12, 15], vec![]));
+        p.edit(&PictureEdit::Shared { colors: vec![Color::Cyan, Color::LightGray] }).unwrap();
+        assert_eq!((field(&p, 0), p.shared.clone()), (vec![0, 3, 5, 15], vec![3, 15]));
+        assert!(p.edit(&PictureEdit::Shared { colors: vec![Color::Cyan] }).is_err());
+        // The field's own colour is one of the first eight: a light one becomes one of those.
+        draw(&mut p, 13, vec![(3, 3)]);
+        assert!(field(&p, 0).iter().all(|c| [0, 3, 15].contains(c) || *c < 8), "{:?}", field(&p, 0));
+        assert_eq!(p.clashes(), Vec::<usize>::new());
+
+        // ECM: 64 shapes at most. Noise has many more; Fix Colors makes them fit.
+        let mut p = sample(Mode::Ecm);
+        let mut seed = 7_u32;
+        for d in p.dots.iter_mut() {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            *d = if seed >> 16 & 1 == 1 { 1 } else { 0 };
+        }
+        assert!(p.clashes().len() > 800, "{}", p.clashes().len());
+        assert!(p.char_bytes().is_err());
+        p.edit(&PictureEdit::Fix { palette: PaletteName::Colodore }).unwrap();
+        assert_eq!(p.clashes(), Vec::<usize>::new());
+        assert!(p.char_bytes().unwrap().set.len() <= 64 * 8);
+        // The background changes with its dots, as on the C64.
+        p.edit(&PictureEdit::Colors { background: Color::Blue, border: Color::Black }).unwrap();
+        assert!(p.dots.iter().all(|d| [1, 6].contains(d)));
     }
 
     #[test]

@@ -387,6 +387,44 @@ impl Petscii {
     }
 }
 
+/// A picture of characters from the image editor: a set of its own, a character and a colour for each place of
+/// the screen, and the background with the colours that all share.
+///
+/// ```
+/// assets::title::PICTURE.show();
+/// ```
+///
+/// It is text, as with `Characters`: at `gfx::TEXT_PLACE`, the screen at $C000 and the set at $D800.
+pub struct CharPicture {
+    pub set: &'static [u8],
+    pub codes: &'static [u8; 1000],
+    pub colors: &'static [u8; 1000],
+    pub kind: vic::Mode,
+    pub background: Color,
+    /// Multicolour: $D022 and $D023, the two colours that all fields share. ECM: the other three backgrounds.
+    pub shared: [Color; 3],
+    pub border: Color,
+}
+
+impl CharPicture {
+    /// Shows it. `vic::set_mode(vic::Mode::Text)` and `Characters::start()` bring the C64's text back.
+    pub fn show(&self) {
+        // Characters refuse while a bitmap is shown.
+        gfx::show_text();
+        Characters::from_file(self.set);
+        vic::BORDER.write(self.border);
+        vic::BACKGROUND0.write(self.background);
+        vic::BACKGROUND1.write(self.shared[0]);
+        vic::BACKGROUND2.write(self.shared[1]);
+        vic::BACKGROUND3.write(self.shared[2]);
+        mem::ram_copy_in(gfx::TEXT_PLACE.screen(), self.codes);
+        for (i, c) in self.colors.iter().enumerate() {
+            color_ram::write(i as u16, Color::from_nibble(*c));
+        }
+        vic::set_mode(self.kind);
+    }
+}
+
 /// A tune of a song file, from the IDE's tracker:
 ///
 /// ```ignore

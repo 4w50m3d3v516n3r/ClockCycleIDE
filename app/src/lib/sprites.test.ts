@@ -9,7 +9,11 @@ import { FakeModel } from "./model.fake";
 vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => undefined });
 const chosen = vi.hoisted(() => ({ file: "" }));
 vi.mock("@tauri-apps/plugin-dialog", () => ({ open: async () => chosen.file, save: async () => chosen.file }));
-const backend = vi.hoisted(() => ({ importSprites: vi.fn(), exportSprites: vi.fn(async () => undefined) }));
+const backend = vi.hoisted(() => ({
+  importSprites: vi.fn(),
+  exportSprites: vi.fn(async () => undefined),
+  vicePalettes: vi.fn(async () => [{ file: "grey", name: "Shades", colors: Array.from({ length: 16 }, (_, i) => [i * 17, i * 17, i * 17]) }]),
+}));
 vi.mock("./api", () => ({ api: backend }));
 const { SpriteDesigner, shared } = await import("./sprites.svelte");
 type Model = ConstructorParameters<typeof SpriteDesigner>[0];
@@ -97,5 +101,17 @@ describe("sprites", () => {
   test("colors are the same on both sides", () => {
     const rust = readFileSync(new URL("../../../crates/cc-vic/src/lib.rs", import.meta.url), "utf8").toLowerCase().replaceAll("_", "");
     for (const c of Object.values(PALETTES).flat()) expect(rust).toContain(c.slice(1));
+  });
+
+  test("VICE's palettes", async () => {
+    shared.change({ palette: "vice:grey" });
+    // Not loaded yet: Colodore, for the window and for Rust.
+    expect([shared.colors, shared.paletteName]).toEqual([PALETTES.colodore, "colodore"]);
+    await shared.loadPalettes();
+    expect(shared.vicePalettes.map((p) => p.name)).toEqual(["Shades"]);
+    expect([shared.colors[0], shared.colors[1], shared.colors[15]]).toEqual(["#000000", "#111111", "#ffffff"]);
+    expect(shared.paletteName).toEqual({ colors: shared.vicePalettes[0]!.colors });
+    shared.change({ palette: "pepto" });
+    expect([shared.colors, shared.paletteName]).toEqual([PALETTES.pepto, "pepto"]);
   });
 });

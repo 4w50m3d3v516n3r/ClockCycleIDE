@@ -29,7 +29,7 @@ const backend = vi.hoisted(() => ({
 }));
 vi.mock("./api", () => ({ api: backend }));
 vi.mock("./dialog.svelte", () => ({ dialogs: { prompt: async () => null, tell: vi.fn(async () => undefined) } }));
-const { PictureDesigner, options, render } = await import("./picture.svelte");
+const { CLEAR_INK, PictureDesigner, options, render } = await import("./picture.svelte");
 type Model = ConstructorParameters<typeof PictureDesigner>[0];
 
 beforeAll(() => startEngine(readFileSync(new URL("../engine/engine.wasm", import.meta.url))));
@@ -166,6 +166,81 @@ describe("pictures", () => {
     // 160 wide dots fill the screen.
     const img = render(d.picture!, Array(16).fill("#102030"), null);
     expect([img.width, img.data[319 * 4 + 2]]).toEqual([320, 0x30]);
+  });
+
+  test("characters: shared colours, a field's own colour, the count of shapes", () => {
+    const { model, d } = begin();
+    const rows = Array.from({ length: 200 }, () => `        "${"0".repeat(160)}",`).join("\n");
+    model.setValue(`(\n    format: 1,\n    mode: MulticolorCharacters,\n    background: Black,\n    border: Black,\n    shared: [Gray, LightGray],\n    rows: [\n${rows}\n    ],\n)\n`);
+    expect([d.mode, d.width, d.picture?.shared, d.picture?.shapes]).toEqual(["MulticolorCharacters", 160, [12, 15], 1]);
+    // A field has the shared colours and one of the first eight: a light blue dot becomes one of those.
+    options.tool = "pencil";
+    for (const [x, c] of [[0, 12], [1, 15], [2, 14]] as const) {
+      d.ink = c;
+      d.finish([[x, 0]], false);
+    }
+    expect(d.picture?.clashes).toEqual([]);
+    const field = d.picture!.dots.slice(0, 4);
+    expect([field.slice(0, 2), Number.parseInt(field[2]!, 16) < 8]).toEqual(["CF", true]);
+    expect(d.picture?.shapes).toBe(2);
+    // The shared colours change their dots with them.
+    d.setShared(0, 3);
+    expect([model.text.includes("shared: [Cyan, LightGray],"), d.picture?.dots[0]]).toEqual([true, "3"]);
+    const img = render(d.picture!, Array(16).fill("#102030"), null);
+    expect(img.width).toBe(320);
+  });
+
+  test("layers: drawn on one, shown together, hidden, merged", () => {
+    const { model, d } = begin();
+    options.tool = "line";
+    d.ink = 2;
+    d.finish([[0, 0], [159, 0]], false);
+    d.addLayer();
+    expect([d.layers.length, d.active, d.layers[1]?.name]).toEqual([2, 1, "Layer 1"]);
+    expect(model.text).toContain('name: "Layer 1",');
+    // On the layer: seen over the picture's own.
+    d.ink = 6;
+    d.finish([[0, 0], [9, 0]], false);
+    expect(d.picture?.dots.slice(0, 12)).toBe("666666666622");
+    // The clear color shows what is below.
+    d.ink = CLEAR_INK;
+    d.finish([[0, 0], [1, 0]], false);
+    expect(d.picture?.dots.slice(0, 4)).toBe("2266");
+    // Hidden: only the picture's own.
+    d.showLayer(1, false);
+    expect([d.picture?.dots.slice(0, 12), model.text.includes("hidden: true,")]).toEqual(["222222222222", true]);
+    d.showLayer(1, true);
+    // Below the layer, drawn on the picture's own: still under the layer.
+    d.chooseLayer(0);
+    d.ink = 1;
+    d.finish([[0, 0], [5, 0]], false);
+    expect(d.picture?.dots.slice(0, 12)).toBe("116666666622");
+    // Merged, it is one picture again.
+    d.chooseLayer(1);
+    d.mergeDown();
+    expect([d.layers.length, d.active, model.text.includes("layers:"), d.picture?.dots.slice(0, 12)]).toEqual([1, 0, false, "116666666622"]);
+    // Undo brings the layer back.
+    d.undo();
+    expect(d.layers.length).toBe(2);
+  });
+
+  test("IFLI: two pictures, drawn on both or one, seen as one", () => {
+    const { model, d } = begin();
+    const rows = Array.from({ length: 200 }, () => `        "${"0".repeat(160)}",`).join("\n");
+    model.setValue(`(\n    format: 1,\n    mode: Ifli,\n    background: Black,\n    border: Black,\n    backgrounds: "${"0".repeat(200)}",\n    rows: [\n${rows}\n    ],\n    second: [\n${rows}\n    ],\n)\n`);
+    expect([d.mode, d.width, d.picture?.dots.length, d.picture?.clashHeight]).toEqual(["Ifli", 160, 64000, 1]);
+    options.tool = "line";
+    d.ink = 1;
+    d.finish([[40, 10], [50, 10]], false);
+    expect([d.picture?.dots[10 * 160 + 45], d.picture?.dots[32000 + 10 * 160 + 45]]).toEqual(["1", "1"]);
+    d.frame = 2;
+    d.ink = 2;
+    d.finish([[40, 20], [50, 20]], false);
+    expect([d.picture?.dots[20 * 160 + 45], d.picture?.dots[32000 + 20 * 160 + 45]]).toEqual(["0", "2"]);
+    // Seen as one: white over white stays white, black and red mix.
+    const img = render(d.picture!, ["#000000", "#ffffff", "#ff0000", ...Array(13).fill("#000000")], null);
+    expect([img.data[(10 * 320 + 91) * 4], img.data[(20 * 320 + 91) * 4]! > 100 && img.data[(20 * 320 + 91) * 4]! < 255]).toEqual([255, true]);
+    expect(d.picture?.clashes).toEqual([]);
   });
 
   test("curves, polygons, gradients, the stencil, without seams", () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PaletteSelect from "./PaletteSelect.svelte";
   import { onMount } from "svelte";
   import { spriteKeys, spriteTools } from "../lib/commands";
   import { paint, PICTURES } from "../lib/c64";
@@ -254,12 +255,7 @@
             <button style:background={c} class={{ chosen: d.colorOf(d.ink) === i }} title={t.colorNames[i]} aria-label={t.colorNames[i]} aria-pressed={d.colorOf(d.ink) === i} onclick={() => d.setColor(i)}></button>
           {/each}
         </div>
-        <label>{t.palette}
-          <select value={shared.options.palette} onchange={(e) => shared.change({ palette: e.currentTarget.value as "colodore" })}>
-            <option value="colodore">Colodore</option>
-            <option value="pepto">Pepto</option>
-          </select>
-        </label>
+        <PaletteSelect />
 
         <div class="preview" style:background={shared.colors[d.sheet.background]}>
           <Shape sheet={d.sheet} look={d.now} frame={d.now.frames[shown]!} size={2} expand />

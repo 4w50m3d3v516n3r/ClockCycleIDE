@@ -37,7 +37,8 @@ pub enum Format {
     /// AFLI-editor 2.0, 16386 bytes: the SDK's `fx::Fli` takes it, too.
     Afli,
     /// The bitmap, the screen and the colour RAM, each in a file of its own, without a load address. FLI: 8 screens in
-    /// one file, and the backgrounds of the lines.
+    /// one file, and the backgrounds of the lines. Characters: the set instead of the bitmap, and their colours with
+    /// the background and the shared ones at the end.
     Raw,
     /// PETSCII: 1000 codes, 1000 colours, the border and the background.
     Petscii,
@@ -179,6 +180,8 @@ fn c64(d: &[u8]) -> Option<Picture> {
             dots: bitmap::decode(m, background, &b),
             colors: vec![],
             backgrounds: vec![],
+            shared: vec![],
+            layers: vec![],
         })
     };
     let hires = |dots: usize, screen: usize, border: u8| {
@@ -205,6 +208,8 @@ fn c64(d: &[u8]) -> Option<Picture> {
             dots: part(0, CELLS)?,
             colors: part(CELLS, CELLS)?.into_iter().map(|c| c & 15).collect(),
             backgrounds: vec![],
+            shared: vec![],
+            layers: vec![],
         }),
         _ => None,
     }
@@ -236,6 +241,9 @@ pub fn write(p: &Picture, f: Format, palette: &Palette, characters: Option<&[u8]
         fli::encode(kind, &p.backgrounds, &p.dots)
             .map_err(|bad| format!("{} pieces of lines have colors that the C64 can't show there: Picture > Fix Colors makes them right", bad.len()))
     };
+    let char_bytes = || {
+        p.char_bytes().map_err(|bad| format!("{} fields have colors or shapes that the C64 can't show there: Picture > Fix Colors makes them right", bad.len()))
+    };
     let file = || match p.mode.fli() {
         Some(kind) => fli_bytes(kind).map(|b| fli::file(kind, &b)),
         None => p.c64_file().map_err(|_| bytes().err().unwrap_or_default()),
@@ -251,6 +259,11 @@ pub fn write(p: &Picture, f: Format, palette: &Palette, characters: Option<&[u8]
         Format::Doodle => {
             let b = bytes()?;
             vec![("", [&[0x00, 0x5C][..], &b.screen, &[0; 24], &b.bitmap, &[0; 192]].concat())]
+        }
+        Format::Raw if p.mode.chars().is_some() => {
+            let e = char_bytes()?;
+            let colors = [&e.colors[..], &[bg], &p.shared].concat();
+            vec![("-set", e.set), ("-screen", e.screen), ("-colors", colors)]
         }
         Format::Raw if p.mode.fli().is_some() => {
             let kind = p.mode.fli().expect("checked");
@@ -276,6 +289,10 @@ pub fn write(p: &Picture, f: Format, palette: &Palette, characters: Option<&[u8]
             use crate::viewer::{Data, program};
             let bytes = match p.mode.fli() {
                 _ if p.mode == Mode::Petscii => (p.colors.clone(), vec![p.dots.clone()], vec![]),
+                _ if p.mode.chars().is_some() => {
+                    let e = char_bytes()?;
+                    (e.colors, vec![e.screen], e.set)
+                }
                 Some(kind) => {
                     let b = fli_bytes(kind)?;
                     (b.colors, b.screens, b.bitmap)
@@ -309,6 +326,19 @@ pub fn render(p: &Picture, palette: &Palette, characters: Option<&[u8]>) -> Resu
                 }
             }
             out
+        }
+        // The eye sees the two pictures as one: each dot the mean of their light. The second is a dot further right.
+        Mode::Ifli => {
+            let light = |c: u8| rgb(c).map(|v| (v as f32 / 255.0).powf(2.2));
+            (0..200)
+                .flat_map(|y| (0..320).map(move |x| (x, y)))
+                .flat_map(|(x, y)| {
+                    let a = p.dots[y * 160 + x / 2];
+                    let b = if x == 0 { p.backgrounds[y] } else { p.dots[32000 + y * 160 + (x - 1) / 2] };
+                    let (a, b) = (light(a), light(b));
+                    [0, 1, 2].map(|i| (((a[i] + b[i]) / 2.0).powf(1.0 / 2.2) * 255.0).round() as u8)
+                })
+                .collect()
         }
         mode => {
             let wide = mode.wide();

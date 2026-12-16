@@ -527,6 +527,7 @@ dependencies = [
 name = "cc-vice"
 version = "0.3.0"
 dependencies = [
+ "cc-vic",
  "serde",
  "tempfile",
  "thiserror 2.0.21",

@@ -9,7 +9,7 @@ import { ask, EngineError } from "./engine";
 import { shared, type Change, type Point } from "./sprites.svelte";
 import { t } from "./strings";
 
-export type PictureMode = "Hires" | "Multicolor" | "Petscii" | "Fli" | "Afli";
+export type PictureMode = "Hires" | "Multicolor" | "Petscii" | "Fli" | "Afli" | "Ifli" | "Characters" | "MulticolorCharacters" | "Ecm";
 /** A picture as the engine shows it: dots as hexadecimal digits, two for each PETSCII code. */
 export interface Shown {
   mode: PictureMode;
@@ -20,6 +20,12 @@ export interface Shown {
   colors: string;
   /** FLI: the background of each line, a digit for each. */
   backgrounds: string;
+  /** Characters: the colours that all fields share besides the background. */
+  shared: number[];
+  /** Characters: how many shapes the picture has. */
+  shapes: number;
+  /** The layers from the bottom up; the first is the picture's own. Empty: it has only that one. */
+  layers: { name: string; hidden: boolean }[];
   /** Fields with more colors than the C64 can show there, 40 in a row; FLI and AFLI: pieces of a line. */
   clashes: number[];
   /** How many lines a field of `clashes` has: 8, in FLI and AFLI 1. */
@@ -77,9 +83,16 @@ const COLORS = ["Black", "White", "Red", "Cyan", "Purple", "Green", "Blue", "Yel
 
 export const size = (mode: PictureMode) => (mode === "Petscii" ? { width: 40, height: 25 } : { width: 320 / wideOf(mode), height: 200 });
 /** How many small dots wide a dot is; a PETSCII place is 8. */
-export const wideOf = (mode: PictureMode) => (mode === "Petscii" ? 8 : mode === "Multicolor" || mode === "Fli" ? 2 : 1);
+export const wideOf = (mode: PictureMode) =>
+  mode === "Petscii" ? 8 : mode === "Multicolor" || mode === "Fli" || mode === "Ifli" || mode === "MulticolorCharacters" ? 2 : 1;
+/** A background for each line. */
+export const lineBackgrounds = (mode: PictureMode) => mode === "Fli" || mode === "Ifli";
+/** On a layer: the color that shows the layers below. */
+export const CLEAR_INK = 16;
+/** Characters: how many shapes the set has room for; 0 for the other modes. */
+export const mostShapes = (mode: PictureMode) => (mode === "Ecm" ? 64 : mode === "Characters" || mode === "MulticolorCharacters" ? 256 : 0);
 /** FLI and AFLI: the C64 shows the left 24 dots of each line but the first in colors of its own (the FLI bug). */
-export const hasBug = (mode: PictureMode) => mode === "Fli" || mode === "Afli";
+export const hasBug = (mode: PictureMode) => mode === "Fli" || mode === "Afli" || mode === "Ifli";
 export const tallOf = (mode: PictureMode) => (mode === "Petscii" ? 8 : 1);
 
 /** What stays when another file is opened. */
@@ -103,7 +116,7 @@ class Options {
 }
 export const options = new Options();
 
-export const palette = (): PaletteName => (shared.options.palette === "pepto" ? "pepto" : "colodore");
+export const palette = (): PaletteName => shared.paletteName;
 
 /** The C64's own characters, from VICE: capitals and graphics, then small letters and capitals. */
 class Rom {
@@ -130,7 +143,11 @@ const DIGIT = new Uint8Array(128);
 const digit = (s: string, i: number) => DIGIT[s.charCodeAt(i) & 127]!;
 
 /** 320 x 200 dots of a picture, as the C64 shows them. */
-export function render(p: Pick<Shown, "mode" | "background" | "lower" | "dots" | "colors">, colors: string[], characters: Uint8Array | null): ImageData {
+export function render(
+  p: Pick<Shown, "mode" | "background" | "lower" | "dots" | "colors"> & Partial<Pick<Shown, "backgrounds">>,
+  colors: string[],
+  characters: Uint8Array | null,
+): ImageData {
   const img = new ImageData(320, 200);
   const d = img.data;
   const pal = colors.map(rgb);
@@ -151,6 +168,16 @@ export function render(p: Pick<Shown, "mode" | "background" | "lower" | "dots" |
         const row = characters ? characters[half + (code & 127) * 8 + (y & 7)]! ^ (code >= 128 ? 255 : 0) : code === 32 ? 0 : 255;
         put(y * 320 + x, (row >> (7 - (x & 7))) & 1 ? digit(p.colors, cell) : p.background);
       }
+    }
+  } else if (p.mode === "Ifli") {
+    // The eye sees both pictures as one: the mean of their light; the second lies a dot further right.
+    const light = pal.map((c) => c.map((v) => (v / 255) ** 2.2));
+    for (let i = 0; i < 64000; i++) {
+      const [x, y] = [i % 320, Math.floor(i / 320)];
+      const a = light[digit(p.dots, y * 160 + (x >> 1)) & 15]!;
+      const b = light[(x === 0 ? digit(p.backgrounds ?? "", y) : digit(p.dots, 32000 + y * 160 + ((x - 1) >> 1))) & 15]!;
+      [0, 1, 2].forEach((k) => (d[i * 4 + k] = Math.round(((a[k]! + b[k]!) / 2) ** (1 / 2.2) * 255)));
+      d[i * 4 + 3] = 255;
     }
   } else {
     const wide = wideOf(p.mode);
@@ -175,6 +202,10 @@ export class PictureDesigner {
   paper = $state(0);
   /** PETSCII: the character to draw with. */
   code = $state(0x51);
+  /** The layer that is drawn on, from the bottom. */
+  layer = $state(0);
+  /** IFLI: the pictures that are drawn on: 0 both, 1 the first, 2 the second. */
+  frame = $state(0);
   /** What was taken from the picture: a click puts it there. */
   brush = $state.raw<Brush | null>(null);
   /** The part that was taken last, for Cut: left, top, right, bottom. */
@@ -188,6 +219,9 @@ export class PictureDesigner {
   readonly width = $derived(size(this.mode).width);
   readonly height = $derived(size(this.mode).height);
   readonly petscii = $derived(this.mode === "Petscii");
+  /** The layers from the bottom up, at least the picture's own. */
+  readonly layers = $derived(this.picture?.layers.length ? this.picture.layers : [{ name: "", hidden: false }]);
+  readonly active = $derived(Math.min(this.layer, this.layers.length - 1));
 
   constructor(model: editor.ITextModel) {
     this.model = model;
@@ -217,7 +251,7 @@ export class PictureDesigner {
   edit(edit: { op: string } & Record<string, unknown>): boolean {
     let c: Change | null;
     try {
-      c = ask<Change | null>({ ask: "editPicture", text: this.#text, edit });
+      c = ask<Change | null>({ ask: "editPicture", text: this.#text, edit, layer: this.mode === "Ifli" ? this.frame : this.active });
     } catch (e) {
       void dialogs.tell(t.imageEditor, (e as Error).message);
       return false;
@@ -275,9 +309,10 @@ export class PictureDesigner {
     return { op: "draw", tool, points, color, mirror, stencil };
   }
 
-  /** Shows what the tool does. */
+  /** Shows what the tool does. The clear color as the background: what is below isn't known here. */
   draw(points: Point[], right: boolean): void {
-    this.#try(this.#stroke(points, right));
+    const s = this.#stroke(points, right);
+    this.#try(s.color === CLEAR_INK ? { ...s, color: this.picture?.background ?? 0 } : s);
   }
   /** And now it counts. */
   finish(points: Point[], right: boolean): void {
@@ -305,6 +340,46 @@ export class PictureDesigner {
   chooseColor(c: number, right: boolean): void {
     if (right) this.paper = c;
     else this.ink = c;
+  }
+
+  // --- layers
+
+  /** A new empty layer over the one that is drawn on; then it is drawn on. */
+  addLayer(): void {
+    const at = this.active;
+    if (this.edit({ op: "addLayer", above: at, name: t.layerName(this.layers.length) })) this.layer = at + 1;
+  }
+  deleteLayer(): void {
+    const at = this.active;
+    if (at > 0 && this.edit({ op: "deleteLayer", layer: at })) this.#leave(at - 1);
+  }
+  mergeDown(): void {
+    const at = this.active;
+    if (at > 0 && this.edit({ op: "mergeDown", layer: at })) this.#leave(at - 1);
+  }
+  /** Up or down among the layers over the picture's own. */
+  moveLayer(by: number): void {
+    const [at, to] = [this.active, this.active + by];
+    if (at > 0 && to > 0 && to < this.layers.length && this.edit({ op: "moveLayer", layer: at, to })) this.layer = to;
+  }
+  showLayer(layer: number, on: boolean): void {
+    if (layer > 0) this.edit({ op: "showLayer", layer, on });
+  }
+  async renameLayer(layer = this.active): Promise<void> {
+    if (layer === 0) return;
+    const name = await dialogs.prompt(t.renameLayer, this.layers[layer]?.name ?? "");
+    if (name?.trim()) this.edit({ op: "renameLayer", layer, name: name.trim() });
+  }
+  chooseLayer(layer: number): void {
+    this.layer = Math.max(0, Math.min(layer, this.layers.length - 1));
+  }
+  /** After a layer has gone: the clear color only where there is something below. */
+  #leave(layer: number): void {
+    this.layer = layer;
+    if (layer === 0) {
+      if (this.ink === CLEAR_INK) this.ink = 1;
+      if (this.paper === CLEAR_INK) this.paper = 0;
+    }
   }
 
   // --- brushes
@@ -412,6 +487,14 @@ export class PictureDesigner {
     if (!p) return;
     const all = { background: p.background, border: p.border, ...c };
     this.edit({ op: "colors", background: COLORS[all.background], border: COLORS[all.border] });
+  }
+  /** Characters: the shared colours; their dots change with them. */
+  setShared(i: number, color: number): void {
+    const p = this.picture;
+    if (!p) return;
+    const all = p.shared.slice();
+    all[i] = color;
+    this.edit({ op: "shared", colors: all.map((c) => COLORS[c]) });
   }
   setLower(on: boolean): void {
     this.edit({ op: "lower", on });

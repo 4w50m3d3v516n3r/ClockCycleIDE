@@ -102,6 +102,7 @@ fn main() {
             assets::tiles_export,
             assets::memory_plan,
             assets::character_rom,
+            assets::vice_palettes,
             assets::picture_open,
             assets::picture_as_photo,
             assets::picture_convert,

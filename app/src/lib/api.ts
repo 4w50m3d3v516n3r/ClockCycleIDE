@@ -365,7 +365,14 @@ export type RegisterName = "pc" | "a" | "x" | "y" | "sp" | "flags";
 /** Only the person's own code; into interrupts. */
 export type DebugOptions = [boolean, boolean];
 
-export type PaletteName = "colodore" | "pepto";
+/** Ours, or the 16 colours of one of VICE's palettes. */
+export type PaletteName = "colodore" | "pepto" | { colors: [number, number, number][] };
+/** A palette file of VICE: its name without `.vpl`, the name it gives itself, red, green and blue of each colour. */
+export interface VicePalette {
+  file: string;
+  name: string;
+  colors: [number, number, number][];
+}
 export type PictureFormat =
   | "koala"
   | "advancedArtStudio"
@@ -382,7 +389,7 @@ export type PictureFormat =
 export type PictureOpened = { change: Change | null } | { photo: { width: number; height: number } };
 export type Dither = "none" | "bayer2" | "bayer4" | "bayer8" | "checker" | "floydSteinberg" | "atkinson";
 export interface ConvertSettings {
-  target: "hires" | "multicolor" | "petscii" | "fli" | "afli";
+  target: "hires" | "multicolor" | "petscii" | "fli" | "afli" | "ifli" | "characters" | "multicolorCharacters" | "ecm";
   fit: "fill" | "whole" | "stretch";
   brightness: number;
   contrast: number;
@@ -537,6 +544,7 @@ export const api = {
   exportTiles: (contents: string, part: "characters" | "map", map: number, file: string) => invoke<void>("tiles_export", { contents, part, map, file }),
   /** The C64's own characters, from VICE: 4096 bytes. null: VICE isn't there. */
   characterRom: () => invoke<number[] | null>("character_rom"),
+  vicePalettes: () => invoke<VicePalette[]>("vice_palettes"),
   /** A file of another program: a picture's new text, or a photo that the window converts next. */
   openPicture: (contents: string, file: string) => invoke<PictureOpened>("picture_open", { contents, file }),
   /** The picture itself becomes the photo, to convert it into another mode. */

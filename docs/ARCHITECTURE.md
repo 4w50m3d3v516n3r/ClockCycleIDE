@@ -222,12 +222,20 @@ assets::world::LEVEL_1_ENEMY                    // [Enemy; 3]: the objects of a 
 assets::world::flags::SOLID                     // the flags of characters
 assets::title::PICTURE.show()                   // a Koala or Art Studio file in the program, shown with the SDK's Picture
 assets::sunset::PICTURE.show()                  // FLI or AFLI: an FLI Graph or AFLI-editor file, shown with the SDK's fx::Fli
+assets::castle::PICTURE.show()                  // characters: a set of its own with Characters::from_file, screen and colours
 ```
 
 A picture in multicolor or hires becomes the bytes of a Koala or Art Studio file, which the SDK's `gfx::Picture` knows by their length;
 the generated `Bitmap` adds the border. PETSCII isn't in the SDK (G-09): the generated `Petscii` copies 1000 characters to $0400 and
 1000 colours to the colour RAM. A field with too many colours is an error at its line, and the build stops. `a_photo_from_the_editor_is_shown`
 converts a photo, draws on it, and compares the chip's memory in VICE with the file's bytes.
+
+**Pictures of characters (M15).** Hires, multicolour and ECM characters, as pictures of dots like the bitmaps, with the colours that all
+fields share in the file (`shared`). `cc_vic::chars` has their rules: a field fits a set of colours (the background and its own colour;
+multicolour the background, two shared ones and one of the first eight; ECM its own on one of four backgrounds), and the fields that look
+the same share a character, up to 256 (ECM 64). More shapes are clashes; `reduce` merges them, a few rounds as in k-means, where each field
+keeps its colours and takes the kept shape that draws it nearest. The converter chooses the shared colours by the votes of the fields.
+The generated `CharPicture` calls `gfx::show_text()` first: the SDK's `Characters` refuse while a bitmap is shown.
 
 **FLI and AFLI (M9).** The SDK has them since its commit 2a53b72: `c64::fx::Fli` takes an FLI Graph 2.2 or AFLI-editor 2.0 file, copies it
 to bank 3 (8 screens at $C000, the bitmap at $E000), and a raster entry `fx::fli()` makes a bad line in each line. So G-09 is closed by

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PaletteSelect from "./PaletteSelect.svelte";
   // A photo, or the picture itself, becomes a picture of the C64: the photo on the left, what the C64
   // shows on the right. Each change of a setting converts it again; a newer one stops the older.
   import { onMount } from "svelte";
@@ -14,7 +15,19 @@
   let result = $state<HTMLCanvasElement>();
   // svelte-ignore state_referenced_locally
   let settings = $state<ConvertSettings>({
-    target: ({ Hires: "hires", Petscii: "petscii", Fli: "fli", Afli: "afli", Multicolor: "multicolor" } as const)[d.mode],
+    target: (
+      {
+        Hires: "hires",
+        Petscii: "petscii",
+        Fli: "fli",
+        Afli: "afli",
+        Ifli: "ifli",
+        Multicolor: "multicolor",
+        Characters: "characters",
+        MulticolorCharacters: "multicolorCharacters",
+        Ecm: "ecm",
+      } as const
+    )[d.mode],
     fit: "fill",
     brightness: 0,
     contrast: 0,
@@ -88,8 +101,13 @@
           <option value="petscii">{t.modeNames.Petscii}</option>
           <option value="fli">{t.modeNames.Fli}</option>
           <option value="afli">{t.modeNames.Afli}</option>
+          <option value="ifli">{t.modeNames.Ifli}</option>
+          <option value="characters">{t.modeNames.Characters}</option>
+          <option value="multicolorCharacters">{t.modeNames.MulticolorCharacters}</option>
+          <option value="ecm">{t.modeNames.Ecm}</option>
         </select>
       </label>
+      {#if ["characters", "multicolorCharacters", "ecm"].includes(settings.target)}<p class="quiet small">{t.charactersHint}</p>{/if}
       <label>{t.fit}
         <select bind:value={settings.fit}>
           {#each Object.entries(t.fits) as [id, name] (id)}<option value={id}>{name}</option>{/each}
@@ -124,12 +142,7 @@
       <label>{t.saturation} <span class="quiet">{percent(settings.saturation)}</span>
         <input type="range" min="-1" max="1" step="0.05" bind:value={settings.saturation} />
       </label>
-      <label>{t.palette}
-        <select value={shared.options.palette} onchange={(e) => shared.change({ palette: e.currentTarget.value as "colodore" })}>
-          <option value="colodore">Colodore</option>
-          <option value="pepto">Pepto</option>
-        </select>
-      </label>
+      <PaletteSelect />
     </div>
     <p class="quiet">{t.convertHint}</p>
     <div class="buttons">

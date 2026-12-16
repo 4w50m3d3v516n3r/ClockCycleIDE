@@ -3,11 +3,11 @@
   // What the C64 shows at the stop: VICE's picture, the eight sprites and the characters, from its memory.
   import { save } from "@tauri-apps/plugin-dialog";
   import { api, type Graphics, type Screen } from "../lib/api";
-  import { PALETTES } from "../lib/c64";
   import { debug } from "../lib/debug.svelte";
   import { dialogs } from "../lib/dialog.svelte";
   import { hex } from "../lib/format";
   import { palette } from "../lib/picture.svelte";
+  import { shared } from "../lib/sprites.svelte";
   import { t } from "../lib/strings";
 
   let screen = $state.raw<Screen | null>(null);
@@ -16,7 +16,8 @@
   let picture = $state<HTMLCanvasElement>();
   let sprites = $state<HTMLCanvasElement[]>([]);
   let characters = $state<HTMLCanvasElement>();
-  const colours = $derived(PALETTES[palette()]);
+  const colours = $derived(shared.colors);
+  void shared.loadPalettes();
   const rgb = (c: number) => {
     const h = colours[c & 15]!;
     return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

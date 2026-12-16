@@ -101,6 +101,12 @@ pub fn character_rom(s: S) -> Option<Vec<u8>> {
     cc_vice::find(s.config.get().vice.as_deref()).and_then(|v| cc_vice::characters(&v))
 }
 
+/// VICE's palettes for the C64; none without VICE.
+#[tauri::command(async)]
+pub fn vice_palettes(s: S) -> Vec<cc_vice::VicePalette> {
+    cc_vice::find(s.config.get().vice.as_deref()).map(|v| cc_vice::palettes(&v)).unwrap_or_default()
+}
+
 fn characters(s: &S) -> Option<Vec<u8>> {
     let mut c = s.characters.lock().unwrap();
     if c.is_none() {
@@ -154,6 +160,8 @@ fn picture_of(c: cc_vic::convert::Converted, settings: &cc_vic::convert::Setting
             dots,
             colors: vec![],
             backgrounds: vec![],
+            shared: vec![],
+            layers: vec![],
         },
         Converted::Petscii { background, codes, colors } => Picture {
             mode: Mode::Petscii,
@@ -163,6 +171,8 @@ fn picture_of(c: cc_vic::convert::Converted, settings: &cc_vic::convert::Setting
             dots: codes,
             colors,
             backgrounds: vec![],
+            shared: vec![],
+            layers: vec![],
         },
         // The converter has given the bug its colours already.
         Converted::Fli { kind, backgrounds, dots } => Picture {
@@ -173,6 +183,34 @@ fn picture_of(c: cc_vic::convert::Converted, settings: &cc_vic::convert::Setting
             dots,
             colors: vec![],
             backgrounds: if kind == cc_vic::fli::Kind::Fli { backgrounds } else { vec![] },
+            shared: vec![],
+            layers: vec![],
+        },
+        Converted::Ifli { backgrounds, dots } => Picture {
+            mode: Mode::Ifli,
+            background: cc_vic::Color::Black,
+            border,
+            lower: false,
+            dots,
+            colors: vec![],
+            backgrounds,
+            shared: vec![],
+            layers: vec![],
+        },
+        Converted::Chars { kind, colors, dots } => Picture {
+            mode: match kind {
+                cc_vic::chars::Kind::Hires => Mode::Characters,
+                cc_vic::chars::Kind::Multicolor => Mode::MulticolorCharacters,
+                cc_vic::chars::Kind::Ecm => Mode::Ecm,
+            },
+            background: cc_vic::Color::from_nibble(colors[0]),
+            border,
+            lower: false,
+            dots,
+            colors: vec![],
+            backgrounds: vec![],
+            shared: colors[1..].to_vec(),
+            layers: vec![],
         },
     }
 }
