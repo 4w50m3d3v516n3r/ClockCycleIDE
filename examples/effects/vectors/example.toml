@@ -1,0 +1,7 @@
+title = "Vector cube"
+about = "A cube of lines that tumbles in perspective"
+order = 14
+level = 3
+
+[test]
+seconds = 5

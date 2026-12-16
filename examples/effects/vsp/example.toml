@@ -1,0 +1,7 @@
+title = "VSP"
+about = "The whole screen slides sideways, and not a byte is copied"
+order = 15
+level = 3
+
+[test]
+seconds = 5

@@ -138,6 +138,9 @@ started, and nothing else.
   `project.toml` (`cargo c64 build --small`) saves a third.
 - The SDK's map scrolling prepares the next step in the frames before it, only while 120 lines are left before the map's end: a loop
   that calls `scroll_to` later than line 85 or so does all of it in the step's frame and needs two.
+- The SDK's `mem` functions refuse to write into the program's own memory (`c64_mem::check_target`): a buffer that
+  `copy_char_rom` fills must lie outside it, not be a `static`. With `--small` the program stops without saying so:
+  find the address with `llvm-symbolizer` on the `.elf` in `deps/`.
 - `mem::ram_write` and `ram_copy_in` write the RAM below the chips, and slowly. `Scroller::place` only moves a figure: `show()` it first.
 - The tool host takes the end of its standard input as "cancel": started by hand, it needs one that stays open (`< <(sleep 900)`).
 - A check counts frames from the program's `SYS` address, not from VICE's start: the KERNAL and autostart take 3.2 s, and differently
@@ -176,7 +179,10 @@ the program doesn't compile at `opt-level = 0`.
 - M7 tracker formats, SID player, presets: done, approved 2026-12-15. Open: SID-Wizard, songs too big for our 254 table steps
 - M8 debugger v2: done, approved 2026-12-15. Open: the Ultimate only against a pretend device
 - M9 image editor v2: done, approved 2026-12-15. Open: layers, IFLI, character modes as pictures, VICE's palettes, the viewer's FLI on NTSC
-- M10 docs, gallery, demo effects: done, approved 2026-12-15. Effects only where the SDK has them (decided 2026-12-15). Open: DYCP and DYSP (the SDK has them now), tech-tech, plasma, rotozoomer, vector lines, demo framework, VSP, AGSP
+- M10 docs, gallery, demo effects: done, approved 2026-12-15. Effects only where the SDK has them (decided 2026-12-15); the
+  ones left open came in M13
 - M11 learning module and MCP: done, approved 2026-12-16
-- M12 installer, polish, release: done, approved 2026-12-16 as v0.3.0. Waiting for the user: signing with the token and the test
-  on a clean PC (`docs/RELEASE.md`). Open: the Rust side's error messages, the manual and Help are English
+- M12 installer, polish, release: done, approved 2026-12-16, released as v0.3.0 (signed). Waiting for the user: the test on a
+  clean PC without WSL (`docs/RELEASE.md`). Open: the Rust side's error messages, the manual and Help are English
+- M13 demo effects from the SDK: done, approved 2026-12-16. Next: M14 music, M15 image editor v3, M16 German
+  everywhere (`docs/ROADMAP.md`)

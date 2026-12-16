@@ -1,0 +1,8 @@
+title = "A demo"
+about = "Three parts, their joins and one tune, with c64::demo"
+order = 17
+level = 2
+small = true
+
+[test]
+seconds = 12

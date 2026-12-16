@@ -1,0 +1,7 @@
+title = "Rotozoomer"
+about = "A tiled floor that turns and zooms"
+order = 13
+level = 2
+
+[test]
+seconds = 5

@@ -144,7 +144,15 @@ pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool, small: bool) -> R<
         std::fs::copy(from, &to).map_err(|e| format!("cannot write {}: {e}", to.display()))?;
         Ok(to.display().to_string())
     };
-    let disk = if d64 { Some(copy(&project.disk(p)?.0)?) } else { None };
+    // Drive 8's disk, with the program first. The SDK since c3f8650 can make disks for more drives.
+    let disk = match d64 {
+        true => {
+            let disks = project.disks(p)?;
+            let (_, path, _) = disks.iter().find(|(drive, _, _)| *drive == 8).ok_or("the project has no disk for drive 8")?;
+            Some(copy(path)?)
+        }
+        false => None,
+    };
     Ok(Built {
         name: p.name.clone(),
         prg: copy(&p.prg)?,

@@ -1,0 +1,7 @@
+title = "Tech-tech"
+about = "A logo whose every line sways on its own"
+order = 11
+level = 2
+
+[test]
+seconds = 5

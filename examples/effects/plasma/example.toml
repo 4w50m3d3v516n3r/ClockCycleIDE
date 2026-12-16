@@ -1,0 +1,7 @@
+title = "Plasma"
+about = "Fire that flows over the whole screen"
+order = 12
+level = 2
+
+[test]
+seconds = 5

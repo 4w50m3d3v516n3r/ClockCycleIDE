@@ -53,7 +53,7 @@ built, too. Run it again, and it starts in the same VICE window. The finished pr
 
 ## Examples
 
-**File > New Project** also offers 16 examples: complete projects that build and run as they are. Each comes with a `README.md`
+**File > New Project** also offers 26 examples: complete projects that build and run as they are. Each comes with a `README.md`
 that opens with it: why it works, where things are in memory, which functions of the SDK it uses, and what to try next.
 **Build it and start it in VICE** below the list does that at once, as Ctrl+F5 would.
 
@@ -80,10 +80,20 @@ that opens with it: why it works, where things are in memory, which functions of
 | Sprite multiplexer | ●●○ | 24 balls on the VIC's 8 sprites |
 | A demo part | ●●○ | Music, bars, a logo and a scroller at once |
 | FLI picture | ●●● | A picture with colours of its own in every line |
+| DYCP | ●●○ | A scroll text on a wave: every letter at its own height |
+| Sine scroller | ●●● | Letters that bend along a wave, dot by dot |
+| DYSP | ●●● | Eight sprites that wave through the side borders |
+| Tech-tech | ●●○ | A logo whose every line sways on its own |
+| Plasma | ●●○ | Fire that flows over the whole screen |
+| Rotozoomer | ●●○ | A tiled floor that turns and zooms |
+| Vector cube | ●●● | A cube of lines that tumbles in perspective |
+| VSP | ●●● | The whole screen slides sideways, and not a byte is copied |
+| AGSP | ●●● | A world four times the screen glides by in every direction |
+| A demo | ●●○ | Three parts, their joins and one tune, with the SDK's `c64::demo` |
 
 The demo effects explain with a timing diagram what happens in which line, and which part needs assembly that is exact to the
-cycle (the SDK has it) and where Rust is enough. More effects come when the SDK has them: DYCP, sine scrollers, tech-tech,
-plasma, VSP and AGSP, vector lines.
+cycle (the SDK has it) and where Rust is enough. VSP and AGSP can corrupt memory on some real C64s; their READMEs say
+what that means.
 
 ## Lessons
 

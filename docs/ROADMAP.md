@@ -31,7 +31,11 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M9 | Image editor v2 ([manual](manual/README.md#pictures)) | done, approved 2026-12-15 | G-09 (FLI) | cycle-exact FLI display code |
 | M10 | Docs, gallery, demo effects ([manual](manual/README.md#examples)) | done, approved 2026-12-15 | G-07, G-12, G-13 | effects the SDK doesn't have yet |
 | M11 | Learning module, MCP ([manual](manual/README.md#lessons), [MCP](MCP.md)) | done, approved 2026-12-16 | – | amount of content to write |
-| M12 | Installer, polish, release ([release](RELEASE.md)) | done, approved 2026-12-16 as v0.3.0; the clean PC is the user's | G-03 | WSL2 on a clean PC |
+| M12 | Installer, polish, release ([release](RELEASE.md)) | done, approved 2026-12-16, released as v0.3.0; the clean PC is the user's | G-03 | WSL2 on a clean PC |
+| M13 | Demo effects from the SDK ([manual](manual/README.md#examples)) | done, approved 2026-12-16 | G-13 | effects that corrupt memory on some C64s (VSP) |
+| M14 | Music: multispeed, two SIDs, bigger tables | – | – | the player's size and time per frame |
+| M15 | Image editor v3: layers, IFLI, character modes, VICE's palettes, NTSC FLI, hires colours | – | G-09 | IFLI's flicker in VICE's pictures |
+| M16 | German everywhere: the Rust side's messages, the manual | – | – | amount of text |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
@@ -120,6 +124,16 @@ not yet as the lesson asks; hints come one per failed check; progress, **Continu
 `sdk_inventory` compares the SDK's public items with `courses/sdk-api.txt`, `learning_update` and `learning_create` only propose,
 the IDE shows the proposal in Monaco's diff view to accept or reject; `docs_check_drift` builds and checks lessons, examples and
 snippets. The MCP server isn't in the installer yet (M12). The SDK now has DYCP and DYSP (`fx::sine`, after M10): G-13 can begin.
+
+**After M12** (decided 2026-12-16): the open items of M3 to M12, as milestones M13 to M16. Still blocked for want of
+something to test with: SpritePad files after version 1, CharPad's `.ctm`, SID-Wizard songs, a real Ultimate.
+
+**M13 Demo effects.** The SDK now has every effect that M10 left open. Done 2026-12-16: ten examples in the gallery,
+each a project with a README (how it works, a timing diagram, the code, Rust or assembly, what to try) and a picture
+that VICE must show dot for dot: DYCP, sine scroller, DYSP, tech-tech, plasma, rotozoomer, vector cube, VSP, AGSP, and
+a demo of three parts with `c64::demo`, its joins on the music's clock. Most follow the SDK's own examples of
+`c64-fx` (MIT or Apache-2.0); VSP has none there and is our own. The demo needs `small = true` and its font outside
+the program: `mem::copy_char_rom` refuses to write into it.
 
 **M12 Release.** Signed installer, performance, accessibility, German. *Done when* it installs and works on a clean Windows PC.
 Decided 2026-12-16: German for the window and all lessons, the manual and the hardware reference stay English; the test on a clean

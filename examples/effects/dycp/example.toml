@@ -1,0 +1,7 @@
+title = "DYCP"
+about = "A scroll text on a wave: every letter at its own height"
+order = 8
+level = 2
+
+[test]
+seconds = 5
