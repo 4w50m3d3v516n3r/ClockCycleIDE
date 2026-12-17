@@ -1,5 +1,7 @@
 // What menus and shortcuts are made of. The commands themselves are in commands.ts.
 
+import { t } from "./strings";
+
 export interface Command {
   /** `&` stands before the letter that is underlined. `…`: it asks something first. */
   label: string;
@@ -32,17 +34,14 @@ export function parts(label: string): [string, string, string] {
 /** The label without the mark, and without the dots: for buttons. */
 export const plain = (label: string): string => label.replace("&", "").replace(/…$/, "");
 
-/** Keys whose names aren't what they write. */
-const NAMES: Record<string, string> = { cancel: "Break", " ": "Space", scrolllock: "Scroll Lock", pageup: "PgUp", pagedown: "PgDn", escape: "Esc" };
-
-/** "ctrl+k ctrl+d" -> "Ctrl+K, Ctrl+D". The key itself can be "+" or " ". */
+/** "ctrl+k ctrl+d" -> "Ctrl+K, Ctrl+D", in German "Strg+K, Strg+D". The key itself can be "+" or " ". */
 export const keyText = (keys: string): string =>
   keys
     .split(/ (?=\S)/)
     .map((stroke) => {
       const [, mods, key] = /^((?:ctrl\+|alt\+|shift\+)*)(.+)$/.exec(stroke) ?? ["", "", stroke];
-      const name = NAMES[key!] ?? key!.replace("arrow", "");
-      return [...mods!.split("+").filter(Boolean), name].map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join("+");
+      const names: Record<string, string> = t.keyNames;
+      return [...mods!.split("+").filter(Boolean), key!].map((k) => names[k] ?? k.charAt(0).toUpperCase() + k.slice(1)).join("+");
     })
     .join(", ");
 

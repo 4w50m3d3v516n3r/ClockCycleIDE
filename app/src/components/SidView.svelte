@@ -3,6 +3,7 @@
   import type { MusicStatus } from "../lib/api";
   import type { Video } from "../lib/music.svelte";
   import { t } from "../lib/strings";
+  import { decimal } from "../lib/format";
 
   let { s, video, mute = 0 }: { s: MusicStatus | null; video: Video; mute?: number } = $props();
   let scope = $state<HTMLCanvasElement>();
@@ -10,7 +11,7 @@
   /** Cycles of a frame, and of a raster line. */
   const frame = $derived(video === "Ntsc" ? 263 * 65 : 312 * 63);
   const line = $derived(video === "Ntsc" ? 65 : 63);
-  const lines = (c: number) => (c / line).toFixed(1);
+  const lines = (c: number) => decimal(c / line);
   const hex = (v: number) => v.toString(16).toUpperCase().padStart(2, "0");
   const NAMES = ["FL", "FH", "PL", "PH", "CR", "AD", "SR"];
   /** 25 registers for each SID: one, or two. */

@@ -5,6 +5,7 @@ import { aboutPart, baseName, folderOf, hex, isProjectName, join, thousands } fr
 import { LineMap, moved, type Change } from "./lines";
 import { keyText, parts, plain, Shortcuts, strokeOf, type Command } from "./menu";
 import { fromBuild, fromServer, merge, treeChanges } from "./problems";
+import { chooseLanguage } from "./strings";
 
 describe("format", () => {
   it("writes numbers", () => {
@@ -89,6 +90,17 @@ describe("menus and shortcuts", () => {
       ...["Ctrl+K, Ctrl+D", "F5", "Ctrl+Break", "Ctrl+."],
       ...["Shift+Space", "Space", "Shift++", "Ctrl+PgDn"],
     ]);
+  });
+  it("writes keys in German as German keyboards do", () => {
+    chooseLanguage("de", "de");
+    try {
+      expect(["ctrl+shift+z", "ctrl+cancel", "shift+ ", "ctrl+space", "ctrl+arrowup", "shift+delete", "f5"].map(keyText)).toEqual([
+        ...["Strg+Umschalt+Z", "Strg+Pause", "Umschalt+Leertaste", "Strg+Leertaste"],
+        ...["Strg+Pfeil nach oben", "Umschalt+Entf", "F5"],
+      ]);
+    } finally {
+      chooseLanguage("en", "en");
+    }
   });
   it("reads keys", () => {
     const e = { key: "S", ctrlKey: true, altKey: false, shiftKey: true };

@@ -190,7 +190,8 @@ mod tests {
         }
     }
 
-    /// The German books have what the English ones have: the same headings, one for one, and the same pictures.
+    /// The German books have what the English ones have: the same headings, one for one, and the same pictures,
+    /// the German one's from `pictures/de/` where the IDE is seen in German. Each picture is there.
     #[test]
     fn every_book_is_translated() {
         let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
@@ -213,7 +214,12 @@ mod tests {
             let (english, german) = (read("README.md"), read("README.de.md"));
             let (english, german) = (outline(&english), outline(&german));
             assert_eq!(english.0, german.0, "{book}: the headings differ");
-            assert_eq!(english.1, german.1, "{book}: the pictures differ");
+            for p in english.1.iter().chain(&german.1) {
+                assert!(docs.join(book).join(p).is_file(), "{book}: {p} isn't there");
+            }
+            let mut shown: Vec<String> = german.1.iter().map(|p| p.replacen("pictures/de/", "pictures/", 1)).collect();
+            shown.sort_unstable();
+            assert_eq!(english.1, shown, "{book}: the pictures differ");
         }
     }
 }

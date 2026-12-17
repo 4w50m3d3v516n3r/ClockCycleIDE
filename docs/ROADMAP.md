@@ -36,6 +36,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M14 | Music: multispeed, two SIDs, bigger tables ([manual](manual/README.md#music)) | done, approved 2026-12-16 | – | the player's size and time per frame |
 | M15 | Image editor v3: layers, IFLI, character modes, VICE's palettes, NTSC FLI, hires colours ([manual](manual/README.md#pictures)) | done, approved 2026-12-16 | G-09 | IFLI in a program needs the SDK |
 | M16 | German everywhere: the Rust side's messages, the manual, Help ([manual](manual/README.md#setup)) | done, approved 2026-12-17 | – | amount of text |
+| M17 | German gallery and pictures: the examples' READMEs, the whole end-to-end test in German, the German manual's pictures | done, approved 2026-12-17 | – | texts that look the same in English and differ in German |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
@@ -125,8 +126,17 @@ not yet as the lesson asks; hints come one per failed check; progress, **Continu
 the IDE shows the proposal in Monaco's diff view to accept or reject; `docs_check_drift` builds and checks lessons, examples and
 snippets. The MCP server isn't in the installer yet (M12). The SDK now has DYCP and DYSP (`fx::sine`, after M10): G-13 can begin.
 
-**After M12** (decided 2026-12-16): the open items of M3 to M12, as milestones M13 to M16. Still blocked for want of
+**After M12** (decided 2026-12-16): the open items of M3 to M12, as milestones M13 to M16, and M17 for what M16 left. Still blocked for want of
 something to test with: SpritePad files after version 1, CharPad's `.ctm`, SID-Wizard songs, a real Ultimate.
+
+**M17 German gallery and pictures.** Done 2026-12-17. **The gallery**: each of the 27 examples has a `README.de.md`, which a
+new project gets as its `README.md` in German; a test holds it to the English one's headings, code and picture, and its
+Rust to the program's. **The test in German**: `CC_LANGUAGE=de` runs all of `app/e2e/run.mjs` with the window and the Rust
+side in German. `e2e/words.mjs` finds each English text's German in the window's and the Rust side's tables; texts that
+functions make come from the same functions; `node e2e/words.mjs` finds a text without German before a run does. Its
+first run found a German menu that underlined H twice (the editor's context menu, which the letter test didn't look at;
+it does now). Its pictures showed that German menus wrote the keys Ctrl and Shift, and numbers as 32,764: now
+Strg and Umschalt, as the German manual writes them, and 32.764 (`keyNames` and `digits` in the window's tables). **The pictures**: the German manual shows the German IDE, from that run, in `docs/manual/pictures/de`.
 
 **M16 German everywhere.** Done 2026-12-16. **Messages**: every text of the Rust side that reaches the person (the
 backend, the WebAssembly engine, the tool host, and the crates beneath them) is written `cc_lang::t!("English {x}")`. A
@@ -135,8 +145,8 @@ checks that both have the same placeholders: 18 tables, 754 texts. The engine is
 starts, the tool host by `--lang de`, which an older one ignores. **Help**: the manual and the hardware book in German,
 `README.de.md` beside each; Help opens the one in the IDE's language, and a test holds both to the same headings and
 pictures. **The gallery**: each example's title and line in German. Left English on purpose: MCP and DAP (for programs,
-not people), the code and comments the IDE writes into projects, the SDK's reference. Open: the 27 examples' READMEs, and the
-manual's pictures, which show the English IDE.
+not people), the code and comments the IDE writes into projects, the SDK's reference. The examples' READMEs and the
+manual's pictures followed in M17.
 
 **M15 Image editor v3.** Done 2026-12-16. **VICE's palettes**: the editors read the `.vpl` files of the VICE the IDE uses
 (27 here; its `colodore` and `pepto-pal` are ours to the byte), and photos are converted with the palette shown. **Colours

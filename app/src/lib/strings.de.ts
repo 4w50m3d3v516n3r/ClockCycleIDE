@@ -30,6 +30,12 @@ export const de: Strings = {
   cycleSum: (least: number, most: number, lines: number) =>
     `${least === most ? least : `${least}–${most}`} Takte in ${lines} ${lines === 1 ? "Zeile" : "Zeilen"}`,
   cycleTip: "Die Takte der markierten Zeilen: die wenigsten, und die meisten mit genommenen Sprüngen und Seitenwechseln.",
+  digits: { thousands: ".", point: "," },
+  keyNames: {
+    ctrl: "Strg", alt: "Alt", shift: "Umschalt", " ": "Leertaste", space: "Leertaste", cancel: "Pause", escape: "Esc", enter: "Eingabe", tab: "Tab",
+    delete: "Entf", insert: "Einfg", home: "Pos1", end: "Ende", pageup: "Bild auf", pagedown: "Bild ab", scrolllock: "Rollen",
+    backspace: "Rücktaste", arrowup: "Pfeil nach oben", arrowdown: "Pfeil nach unten", arrowleft: "Pfeil nach links", arrowright: "Pfeil nach rechts",
+  },
   name: "Name",
   nameHint: "Kleinbuchstaben, Ziffern und -. Es ist auch der Name des Programms auf der Diskette.",
   badName: "Nimm Kleinbuchstaben, Ziffern und - und beginne mit einem Buchstaben. Zum Beispiel: mein-spiel",
@@ -100,7 +106,7 @@ export const de: Strings = {
     comment: "Auswahl k&ommentieren",
     uncomment: "Kommentar der Auswahl &löschen",
     complete: "Wort vervollständige&n",
-    quickActions: "Sc&hnelle Aktionen…",
+    quickActions: "Schnelle Akt&ionen…",
 
     viewMenu: "&Ansicht",
     viewCode: "&Code",

@@ -2,7 +2,7 @@
 
 ClockCycleIDE ist dafür da, Programme für den Commodore 64 in Rust zu schreiben, mit dem C64-SDK. Dieses Handbuch beschreibt, was
 es heute gibt: Projekte, den Editor, das Erstellen, das Starten in VICE, den Debugger, die Editoren für Sprites, Karten, Bilder und
-Musik, die Beispiele, die Lektionen und was Claude mit der IDE tun kann. Die Bilder zeigen die IDE auf Englisch, bis auf eines.
+Musik, die Beispiele, die Lektionen und was Claude mit der IDE tun kann.
 
 ## Installieren
 
@@ -29,7 +29,7 @@ Darunter:
 - **Sprache**: English oder Deutsch für Menüs, Dialoge, Meldungen, Lektionen und dieses Handbuch, oder **Wie Windows**. Die IDE
   startet beim nächsten Mal darin.
 
-  ![Die IDE auf Deutsch, mit einer Lektion](pictures/german.png)
+  ![Die IDE auf Deutsch, mit einer Lektion](pictures/de/german.png)
 
 - **Kurse**: woher die Lektionen kommen (siehe [Lektionen](#lektionen)).
 
@@ -43,7 +43,7 @@ hast, etwa JiffyDOS: VICE legt dein Programm direkt in den Speicher und startet 
 2. Wähle **hello**, gib ihm einen Namen und einen Ordner und klick auf **Projekt anlegen**.
 3. Klick in der Symbolleiste auf **Starten ohne Debugging** oder drück Strg+F5. Mit F5 startet es im [Debugger](#der-debugger).
 
-![Die IDE, nachdem das Programm gestartet wurde, mit der Größe darunter](pictures/run.png)
+![Die IDE, nachdem das Programm gestartet wurde, mit der Größe darunter](pictures/de/run.png)
 
 Die IDE speichert deine Dateien, erstellt das Programm und startet es in VICE. Das erste Erstellen dauert einige Sekunden länger,
 weil auch das SDK erstellt wird. Starte es noch einmal, und es läuft im selben Fenster von VICE. Das fertige Programm liegt im Ordner
@@ -54,10 +54,10 @@ weil auch das SDK erstellt wird. Starte es noch einmal, und es läuft im selben 
 ## Beispiele
 
 **Datei > Neues Projekt** bietet auch 27 Beispiele: ganze Projekte, die so, wie sie sind, erstellt werden und laufen. Zu jedem gehört
-eine `README.md`, die sich mit ihm öffnet: warum es funktioniert, wo was im Speicher liegt, welche Funktionen des SDK es nutzt und
+eine `README.md`, die sich mit ihm öffnet, in der Sprache der IDE: warum es funktioniert, wo was im Speicher liegt, welche Funktionen des SDK es nutzt und
 was du als Nächstes probieren kannst. **Erstellen und in VICE starten** unter der Liste tut das sofort, wie Strg+F5.
 
-![Die Beispiele auf der Seite Neues Projekt](pictures/gallery.png)
+![Die Beispiele auf der Seite Neues Projekt](pictures/de/gallery.png)
 
 | Beispiele: das SDK Schritt für Schritt | Was es zeigt |
 |---|---|
@@ -104,7 +104,7 @@ und das SDK vom ersten Programm an: *C64 & SDK: Grundlagen*, *Grafik & Sprites*,
 *Rastertricks & Demo-Effekte*. **Weiter** macht dort weiter, wo du aufgehört hast. Ein Kurs listet seine Lektionen mit ihrer Zeit;
 eine Lektion, die du vorher brauchst, wird genannt, aber nichts ist gesperrt.
 
-![Eine Lektion neben ihrer Übung](pictures/lessons.png)
+![Eine Lektion neben ihrer Übung](pictures/de/lessons.png)
 
 Eine Lektion ist eine Reihe von Schritten; die Punkte oben und **Weiter** gehen durch sie hindurch. Ein Schritt erklärt, zeigt ein
 ganzes Programm, fragt etwas oder gibt eine Übung:
@@ -128,7 +128,7 @@ Claude kann Änderungen an Lektionen vorschlagen, zum Beispiel wenn sich das SDK
 ändert sich von selbst: **Hilfe > Kurse** sagt, dass Vorschläge warten, und **Ansehen** zeigt den alten und den neuen Text jeder
 Datei nebeneinander. **Annehmen** schreibt sie, **Ablehnen** wirft sie weg.
 
-![Ein Vorschlag von Claude](pictures/review.png)
+![Ein Vorschlag von Claude](pictures/de/review.png)
 
 Die Kurse kommen mit der IDE. Unter **Extras > Einrichtung** kannst du stattdessen einen eigenen Ordner wählen, zum Beispiel eine
 Kopie von ihnen, die du änderst; **Die eigenen der IDE nehmen** geht zurück.
@@ -153,7 +153,7 @@ rust-analyzer hilft dir beim Tippen mit Rust: Er ergänzt Namen, erklärt, was u
 einige Sekunden, nachdem ein Projekt geöffnet wurde. Die Statusleiste unten sagt dann **Rust-Hilfe: bereit**. Ein Klick dort
 startet ihn neu.
 
-![Eine Erklärung zu println aus dem SDK](pictures/hover.png)
+![Eine Erklärung zu println aus dem SDK](pictures/de/hover.png)
 
 F12 springt dorthin, wo ein Name herkommt, auch ins SDK. Solche Dateien sind nur zum Ansehen.
 
@@ -162,7 +162,7 @@ F12 springt dorthin, wo ein Name herkommt, auch ins SDK. Solche Dateien sind nur
 eine andere Seite). Markier Zeilen, und die Statusleiste zählt sie zusammen: die wenigsten und die meisten. **Ansicht > Taktzyklen**
 schaltet den Rand aus und ein.
 
-![Takte am Rand einer .s-Datei und ihre Summe in der Statusleiste](pictures/cycles.png)
+![Takte am Rand einer .s-Datei und ihre Summe in der Statusleiste](pictures/de/cycles.png)
 
 Die Zahl einer Zeile kommt nur aus der Zeile. Eine Adresse liegt in der Zeropage, wenn sie eine Zahl unter 256 ist, eines der
 Register von llvm-mos, mit `.zeropage` deklariert, ein Label in einem Abschnitt `.zp` oder eine Konstante, die eines davon ist. Eine
@@ -170,7 +170,7 @@ Adresse aus dem Argument eines Makros könnte beides sein: Eine solche Zeile zei
 
 ## Wenn etwas nicht stimmt
 
-![Ein Fehler im Editor und in der Fehlerliste](pictures/problem.png)
+![Ein Fehler im Editor und in der Fehlerliste](pictures/de/problem.png)
 
 Die **Fehlerliste** zeigt, was der Compiler und rust-analyzer gefunden haben. Klick auf eine Zeile, und der Editor geht dorthin.
 Lass die Maus auf einer Zeile, um die ganze Erklärung zu lesen. **Ausgabe** zeigt alles, was der Compiler gesagt hat.
@@ -182,7 +182,7 @@ Der Debugger hält dein Programm an, wo du willst, und zeigt, was in diesem Mome
 Drück F5, um das Programm zu erstellen und zu starten. Oder drück F10: Dann hält es in seiner ersten Zeile an. Während du debuggst,
 ist die Statusleiste orange.
 
-![Der Debugger in der ersten Zeile eines Programms](pictures/debugger.png)
+![Der Debugger in der ersten Zeile eines Programms](pictures/de/debugger.png)
 
 Der gelbe Pfeil steht in der Zeile, die als Nächstes kommt. Von dort aus:
 
@@ -219,7 +219,7 @@ darauf für seine Einstellungen.
 
 **Debuggen > Neuer Haltepunkt…** macht die anderen Arten:
 
-![Ein Haltepunkt an einer Zeile des Bilds](pictures/breakpoint.png)
+![Ein Haltepunkt an einer Zeile des Bilds](pictures/de/breakpoint.png)
 
 | Anhalten | Wofür |
 |---|---|
@@ -259,7 +259,7 @@ Namen, um seinen Wert zu sehen.
 Die Register des SID lassen sich nicht zurücklesen: **Chips** zeigt, was laut VICE zuletzt geschrieben wurde. **Debuggen >
 C64-Bildschirm speichern unter…** speichert das Bild, mit den Farben, die im Sprite-Editor gewählt sind, als PNG.
 
-![Der Bildschirm des C64, seine Sprites und Zeichen, während das Programm stillsteht](pictures/graphics.png)
+![Der Bildschirm des C64, seine Sprites und Zeichen, während das Programm stillsteht](pictures/de/graphics.png)
 
 Zwei Dinge im Menü **Debuggen** ändern, wie Schritte gehen. **Nur eigener Code** ist zuerst an: Schritte halten nicht im SDK an.
 **In Interrupts springen** ist zuerst aus: Ein Interrupt läuft zwischen zwei Schritten als Ganzes.
@@ -277,14 +277,14 @@ Wo die Debug-Informationen fehlen, zeigt der Debugger, was er kann: den Namen de
 Debuggen beginnt, listet **Ausgabe**, was fehlt, und **Module** sagt dasselbe und was es dich kostet. Jeder Eintrag ist ein Wunsch an
 die, die den Compiler oder das SDK machen: **Als Wünsche kopieren** legt sie in die Zwischenablage.
 
-![Was den Debug-Informationen fehlt](pictures/modules.png)
+![Was den Debug-Informationen fehlt](pictures/de/modules.png)
 
 ## Sprites
 
 **Projekt > Neue Sprites hinzufügen…** macht eine Datei für Sprites im Ordner `assets` und öffnet sie im Sprite-Editor. Eine Datei
 kann viele Sprites haben, zum Beispiel alle eines Levels.
 
-![Der Sprite-Editor](pictures/sprites.png)
+![Der Sprite-Editor](pictures/de/sprites.png)
 
 | Teil | Was du dort tust |
 |---|---|
@@ -343,7 +343,7 @@ und beweg sie mit der Maus oder den Pfeiltasten (mit Umschalt: 8 Punkte auf einm
 mehr als acht Sprites insgesamt muss das Programm einige von ihnen weiter unten auf dem Bildschirm noch einmal benutzen. Die Bühne
 ist nur ein Plan; sie kommt nicht in dein Programm.
 
-![Zu viele Sprites in einigen Zeilen](pictures/stage.png)
+![Zu viele Sprites in einigen Zeilen](pictures/de/stage.png)
 
 ### Andere Programme
 
@@ -384,7 +384,7 @@ gemacht: Du kannst ihn lesen, ändern und in Git sehen, was sich geändert hat. 
 **Projekt > Neue Karte hinzufügen…** macht eine Datei für Zeichen, Kacheln und Karten im Ordner `assets` (`world.tiles.ron`) und
 öffnet sie im Karteneditor. Alle Karten einer Datei teilen sich ihre Zeichen und Kacheln, zum Beispiel alle Level eines Spiels.
 
-![Der Karteneditor](pictures/maps.png)
+![Der Karteneditor](pictures/de/maps.png)
 
 | Teil | Was du dort tust |
 |---|---|
@@ -427,7 +427,7 @@ for coin in assets::world::LEVEL_1_COIN.iter() {
 **Karte > Scrollen vorschauen** (S) zeigt die Karte, wie der C64 sie zeigt: 38 x 24 Zeichen. Die Pfeiltasten bewegen sie, mit
 Umschalt schneller. Esc geht zurück.
 
-![So, wie der C64 es zeigt](pictures/preview.png)
+![So, wie der C64 es zeigt](pictures/de/preview.png)
 
 ### In deinem Programm
 
@@ -491,7 +491,7 @@ Dateien von CharPad.
 Bild ist in Multicolor; **Bild > In anderen Modus umwandeln…** macht es zu Hires, PETSCII, FLI, AFLI, IFLI oder einem der Modi aus
 Zeichen.
 
-![Der Bildeditor](pictures/image.png)
+![Der Bildeditor](pictures/de/image.png)
 
 | Modus | Punkte | Farben |
 |---|---|---|
@@ -505,7 +505,7 @@ Zeichen.
 | **Multicolor-Zeichen** | 160 x 200, doppelt so breit wie hoch | In jedem Feld von 4 x 8 Punkten der Hintergrund, zwei **gemeinsame Farben** und eine der ersten acht Farben. Bis zu 256 verschiedene Felder |
 | **ECM** | 320 x 200 | In jedem Feld von 8 x 8 Punkten eine Farbe auf einem von vier Hintergründen. Bis zu 64 verschiedene Felder |
 
-![Ein FLI-Bild: oben ein Verlauf, Zeilen mit blauem Hintergrund, links schraffiert der FLI-Bug](pictures/fli.png)
+![Ein FLI-Bild: oben ein Verlauf, Zeilen mit blauem Hintergrund, links schraffiert der FLI-Bug](pictures/de/fli.png)
 
 **FLI und AFLI** ändern die Farben in jeder Zeile, wo die anderen Modi sie alle 8 Zeilen ändern. Das kann der C64 nur mit einem
 Programm, das seinem Grafikchip in jeder Zeile sagt, wo die nächsten Farben sind; das SDK hat es (`c64::fx::Fli`). Es kostet etwas:
@@ -604,7 +604,7 @@ In der Datei hat jede Ebene ihren Namen und ihre Zeilen, mit `.`, wo sie keinen 
 **Bild > Bild oder Foto importieren…** nimmt ein PNG, JPG, GIF, BMP, WebP oder TGA oder ein Bild des C64 (siehe unten). Ein Foto öffnet
 sich in einem Fenster: links das Foto, rechts, was der C64 zeigt. Jede Änderung ist sofort zu sehen.
 
-![Ein Foto umwandeln](pictures/convert.png)
+![Ein Foto umwandeln](pictures/de/convert.png)
 
 | Einstellung | Was sie tut |
 |---|---|
@@ -701,7 +701,7 @@ Datei hat ein kurzes Stück für drei Stimmen, drei Instrumente und einen Sounde
 etwas zu spielen hat. Was du hörst, ist der eigene Player des C64, der auf einem emulierten 6502 mit reSID läuft: Dieselben Bytes
 spielen in deinem Programm.
 
-![Der Tracker](pictures/tracker.png)
+![Der Tracker](pictures/de/tracker.png)
 
 Eine Datei enthält **Stücke**, **Patterns**, **Instrumente** und **Soundeffekte**. Ein Stück hat eine **Orderlist** für jede der drei
 Stimmen des C64: die Patterns, die diese Stimme spielt, eines nach dem anderen. Ein Pattern ist eine Liste von **Zeilen**; im **Tempo**
@@ -788,7 +788,7 @@ Wellenformen an und aus. **Abspielen** spielt ihn, wie dein Programm es tun wird
 einen neuen; **Abwandeln** (Strg+Umschalt+M) ändert den gezeigten ein wenig, jedes Mal anders: Drück es, bis dir gefällt, was du hörst,
 Strg+Z geht zurück.
 
-![Der Designer für Soundeffekte](pictures/effects.png)
+![Der Designer für Soundeffekte](pictures/de/effects.png)
 
 Ein Effekt leiht sich seine **Stimme** von der Musik, solange er klingt, und gibt sie danach zurück. Einer, der klingt, wird nur von
 einem Effekt mit derselben oder einer höheren **Priorität** unterbrochen.
@@ -904,7 +904,7 @@ Ein C64 hat wenig Speicher. **Größe** zeigt nach jedem Erstellen:
 während das Programm läuft, die Größe nicht kennt. Wenn zwei Dinge denselben Ort brauchen, sagt sie es, und es steht in der
 **Fehlerliste**. Ein Beispiel: Das SDK hat Platz für 32 Formen von Sprites auf einmal.
 
-![Die Speicherbelegung](pictures/memory.png)
+![Die Speicherbelegung](pictures/de/memory.png)
 
 ## Deine Arbeit ist sicher
 
@@ -956,7 +956,7 @@ Wie in Visual Studio öffnet sich die Hilfe im Browser, in der Sprache der IDE.
 Alles, was die IDE kann, steht in ihren Menüs, mit der Tastenkombination daneben. Die Symbolleiste hat, was am meisten gebraucht wird;
 lass die Maus auf einer Schaltfläche, um ihren Namen zu sehen.
 
-![Das Menü Bearbeiten](pictures/menu.png)
+![Das Menü Bearbeiten](pictures/de/menu.png)
 
 | Menü | Was darin ist |
 |---|---|

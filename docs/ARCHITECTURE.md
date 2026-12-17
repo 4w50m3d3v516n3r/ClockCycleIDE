@@ -409,7 +409,7 @@ outline aren't in M9's list and wait.
 | VICE | headless, `-debugcart` and `-limitcycles`; pictures compared on a fixed frame, as the SDK does. The examples: `-limitcycles`, `-exitscreenshot`, `-seed 1`, and the WAV sound device, because without sound VICE doesn't compute the SID that a program reads |
 | Debugger | a fixed program: stop on a line, check known variable values |
 | Lessons | each lesson's programs build, each exercise's start fails its check and its solution passes, in VICE (`cc-learn/tests/courses.rs`); the MCP server as a client speaks to it (`cc-mcp/tests/protocol.rs`) |
-| UI | `app/e2e/run.mjs` drives the real window through WebView2's debugging port, with the real compiler and VICE; it also makes the screenshots for the manual |
+| UI | `app/e2e/run.mjs` drives the real window through WebView2's debugging port, with the real compiler and VICE; it also makes the screenshots for the manual. With `CC_LANGUAGE=de` all of it runs in German (`e2e/words.mjs`), and its screenshots are the German manual's |
 
 `scripts/check.ps1` does all checks, `-All` also those with VICE. CI (`.github/workflows/ci.yml`) takes the SDK's newest commit, also
 once a day, so that we notice when a change there breaks something here. One open point: VICE needs ROMs, which must not be in our

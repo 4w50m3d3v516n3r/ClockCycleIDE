@@ -2,6 +2,7 @@
 // runs only on request: scripts/check.ps1 -All
 //
 // CC_APP: the program. CC_MCP: the MCP server. CC_SDK: the SDK. CC_VICE: VICE 3.10. CC_SHOTS: a folder for pictures.
+// CC_LANGUAGE=de: in German.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
@@ -10,6 +11,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { language } from "./words.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const APP = process.env.CC_APP ?? join(root, "target/release/clockcycle-ide.exe");
@@ -18,6 +20,15 @@ const SDK = process.env.CC_SDK ?? resolve(root, "../c64power/c64-rs");
 // People choose the whole folder of VICE, not `bin` in it.
 const VICE = process.env.CC_VICE && (basename(process.env.CC_VICE) === "bin" ? dirname(process.env.CC_VICE) : process.env.CC_VICE);
 const SHOTS = process.env.CC_SHOTS;
+// CC_LANGUAGE=de: the whole test in German, the window and the Rust side. Its pictures are the German manual's.
+const GERMAN = process.env.CC_LANGUAGE === "de";
+const { tr, S } = await language(GERMAN);
+/** A pattern in the test's language. */
+const re = (en, de) => (GERMAN ? de : en);
+/** The settings' language: German in a German test, else as Windows. */
+const LANGUAGE = GERMAN ? "de" : undefined;
+/** The underlined letter of a menu or its entry: the one after `&`. */
+const letter = (label) => /&(\S)/.exec(label)[1].toLowerCase();
 const dir = mkdtempSync(join(tmpdir(), "ccide-"));
 const config = join(dir, "config");
 const projects = join(dir, "projects");
@@ -139,10 +150,11 @@ const status = (page, text, timeout = 60_000) => page.locator("#status").filter(
 let now;
 try {
   step("first start: the setup page says what is missing");
+  if (GERMAN) writeFileSync(join(config, "settings.json"), JSON.stringify({ language: "de" }));
   now = await start();
   let { page } = now;
-  await page.getByRole("heading", { name: "Setup" }).waitFor();
-  await page.getByText("Choose the folder of the C64 SDK.").waitFor();
+  await page.getByRole("heading", { name: tr("Setup") }).waitFor();
+  await page.getByText(S.sdkNone).waitFor();
   await shot(page, "1-setup"); await accessible(page, "1-setup");
 
   step("in German: the menus, the courses, the language in Setup");
@@ -172,48 +184,48 @@ try {
 
   step("settings from before: a new project");
   await crash();
-  writeFileSync(join(config, "settings.json"), JSON.stringify({ sdk: SDK, vice: VICE ?? null, projects, courses }));
+  writeFileSync(join(config, "settings.json"), JSON.stringify({ sdk: SDK, vice: VICE ?? null, projects, courses, language: LANGUAGE }));
   now = await start();
   page = now.page;
-  if (!(await page.getByRole("heading", { name: "Setup" }).isVisible())) await page.getByRole("button", { name: "Setup" }).click();
+  if (!(await page.getByRole("heading", { name: tr("Setup") }).isVisible())) await page.getByRole("button", { name: tr("Setup") }).click();
   await page.getByText(/^VICE \d+\.\d+ in /).waitFor({ timeout: 20_000 });
-  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.getByRole("button", { name: tr("Close"), exact: true }).click();
   // The courses are there before any project.
-  await menu(page, "Help", "Courses");
-  await page.getByRole("region", { name: "Lessons" }).getByText("C64 & SDK Basics").first().waitFor();
-  await menu(page, "View");
-  await page.getByRole("menubar").getByRole("menuitemcheckbox", { name: "Lessons" }).click();
-  await page.getByRole("region", { name: "Lessons" }).waitFor({ state: "detached" });
+  await menu(page, tr("Help"), tr("Courses"));
+  await page.getByRole("region", { name: tr("Lessons") }).getByText(tr("C64 & SDK Basics", "C64 & SDK: Grundlagen")).first().waitFor();
+  await menu(page, tr("View"));
+  await page.getByRole("menubar").getByRole("menuitemcheckbox", { name: tr("Lessons") }).click();
+  await page.getByRole("region", { name: tr("Lessons") }).waitFor({ state: "detached" });
   // Claude's MCP server is beside the IDE. Copying isn't tried: the clipboard belongs to the person at this PC.
-  await menu(page, "Tools", "Connect Claude");
+  await menu(page, tr("Tools"), tr("Connect Claude"));
   await page.locator("dialog").getByText(/cc-mcp\.exe/).waitFor();
-  await page.locator("dialog").getByRole("button", { name: "Close", exact: true }).click();
-  await menu(page, "File", "New Project");
+  await page.locator("dialog").getByRole("button", { name: tr("Close"), exact: true }).click();
+  await menu(page, tr("File"), tr("New Project"));
   await page.locator("label:has(input[value=hello]) img").waitFor();
   await shot(page, "2-new"); await accessible(page, "2-new");
   // The gallery: the examples in two groups, each with its picture.
-  await page.getByText("Examples: demo effects").scrollIntoViewIfNeeded();
+  await page.getByText(tr("Examples: demo effects")).scrollIntoViewIfNeeded();
   await page.locator("label:has(input[value='example:fli'])").waitFor().catch(() => {});
   assert((await page.locator("fieldset label:has(img)").count()) >= 16 + 1, "the gallery's examples");
   await shot(page, "2b-gallery");
   await page.locator("label:has(input[value=hello])").click();
   await page.locator("#project-name").fill("Bad Name");
-  assert(await page.getByRole("button", { name: "Create project" }).isDisabled());
+  assert(await page.getByRole("button", { name: tr("Create project") }).isDisabled());
   await page.locator("#project-name").fill("hello-c64");
-  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("button", { name: tr("Create project") }).click();
 
   step("one click: it is built and runs in VICE");
   const main = join(projects, "hello-c64/src/main.rs");
   await page.getByText("What is your name").waitFor();
-  await page.getByRole("toolbar").getByRole("button", { name: "Start Without Debugging" }).click();
-  await status(page, "Running in VICE", 120_000);
+  await page.getByRole("toolbar").getByRole("button", { name: tr("Start Without Debugging") }).click();
+  await status(page, tr("Running in VICE"), 120_000);
   assert(existsSync(join(projects, "hello-c64/build/hello-c64.prg")));
-  await page.getByRole("tab", { name: "Size" }).click();
-  await page.getByText("What takes the space").waitFor();
+  await page.getByRole("tab", { name: tr("Size") }).click();
+  await page.getByText(tr("What takes the space")).waitFor();
   await shot(page, "3-running"); await accessible(page, "3-running");
 
   step("rust-analyzer gets ready and knows the SDK");
-  await page.locator("#rust").filter({ hasText: "ready" }).waitFor({ timeout: 180_000 });
+  await page.locator("#rust").filter({ hasText: tr("ready") }).waitFor({ timeout: 180_000 });
   await page.locator(".view-line", { hasText: "println!" }).first().hover({ position: { x: 70, y: 8 } });
   await page.locator(".monaco-hover:visible").getByText("println").first().waitFor();
   await shot(page, "4-hover");
@@ -232,11 +244,11 @@ try {
   await type(line, '\nlet x: u8 = "no";');
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+s");
-  await page.getByRole("tab", { name: /Error List/ }).click();
+  await page.getByRole("tab", { name: new RegExp(S.problems) }).click();
   const problem = page.locator(".all button", { hasText: /mismatched types|expected u8/ }).first();
   await problem.waitFor();
   await page.keyboard.press("Control+F5");
-  await status(page, "Not built");
+  await status(page, tr("Not built"));
   await shot(page, "5-problem");
   assert.equal(await page.locator(".all button", { hasText: "mismatched types" }).count(), 1, "each problem once");
   await page.locator(".tab .close").first().click();
@@ -250,7 +262,7 @@ try {
   await page.keyboard.press("Control+Shift+k");
   await page.locator(".view-line", { hasText: '"no"' }).waitFor({ state: "detached" });
   await page.keyboard.press("Control+F5");
-  await status(page, "Running in VICE", 120_000);
+  await status(page, tr("Running in VICE"), 120_000);
   assert.equal(readFileSync(main, "utf8"), good);
 
   step("menus: every letter and every shortcut once, and no command palette");
@@ -260,19 +272,21 @@ try {
   once(await letters(bar), "menu bar");
   const keys = [];
   await editor().focus();
-  await page.keyboard.press("Alt+f");
-  for (const name of ["File", "Edit", "View", "Project", "Build", "Debug", "Tools", "Window", "Help"]) {
+  await page.keyboard.press(`Alt+${letter(S.menu.fileMenu)}`);
+  const menus = [["File", tr("File")], ["Edit", tr("Edit")], ["View", tr("View")], ["Project", tr("Project")], ["Build", tr("Build")]];
+  menus.push(["Debug", tr("Debug")], ["Tools", tr("Tools")], ["Window", tr("Window")], ["Help", tr("Help")]);
+  for (const [en, name] of menus) {
     const open = page.getByRole("menu", { name, exact: true });
     await open.waitFor();
     assert.equal(await page.getByRole("menu").count(), 1);
     assert.equal(await page.evaluate(() => document.activeElement.closest("[role=menu]")?.getAttribute("aria-label")), name);
     once(await letters(open), name);
     keys.push(...(await open.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸"));
-    if (name === "Edit") await shot(page, "9-menu");
-    if (name === "Debug") {
+    if (en === "Edit") await shot(page, "9-menu");
+    if (en === "Debug") {
       // The first entry is a submenu.
       await page.keyboard.press("ArrowRight");
-      const windows = page.getByRole("menu", { name: "Windows" });
+      const windows = page.getByRole("menu", { name: tr("Windows") });
       await windows.waitFor();
       once(await letters(windows), "Windows");
       keys.push(...(await windows.locator(".keys").allInnerTexts()).filter(Boolean));
@@ -291,8 +305,8 @@ try {
   await page.waitForTimeout(300);
   assert.equal(await page.locator(".quick-input-widget:visible").count(), 0);
   await page.locator(".view-line").first().click({ button: "right" });
-  const context = page.getByRole("menu", { name: "Editor" });
-  await context.getByRole("menuitem", { name: "Go to Definition" }).waitFor();
+  const context = page.getByRole("menu", { name: tr("Editor") });
+  await context.getByRole("menuitem", { name: tr("Go to Definition") }).waitFor();
   once(await letters(context), "context menu");
   await shot(page, "10-context");
   await page.locator("#status").click();
@@ -306,8 +320,8 @@ try {
   step("menus with the keyboard alone: go to a line, comment it, take it back");
   await editor().focus();
   await page.keyboard.press("Alt");
-  await page.keyboard.press("e");
-  await page.keyboard.press("g");
+  await page.keyboard.press(letter(S.menu.editMenu));
+  await page.keyboard.press(letter(S.menu.goToLine));
   await page.locator("dialog input").fill(String(line));
   await page.keyboard.press("Enter");
   await page.locator("dialog").waitFor({ state: "detached" });
@@ -322,22 +336,22 @@ try {
     ]),
   );
   assert.equal(clipboard, "ok", "Paste in the menu needs the clipboard");
-  await menu(page, "Edit", "Uncomment Selection");
+  await menu(page, tr("Edit"), tr("Uncomment Selection"));
   await page.locator(".view-line", { hasText: /^fn\sstart/ }).waitFor();
   await page.keyboard.press("Control+s");
   await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
   assert.equal(readFileSync(main, "utf8"), good);
 
   step("windows can be closed and come back from the menu");
-  await page.getByRole("button", { name: "Close Project Explorer" }).click();
+  await page.getByRole("button", { name: `${S.close} ${S.files}` }).click();
   await page.getByRole("tree").waitFor({ state: "detached" });
-  await menu(page, "View", "Project Explorer");
+  await menu(page, tr("View"), tr("Project Explorer"));
   await page.getByRole("tree").waitFor();
-  await page.getByRole("button", { name: "Close the lower windows" }).click();
-  await page.getByRole("tab", { name: "Output" }).waitFor({ state: "detached" });
-  await menu(page, "View", "Program Size");
-  await page.getByText("What takes the space").waitFor();
-  await page.getByRole("tab", { name: /Error List/ }).click();
+  await page.getByRole("button", { name: `${S.close} ${S.panels}` }).click();
+  await page.getByRole("tab", { name: tr("Output") }).waitFor({ state: "detached" });
+  await menu(page, tr("View"), tr("Program Size"));
+  await page.getByText(tr("What takes the space")).waitFor();
+  await page.getByRole("tab", { name: new RegExp(S.problems) }).click();
 
   step("the debugger: a breakpoint, steps, and values");
   const tools = page.getByRole("toolbar");
@@ -374,7 +388,7 @@ try {
   const lineOf = (text) => good.split("\n").findIndex((l) => l.includes(text)) + 1;
   // The first step starts the program and stops at its first line.
   await page.keyboard.press("F10");
-  await stopped("Stopped");
+  await stopped(tr("Stopped", "Angehalten"));
   await waitForLine("vic::BORDER.write(Color::Blue)");
   await shot(page, "11-debugger"); await accessible(page, "11-debugger");
   const first = await currentText();
@@ -389,30 +403,30 @@ try {
   await goTo(target);
   await page.keyboard.press("F9");
   await page.locator(".breakpoint").first().waitFor();
-  await page.getByRole("tab", { name: "Breakpoints (1)" }).click();
+  await page.getByRole("tab", { name: `${S.breakpoints} (1)` }).click();
   await page.getByText(`src/main.rs:${target}`).waitFor();
-  await page.getByRole("tab", { name: "Call Stack" }).click();
+  await page.getByRole("tab", { name: tr("Call Stack") }).click();
   await page.locator('[aria-labelledby="tab-stack"] button', { hasText: "start" }).first().waitFor();
   await page.keyboard.press("F11");
 
   step("the debugger: registers, memory, disassembly");
-  await page.getByRole("tab", { name: "Registers" }).click();
+  await page.getByRole("tab", { name: tr("Registers") }).click();
   await page.getByRole("button", { name: /^PC \$[0-9A-F]{4}/ }).waitFor();
   await page.getByRole("button", { name: /^X / }).click();
   await page.getByRole("textbox", { name: "X", exact: true }).fill("$2A");
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "X $2A" }).waitFor();
-  await page.getByRole("tab", { name: "Memory", exact: true }).click();
+  await page.getByRole("tab", { name: tr("Memory"), exact: true }).click();
   const cell = (at) => page.locator(`[data-at="${at}"]`);
   await cell(0x0400).click();
   await page.keyboard.type("08");
   await page.getByRole("button", { name: "$0400: $08" }).waitFor();
-  await page.getByRole("tab", { name: "Watch" }).click();
-  await page.getByPlaceholder("Add a variable or an expression").fill("[$0400] + X");
+  await page.getByRole("tab", { name: tr("Watch") }).click();
+  await page.getByPlaceholder(tr("Add a variable or an expression")).fill("[$0400] + X");
   await page.keyboard.press("Enter");
   await page.getByRole("treeitem").filter({ hasText: "50 ($32)" }).waitFor();
-  await menu(page, "Debug", "Windows");
-  await page.getByRole("menuitem", { name: "Disassembly" }).click();
+  await menu(page, tr("Debug"), tr("Windows"));
+  await page.getByRole("menuitem", { name: tr("Disassembly") }).click();
   await page.locator(".row.current").waitFor();
   const address = async () => Number(await page.locator(".row.current").getAttribute("data-at"));
   const before = await address();
@@ -422,25 +436,25 @@ try {
     await page.waitForTimeout(100);
   }
   await shot(page, "12-disassembly"); await accessible(page, "12-disassembly");
-  await page.getByRole("button", { name: "Close Disassembly" }).click();
+  await page.getByRole("button", { name: `${S.close} ${S.disassembly}` }).click();
 
   step("the debugger: the chips, the processor's history, the graphics, the debug information");
-  await menu(page, "Debug", "Windows");
-  await page.getByRole("menuitem", { name: "Chips" }).click();
-  await page.getByRole("cell", { name: "Border", exact: true }).waitFor();
-  await page.getByRole("tab", { name: "SID", exact: true }).click();
-  await page.getByRole("cell", { name: "Voice 1 control" }).waitFor();
+  await menu(page, tr("Debug"), tr("Windows"));
+  await page.getByRole("menuitem", { name: tr("Chips") }).click();
+  await page.getByRole("cell", { name: tr("Border"), exact: true }).waitFor();
+  await page.getByRole("tab", { name: tr("SID"), exact: true }).click();
+  await page.getByRole("cell", { name: tr("Voice 1 control", "Stimme 1 Steuerung") }).waitFor();
   await page.getByRole("tab", { name: "VIC-II", exact: true }).click();
-  await page.getByRole("tab", { name: "Instruction History" }).click();
+  await page.getByRole("tab", { name: tr("Instruction History") }).click();
   // The newest instruction is the one before the stop, and some come from the program's lines.
-  await page.getByRole("table", { name: "Instruction History" }).getByRole("button", { name: /main\.rs:\d+/ }).first().waitFor();
-  assert((await page.getByRole("table", { name: "Instruction History" }).getByRole("row").count()) > 100, "the history has its instructions");
-  await menu(page, "Debug", "Windows");
-  await page.getByRole("menuitem", { name: "Graphics" }).click();
-  await page.locator('canvas[aria-label="The C64\'s screen"]').waitFor();
-  await page.locator('canvas[aria-label="Characters"]').waitFor();
+  await page.getByRole("table", { name: tr("Instruction History") }).getByRole("button", { name: /main\.rs:\d+/ }).first().waitFor();
+  assert((await page.getByRole("table", { name: tr("Instruction History") }).getByRole("row").count()) > 100, "the history has its instructions");
+  await menu(page, tr("Debug"), tr("Windows"));
+  await page.getByRole("menuitem", { name: tr("Graphics") }).click();
+  await page.locator(`canvas[aria-label="${S.c64Screen}"]`).waitFor();
+  await page.locator(`canvas[aria-label="${S.characters}"]`).waitFor();
   // The screen is drawn: not all of it is one colour.
-  const colours = await page.locator('canvas[aria-label="The C64\'s screen"]').evaluate((c) => {
+  const colours = await page.locator(`canvas[aria-label="${S.c64Screen}"]`).evaluate((c) => {
     const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
     return new Set(Array.from({ length: d.length / 4 }, (_, i) => d[i * 4] * 65536 + d[i * 4 + 1] * 256 + d[i * 4 + 2])).size;
   });
@@ -451,41 +465,41 @@ try {
   await page.evaluate((file) => window.__TAURI_INTERNALS__.invoke("debug_save_screen", { file, palette: "colodore" }), png);
   assert.equal(readFileSync(png).subarray(1, 4).toString(), "PNG");
   await page.keyboard.press("Control+Alt+u");
-  await page.getByRole("heading", { name: "What the debug information lacks" }).waitFor();
-  await page.getByText("How calls use the stack (.debug_frame)").waitFor();
-  await page.getByRole("table", { name: "Modules" }).getByRole("row").nth(1).waitFor();
+  await page.getByRole("heading", { name: tr("What the debug information lacks") }).waitFor();
+  await page.getByText(tr("How calls use the stack (.debug_frame)")).waitFor();
+  await page.getByRole("table", { name: tr("Modules") }).getByRole("row").nth(1).waitFor();
   await shot(page, "12c-modules"); await accessible(page, "12c-modules");
-  await page.getByRole("tab", { name: "Output" }).click();
-  await page.getByText("The debug information lacks this").first().waitFor();
-  await page.getByRole("tab", { name: "Locals" }).click();
+  await page.getByRole("tab", { name: tr("Output") }).click();
+  await page.getByText(S.gapsHead.split(" (")[0]).first().waitFor();
+  await page.getByRole("tab", { name: tr("Locals") }).click();
 
   step("the debugger: it runs, pauses, and stops where the person wants");
   await page.keyboard.press("F5");
   await page.waitForTimeout(500);
-  if (!(await tools.getByRole("button", { name: "Continue" }).isEnabled())) await tools.getByRole("button", { name: "Break All" }).click();
-  await status(page, "Stopped");
-  await menu(page, "Debug", "New Breakpoint");
+  if (!(await tools.getByRole("button", { name: tr("Continue") }).isEnabled())) await tools.getByRole("button", { name: tr("Break All") }).click();
+  await status(page, tr("Stopped", "Angehalten"));
+  await menu(page, tr("Debug"), tr("New Breakpoint"));
   const form = page.locator("dialog");
-  await form.getByLabel("Stop", { exact: true }).selectOption("raster");
-  await form.getByLabel("Line of the picture").fill("120");
+  await form.getByLabel(S.stopAt, { exact: true }).selectOption("raster");
+  await form.getByLabel(tr("Line of the picture")).fill("120");
   await shot(page, "13-breakpoint"); await accessible(page, "13-breakpoint");
-  await form.getByRole("button", { name: "OK" }).click();
+  await form.getByRole("button", { name: tr("OK") }).click();
   await form.waitFor({ state: "detached" });
   await page.keyboard.press("F5");
-  await status(page, "line 120 of the picture");
-  await page.getByRole("tab", { name: "Registers" }).click();
-  await page.getByText("Line of the picture").waitFor();
-  await menu(page, "Debug", "Delete All Breakpoints");
-  await page.locator("dialog").getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("tab", { name: "Breakpoints", exact: true }).waitFor();
+  await status(page, S.breakRaster(120));
+  await page.getByRole("tab", { name: tr("Registers") }).click();
+  await page.getByText(tr("Line of the picture")).waitFor();
+  await menu(page, tr("Debug"), tr("Delete All Breakpoints"));
+  await page.locator("dialog").getByRole("button", { name: tr("Delete", "Löschen") }).click();
+  await page.getByRole("tab", { name: tr("Breakpoints"), exact: true }).waitFor();
   await page.keyboard.press("Shift+F5");
-  await page.getByRole("tab", { name: "Registers" }).waitFor({ state: "detached" });
-  await tools.getByRole("button", { name: "Start Debugging" }).waitFor();
+  await page.getByRole("tab", { name: tr("Registers") }).waitFor({ state: "detached" });
+  await tools.getByRole("button", { name: tr("Start Debugging") }).waitFor();
 
   step("the debugger: what was typed since the build moves the marks");
   await goTo(target);
   await page.keyboard.press("Control+F10");
-  await stopped("Stopped");
+  await stopped(tr("Stopped", "Angehalten"));
   const there = await currentText();
   await goTo(1);
   await page.keyboard.press("Home");
@@ -497,14 +511,14 @@ try {
   await page.keyboard.press("Control+s");
   await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
   assert.equal(readFileSync(main, "utf8"), good);
-  await menu(page, "Debug", "Detach");
-  await status(page, "Running in VICE");
-  await menu(page, "Debug", "Attach to Process…");
-  await page.getByRole("radio", { name: "In the VICE that the IDE started" }).check();
-  await page.getByRole("button", { name: "Attach", exact: true }).click();
-  await status(page, "The program runs");
+  await menu(page, tr("Debug"), tr("Detach"));
+  await status(page, tr("Running in VICE"));
+  await menu(page, tr("Debug"), tr("Attach to Process…"));
+  await page.getByRole("radio", { name: tr("In the VICE that the IDE started") }).check();
+  await page.getByRole("button", { name: tr("Attach"), exact: true }).click();
+  await status(page, tr("The program runs"));
   await page.keyboard.press("Shift+F5");
-  await tools.getByRole("button", { name: "Start Debugging" }).waitFor();
+  await tools.getByRole("button", { name: tr("Start Debugging") }).waitFor();
 
   step("undo and redo");
   await type(line, '\nlet x: u8 = "no";');
@@ -539,21 +553,21 @@ try {
   now = await start();
   page = now.page;
   await page.locator("button.recent").first().click();
-  await page.getByRole("heading", { name: "Unsaved work was found" }).waitFor();
-  await page.getByRole("button", { name: "Bring back" }).click();
+  await page.getByRole("heading", { name: tr("Unsaved work was found") }).waitFor();
+  await page.getByRole("button", { name: tr("Bring back") }).click();
   await page.getByText("// unsaved work").waitFor();
   await shot(page, "7-recovered");
 
   step("another program changes the file, too: the person decides");
   writeFileSync(main, `// from outside\n${good}`);
   await page.keyboard.press("Control+s");
-  await page.getByRole("button", { name: "Take the other one" }).click();
+  await page.getByRole("button", { name: tr("Take the other one") }).click();
   await page.getByText("// from outside").waitFor();
   assert.equal(await page.locator(".tab.active .close").innerText(), "×");
 
   step("files: new, rename");
   await page.getByRole("treeitem", { name: "main.rs" }).click();
-  await menu(page, "Project", "Add New File");
+  await menu(page, tr("Project"), tr("Add New File"));
   await page.locator("dialog input").fill("irq.s");
   await page.keyboard.press("Enter");
   await page.locator(".tab.active", { hasText: "irq.s" }).waitFor();
@@ -591,11 +605,11 @@ try {
   assert.equal(await page.locator(".cycles").count(), 8);
   await page.keyboard.press("Control+a");
   // A branch: 3 when it jumps, 4 into another page.
-  await page.locator("#cycles", { hasText: "26–30 cycles in 8 lines" }).waitFor();
+  await page.locator("#cycles", { hasText: S.cycleSum(26, 30, 8) }).waitFor();
   await shot(page, "8b-cycles");
   const cycleCounts = async (checked) => {
-    await menu(page, "View");
-    const entry = page.getByRole("menubar").getByRole("menuitemcheckbox", { name: "Cycle Counts" });
+    await menu(page, tr("View"));
+    const entry = page.getByRole("menubar").getByRole("menuitemcheckbox", { name: tr("Cycle Counts") });
     assert.equal(await entry.getAttribute("aria-checked"), String(checked));
     await entry.click();
   };
@@ -618,7 +632,7 @@ try {
   await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
   await page.getByRole("treeitem", { name: "level.rs" }).click();
   await page.locator(".tab.active", { hasText: "level.rs" }).waitFor();
-  await page.locator("#rust").filter({ hasText: "ready" }).waitFor({ timeout: 180_000 });
+  await page.locator("#rust").filter({ hasText: tr("ready") }).waitFor({ timeout: 180_000 });
   await editor().focus();
   await page.keyboard.press("Shift+Alt+f");
   await page.locator(".view-line", { hasText: /^pub\sfn\sapples\(\)\s->\su8\s\{$/ }).waitFor();
@@ -639,14 +653,14 @@ try {
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.locator(".view-line", { hasText: "set_text_color" }).locator("span", { hasText: "set_text_color" }).last().click();
   await page.keyboard.press("F12");
-  await page.locator(".tab.active", { hasText: "to look at only" }).waitFor();
+  await page.locator(".tab.active", { hasText: tr("to look at only") }).waitFor();
   await page.keyboard.type("x");
   assert.equal(await page.locator(".tab.active .close").innerText(), "×");
   await shot(page, "8-sdk");
 
   step("the sprite editor: drawing, colors, frames");
   const sheet = join(projects, "hello-c64/assets/game.sprites.ron");
-  await menu(page, "Project", "Add New Sprites");
+  await menu(page, tr("Project"), tr("Add New Sprites"));
   await page.locator("dialog input").fill("game");
   await page.keyboard.press("Enter");
   await page.locator(".tab.active", { hasText: "game.sprites.ron" }).waitFor();
@@ -654,7 +668,7 @@ try {
     assert(i < 50, "the program doesn't know the sprites");
     await page.waitForTimeout(100);
   }
-  await page.getByRole("button", { name: "+ New sprite" }).click();
+  await page.getByRole("button", { name: `+ ${S.newSprite}` }).click();
   await page.locator("dialog input").fill("space ship");
   await page.keyboard.press("Enter");
   await page.getByRole("option", { name: "SPACE_SHIP" }).waitFor();
@@ -689,15 +703,15 @@ try {
   await page.keyboard.press("Control+z");
   assert.equal(rows(await saved())[3], "..###################...");
   await look("Multicolor").check();
-  await page.getByRole("radio", { name: "Shared color 2" }).click();
-  await page.getByRole("button", { name: "Light green" }).click();
+  await page.getByRole("radio", { name: tr("Shared color 2") }).click();
+  await page.getByRole("button", { name: tr("Light green") }).click();
   await page.keyboard.press("b");
   await drag(await dot(4, 8, 12), await dot(7, 12, 12));
   let text = await saved();
   assert(text.includes("multicolor1: LightGreen") && text.includes("multicolor: true"));
   assert.equal(rows(text)[8], "....####....");
   await look("Overlay").check();
-  await page.getByRole("radio", { name: "Overlay" }).click();
+  await page.getByRole("radio", { name: tr("Overlay") }).click();
   await page.keyboard.press("e");
   await drag(await dot(2, 1), await dot(21, 19));
   await page.keyboard.press("Insert");
@@ -705,7 +719,7 @@ try {
   text = await saved();
   assert.equal(rows(text).length, 84, "two frames with an overlay each");
   assert.equal(rows(text)[21 + 1], rows(text)[63 + 2], "the second frame's overlay is one dot further down");
-  const chosenFrame = page.getByRole("listbox", { name: "Frames" }).getByRole("option", { selected: true });
+  const chosenFrame = page.getByRole("listbox", { name: tr("Frames") }).getByRole("option", { selected: true });
   await page.keyboard.press("Shift+Comma");
   assert.equal(await chosenFrame.innerText(), "1", "< moves the frame to the left");
   assert.deepEqual(rows(await saved()), [...rows(text).slice(42), ...rows(text).slice(0, 42)]);
@@ -727,11 +741,11 @@ try {
   assert.deepEqual(rows(change.text), [...rows(text).slice(0, 21), ...rows(text).slice(42, 63)]);
 
   step("the stage: too many sprites on a line");
-  await page.getByRole("toolbar", { name: "Tools for sprites" }).getByRole("button", { name: "Stage" }).click();
-  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Put SPACE_SHIP on the stage" }).click();
-  await page.getByText("8 of the C64's 8 sprites").waitFor();
-  await page.getByRole("button", { name: "Put SPACE_SHIP on the stage" }).click();
-  await page.getByText("10 sprites on the lines 20 to 40. The C64 shows 8 on a line.").waitFor();
+  await page.getByRole("toolbar", { name: tr("Tools for sprites") }).getByRole("button", { name: tr("Stage") }).click();
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: S.toStage("SPACE_SHIP") }).click();
+  await page.getByText(S.spritesNeeded(8)).waitFor();
+  await page.getByRole("button", { name: S.toStage("SPACE_SHIP") }).click();
+  await page.getByText(S.crowded(20, 40, 10)).waitFor();
   await shot(page, "16-stage"); await accessible(page, "16-stage");
   // The stage takes its size a moment after the message below it changes.
   let box = null;
@@ -744,11 +758,11 @@ try {
   // In whole pixels, as the mouse moves: else 60 dots down can become 60.9 and then 61.
   const fifth = [Math.round(box.x + (32 + 20 + 4 * 30 + 10) * scale), Math.round(box.y + (40 + 20 + 10) * scale)];
   await drag(fifth, [fifth[0], fifth[1] + Math.round(60 * scale)]);
-  await page.getByText("10 sprites, and the C64 has 8").waitFor();
+  await page.getByText(S.manySprites(10).split(":")[0]).waitFor();
   assert((await saved()).includes('(sprite: "SPACE_SHIP", x: 140, y: 80),'));
-  await page.getByRole("toolbar", { name: "Tools for sprites" }).getByRole("button", { name: "Stage" }).click();
+  await page.getByRole("toolbar", { name: tr("Tools for sprites") }).getByRole("button", { name: tr("Stage") }).click();
 
-  await page.getByRole("radio", { name: "Sprite", exact: true }).click();
+  await page.getByRole("radio", { name: tr("Sprite"), exact: true }).click();
   await paper.focus();
   await page.keyboard.press("p");
   await page.mouse.move(5, 5);
@@ -758,17 +772,17 @@ try {
 
   step("the sprite editor: its menu, its text, and a mistake in it");
   once(await letters(page.getByRole("menubar")), "menu bar with Sprite");
-  await page.getByRole("menubar").getByRole("menuitem", { name: "Sprite" }).click();
-  const own = page.getByRole("menu", { name: "Sprite", exact: true });
+  await page.getByRole("menubar").getByRole("menuitem", { name: tr("Sprite") }).click();
+  const own = page.getByRole("menu", { name: tr("Sprite"), exact: true });
   once(await letters(own), "Sprite");
   const drawing = (await own.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
-  for (const name of ["Tool", "Animation", "Shift"]) {
+  for (const [en, name] of [["Tool", tr("Tool")], ["Animation", tr("Animation")], ["Shift", tr("Shift", "Verschieben")]]) {
     await own.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
     const sub = page.getByRole("menu", { name, exact: true });
     await sub.waitFor();
     once(await letters(sub), name);
     drawing.push(...(await sub.locator(".keys").allInnerTexts()).filter(Boolean));
-    if (name === "Animation") await shot(page, "15-sprite-menu");
+    if (en === "Animation") await shot(page, "15-sprite-menu");
     await page.keyboard.press("ArrowLeft");
     await sub.waitFor({ state: "detached" });
   }
@@ -776,12 +790,12 @@ try {
   await page.keyboard.press("Escape");
   await page.keyboard.press("F7");
   await page.locator(".view-line", { hasText: "SPACE_SHIP" }).waitFor();
-  assert.equal(await page.getByRole("menubar").getByRole("menuitem", { name: "Sprite" }).count(), 0);
+  assert.equal(await page.getByRole("menubar").getByRole("menuitem", { name: tr("Sprite") }).count(), 0);
   await page.locator(".view-line", { hasText: "SPACE_SHIP" }).click();
   await page.keyboard.press("End");
   await page.keyboard.type("!");
   await page.keyboard.press("Shift+F7");
-  await page.getByText("can't be shown as sprites").waitFor();
+  await page.getByText(S.badSprites).waitFor();
   await page.keyboard.press("F7");
   await page.keyboard.press("Backspace");
   await page.keyboard.press("Shift+F7");
@@ -813,58 +827,58 @@ fn start() {
   await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.locator(".view-line", { hasText: "assets::game::SPACE_SHIP" }).waitFor();
-  await page.locator("#rust").filter({ hasText: "ready" }).waitFor({ timeout: 180_000 });
+  await page.locator("#rust").filter({ hasText: tr("ready") }).waitFor({ timeout: 180_000 });
   await page.keyboard.press("F5");
-  await status(page, "The program runs", 120_000);
+  await status(page, tr("The program runs"), 120_000);
   const places = new Set();
   // Loading takes longer when the PC has other work, too.
   const loaded = Date.now() + 60_000;
   for (let i = 0; i < 3; i++) {
     await page.waitForTimeout(1000);
-    await page.getByRole("button", { name: "Break All" }).click();
-    await status(page, "Stopped");
+    await page.getByRole("button", { name: tr("Break All") }).click();
+    await status(page, tr("Stopped", "Angehalten"));
     const all = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("debug_read", { bank: "io", first: 0xd000, count: 0x2f }));
     const io = [...new Uint8Array(all)];
     if ((io[0x15] & 3) !== 3) {
       assert(Date.now() < loaded, "the overlay and the sprite aren't shown");
       i--;
       await page.keyboard.press("F5");
-      await status(page, "The program runs");
+      await status(page, tr("The program runs"));
       continue;
     }
     assert.equal(io[0x1c] & 3, 2);
     assert.equal(io[0x26] & 15, 13, "light green, as it was chosen");
     places.add(io[2]);
     await page.keyboard.press("F5");
-    await status(page, "The program runs");
+    await status(page, tr("The program runs"));
   }
   assert(places.size > 1, "the sprite doesn't move");
 
   step("a changed sprite goes into the running program; the memory map");
   await page.locator(".tab", { hasText: "game.sprites.ron" }).locator("button").first().click();
   await page.keyboard.press("p");
-  await page.getByRole("radio", { name: "Empty" }).click();
-  await page.getByRole("radio", { name: "Shared color 2" }).click();
+  await page.getByRole("radio", { name: S.inks(true)[0] }).click();
+  await page.getByRole("radio", { name: tr("Shared color 2") }).click();
   await drag(await dot(0, 20, 12), await dot(11, 20, 12));
   await page.keyboard.press("Control+s");
-  await status(page, "1 changed shape is in the running program now");
-  await page.getByRole("button", { name: "Break All" }).click();
-  await status(page, "Stopped");
+  await status(page, S.live(1));
+  await page.getByRole("button", { name: tr("Break All") }).click();
+  await status(page, tr("Stopped", "Angehalten"));
   const seen = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("debug_read", { bank: "ram", first: 0xd000, count: 4 * 64 }));
   // Two shapes of the overlay, then two of the sprite: the last row of one of these is full now.
   assert.equal([2, 3].filter((i) => [60, 61, 62].every((b) => seen[i * 64 + b] === 255)).length, 1, JSON.stringify(seen));
-  await menu(page, "View", "Memory Map");
-  await page.getByRole("cell", { name: "Shapes of sprites" }).waitFor();
+  await menu(page, tr("View"), tr("Memory Map"));
+  await page.getByRole("cell", { name: tr("Shapes of sprites") }).waitFor();
   await page.getByText("$D000–$D0FF").waitFor();
-  await page.getByText("Everything has its place.").waitFor();
+  await page.getByText(tr("Everything has its place.")).waitFor();
   await shot(page, "17-map");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.keyboard.press("Shift+F5");
-  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+  await page.getByRole("button", { name: tr("Start Debugging") }).waitFor();
 
   step("the map editor: characters, tiles, a map and objects");
   const worldFile = join(projects, "hello-c64/assets/world.tiles.ron");
-  await menu(page, "Project", "Add New Map");
+  await menu(page, tr("Project"), tr("Add New Map"));
   await page.locator("dialog input").fill("world");
   await page.keyboard.press("Enter");
   await page.locator(".tab.active", { hasText: "world.tiles.ron" }).waitFor();
@@ -874,7 +888,7 @@ fn start() {
     return readFileSync(worldFile, "utf8");
   };
   // A character with a frame, which is solid.
-  await page.getByRole("button", { name: "+ Character" }).click();
+  await page.getByRole("button", { name: `+ ${S.character}` }).click();
   const dots = page.locator("canvas.dots");
   const dotAt = async (x, y) => {
     const r = await dots.boundingBox();
@@ -885,7 +899,7 @@ fn start() {
   let world = await savedWorld();
   assert(world.includes('(dots: ["########", "#......#", "#......#", "#......#", "#......#", "#......#", "#......#", "########"], flags: ["SOLID"]), // 01'), world);
   // A tile of four of them, brown.
-  await page.getByTitle("New Tile", { exact: true }).click();
+  await page.getByTitle(tr("New Tile"), { exact: true }).click();
   await page.locator("dialog input").fill("wall");
   await page.keyboard.press("Enter");
   const tileCanvas = page.locator("canvas.tile");
@@ -895,11 +909,11 @@ fn start() {
     return [r.x + ((x + 0.5) * r.width) / 2, r.y + ((y + 0.5) * r.height) / 2];
   };
   for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) await page.mouse.click(...(await placeAt(x, y)));
-  await page.getByRole("group", { name: "Color of the chosen block" }).getByRole("button", { name: "Brown" }).click();
+  await page.getByRole("group", { name: tr("Color of the chosen block") }).getByRole("button", { name: tr("Brown") }).click();
   world = await savedWorld();
   assert(world.includes('(name: "WALL", characters: [1, 1, 1, 1], colors: [Brown]), // 01'), world);
   // The map: wider, smaller on the screen, a floor and some pillars.
-  await page.getByLabel("Width").fill("30");
+  await page.getByLabel(tr("Width")).fill("30");
   await page.keyboard.press("Tab");
   const mapView = page.locator(".designer .level");
   await mapView.focus();
@@ -919,10 +933,10 @@ fn start() {
   assert.equal(mapRows[10], Array(30).fill("01").join(" "));
   assert.equal(mapRows[5].split(" ")[18], "01");
   // An object of a kind with a field.
-  await menu(page, "Map", "New Kind of Objects");
+  await menu(page, tr("Map"), tr("New Kind of Objects"));
   await page.locator("dialog input").fill("coin");
   await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "+ New field" }).click();
+  await page.getByRole("button", { name: `+ ${S.newField}` }).click();
   await page.locator("dialog input").fill("value");
   await page.keyboard.press("Enter");
   await mapView.focus();
@@ -933,7 +947,7 @@ fn start() {
   world = await savedWorld();
   assert(world.includes('(name: "COIN", fields: [(name: "value", type: U8)]),') && /\(kind: "COIN", x: 13\d, y: 15\d, values: \{"value": 5\}\),/.test(world), world);
   await shot(page, "18-map-editor"); await accessible(page, "18-map-editor");
-  await menu(page, "View", "Error List");
+  await menu(page, tr("View"), tr("Error List"));
   await shot(page, "18b-errors");
   // As the C64 shows it, moved to the right with the arrow keys.
   await mapView.focus();
@@ -950,12 +964,12 @@ fn start() {
   await mapView.waitFor();
   // The menu, and the keys of the map editor once.
   once(await letters(page.getByRole("menubar")), "menu bar with Map");
-  await page.getByRole("menubar").getByRole("menuitem", { name: "Map", exact: true }).click();
-  const mapMenu = page.getByRole("menu", { name: "Map", exact: true });
+  await page.getByRole("menubar").getByRole("menuitem", { name: tr("Map"), exact: true }).click();
+  const mapMenu = page.getByRole("menu", { name: tr("Map"), exact: true });
   once(await letters(mapMenu), "Map");
   const mapKeys = (await mapMenu.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
-  await mapMenu.getByRole("menuitem", { name: /^Tool/ }).click();
-  const toolMenu = page.getByRole("menu", { name: "Tool", exact: true });
+  await mapMenu.getByRole("menuitem", { name: new RegExp(`^${tr("Tool")}`) }).click();
+  const toolMenu = page.getByRole("menu", { name: tr("Tool"), exact: true });
   once(await letters(toolMenu), "Tool of the map");
   mapKeys.push(...(await toolMenu.locator(".keys").allInnerTexts()).filter(Boolean));
   await shot(page, "20-map-menu");
@@ -992,14 +1006,14 @@ fn start() {
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.locator(".view-line", { hasText: "LEVEL_1.show" }).waitFor();
   await page.keyboard.press("F5");
-  await status(page, "The program runs", 120_000);
+  await status(page, tr("The program runs"), 120_000);
   const screens = new Set();
   const read = (bank, first, count) => page.evaluate(([bank, first, count]) => window.__TAURI_INTERNALS__.invoke("debug_read", { bank, first, count }), [bank, first, count]).then((a) => [...new Uint8Array(a)]);
   const shown = Date.now() + 60_000;
   for (let i = 0; i < 3; i++) {
     await page.waitForTimeout(700);
-    await page.getByRole("button", { name: "Break All" }).click();
-    await status(page, "Stopped");
+    await page.getByRole("button", { name: tr("Break All") }).click();
+    await status(page, tr("Stopped", "Angehalten"));
     const io = await read("io", 0xd000, 0x2f);
     const screen = 0xc000 + (io[0x18] >> 4) * 0x400;
     const chars = await read("ram", screen, 1000);
@@ -1015,23 +1029,23 @@ fn start() {
       screens.add(`${io[0x16] & 7} ${chars.slice(10 * 40, 12 * 40).join(",")}`);
     }
     await page.keyboard.press("F5");
-    await status(page, "The program runs");
+    await status(page, tr("The program runs"));
   }
   assert(screens.size > 1, "the map doesn't move");
-  await menu(page, "View", "Memory Map");
-  await page.getByRole("cell", { name: "Second screen of the map, for scrolling" }).waitFor();
+  await menu(page, tr("View"), tr("Memory Map"));
+  await page.getByRole("cell", { name: tr("Second screen of the map, for scrolling") }).waitFor();
   await shot(page, "21-level-map");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.keyboard.press("Shift+F5");
-  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+  await page.getByRole("button", { name: tr("Start Debugging") }).waitFor();
 
   step("the image editor: a photo, cleaned up, converted, shown by the program");
   const pictureFile = join(projects, "hello-c64/assets/title.picture.ron");
-  await menu(page, "Project", "Add New Image");
+  await menu(page, tr("Project"), tr("Add New Image"));
   await page.locator("dialog input").fill("title");
   await page.keyboard.press("Enter");
   await page.locator(".tab.active", { hasText: "title.picture.ron" }).waitFor();
-  await page.getByText("Every field keeps to the C64's rules.").waitFor();
+  await page.getByText(tr("Every field keeps to the C64's rules.")).waitFor();
   // A photo of our own, a BMP of 200 x 150: a sky that gets lighter, a yellow sun and green hills. The file dialog would open
   // on somebody's screen: the backend gets the file.
   const photo = join(dir, "hills.bmp");
@@ -1071,7 +1085,7 @@ fn start() {
     return [r.x + ((x + 0.5) * r.width) / 160, r.y + ((y + 0.5) * r.height) / 200];
   };
   await page.keyboard.press("l");
-  await page.getByRole("group", { name: "Colors" }).getByRole("button", { name: "White", exact: true }).click();
+  await page.getByRole("group", { name: tr("Colors") }).getByRole("button", { name: tr("White"), exact: true }).click();
   await drag(await dotOf(0, 20), await dotOf(159, 20));
   const savedPicture = async () => {
     await page.keyboard.press("Control+s");
@@ -1082,27 +1096,27 @@ fn start() {
   const pictureRows = (text) => [...text.matchAll(/^ +"([0-9A-F]+)",$/gm)].map((m) => m[1]);
   assert.equal(pictureRows(pictureText)[20], "1".repeat(160), "the line");
   assert(new Set(pictureRows(pictureText).join("")).size > 4, "the photo is there");
-  await page.getByText("Every field keeps to the C64's rules.").waitFor();
+  await page.getByText(tr("Every field keeps to the C64's rules.")).waitFor();
   await shot(page, "22-image-editor"); await accessible(page, "22-image-editor");
   // In hires, with the dialog.
-  await menu(page, "Image", "Convert to Another Mode…");
+  await menu(page, tr("Image"), tr("Convert to Another Mode…"));
   const convertBox = page.locator("dialog[open]");
-  await convertBox.locator("label", { hasText: /^Mode/ }).locator("select").selectOption("hires");
-  await convertBox.locator("label", { hasText: /^Dither(?! strength)/ }).locator("select").selectOption("floydSteinberg");
-  await convertBox.getByRole("status").filter({ hasText: "On the C64" }).waitFor();
+  await convertBox.locator("label", { hasText: new RegExp(`^${S.target}`) }).locator("select").selectOption("hires");
+  await convertBox.locator("label", { hasText: new RegExp(`^${S.dither}(?!${S.strength.slice(S.dither.length)})`) }).locator("select").selectOption("floydSteinberg");
+  await convertBox.getByRole("status").filter({ hasText: tr("On the C64") }).waitFor();
   await page.waitForTimeout(300);
   await shot(page, "23-convert"); await accessible(page, "23-convert");
-  await convertBox.getByRole("button", { name: "Take it" }).click();
+  await convertBox.getByRole("button", { name: tr("Take it") }).click();
   await convertBox.waitFor({ state: "detached" });
   pictureText = await savedPicture();
   assert(pictureText.includes("mode: Hires,") && pictureRows(pictureText)[0].length === 320, "hires now");
   // The menu, and the keys of the image editor once.
   once(await letters(page.getByRole("menubar")), "menu bar with Image");
-  await page.getByRole("menubar").getByRole("menuitem", { name: "Image", exact: true }).click();
-  const imageMenu = page.getByRole("menu", { name: "Image", exact: true });
+  await page.getByRole("menubar").getByRole("menuitem", { name: tr("Image"), exact: true }).click();
+  const imageMenu = page.getByRole("menu", { name: tr("Image"), exact: true });
   once(await letters(imageMenu), "Image");
   const imageShortcuts = (await imageMenu.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
-  for (const name of ["Tool", "Mirror", "Stencil", "Brush"]) {
+  for (const name of [tr("Tool"), tr("Mirror"), tr("Stencil"), tr("Brush")]) {
     await imageMenu.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
     const sub = page.getByRole("menu", { name, exact: true });
     await sub.waitFor();
@@ -1134,61 +1148,61 @@ fn start() {
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.locator(".view-line", { hasText: "assets::title::PICTURE" }).waitFor();
   await page.keyboard.press("F5");
-  await status(page, "The program runs", 120_000);
+  await status(page, tr("The program runs"), 120_000);
   const pictureShown = Date.now() + 60_000;
   for (;;) {
     await page.waitForTimeout(700);
-    await page.getByRole("button", { name: "Break All" }).click();
-    await status(page, "Stopped");
+    await page.getByRole("button", { name: tr("Break All") }).click();
+    await status(page, tr("Stopped", "Angehalten"));
     const io = await read("io", 0xd000, 0x2f);
     const bitmap = await read("ram", 0xe000, 8000);
     const screen = await read("ram", 0xc000, 1000);
     if ((io[0x11] & 0x20) === 0 || bitmap.join() !== artBytes.slice(2, 8002).join()) {
       assert(Date.now() < pictureShown, "the picture isn't shown");
       await page.keyboard.press("F5");
-      await status(page, "The program runs");
+      await status(page, tr("The program runs"));
       continue;
     }
     assert.equal(io[0x16] & 0x10, 0, "hires");
     assert.deepEqual(screen, artBytes.slice(8002, 9002), "the colors");
     break;
   }
-  await menu(page, "View", "Memory Map");
-  await page.getByRole("cell", { name: /picture/i }).first().waitFor();
+  await menu(page, tr("View"), tr("Memory Map"));
+  await page.getByRole("cell", { name: re(/picture/i, /Bild/i) }).first().waitFor();
   await shot(page, "25-picture-map");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.keyboard.press("Shift+F5");
-  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+  await page.getByRole("button", { name: tr("Start Debugging") }).waitFor();
 
   step("the image editor: FLI with a background for each line, a gradient, a program of its own, shown by the SDK");
   await page.locator(".tab", { hasText: "title.picture.ron" }).locator("button").first().click();
-  await menu(page, "Image", "Convert to Another Mode…");
+  await menu(page, tr("Image"), tr("Convert to Another Mode…"));
   const fliBox = page.locator("dialog[open]");
-  await fliBox.locator("label", { hasText: /^Mode/ }).locator("select").selectOption("fli");
-  await fliBox.getByRole("status").filter({ hasText: "On the C64" }).waitFor();
+  await fliBox.locator("label", { hasText: new RegExp(`^${S.target}`) }).locator("select").selectOption("fli");
+  await fliBox.getByRole("status").filter({ hasText: tr("On the C64") }).waitFor();
   await page.waitForTimeout(300);
-  await fliBox.getByRole("button", { name: "Take it" }).click();
+  await fliBox.getByRole("button", { name: tr("Take it") }).click();
   await fliBox.waitFor({ state: "detached" });
   pictureText = await savedPicture();
   assert(pictureText.includes("mode: Fli,") && pictureRows(pictureText)[0].length === 160, "FLI now");
   assert.match(pictureText, /^ {4}backgrounds: "[0-9A-F]{200}",$/m, "a background for each line");
-  await page.getByText("The C64 shows the 24 dots on the left").waitFor();
+  await page.getByText(S.fliBug.split(" (")[0]).waitFor();
   // A black box at the top, then a gradient in it from black to white; then lines 50 to 60 get a blue background.
   await image.focus();
   await page.keyboard.press("b");
-  await page.getByRole("group", { name: "Colors" }).getByRole("button", { name: "Black", exact: true }).click();
+  await page.getByRole("group", { name: tr("Colors") }).getByRole("button", { name: tr("Black"), exact: true }).click();
   await drag(await dotOf(0, 0), await dotOf(159, 40));
   await page.keyboard.press("Shift+F");
-  await page.getByRole("group", { name: "Colors" }).getByRole("button", { name: "White", exact: true }).click({ button: "right" });
+  await page.getByRole("group", { name: tr("Colors") }).getByRole("button", { name: tr("White"), exact: true }).click({ button: "right" });
   await drag(await dotOf(12, 20), await dotOf(159, 20));
   await page.keyboard.press("k");
-  await page.getByRole("group", { name: "Colors" }).getByRole("button", { name: "Blue", exact: true }).click();
+  await page.getByRole("group", { name: tr("Colors") }).getByRole("button", { name: tr("Blue"), exact: true }).click();
   await drag(await dotOf(80, 50), await dotOf(80, 60));
   pictureText = await savedPicture();
   const top = pictureRows(pictureText).slice(0, 41).join("");
   assert(new Set(top).size > 4 && top.includes("1") && top.includes("0"), "the gradient");
   assert.equal(pictureText.match(/backgrounds: "([0-9A-F]+)"/)[1].slice(50, 61), "6".repeat(11), "the lines' background");
-  await page.getByText("Every field keeps to the C64's rules.").waitFor();
+  await page.getByText(tr("Every field keeps to the C64's rules.")).waitFor();
   await shot(page, "26-fli");
   // A program of its own, and the file for the SDK.
   const viewer = join(dir, "title.prg");
@@ -1215,19 +1229,19 @@ fn start() {
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.locator(".view-line", { hasText: "stack_top = 0xC000" }).waitFor();
   await page.keyboard.press("F5");
-  await status(page, "The program runs", 120_000);
+  await status(page, tr("The program runs"), 120_000);
   const fliShown = Date.now() + 60_000;
   const fliRows = pictureRows(pictureText);
   for (;;) {
     await page.waitForTimeout(700);
-    await page.getByRole("button", { name: "Break All" }).click();
-    await status(page, "Stopped");
+    await page.getByRole("button", { name: tr("Break All") }).click();
+    await status(page, tr("Stopped", "Angehalten"));
     const io = await read("io", 0xd000, 0x2f);
     const bitmap = await read("ram", 0xe000, 8000);
     if ((io[0x11] & 0x20) === 0 || bitmap.join() !== bmlBytes.slice(0x2502, 0x2502 + 8000).join()) {
       assert(Date.now() < fliShown, "the FLI picture isn't shown");
       await page.keyboard.press("F5");
-      await status(page, "The program runs");
+      await status(page, tr("The program runs"));
       continue;
     }
     assert.deepEqual(await read("ram", 0xc000, 0x2000), bmlBytes.slice(0x502, 0x2502), "the 8 screens");
@@ -1241,26 +1255,26 @@ fn start() {
     // A stop between the bitmap and the raster table (inside show()) has no colours for each line yet: look again.
     if (wrong.length > 0 && Date.now() < fliShown) {
       await page.keyboard.press("F5");
-      await status(page, "The program runs");
+      await status(page, tr("The program runs"));
       continue;
     }
     assert.equal(wrong.length, 0, `dots that differ, the first: ${JSON.stringify(wrong.slice(0, 8))}`);
     break;
   }
-  await menu(page, "View", "Memory Map");
-  await page.getByRole("cell", { name: /FLI picture/ }).first().waitFor();
+  await menu(page, tr("View"), tr("Memory Map"));
+  await page.getByRole("cell", { name: re(/FLI picture/, /FLI-Bild/) }).first().waitFor();
   await shot(page, "27-fli-map");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.keyboard.press("Shift+F5");
-  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+  await page.getByRole("button", { name: tr("Start Debugging") }).waitFor();
 
   step("the tracker: a tune and a sound effect, composed in the IDE, played by a game");
   const songFile = join(projects, "hello-c64/assets/music.song.ron");
-  await menu(page, "Project", "Add New Music");
+  await menu(page, tr("Project"), tr("Add New Music"));
   await page.locator("dialog input").fill("music");
   await page.keyboard.press("Enter");
   await page.locator(".tab.active", { hasText: "music.song.ron" }).waitFor();
-  const patterns = page.getByRole("grid", { name: "Patterns" });
+  const patterns = page.getByRole("grid", { name: tr("Patterns") });
   await patterns.focus();
   // Notes with the keys of the PC, from row 0 of voice 1: Q to T are C to G an octave above Z.
   await page.keyboard.press("Home");
@@ -1275,29 +1289,29 @@ fn start() {
   // It plays: where each voice is, and how long the player needs. The IDE is silent in this test.
   await page.keyboard.press("Home");
   await page.keyboard.press(" ");
-  const raster = page.getByText(/cycles \(.* lines\) on average/);
+  const raster = page.getByText(re(/cycles \(.* lines\) on average/, /Takte \(.* Zeilen\) im Schnitt/));
   await raster.waitFor();
   await page.locator(".cell.heard").first().waitFor();
-  const cycles = Number(/(\d+) cycles/.exec(await raster.innerText())[1]);
+  const cycles = Number(re(/(\d+) cycles/, /(\d+) Takte/).exec(await raster.innerText())[1]);
   assert(cycles > 100 && cycles < 3000, `${cycles} cycles`);
-  const sizes = /(\d+) player, (\d+) song/.exec(await page.getByText(/bytes from \$A000/).innerText()).slice(1).map(Number);
+  const sizes = re(/(\d+) player, (\d+) song/, /(\d+) Player, (\d+) Song/).exec(await page.getByText(re(/bytes from \$A000/, /Bytes ab \$A000/)).innerText()).slice(1).map(Number);
   await shot(page, "26-tracker"); await accessible(page, "26-tracker");
   await page.keyboard.press("Escape");
-  await page.getByText("When something plays").waitFor({ timeout: 5000 }).catch(() => {});
+  await page.getByText(tr("When something plays")).waitFor({ timeout: 5000 }).catch(() => {});
   // A sound effect from a preset.
-  await page.getByRole("tab", { name: "Sound effects" }).click();
-  await page.getByLabel("To begin with").selectOption("explosion");
-  await page.getByRole("button", { name: "New sound effect" }).click();
+  await page.getByRole("tab", { name: tr("Sound effects") }).click();
+  await page.getByLabel(tr("To begin with")).selectOption("explosion");
+  await page.getByRole("button", { name: tr("New sound effect") }).click();
   await page.getByRole("button", { name: "2: EXPLOSION" }).waitFor();
-  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.getByRole("button", { name: tr("Play"), exact: true }).click();
   await shot(page, "27-effects"); await accessible(page, "27-effects");
   // The menu, and the keys of the tracker once.
   once(await letters(page.getByRole("menubar")), "menu bar with Music");
-  await page.getByRole("menubar").getByRole("menuitem", { name: "Music", exact: true }).click();
-  const musicMenu = page.getByRole("menu", { name: "Music", exact: true });
+  await page.getByRole("menubar").getByRole("menuitem", { name: tr("Music"), exact: true }).click();
+  const musicMenu = page.getByRole("menu", { name: tr("Music"), exact: true });
   once(await letters(musicMenu), "Music");
   const musicShortcuts = (await musicMenu.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
-  for (const name of ["New Sound Effect", "MIDI Input"]) {
+  for (const name of [tr("New Sound Effect"), tr("MIDI Input")]) {
     await musicMenu.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
     const sub = page.getByRole("menu", { name, exact: true });
     await sub.waitFor();
@@ -1336,27 +1350,27 @@ fn start() {
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.locator(".view-line", { hasText: "assets::music::TITLE" }).waitFor();
   await page.keyboard.press("F5");
-  await status(page, "The program runs", 120_000);
+  await status(page, tr("The program runs"), 120_000);
   const musicThere = Date.now() + 60_000;
   for (;;) {
     await page.waitForTimeout(700);
-    await page.getByRole("button", { name: "Break All" }).click();
-    await status(page, "Stopped");
+    await page.getByRole("button", { name: tr("Break All") }).click();
+    await status(page, tr("Stopped", "Angehalten"));
     const ram = await read("ram", 0xa000, program.length);
     // The player's first bytes, and the song as the tracker wrote it.
     if (ram.slice(0, 9).join() !== program.slice(0, 9).join() || ram.slice(sizes[0]).join() !== program.slice(sizes[0]).join()) {
       assert(Date.now() < musicThere, "the music isn't at $A000");
       await page.keyboard.press("F5");
-      await status(page, "The program runs");
+      await status(page, tr("The program runs"));
       continue;
     }
     break;
   }
-  await menu(page, "View", "Memory Map");
-  await page.getByRole("cell", { name: /Music/ }).first().waitFor();
+  await menu(page, tr("View"), tr("Memory Map"));
+  await page.getByRole("cell", { name: re(/Music/, /Musik/) }).first().waitFor();
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.keyboard.press("Shift+F5");
-  await page.getByRole("button", { name: "Start Debugging" }).waitFor();
+  await page.getByRole("button", { name: tr("Start Debugging") }).waitFor();
 
   step("other formats: export, import, the SID player");
   // The backend, as the menu's file dialogs would call it.
@@ -1378,19 +1392,19 @@ fn start() {
   await page.getByRole("treeitem", { name: "music.sid" }).click();
   const player = page.locator(".tab.active", { hasText: "music.sid" });
   await player.waitFor();
-  await page.getByRole("button", { name: "Play Tune", exact: true }).click();
-  await page.getByRole("button", { name: "Stop", exact: true }).first().waitFor();
-  await page.getByRole("button", { name: "Analyse", exact: true }).click();
-  await page.getByRole("region", { name: "What the player does" }).waitFor({ timeout: 30_000 });
+  await page.getByRole("button", { name: tr("Play Tune"), exact: true }).click();
+  await page.getByRole("button", { name: tr("Stop", "Stopp"), exact: true }).first().waitFor();
+  await page.getByRole("button", { name: tr("Analyse"), exact: true }).click();
+  await page.getByRole("region", { name: tr("What the player does") }).waitFor({ timeout: 30_000 });
   await shot(page, "29-sid-player"); await accessible(page, "29-sid-player");
   await player.locator(".close").click();
   await player.waitFor({ state: "detached" });
   // The formats, from the tracker's menu.
   await page.locator(".tab", { hasText: "music.song.ron" }).locator("button").first().click();
-  await menu(page, "Music", "Song Formats…");
-  await page.locator("dialog").getByRole("cell", { name: "CheeseCutter 2 (.ct)" }).waitFor();
+  await menu(page, tr("Music"), tr("Song Formats…"));
+  await page.locator("dialog").getByRole("cell", { name: tr("CheeseCutter 2 (.ct)") }).waitFor();
   await shot(page, "30-song-formats");
-  await page.locator("dialog").getByRole("button", { name: "OK" }).click();
+  await page.locator("dialog").getByRole("button", { name: tr("OK") }).click();
 
   step("a build can be stopped");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
@@ -1398,29 +1412,29 @@ fn start() {
   await page.keyboard.press("Control+End");
   await page.keyboard.type("// more");
   await page.keyboard.press("Control+F5");
-  await page.getByRole("toolbar").getByRole("button", { name: "Stop" }).click();
-  await status(page, "Stopped");
+  await page.getByRole("toolbar").getByRole("button", { name: tr("Stop", "Abbrechen") }).click();
+  await status(page, S.stopped);
 
   step("lessons: a quiz, an exercise that fails its check and then passes, a change that Claude proposes");
-  await menu(page, "Help", "Courses");
-  const lessons = page.getByRole("region", { name: "Lessons" });
-  await lessons.getByRole("button", { name: "Continue: Your first program" }).click();
-  await lessons.getByRole("button", { name: "4. Which part?" }).click();
+  await menu(page, tr("Help"), tr("Courses"));
+  const lessons = page.getByRole("region", { name: tr("Lessons") });
+  await lessons.getByRole("button", { name: S.continueAt(tr("Your first program", "Dein erstes Programm")) }).click();
+  await lessons.getByRole("button", { name: tr("4. Which part?", "4. Welcher Teil?") }).click();
   await lessons.getByRole("radio").nth(0).check();
-  await lessons.getByRole("button", { name: "Answer" }).click();
-  await lessons.getByText("Not quite. Try again.").waitFor();
+  await lessons.getByRole("button", { name: tr("Answer") }).click();
+  await lessons.getByText(tr("Not quite. Try again.")).waitFor();
   await lessons.getByRole("radio").nth(1).check();
-  await lessons.getByRole("button", { name: "Answer" }).click();
-  await lessons.getByText("Right.", { exact: true }).waitFor();
-  await lessons.getByRole("button", { name: "6. Your turn" }).click();
-  await lessons.getByRole("button", { name: "Open the exercise" }).click();
+  await lessons.getByRole("button", { name: tr("Answer") }).click();
+  await lessons.getByText(tr("Right."), { exact: true }).waitFor();
+  await lessons.getByRole("button", { name: tr("6. Your turn", "6. Du bist dran") }).click();
+  await lessons.getByRole("button", { name: tr("Open the exercise") }).click();
   const exercise = join(projects, "first-program/src/main.rs");
   await page.locator(".tab.active", { hasText: "main.rs" }).waitFor();
   await page.getByRole("treeitem", { name: "lesson.toml" }).waitFor();
   // As it is, the check fails, with what is wrong and a first hint.
-  await menu(page, "Build", "Check Exercise");
-  await status(page, "not yet as the lesson asks", 240_000);
-  await lessons.getByText("The border should be red (2), but it is light blue (14).").waitFor();
+  await menu(page, tr("Build"), tr("Check Exercise"));
+  await status(page, S.failedSome(1, 1).replace(/^1 \D+ 1 /, ""), 240_000);
+  await lessons.getByText(re("The border should be red (2), but it is light blue (14).", /sollte \S+ \(2\) sein, ist aber \S+ \(14\)/i)).waitFor();
   await lessons.locator(".hints li").first().waitFor();
   await shot(page, "31-lessons"); await accessible(page, "31-lessons");
   // Corrected, as the person would do it.
@@ -1428,11 +1442,11 @@ fn start() {
   // The file in the editor is unchanged: back in the window, the IDE takes the new one.
   await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
   await page.getByText('println!("I can code");').waitFor();
-  await lessons.getByRole("button", { name: "Check", exact: true }).click();
-  await lessons.getByText("Everything is as the lesson asks. Well done!").waitFor({ timeout: 240_000 });
+  await lessons.getByRole("button", { name: tr("Check"), exact: true }).click();
+  await lessons.getByText(tr("Everything is as the lesson asks. Well done!")).waitFor({ timeout: 240_000 });
   // The first exercise that passes earns a badge.
-  await page.locator("dialog").getByText("Badge earned: First Check").waitFor();
-  await page.locator("dialog").getByRole("button", { name: "OK" }).click();
+  await page.locator("dialog").getByText(S.badgeEarned(tr("First Check", "Erster Check"))).waitFor();
+  await page.locator("dialog").getByRole("button", { name: tr("OK") }).click();
   // Claude proposes a change through the MCP server; the person sees it and accepts it.
   const lessonFile = join(courses, "basics/01-first-program.md");
   const lessonBefore = readFileSync(lessonFile, "utf8");
@@ -1454,13 +1468,13 @@ fn start() {
   });
   assert.equal(said[1].result.isError, false, said[1].result.content[0].text);
   assert.equal(readFileSync(lessonFile, "utf8"), lessonBefore, "nothing changes before somebody accepts it");
-  await lessons.getByRole("button", { name: "All courses" }).first().click();
+  await lessons.getByRole("button", { name: tr("All courses") }).first().click();
   await lessons.getByText("A plainer sentence").waitFor();
-  await lessons.getByRole("button", { name: "Review" }).click();
-  const review = page.getByRole("region", { name: "Proposed change: first-program" });
+  await lessons.getByRole("button", { name: tr("Review") }).click();
+  const review = page.getByRole("region", { name: S.reviewTitle("first-program") });
   await review.locator(".monaco-diff-editor").waitFor();
   await shot(page, "32-review"); await accessible(page, "32-review");
-  await review.getByRole("button", { name: "Accept" }).click();
+  await review.getByRole("button", { name: tr("Accept") }).click();
   await review.waitFor({ state: "detached" });
   assert.equal(readFileSync(lessonFile, "utf8"), lessonAfter);
 
@@ -1468,8 +1482,8 @@ fn start() {
   await editor().focus();
   await page.keyboard.type("// and more");
   assert.equal(now.noise.join("\n"), "");
-  await menu(page, "File", "Exit");
-  await page.locator("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await menu(page, tr("File"), tr("Exit"));
+  await page.locator("dialog").getByRole("button", { name: tr("Save"), exact: true }).click();
   for (let i = 0; !readFileSync(exercise, "utf8").includes("// and more"); i++) {
     assert(i < 50, "it wasn't saved");
     await new Promise((r) => setTimeout(r, 100));

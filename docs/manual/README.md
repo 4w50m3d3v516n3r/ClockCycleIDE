@@ -54,7 +54,8 @@ built, too. Run it again, and it starts in the same VICE window. The finished pr
 ## Examples
 
 **File > New Project** also offers 27 examples: complete projects that build and run as they are. Each comes with a `README.md`
-that opens with it: why it works, where things are in memory, which functions of the SDK it uses, and what to try next.
+that opens with it, in the IDE's language: why it works, where things are in memory, which functions of the SDK it uses, and
+what to try next.
 **Build it and start it in VICE** below the list does that at once, as Ctrl+F5 would.
 
 ![The examples in the New Project page](pictures/gallery.png)

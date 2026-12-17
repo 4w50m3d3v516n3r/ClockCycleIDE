@@ -9,7 +9,7 @@ import { fromLspRange, type LspTextEdit } from "./convert";
 import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
 import { startEngine } from "./engine";
-import { baseName, folderOf, join, thousands } from "./format";
+import { baseName, decimal, folderOf, join, thousands } from "./format";
 import { language, pathOf } from "./language.svelte";
 import { learn } from "./learn.svelte";
 import { monaco } from "./monaco";
@@ -728,7 +728,7 @@ class Ide {
         return null;
       });
       this.#fromBuild = [...this.#fromBuild, ...(this.plan?.problems ?? []).map(fromPlan)];
-      const built = t.built((b.milliseconds / 1000).toFixed(1), thousands(b.memory.limit - b.memory.end));
+      const built = t.built(decimal(b.milliseconds / 1000), thousands(b.memory.limit - b.memory.end));
       this.status = built;
       if (then === "nothing") return;
       if (then === "check") {

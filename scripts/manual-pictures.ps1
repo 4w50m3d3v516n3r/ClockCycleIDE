@@ -1,8 +1,10 @@
 # The manual's pictures are the end-to-end test's: run `scripts\check.ps1 -All` with CC_SHOTS set to a folder,
 # then this script with that folder. It copies each picture the manual shows to its place in docs\manual\pictures.
-param([Parameter(Mandatory)][string]$Shots)
+# The German manual's: `npm run e2e` in app with CC_LANGUAGE=de and CC_SHOTS, then this script with -German: to pictures\de.
+param([Parameter(Mandatory)][string]$Shots, [switch]$German)
 $ErrorActionPreference = "Stop"
 $to = Join-Path (Split-Path $PSScriptRoot) "docs\manual\pictures"
+if ($German) { $to = Join-Path $to "de"; New-Item -ItemType Directory -Force $to | Out-Null }
 
 # The test's name of a picture, and the manual's.
 $pictures = [ordered]@{

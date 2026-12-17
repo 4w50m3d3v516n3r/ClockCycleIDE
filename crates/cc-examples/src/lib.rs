@@ -1,6 +1,6 @@
 //! The example gallery: complete projects in `examples/` that open, build and run in VICE.
 //!
-//! Each example is a folder `examples/<group>/<name>/` with an `example.toml`, a `README.md`, its
+//! Each example is a folder `examples/<group>/<name>/` with an `example.toml`, a `README.md` and its German `README.de.md`, its
 //! sources and assets, and `picture.png`: what VICE shows after `test.seconds`. `tests/vice.rs`
 //! builds every example with the SDK and compares that picture dot for dot.
 //!
@@ -28,6 +28,9 @@ pub enum Error {
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
+
+/// The README in German, beside `README.md`.
+const README_DE: &str = "README.de.md";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -198,13 +201,20 @@ impl Example {
         if cc_lang::german() { &self.de.about } else { &self.about }
     }
 
-    pub fn readme(&self) -> &'static str {
-        self.file("README.md").and_then(|b| std::str::from_utf8(b).ok()).unwrap_or("")
+    /// `README.md`, or in German `README.de.md`.
+    pub fn readme_in(&self, german: bool) -> &'static str {
+        self.file(if german { README_DE } else { "README.md" }).and_then(|b| std::str::from_utf8(b).ok()).unwrap_or("")
     }
 
-    /// The paths of its files, without the gallery's own.
+    /// The README in the IDE's language.
+    pub fn readme(&self) -> &'static str {
+        self.readme_in(cc_lang::german())
+    }
+
+    /// The paths of its files, without the gallery's own. The project gets one `README.md`, in the IDE's language.
     pub fn files(&self) -> impl Iterator<Item = (&str, &'static [u8])> {
-        self.files.iter().filter(|(p, _)| p != "example.toml").map(|(p, b)| (p.as_str(), *b))
+        let readme = self.readme().as_bytes();
+        self.files.iter().filter(|(p, _)| p != "example.toml" && p != README_DE).map(move |(p, b)| (p.as_str(), if p == "README.md" { readme } else { *b }))
     }
 
     /// Puts the example into a project that `cargo c64 new` has just made.
@@ -274,15 +284,17 @@ pub fn readme_problems() -> Result<Vec<String>> {
         let source: String =
             e.files().filter(|(p, _)| p.starts_with("src/") && p.ends_with(".rs")).map(|(_, bytes)| String::from_utf8_lossy(bytes).into_owned()).collect();
         let lines: std::collections::HashSet<String> = source.lines().map(code).collect();
-        let mut rust = false;
-        for line in e.readme().lines() {
-            if line.starts_with("```") {
-                rust = line == "```rust";
-                continue;
-            }
-            let c = code(line);
-            if rust && !c.is_empty() && !c.contains("...") && !lines.contains(&c) {
-                wrong.push(format!("{}/README.md: this line isn't in the program: {c}", e.name));
+        for (german, file) in [(false, "README.md"), (true, README_DE)] {
+            let mut rust = false;
+            for line in e.readme_in(german).lines() {
+                if line.starts_with("```") {
+                    rust = line == "```rust";
+                    continue;
+                }
+                let c = code(line);
+                if rust && !c.is_empty() && !c.contains("...") && !lines.contains(&c) {
+                    wrong.push(format!("{}/{file}: this line isn't in the program: {c}", e.name));
+                }
             }
         }
     }
@@ -302,7 +314,8 @@ mod tests {
             assert!(names.insert(&e.name), "{} twice", e.name);
             assert!(cc_name(&e.name), "{}: a project's name is small letters, digits and -", e.name);
             assert!((1..=3).contains(&e.level), "{}: level", e.name);
-            assert!(e.readme().starts_with("# "), "{}: README.md begins with its title", e.name);
+            assert!(e.readme_in(false).starts_with("# "), "{}: README.md begins with its title", e.name);
+            assert!(e.readme_in(true).starts_with("# "), "{}: README.de.md begins with its title", e.name);
             assert!(e.files().any(|(p, _)| p == "src/main.rs"), "{}: src/main.rs", e.name);
             assert!(e.test.seconds > 0.5 && e.test.seconds < 60.0, "{}: seconds", e.name);
             let picture = e.picture().unwrap_or_else(|| panic!("{}: picture.png (CC_EXAMPLES_BLESS=1 in tests/vice.rs makes it)", e.name));
@@ -314,6 +327,44 @@ mod tests {
         // In the order of the gallery, and each place once.
         for w in all.windows(2) {
             assert!((w[0].group, w[0].order) < (w[1].group, w[1].order), "{} and {}", w[0].name, w[1].name);
+        }
+    }
+
+    /// The German README has the English one's headings, code and picture, and links to German READMEs.
+    #[test]
+    fn every_readme_is_translated() {
+        // Heading levels, and each code block's language and code without comments.
+        fn outline(text: &str) -> (Vec<usize>, Vec<String>, usize) {
+            let (mut headings, mut code, mut fenced) = (Vec::new(), Vec::new(), false);
+            for line in text.lines() {
+                if line.starts_with("```") {
+                    fenced = !fenced;
+                    code.push(line.to_string());
+                } else if fenced && !code.last().is_some_and(|f| f == "```text") {
+                    let c = line.split("//").next().unwrap_or("").trim();
+                    if !c.is_empty() {
+                        code.push(c.to_string());
+                    }
+                } else if !fenced && line.starts_with('#') {
+                    headings.push(line.bytes().take_while(|&b| b == b'#').count());
+                }
+            }
+            (headings, code, text.matches("](picture.png)").count())
+        }
+        for e in all().unwrap() {
+            let (en, de) = (e.readme_in(false), e.readme_in(true));
+            assert!(!de.is_empty(), "{}: README.de.md", e.name);
+            assert_eq!(outline(en), outline(de), "{}: README.de.md has README.md's headings, code and picture", e.name);
+            assert!(!de.contains("/README.md)"), "{}: README.de.md links to another example's README.de.md", e.name);
+            assert_eq!(en.matches("/README.md)").count(), de.matches("/README.de.md)").count(), "{}: the same links", e.name);
+        }
+    }
+
+    #[test]
+    fn a_project_gets_one_readme() {
+        for e in all().unwrap() {
+            let readmes: Vec<_> = e.files().filter(|(p, _)| p.starts_with("README")).collect();
+            assert_eq!(readmes, [("README.md", e.readme().as_bytes())], "{}", e.name);
         }
     }
 

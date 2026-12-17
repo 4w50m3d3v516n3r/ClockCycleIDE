@@ -1,5 +1,10 @@
-/** 12345 -> "12,345" */
-export const thousands = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ",");
+import { t } from "./strings";
+
+/** 12345 -> "12,345", in German "12.345" */
+export const thousands = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, t.digits.thousands);
+
+/** 2.25 -> "2.3" with one place, in German "2,3" */
+export const decimal = (n: number, places = 1): string => n.toFixed(places).replace(".", t.digits.point);
 
 /** 2049 -> "0801" */
 export const hex = (n: number, digits = 4): string => n.toString(16).toUpperCase().padStart(digits, "0");

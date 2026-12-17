@@ -2,6 +2,7 @@
   import PaletteSelect from "./PaletteSelect.svelte";
   import { onMount } from "svelte";
   import { spriteKeys, spriteTools } from "../lib/commands";
+  import { decimal } from "../lib/format";
   import { paint, PICTURES } from "../lib/c64";
   import { keyText, plain, strokeOf } from "../lib/menu";
   import { shared, type Point, type SpriteDesigner } from "../lib/sprites.svelte";
@@ -261,7 +262,7 @@
           <Shape sheet={d.sheet} look={d.now} frame={d.now.frames[shown]!} size={2} expand />
         </div>
         <label title={t.holdTip}>{t.hold}<input type="number" min="1" max="255" value={d.now.hold} onchange={(e) => d.look({ hold: number(e) })} /></label>
-        <p class="quiet">{t.perSecond((PICTURES / d.now.hold).toFixed(1))}</p>
+        <p class="quiet">{t.perSecond(decimal(PICTURES / d.now.hold))}</p>
         <label>{t.play}
           <select value={d.now.play} onchange={(e) => d.look({ play: e.currentTarget.value as "Loop" })}>
             {#each Object.entries(t.plays) as [id, name] (id)}<option value={id}>{name}</option>{/each}

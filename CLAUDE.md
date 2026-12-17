@@ -54,7 +54,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `app/src-tauri/tauri.release.json` | what only the installer has: `cc-mcp` as a sidecar beside the IDE. `scripts/release.ps1` uses it |
 | `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it. `lib/strings.ts` has the English texts,
 `lib/strings.de.ts` the German ones in the same shape; `main.ts` chooses the language before anything else is loaded |
-| `app/e2e/run.mjs` | drives the real window, compiler and VICE |
+| `app/e2e/run.mjs` | drives the real window, compiler and VICE. `CC_LANGUAGE=de` runs all of it in German: `words.mjs` gives each `tr("English")` its German from the window's and the Rust side's tables (`node e2e/words.mjs` checks them without a run) |
 
 ## Commands
 
@@ -64,7 +64,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `cd app; npx tauri dev` | the IDE, with changes shown at once |
 | `cd app; npx tauri build` | the installer, in `target/release/bundle/nsis` |
 | `scripts/check.ps1` | all checks that CI does on Windows |
-| `scripts/manual-pictures.ps1 -Shots <folder>` | after `check.ps1 -All` with `CC_SHOTS=<folder>`: the manual's pictures from the test's |
+| `scripts/manual-pictures.ps1 -Shots <folder> [-German]` | after `check.ps1 -All` with `CC_SHOTS=<folder>`: the manual's pictures from the test's. With `-German`, after the test with `CC_LANGUAGE=de`: the German manual's, in `pictures/de` |
 | `scripts/release.ps1 [-Thumbprint <sha1>]` | the installer with `cc-mcp`, signed with the token's certificate; then `docs/RELEASE.md` |
 | `scripts/prepare-signing-pc.ps1` | prepares and updates a PC without WSL to sign: every tool through winget, the repository, CI's tool host |
 | `scripts/check.ps1 -All` | also with the compiler and VICE (`CC_VICE`: the folder of VICE 3.10). Before every commit that touches building or running |
@@ -180,7 +180,10 @@ started, and nothing else.
   comments written into projects, MCP, DAP and test tools stay English; so does `cancelled`, which the window compares.
 - The backend learns the language in `language_set`, the engine with the question `language`, the tool host by `--lang de` from
   `cc-build` (an older tool host ignores it). In German, Help opens a book's `README.de.md`; `help.rs` checks that it has the
-  English one's headings and pictures. An example's title and line come from `[de]` in its `example.toml`.
+  English one's headings and pictures (`pictures/de/` for the manual). An example's title and line come from `[de]` in its `example.toml`,
+  its README from `README.de.md`: a new project gets one `README.md`, in the IDE's language.
+- The window writes keys with `keyText` (Strg, Umschalt in German) and numbers with `thousands` and `decimal` (32.764, 2,5):
+  never `toFixed` or a `,` of its own in what people read.
 
 ## Building C64 programs
 
@@ -208,4 +211,5 @@ the program doesn't compile at `opt-level = 0`.
 - M13 demo effects from the SDK: done, approved 2026-12-16
 - M14 music: multispeed, two SIDs, bigger tables: done, approved 2026-12-16
 - M15 image editor v3: done, approved 2026-12-16. Open: IFLI in a program needs the SDK
-- M16 German everywhere: done, approved 2026-12-17. Open: the gallery's READMEs and the manual's pictures are English
+- M16 German everywhere: done, approved 2026-12-17. The gallery's READMEs and the manual's pictures came in M17
+- M17 German gallery and pictures: done, approved 2026-12-17

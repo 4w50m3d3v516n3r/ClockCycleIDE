@@ -30,6 +30,14 @@ const en = {
   cycleSum: (least: number, most: number, lines: number) =>
     `${least === most ? least : `${least}–${most}`} cycles in ${lines} ${lines === 1 ? "line" : "lines"}`,
   cycleTip: "The cycles of the selected lines: the fewest, and the most with branches taken and pages crossed.",
+  /** How numbers are written: 12,345 and 2.5. */
+  digits: { thousands: ",", point: "." },
+  /** The keys' names in menus and tips, as the keyboard writes them. Others are the key itself: F5, K, +. */
+  keyNames: {
+    ctrl: "Ctrl", alt: "Alt", shift: "Shift", " ": "Space", space: "Space", cancel: "Break", escape: "Esc", enter: "Enter", tab: "Tab",
+    delete: "Delete", insert: "Insert", home: "Home", end: "End", pageup: "PgUp", pagedown: "PgDn", scrolllock: "Scroll Lock",
+    backspace: "Backspace", arrowup: "Up", arrowdown: "Down", arrowleft: "Left", arrowright: "Right",
+  },
   name: "Name",
   nameHint: "Small letters, digits and -. It is also the program's name on the disk.",
   badName: "Use small letters, digits and -, and begin with a letter. For example: my-game",
