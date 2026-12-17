@@ -73,7 +73,7 @@ struct Reader<'a> {
 
 impl Reader<'_> {
     fn take(&mut self, n: usize) -> Result<&[u8], String> {
-        let b = self.bytes.get(self.at..self.at + n).ok_or("the file ends too early")?;
+        let b = self.bytes.get(self.at..self.at + n).ok_or_else(|| cc_lang::t!("the file ends too early"))?;
         self.at += n;
         Ok(b)
     }
@@ -98,13 +98,13 @@ impl GtSong {
             b"GTS5" => 5,
             b"GTS4" => 4,
             b"GTS3" => 3,
-            b"GTS2" | b"GTS!" => return Err("this song comes from GoatTracker 2.0 or older: load and save it in a newer GoatTracker first".into()),
-            _ => return Err("this isn't a GoatTracker 2 song: it doesn't begin with GTS".into()),
+            b"GTS2" | b"GTS!" => return Err(cc_lang::t!("this song comes from GoatTracker 2.0 or older: load and save it in a newer GoatTracker first")),
+            _ => return Err(cc_lang::t!("this isn't a GoatTracker 2 song: it doesn't begin with GTS")),
         };
         let mut s = GtSong { name: r.text(32)?, author: r.text(32)?, copyright: r.text(32)?, ..GtSong::default() };
         let songs = r.byte()? as usize;
         if songs == 0 || songs > SONGS {
-            return Err(format!("{songs} tunes: GoatTracker has 1 to {SONGS}"));
+            return Err(cc_lang::t!("{songs} tunes: GoatTracker has 1 to {SONGS}"));
         }
         for _ in 0..songs {
             let mut voices: [GtOrders; 3] = Default::default();
@@ -113,7 +113,7 @@ impl GtSong {
                 let length = r.byte()? as usize;
                 let list = r.take(length + 1)?;
                 if length == 0 || list[length - 1] != 0xFF {
-                    return Err("an orderlist doesn't end with RST".into());
+                    return Err(cc_lang::t!("an orderlist doesn't end with RST"));
                 }
                 *v = GtOrders { entries: list[..length - 1].to_vec(), restart: list[length] };
             }
@@ -121,7 +121,7 @@ impl GtSong {
         }
         let instruments = r.byte()? as usize;
         if instruments > 63 {
-            return Err(format!("{instruments} instruments: GoatTracker has up to 63"));
+            return Err(cc_lang::t!("{instruments} instruments: GoatTracker has up to 63"));
         }
         for _ in 0..instruments {
             let b = r.take(9)?.to_vec();
@@ -164,14 +164,14 @@ impl GtSong {
         }
         let patterns = r.byte()? as usize;
         if patterns > PATTERNS {
-            return Err(format!("{patterns} patterns: GoatTracker has up to {PATTERNS}"));
+            return Err(cc_lang::t!("{patterns} patterns: GoatTracker has up to {PATTERNS}"));
         }
         for p in 0..patterns {
             let rows = r.byte()? as usize;
             let b = r.take(rows * 4)?;
             let mut list: Vec<[u8; 4]> = b.chunks(4).map(|c| [c[0], c[1], c[2], c[3]]).collect();
             if list.pop().map(|r| r[0]) != Some(0xFF) {
-                return Err(format!("pattern {p:02X} doesn't end with its end mark"));
+                return Err(cc_lang::t!("pattern {p:02X} doesn't end with its end mark"));
             }
             s.patterns.push(list);
         }
@@ -222,7 +222,7 @@ impl Report {
         *self.0.entry(what.into()).or_default() += 1;
     }
     pub(crate) fn lines(self) -> Vec<String> {
-        self.0.into_iter().map(|(what, n)| if n == 1 { what } else { format!("{what} ({n} times)") }).collect()
+        self.0.into_iter().map(|(what, n)| if n == 1 { what } else { cc_lang::t!("{what} ({n} times)") }).collect()
     }
 }
 
@@ -315,7 +315,7 @@ fn trace<S>(
         }
         row += used;
         if steps.len() > 200 {
-            report.note(format!("a {what} table that is too long was cut"));
+            report.note(cc_lang::t!("a {what} that is too long was cut"));
             break;
         }
     }
@@ -328,7 +328,7 @@ fn wave_program(table: &(Vec<u8>, Vec<u8>), start: u8, report: &mut Report) -> V
         table,
         start,
         report,
-        "wave",
+        &cc_lang::t!("wave table"),
         |l, r, _, report| {
             let pitch = match r {
                 0x80 => Pitch::Keep,
@@ -337,7 +337,7 @@ fn wave_program(table: &(Vec<u8>, Vec<u8>), start: u8, report: &mut Report) -> V
                 0x81..=0xDF => Pitch::Absolute(r & 0x7F),
                 _ => {
                     // Above B-7 GoatTracker's table has 0: the oscillator stands still.
-                    report.note("pitches above B-7, which are silent in GoatTracker, became C#0");
+                    report.note(cc_lang::t!("pitches above B-7, which are silent in GoatTracker, became C#0"));
                     Pitch::Absolute(1)
                 }
             };
@@ -346,12 +346,12 @@ fn wave_program(table: &(Vec<u8>, Vec<u8>), start: u8, report: &mut Report) -> V
                 0x01..=0x0F => vec![WaveStep::Wait { frames: l, pitch }],
                 0x10..=0xDF => vec![WaveStep::Step { wave: Some(l), pitch }],
                 0xE0 => {
-                    report.note("waveform 00 in a wave table became 08, the test bit");
+                    report.note(cc_lang::t!("waveform 00 in a wave table became 08, the test bit"));
                     vec![WaveStep::Step { wave: Some(0x08), pitch }]
                 }
                 0xE1..=0xEF => vec![WaveStep::Step { wave: Some(l & 0x0F), pitch }],
                 _ => {
-                    report.note(format!("command {:X} in a wave table was left out", l & 0x0F));
+                    report.note(cc_lang::t!("command {:X} in a wave table was left out", l & 0x0F));
                     vec![WaveStep::Step { wave: None, pitch: Pitch::Keep }]
                 }
             };
@@ -370,7 +370,7 @@ fn pulse_program(table: &(Vec<u8>, Vec<u8>), start: u8, report: &mut Report) -> 
         table,
         start,
         report,
-        "pulse",
+        &cc_lang::t!("pulse table"),
         |l, r, _, _| match l {
             // A step of 0 frames never ends: the program stays there.
             0 => (vec![], 0),
@@ -391,7 +391,7 @@ fn filter_program(table: &(Vec<u8>, Vec<u8>), start: u8, report: &mut Report) ->
         table,
         start,
         report,
-        "filter",
+        &cc_lang::t!("filter table"),
         |l, r, next, report| match l {
             0x00 => {
                 cutoff = r;
@@ -403,7 +403,7 @@ fn filter_program(table: &(Vec<u8>, Vec<u8>), start: u8, report: &mut Report) ->
                 let (c, used) = match next {
                     Some((0x00, c)) => (c, 2),
                     _ => {
-                        report.note("filter settings without a cutoff keep the last one known");
+                        report.note(cc_lang::t!("filter settings without a cutoff keep the last one known"));
                         (cutoff, 1)
                     }
                 };
@@ -492,13 +492,13 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         } else {
             x.gate = (i.gate & 0x3F).min(15);
             if i.gate & 0x3F > 15 {
-                report.note("gate timers over 15 frames became 15");
+                report.note(cc_lang::t!("gate timers over 15 frames became 15"));
             }
             x.hard_restart = i.gate & 0x80 == 0;
         }
         x.first_wave = match i.first_wave {
             0 | 0xFE => {
-                report.note("first frames that leave the gate alone or switch it off now switch it on");
+                report.note(cc_lang::t!("first frames that leave the gate alone or switch it off now switch it on"));
                 0xFF
             }
             w => w,
@@ -542,7 +542,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
             continue;
         }
         if ours.len() >= cc_assets::song::INSTRUMENTS {
-            report.note(format!("{c:X}XY: no room for more instruments, the table's pointer was left out"));
+            report.note(cc_lang::t!("{c:X}XY: no room for more instruments, the table's pointer was left out"));
             continue;
         }
         ours.push(x);
@@ -562,13 +562,13 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 KEY_OFF => Note::Off,
                 KEY_ON => Note::Gate,
                 FIRST_NOTE..=LAST_NOTE => Note::On(n - FIRST_NOTE),
-                _ => return Err(format!("pattern {p:02X}, row {r:02X}: the note {n:02X} is unknown")),
+                _ => return Err(cc_lang::t!("pattern {p:02X}, row {r:02X}: the note {n:02X} is unknown")),
             };
             if ins > 63 {
-                return Err(format!("pattern {p:02X}, row {r:02X}: there is no instrument {ins:02X}"));
+                return Err(cc_lang::t!("pattern {p:02X}, row {r:02X}: there is no instrument {ins:02X}"));
             }
             let instrument = if ins as usize > real {
-                report.note("rows with an instrument that is empty lost it");
+                report.note(cc_lang::t!("rows with an instrument that is empty lost it"));
                 0
             } else {
                 ins
@@ -586,14 +586,14 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 4 => vibrato(value, here).map(|(s, d)| (4, s.min(15) << 4 | d)),
                 c @ (5..=7) => Some((c, value)),
                 c @ (8..=10) if value == 0 => {
-                    nearly(&format!("{c:X}00, which stops a table, was left out"));
+                    nearly(&cc_lang::t!("{c:X}00, which stops a table, was left out"));
                     None
                 }
                 9 if let Some(w) = width(value, &mut Report::default()) => Some((8, w)),
                 c @ (8..=10) => match helpers.get(&(c, value)) {
                     Some(&i) => Some((13, i)),
                     None => {
-                        nearly(&format!("{c:X}XY, a table's pointer, was left out"));
+                        nearly(&cc_lang::t!("{c:X}XY, a table's pointer, was left out"));
                         None
                     }
                 },
@@ -606,7 +606,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 14 => match speed(value) {
                     Some((a @ 1..=16, b @ 1..=16)) => Some((14, (a & 15) << 4 | b & 15)),
                     _ => {
-                        nearly("EXY: funktempo with rows of more than 16 frames was left out");
+                        nearly(&cc_lang::t!("EXY: funktempo with rows of more than 16 frames was left out"));
                         None
                     }
                 },
@@ -641,7 +641,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         patterns.push(out);
     }
     if patterns.len() > cc_assets::song::PATTERNS {
-        return Err(format!("the song has {} patterns; ours can have {}", patterns.len(), cc_assets::song::PATTERNS));
+        return Err(cc_lang::t!("the song has {} patterns; ours can have {}", patterns.len(), cc_assets::song::PATTERNS));
     }
     if patterns.is_empty() {
         patterns.push(vec![Row::default()]);
@@ -661,7 +661,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 match e {
                     0x00..=0xCF => {
                         if e as usize >= patterns.len() {
-                            return Err(format!("tune {}, voice {}: there is no pattern {e:02X}", n + 1, v + 1));
+                            return Err(cc_lang::t!("tune {}, voice {}: there is no pattern {e:02X}", n + 1, v + 1));
                         }
                         for _ in 0..repeat {
                             list.push(Order::Pattern(e));
@@ -677,7 +677,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
             }
             if !list.iter().any(|o| matches!(o, Order::Pattern(_))) {
                 list.insert(0, Order::Pattern(0));
-                report.note("an empty orderlist got pattern 00");
+                report.note(cc_lang::t!("an empty orderlist got pattern 00"));
             }
             let back = at.get(o.restart as usize).copied().unwrap_or(0);
             let back = if list[back..].iter().any(|o| matches!(o, Order::Pattern(_))) { back } else { 0 };
@@ -705,7 +705,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
     };
     // What our player can't hold comes out here, with the reason.
     let text = song.write();
-    let song = Song::read(&text).map_err(|p| format!("the song doesn't fit into ours: {}", p.text))?;
+    let song = Song::read(&text).map_err(|p| cc_lang::t!("the song doesn't fit into ours: {}", p.text))?;
     Ok(Imported { song, report: report.lines() })
 }
 
@@ -735,13 +735,13 @@ fn gt_pitch(pitch: Pitch, report: &mut Report) -> u8 {
         Pitch::Keep => 0x80,
         Pitch::Relative(x) if x < 0 => {
             if x < -32 {
-                report.note("wave steps more than 32 semitones down became -32");
+                report.note(cc_lang::t!("wave steps more than 32 semitones down became -32"));
             }
             (x.max(-32) as u8) & 0x7F
         }
         Pitch::Relative(x) => {
             if x > 0x5F {
-                report.note("wave steps more than 95 semitones up became 95");
+                report.note(cc_lang::t!("wave steps more than 95 semitones up became 95"));
             }
             x.min(0x5F) as u8
         }
@@ -759,19 +759,19 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
         ..GtSong::default()
     };
     if song.tunes.len() > SONGS {
-        return Err(format!("GoatTracker has up to {SONGS} tunes"));
+        return Err(cc_lang::t!("GoatTracker has up to {SONGS} tunes"));
     }
     if song.hard_restart != (0x0F, 0x00) {
-        report.note("GoatTracker's hard restart is 0F00, set where it packs the song");
+        report.note(cc_lang::t!("GoatTracker's hard restart is 0F00, set where it packs the song"));
     }
     if !song.effects.is_empty() {
-        report.note("sound effects stay here: GoatTracker has its own");
+        report.note(cc_lang::t!("sound effects stay here: GoatTracker has its own"));
     }
     if song.second_sid.is_some() {
-        report.note("GoatTracker has one SID: voices 4 to 6 were left out");
+        report.note(cc_lang::t!("GoatTracker has one SID: voices 4 to 6 were left out"));
     }
     if song.speed > 1 {
-        report.note(format!("GoatTracker's files don't say how fast a song plays: choose {} times when it packs the song", song.speed));
+        report.note(cc_lang::t!("GoatTracker's files don't say how fast a song plays: choose {} times when it packs the song", song.speed));
     }
     let mut speeds: Vec<(u8, u8)> = vec![];
     let speed_index = |entry: (u8, u8), speeds: &mut Vec<(u8, u8)>| -> Result<u8, String> {
@@ -779,7 +779,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
             return Ok(i as u8 + 1);
         }
         if speeds.len() >= TABLE {
-            return Err("the speed table would have more than 255 entries".into());
+            return Err(cc_lang::t!("the speed table would have more than 255 entries"));
         }
         speeds.push(entry);
         Ok(speeds.len() as u8)
@@ -811,7 +811,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
             // An instrument that only command D starts plays no notes.
             0 if !counts.contains_key(&(n as u8 + 1)) => 0x09,
             0 => {
-                report.note("instruments without a first frame begin with 09, the test bit, a frame before their wave table");
+                report.note(cc_lang::t!("instruments without a first frame begin with 09, the test bit, a frame before their wave table"));
                 0x09
             }
             w => w,
@@ -830,7 +830,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
                                 Some(w @ 0x10..=0xDF) => w,
                                 Some(w @ 0x00..=0x0F) => 0xE0 | w,
                                 Some(w) => {
-                                    report.note(format!("waveform {w:02X} can't be in GoatTracker's wave table: it became {:02X}", w & 0xDF));
+                                    report.note(cc_lang::t!("waveform {w:02X} can't be in GoatTracker's wave table: it became {:02X}", w & 0xDF));
                                     w & 0xDF
                                 }
                             };
@@ -901,7 +901,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
     let mut silent = None;
     for (p, rows) in song.patterns.iter().enumerate() {
         if rows.len() > ROWS {
-            return Err(format!("pattern {p:02X} has {} rows; GoatTracker has up to {ROWS}", rows.len()));
+            return Err(cc_lang::t!("pattern {p:02X} has {} rows; GoatTracker has up to {ROWS}", rows.len()));
         }
         let mut out = vec![];
         let mut note = MIDDLE;
@@ -915,7 +915,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
                     note = x;
                     FIRST_NOTE + x
                 }
-                Note::On(_) => return Err(format!("pattern {p:02X}: GoatTracker's highest note is G#7")),
+                Note::On(_) => return Err(cc_lang::t!("pattern {p:02X}: GoatTracker's highest note is G#7")),
             };
             if matches!(r.note, Note::On(_)) && r.command.map(|c| c.0) != Some(3) {
                 active = None;
@@ -949,7 +949,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
                         None => {
                             let (left, right) = &mut tables[PULSE];
                             if left.len() + 2 > TABLE {
-                                return Err("the pulse table would have more than 255 entries".into());
+                                return Err(cc_lang::t!("the pulse table would have more than 255 entries"));
                             }
                             left.extend([0x80 | (width >> 8) as u8, 0xFF]);
                             right.extend([width as u8, 0]);
@@ -963,7 +963,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
                 Some((9, v)) => [12, v],
                 Some((10, v)) => [11, v],
                 Some((11, _)) => {
-                    report.note("command B, the filter's type alone, has no counterpart in GoatTracker and was left out");
+                    report.note(cc_lang::t!("command B, the filter's type alone, has no counterpart in GoatTracker and was left out"));
                     [0, 0]
                 }
                 Some((12, v)) => [13, v & 15],
@@ -974,7 +974,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
                         match (have.next(), have.next()) {
                             (Some(&(_, c, at)), more) => {
                                 if more.is_some() {
-                                    report.note("command D with more than one program became GoatTracker's 8XY, 9XY or AXY for the first");
+                                    report.note(cc_lang::t!("command D with more than one program became GoatTracker's 8XY, 9XY or AXY for the first"));
                                 }
                                 [c, at]
                             }
@@ -990,7 +990,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
                 }
                 Some((15, v)) if v & 0x7F == 0 || v & 0x7F >= 3 => [15, v],
                 Some((15, v)) => {
-                    report.note("tempos 1 and 2 became 3, GoatTracker's fastest");
+                    report.note(cc_lang::t!("tempos 1 and 2 became 3, GoatTracker's fastest"));
                     [15, v & 0x80 | 3]
                 }
                 Some(_) => [0, 0],
@@ -1003,7 +1003,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
     // Orderlists. "end" has no counterpart: the voice loops over a silent pattern.
     for (n, t) in song.tunes.iter().enumerate() {
         if t.tempo != 6 && n == 0 {
-            report.note("a tempo other than 6 is in instrument 63, as GoatTracker reads it");
+            report.note(cc_lang::t!("a tempo other than 6 is in instrument 63, as GoatTracker reads it"));
         }
         let mut voices: [GtOrders; 3] = Default::default();
         for (v, list) in t.voices.iter().take(3).enumerate() {
@@ -1015,7 +1015,7 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
                 match *o {
                     Order::Pattern(p) => entries.push(p),
                     Order::Transpose(x) if (-15..=14).contains(&x) => entries.push((0xF0 + x as i16) as u8),
-                    Order::Transpose(_) => return Err(format!("{}, voice {}: GoatTracker transposes by -15 to +14", t.name, v + 1)),
+                    Order::Transpose(_) => return Err(cc_lang::t!("{}, voice {}: GoatTracker transposes by -15 to +14", t.name, v + 1)),
                     Order::Loop(to) => restart = at[to] as u8,
                     Order::End => {
                         let s = *silent.get_or_insert_with(|| {
@@ -1024,17 +1024,17 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
                         });
                         restart = entries.len() as u8;
                         entries.push(s);
-                        report.note("\"end\" became a loop over a silent pattern");
+                        report.note(cc_lang::t!("\"end\" became a loop over a silent pattern"));
                     }
                 }
             }
             // GoatTracker wants a pattern last.
             while entries.last().is_some_and(|e| *e >= 0xD0) {
                 entries.pop();
-                report.note("a transpose at the end of an orderlist was left out");
+                report.note(cc_lang::t!("a transpose at the end of an orderlist was left out"));
             }
             if entries.len() > 254 {
-                return Err(format!("{}, voice {}: GoatTracker's orderlists have up to 254 entries", t.name, v + 1));
+                return Err(cc_lang::t!("{}, voice {}: GoatTracker's orderlists have up to 254 entries", t.name, v + 1));
             }
             let last = entries.len().saturating_sub(1) as u8;
             voices[v] = GtOrders { entries, restart: restart.min(last) };
@@ -1042,22 +1042,22 @@ pub fn export(song: &Song) -> Result<(Vec<u8>, Vec<String>), String> {
         g.orders.push(voices);
     }
     if g.patterns.len() > PATTERNS {
-        return Err(format!("GoatTracker has up to {PATTERNS} patterns"));
+        return Err(cc_lang::t!("GoatTracker has up to {PATTERNS} patterns"));
     }
     // The tempo: instrument 63's attack/decay.
     let tempo = song.tunes[0].tempo;
     if tempo != 6 {
         if g.instruments.len() == 63 {
-            report.note("the tempo didn't fit: all 63 instruments are used");
+            report.note(cc_lang::t!("the tempo didn't fit: all 63 instruments are used"));
         } else {
             g.instruments.resize(62, GtInstrument::default());
             g.instruments.push(GtInstrument { ad: tempo.max(2), ..GtInstrument::default() });
         }
     }
     g.tables[SPEED] = (speeds.iter().map(|s| s.0).collect(), speeds.iter().map(|s| s.1).collect());
-    for (t, what) in [(WAVE, "wave"), (PULSE, "pulse"), (FILTER, "filter")] {
+    for (t, what) in [(WAVE, cc_lang::t!("wave tables")), (PULSE, cc_lang::t!("pulse tables")), (FILTER, cc_lang::t!("filter tables"))] {
         if g.tables[t].0.len() > TABLE {
-            return Err(format!("the instruments' {what} tables have more than {TABLE} rows together"));
+            return Err(cc_lang::t!("the instruments' {what} have more than {TABLE} rows together"));
         }
     }
     Ok((g.write(), report.lines()))

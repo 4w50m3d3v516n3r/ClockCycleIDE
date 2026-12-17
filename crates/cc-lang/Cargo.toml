@@ -1,0 +1,18 @@
+[package]
+name = "cc-lang"
+description = "The IDE's messages in English and German: t! and s! take the German from the crate's de.toml when it is compiled"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cc-lang-macros = { path = "../cc-lang-macros" }
+serde.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

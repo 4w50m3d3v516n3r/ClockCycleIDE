@@ -19,11 +19,11 @@ include!(concat!(env!("OUT_DIR"), "/files.rs"));
 pub enum Error {
     #[error("{0}: {1}")]
     Setting(String, String),
-    #[error("there is no example \"{0}\"")]
+    #[error("{}", cc_lang::t!("there is no example \"{0}\"", .0))]
     Unknown(String),
     #[error("{0}: {1}")]
     Io(String, std::io::Error),
-    #[error("the SDK's Cargo.toml has no line disk-name = \"...\" any more")]
+    #[error("{}", cc_lang::t!("the SDK's Cargo.toml has no line disk-name = \"...\" any more"))]
     NoDiskName,
 }
 
@@ -91,6 +91,15 @@ struct Settings {
     #[serde(default)]
     small: bool,
     test: Test,
+    /// The title and the line about it in German.
+    de: German,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct German {
+    pub title: String,
+    pub about: String,
 }
 
 #[derive(Clone, Debug)]
@@ -100,6 +109,8 @@ pub struct Example {
     pub group: Group,
     pub title: String,
     pub about: String,
+    /// `title` and `about` in German.
+    pub de: German,
     pub order: u32,
     /// 1 easy, 2 harder, 3 for those who know the C64 well.
     pub level: u8,
@@ -129,6 +140,7 @@ pub fn all() -> Result<Vec<Example>> {
                 group,
                 title: s.title,
                 about: s.about,
+                de: s.de,
                 order: s.order,
                 level: s.level,
                 disk: s.disk.is_some(),
@@ -174,6 +186,16 @@ impl Example {
             .iter()
             .filter(|(p, _)| p.ends_with(cc_assets::generate::SONG))
             .find_map(|(_, b)| cc_assets::song::Song::read(std::str::from_utf8(b).ok()?).ok()?.second_sid)
+    }
+
+    /// The title in the IDE's language.
+    pub fn title_shown(&self) -> &str {
+        if cc_lang::german() { &self.de.title } else { &self.title }
+    }
+
+    /// The line about it in the IDE's language.
+    pub fn about_shown(&self) -> &str {
+        if cc_lang::german() { &self.de.about } else { &self.about }
     }
 
     pub fn readme(&self) -> &'static str {

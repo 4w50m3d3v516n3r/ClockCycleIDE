@@ -1,0 +1,19 @@
+[package]
+name = "cc-lang-macros"
+description = "t! and s! for cc-lang"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = "1"
+quote = "1"
+syn = "2"
+toml.workspace = true
+
+[lints]
+workspace = true

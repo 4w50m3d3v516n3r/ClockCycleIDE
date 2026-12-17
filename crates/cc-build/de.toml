@@ -1,0 +1,7 @@
+"cannot start the Linux side of the IDE: {0}" = "die Linux-Seite der IDE startet nicht: {0}"
+"the Linux side of the IDE ended without an answer" = "die Linux-Seite der IDE hat ohne Antwort geendet"
+"the Linux side of the IDE has another version (it speaks {}, the IDE {}): install the IDE again" = "die Linux-Seite der IDE hat eine andere Version (sie spricht {}, die IDE {}): Installiere die IDE neu"
+"there is a mistake in the files in `assets`" = "in den Dateien in `assets` ist ein Fehler"
+"the Linux side of the IDE gave a strange answer: {o:?}" = "die Linux-Seite der IDE hat seltsam geantwortet: {o:?}"
+"this Linux is too old for the compiler: it needs Ubuntu 24.04 or newer, or another Linux from 2024 on (glibc 2.39)" = "dieses Linux ist zu alt für den Compiler: Er braucht Ubuntu 24.04 oder neuer, oder ein anderes Linux ab 2024 (glibc 2.39)"
+"Linux can't reach {}: the project must be on a drive with a letter, such as C:" = "Linux erreicht {} nicht: Das Projekt muss auf einem Laufwerk mit Buchstaben liegen, etwa C:"

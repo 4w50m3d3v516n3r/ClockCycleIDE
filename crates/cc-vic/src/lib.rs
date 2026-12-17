@@ -57,8 +57,27 @@ impl Color {
     }
 
     /// As it is written in Rust.
+    /// Its name for a person, as the files write it, or in German.
     pub fn name(self) -> String {
-        format!("{self:?}")
+        const NAMES: [cc_lang::Text; 16] = [
+            cc_lang::s!("Black"),
+            cc_lang::s!("White"),
+            cc_lang::s!("Red"),
+            cc_lang::s!("Cyan"),
+            cc_lang::s!("Purple"),
+            cc_lang::s!("Green"),
+            cc_lang::s!("Blue"),
+            cc_lang::s!("Yellow"),
+            cc_lang::s!("Orange"),
+            cc_lang::s!("Brown"),
+            cc_lang::s!("LightRed"),
+            cc_lang::s!("DarkGray"),
+            cc_lang::s!("Gray"),
+            cc_lang::s!("LightGreen"),
+            cc_lang::s!("LightBlue"),
+            cc_lang::s!("LightGray"),
+        ];
+        NAMES[self as usize].get().to_string()
     }
 
     /// The nearest one to red, green and blue, as the eye sees it.

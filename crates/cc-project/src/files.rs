@@ -38,7 +38,7 @@ fn list(dir: &Path, prefix: &str, left: &mut usize) -> Result<Vec<Entry>> {
             continue;
         }
         if *left == 0 {
-            return Err(Error::Other(format!("{} has more than {MOST} files: is it really a project?", dir.display())));
+            return Err(Error::Other(cc_lang::t!("{} has more than {MOST} files: is it really a project?", dir.display())));
         }
         *left -= 1;
         let path = format!("{prefix}{name}");
@@ -62,7 +62,7 @@ fn list(dir: &Path, prefix: &str, left: &mut usize) -> Result<Vec<Entry>> {
 pub fn inside(root: &Path, path: &str) -> Result<PathBuf> {
     let p = Path::new(path);
     if path.is_empty() || !p.components().all(|c| matches!(c, Component::Normal(_))) {
-        return Err(Error::Other(format!("\"{path}\" is no file of this project")));
+        return Err(Error::Other(cc_lang::t!("\"{path}\" is no file of this project")));
     }
     Ok(root.join(p))
 }
@@ -71,16 +71,16 @@ pub fn inside(root: &Path, path: &str) -> Result<PathBuf> {
 pub fn check_name(name: &str) -> Result<()> {
     let bad = |t: &str| Err(Error::Other(t.into()));
     if name.is_empty() || name.trim() != name || name.ends_with('.') {
-        return bad("a name can't be empty, and can't begin or end with a space or end with a dot");
+        return bad(&cc_lang::t!("a name can't be empty, and can't begin or end with a space or end with a dot"));
     }
     if let Some(c) = name.chars().find(|c| c.is_control() || "<>:\"/\\|?*".contains(*c)) {
-        return bad(&format!("a name can't have the character {c:?}"));
+        return bad(&cc_lang::t!("a name can't have the character {c:?}"));
     }
     let stem = name.split('.').next().unwrap_or("").to_uppercase();
     let device = ["CON", "PRN", "AUX", "NUL"].contains(&stem.as_str())
         || (stem.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")) && stem.ends_with(|c: char| c.is_ascii_digit()));
     if device {
-        return bad(&format!("Windows keeps the name {stem} for itself"));
+        return bad(&cc_lang::t!("Windows keeps the name {stem} for itself"));
     }
     Ok(())
 }
@@ -89,7 +89,7 @@ pub fn create(root: &Path, path: &str, folder: bool) -> Result<()> {
     let p = inside(root, path)?;
     check_name(&p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())?;
     if p.exists() {
-        return Err(Error::Other(format!("{path} exists already")));
+        return Err(Error::Other(cc_lang::t!("{path} exists already")));
     }
     if folder {
         return std::fs::create_dir_all(&p).map_err(io(&p));
@@ -105,7 +105,7 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Result<()> {
     check_name(&b.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default())?;
     // Windows sees no difference between a.rs and A.rs: that is a rename of the same file.
     if b.exists() && from.to_lowercase() != to.to_lowercase() {
-        return Err(Error::Other(format!("{to} exists already")));
+        return Err(Error::Other(cc_lang::t!("{to} exists already")));
     }
     std::fs::rename(&a, &b).map_err(io(&a))
 }
@@ -113,7 +113,7 @@ pub fn rename(root: &Path, from: &str, to: &str) -> Result<()> {
 /// Into the recycle bin.
 pub fn delete(root: &Path, path: &str) -> Result<()> {
     let p = inside(root, path)?;
-    trash::delete(&p).map_err(|e| Error::Other(format!("cannot delete {path}: {e}")))
+    trash::delete(&p).map_err(|e| Error::Other(cc_lang::t!("cannot delete {path}: {e}")))
 }
 
 #[cfg(test)]

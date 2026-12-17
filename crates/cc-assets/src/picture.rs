@@ -565,14 +565,14 @@ impl Picture {
     fn layer_edit(&mut self, e: &PictureEdit) -> Option<Result<(), String>> {
         let n = self.layers.len().max(1);
         let upper = |layer: usize| match layer {
-            0 => Err("the picture's own layer stays at the bottom".to_string()),
-            l if l >= n => Err(format!("the picture has no layer {l}")),
+            0 => Err(cc_lang::t!("the picture's own layer stays at the bottom")),
+            l if l >= n => Err(cc_lang::t!("the picture has no layer {l}")),
             l => Ok(l),
         };
         let done = match e {
             PictureEdit::AddLayer { above, name } => {
                 if matches!(self.mode, Mode::Petscii | Mode::Ifli) {
-                    return Some(Err(format!("{} pictures have no layers", if self.mode == Mode::Ifli { "IFLI" } else { "PETSCII" })));
+                    return Some(Err(cc_lang::t!("{} pictures have no layers", if self.mode == Mode::Ifli { "IFLI" } else { "PETSCII" })));
                 }
                 if self.layers.is_empty() {
                     self.layers.push(Layer { name: String::new(), hidden: false, dots: self.dots.clone() });
@@ -642,14 +642,14 @@ impl Picture {
         let (w, h) = (self.mode.width(), self.mode.height());
         // Dots that are colours: all but PETSCII.
         let bits = self.mode != Mode::Petscii;
-        let check = |c: u8| if c < 16 { Ok(c) } else { Err(format!("there is no colour {c}")) };
-        let ink_check = |c: u8| if c < 16 || (clear && c == CLEAR_INK) { Ok(c) } else { Err(format!("there is no colour {c}")) };
+        let check = |c: u8| if c < 16 { Ok(c) } else { Err(cc_lang::t!("there is no colour {c}")) };
+        let ink_check = |c: u8| if c < 16 || (clear && c == CLEAR_INK) { Ok(c) } else { Err(cc_lang::t!("there is no colour {c}")) };
         match e {
             PictureEdit::Draw { tool, points, color, code, mirror, stencil } => {
                 let strokes = self.mirrored(points, *mirror);
                 match bits {
                     true => {
-                        let Some(ink) = color.map(ink_check).transpose()? else { return Err("drawing needs a colour".into()) };
+                        let Some(ink) = color.map(ink_check).transpose()? else { return Err(cc_lang::t!("drawing needs a colour")) };
                         let old = self.dots.clone();
                         let mut p = cc_paint::Picture::new(w, std::mem::take(&mut self.dots)).wrapping(mirror.wrap);
                         strokes.iter().for_each(|s| p.draw(*tool, s, ink));
@@ -668,7 +668,7 @@ impl Picture {
             PictureEdit::Spray { points, color, radius, seed, mirror, stencil } => {
                 let ink = ink_check(*color)?;
                 if !bits {
-                    return Err("PETSCII pictures have no dots to spray".into());
+                    return Err(cc_lang::t!("PETSCII pictures have no dots to spray"));
                 }
                 let old = self.dots.clone();
                 let mut p = cc_paint::Picture::new(w, std::mem::take(&mut self.dots)).wrapping(mirror.wrap);
@@ -682,7 +682,7 @@ impl Picture {
             PictureEdit::Gradient { shape, points, from, to, dither, palette, mirror, stencil } => {
                 let (from, to) = (check(*from)?, check(*to)?);
                 if !bits {
-                    return Err("PETSCII pictures have no dots for a gradient".into());
+                    return Err(cc_lang::t!("PETSCII pictures have no dots for a gradient"));
                 }
                 let (Some(&a), Some(&b)) = (points.first(), points.last()) else { return Ok(None) };
                 let old = self.dots.clone();
@@ -725,18 +725,18 @@ impl Picture {
             }
             PictureEdit::LineBackgrounds { from, to, color } => {
                 if !self.mode.line_backgrounds() {
-                    return Err("only FLI and IFLI pictures have a background for each line".into());
+                    return Err(cc_lang::t!("only FLI and IFLI pictures have a background for each line"));
                 }
                 let (from, to) = ((*from).min(*to), (*from).max(*to));
                 if to >= HEIGHT {
-                    return Err(format!("a picture has the lines 0 to {}", HEIGHT - 1));
+                    return Err(cc_lang::t!("a picture has the lines 0 to {}", HEIGHT - 1));
                 }
                 self.line_backgrounds(from, to, *color);
             }
             PictureEdit::Shared { colors } => {
-                let Some(k) = self.mode.chars() else { return Err("only pictures of characters have shared colours".into()) };
+                let Some(k) = self.mode.chars() else { return Err(cc_lang::t!("only pictures of characters have shared colours")) };
                 if colors.len() != k.shared() {
-                    return Err(format!("this picture has {} shared colours", k.shared()));
+                    return Err(cc_lang::t!("this picture has {} shared colours", k.shared()));
                 }
                 let old = self.dots.clone();
                 let new: Vec<u8> = colors.iter().map(|c| *c as u8).collect();
@@ -937,14 +937,14 @@ impl Picture {
         if let Ok(h) = options.from_str::<Head>(text)
             && h.format > FORMAT
         {
-            return Err(Problem { line: 1, column: 1, text: "this file comes from a newer ClockCycleIDE".into() });
+            return Err(Problem { line: 1, column: 1, text: cc_lang::t!("this file comes from a newer ClockCycleIDE") });
         }
         let f: File = options.from_str(text).map_err(wrong)?;
         let first = text.lines().position(|l| l.contains("rows:")).map_or(1, |i| i + 2);
         let (w, h) = (f.mode.width(), f.mode.height());
         let problem = |r: usize, text: String| Problem { line: first + r.min(h), column: 1, text };
         if f.rows.len() != h {
-            return Err(problem(f.rows.len(), format!("a picture has {h} rows, and here are {}", f.rows.len())));
+            return Err(problem(f.rows.len(), cc_lang::t!("a picture has {h} rows, and here are {}", f.rows.len())));
         }
         let mut p = Picture {
             mode: f.mode,
@@ -960,7 +960,11 @@ impl Picture {
         if let Some(k) = f.mode.chars() {
             if f.shared.len() != k.shared() {
                 let line = text.lines().position(|l| l.contains("shared:")).map_or(1, |i| i + 1);
-                return Err(Problem { line, column: 1, text: format!("{:?} pictures have {} shared colors, here are {}", f.mode, k.shared(), f.shared.len()) });
+                return Err(Problem {
+                    line,
+                    column: 1,
+                    text: cc_lang::t!("{:?} pictures have {} shared colors, here are {}", f.mode, k.shared(), f.shared.len()),
+                });
             }
             p.shared = f.shared.iter().map(|c| *c as u8).collect();
         }
@@ -969,12 +973,16 @@ impl Picture {
             let wrong = |text: String| Problem { line, column: 1, text };
             if f.backgrounds.is_empty() {
                 let name = if f.mode == Mode::Ifli { "IFLI" } else { "FLI" };
-                return Err(wrong(format!("an {name} picture needs `backgrounds`: a digit for each of its 200 lines")));
+                return Err(wrong(cc_lang::t!("an {name} picture needs `backgrounds`: a digit for each of its 200 lines")));
             }
-            p.backgrounds =
-                f.backgrounds.bytes().map(hex).collect::<Option<Vec<u8>>>().ok_or_else(|| wrong("a background is a digit from 0 to F, its color".into()))?;
+            p.backgrounds = f
+                .backgrounds
+                .bytes()
+                .map(hex)
+                .collect::<Option<Vec<u8>>>()
+                .ok_or_else(|| wrong(cc_lang::t!("a background is a digit from 0 to F, its color")))?;
             if p.backgrounds.len() != h {
-                return Err(wrong(format!("an FLI picture has a background for each of its {h} lines, and here are {}", p.backgrounds.len())));
+                return Err(wrong(cc_lang::t!("an FLI picture has a background for each of its {h} lines, and here are {}", p.backgrounds.len())));
             }
         }
         for (r, row) in f.rows.iter().enumerate() {
@@ -982,24 +990,24 @@ impl Picture {
             if f.mode == Mode::Petscii {
                 let cells: Vec<&str> = row.split_whitespace().collect();
                 if cells.len() != w {
-                    return Err(bad(&format!("it has {} characters, and must have {w}", cells.len())));
+                    return Err(bad(&cc_lang::t!("it has {} characters, and must have {w}", cells.len())));
                 }
                 for c in cells {
                     let b = c.as_bytes();
                     let (Some(a), Some(b2), Some(color), 3) =
                         (b.first().and_then(|x| hex(*x)), b.get(1).and_then(|x| hex(*x)), b.get(2).and_then(|x| hex(*x)), b.len())
                     else {
-                        return Err(bad(&format!("\"{c}\" isn't a character: two digits for the code, one for the color, such as 20E")));
+                        return Err(bad(&cc_lang::t!("\"{c}\" isn't a character: two digits for the code, one for the color, such as 20E")));
                     };
                     p.dots.push(a << 4 | b2);
                     p.colors.push(color);
                 }
             } else {
                 if row.len() != w {
-                    return Err(bad(&format!("it has {} dots, and must have {w}", row.chars().count())));
+                    return Err(bad(&cc_lang::t!("it has {} dots, and must have {w}", row.chars().count())));
                 }
                 for c in row.bytes() {
-                    p.dots.push(hex(c).ok_or_else(|| bad("a dot is a digit from 0 to F, its color"))?);
+                    p.dots.push(hex(c).ok_or_else(|| bad(&cc_lang::t!("a dot is a digit from 0 to F, its color")))?);
                 }
             }
         }
@@ -1007,25 +1015,25 @@ impl Picture {
             let first = text.lines().position(|l| l.trim_start().starts_with("second:")).map_or(1, |i| i + 2);
             let problem = |r: usize, text: String| Problem { line: first + r.min(h), column: 1, text };
             if f.second.len() != h {
-                return Err(problem(f.second.len(), format!("an IFLI picture has {h} rows in `second`, and here are {}", f.second.len())));
+                return Err(problem(f.second.len(), cc_lang::t!("an IFLI picture has {h} rows in `second`, and here are {}", f.second.len())));
             }
             for (r, row) in f.second.iter().enumerate() {
-                let bad = |what: &str| problem(r, format!("row {} of the second picture: {what}", r + 1));
+                let bad = |what: &str| problem(r, cc_lang::t!("row {} of the second picture: {what}", r + 1));
                 if row.len() != w {
-                    return Err(bad(&format!("it has {} dots, and must have {w}", row.chars().count())));
+                    return Err(bad(&cc_lang::t!("it has {} dots, and must have {w}", row.chars().count())));
                 }
                 for c in row.bytes() {
-                    p.dots.push(hex(c).ok_or_else(|| bad("a dot is a digit from 0 to F, its color"))?);
+                    p.dots.push(hex(c).ok_or_else(|| bad(&cc_lang::t!("a dot is a digit from 0 to F, its color")))?);
                 }
             }
         } else if !f.second.is_empty() {
             let line = text.lines().position(|l| l.trim_start().starts_with("second:")).map_or(1, |i| i + 1);
-            return Err(Problem { line, column: 1, text: "only IFLI pictures have a second one".into() });
+            return Err(Problem { line, column: 1, text: cc_lang::t!("only IFLI pictures have a second one") });
         }
         if !f.layers.is_empty() {
             if f.mode == Mode::Petscii {
                 let line = text.lines().position(|l| l.contains("layers:")).map_or(1, |i| i + 1);
-                return Err(Problem { line, column: 1, text: "PETSCII pictures have no layers".into() });
+                return Err(Problem { line, column: 1, text: cc_lang::t!("PETSCII pictures have no layers") });
             }
             p.layers.push(Layer { name: String::new(), hidden: false, dots: p.dots.clone() });
             // Each layer's rows begin after the n-th `rows:` of the text.
@@ -1034,16 +1042,20 @@ impl Picture {
                 let first = starts.get(n + 1).copied().unwrap_or(1);
                 let problem = |r: usize, text: String| Problem { line: first + r.min(h), column: 1, text };
                 if l.rows.len() != h {
-                    return Err(problem(l.rows.len(), format!("the layer {:?} has {} rows, and must have {h}", l.name, l.rows.len())));
+                    return Err(problem(l.rows.len(), cc_lang::t!("the layer {:?} has {} rows, and must have {h}", l.name, l.rows.len())));
                 }
                 let mut dots = Vec::with_capacity(w * h);
                 for (r, row) in l.rows.iter().enumerate() {
-                    let bad = |what: &str| problem(r, format!("row {} of the layer {:?}: {what}", r + 1, l.name));
+                    let bad = |what: &str| problem(r, cc_lang::t!("row {} of the layer {:?}: {what}", r + 1, l.name));
                     if row.len() != w {
-                        return Err(bad(&format!("it has {} dots, and must have {w}", row.chars().count())));
+                        return Err(bad(&cc_lang::t!("it has {} dots, and must have {w}", row.chars().count())));
                     }
                     for c in row.bytes() {
-                        dots.push(if c == b'.' { CLEAR } else { hex(c).ok_or_else(|| bad("a dot is a digit from 0 to F, its color, or . for none"))? });
+                        dots.push(if c == b'.' {
+                            CLEAR
+                        } else {
+                            hex(c).ok_or_else(|| bad(&cc_lang::t!("a dot is a digit from 0 to F, its color, or . for none")))?
+                        });
                     }
                 }
                 p.layers.push(Layer { name: l.name.clone(), hidden: l.hidden, dots });

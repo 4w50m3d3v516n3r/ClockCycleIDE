@@ -31,7 +31,7 @@ impl Core {
     /// callers come from the return addresses on the stack.
     pub fn frames(&self) -> Vec<StackFrame> {
         if !self.abilities.registers {
-            let name = "(this C64 doesn't tell where its processor is)".to_string();
+            let name = cc_lang::t!("(this C64 doesn't tell where its processor is)");
             return vec![StackFrame { name, address: 0, file: None, line: 0, ours: false, guess: true }];
         }
         let mut v = Vec::new();
@@ -111,7 +111,7 @@ impl Core {
         match frames.get(frame) {
             Some(f) => Ok(f.scope),
             None if frame == 0 => Ok(None),
-            None => wrong("the variables of a caller can't be shown: the compiler doesn't say where it keeps them during the call"),
+            None => wrong(cc_lang::t!("the variables of a caller can't be shown: the compiler doesn't say where it keeps them during the call")),
         }
     }
 
@@ -137,8 +137,8 @@ impl Core {
                 match (self.program.find(v, self.registers.pc, self), v.kind) {
                     (Found::Value(x), Some(k)) => self.shown(&v.name, &v.name, &Operand::Typed(k, x)),
                     (Found::Value(x), None) => self.shown(&v.name, &v.name, &Operand::Raw(x)),
-                    (Found::NotHere, _) => missing("not available here"),
-                    (Found::Gone, _) => missing("optimised out"),
+                    (Found::NotHere, _) => missing(&cc_lang::t!("not available here")),
+                    (Found::Gone, _) => missing(&cc_lang::t!("optimised out")),
                 }
             })
             .collect())
@@ -172,7 +172,7 @@ impl Core {
         };
         let (kind, value, expandable, address) = match o {
             Operand::Number(n) => (String::new(), if *n < 0 { n.to_string() } else { format!("{n} (${n:02X})") }, false, None),
-            Operand::Raw(v) => (String::new(), v.unsigned().map_or("optimised out".into(), |n| format!("{n} (${n:02X})")), false, v.address),
+            Operand::Raw(v) => (String::new(), v.unsigned().map_or(cc_lang::t!("optimised out"), |n| format!("{n} (${n:02X})")), false, v.address),
             Operand::Typed(k, v) => (self.program.kind(*k).name.clone(), self.program.show(*k, v, self), self.program.has_children(*k, v), v.address),
         };
         Shown { name: name.into(), path: path.into(), kind, value, expandable, address, size, missing: false }
@@ -212,19 +212,19 @@ impl Core {
     /// Changes a variable that is a number, and gives it back.
     pub fn assign(&mut self, path: &str, text: &str, frame: usize) -> Result<Shown> {
         let (at, size, signed) = match self.operand(path, frame)? {
-            Operand::Number(_) => return wrong("this can't be changed"),
+            Operand::Number(_) => return wrong(cc_lang::t!("this can't be changed")),
             Operand::Raw(v) => (v.address, v.bytes.len(), false),
             Operand::Typed(k, v) if self.program.as_number(k, &v).is_some() => {
                 (v.address, v.bytes.len(), matches!(self.program.kind(k).kind, cc_dwarf::TypeKind::Signed))
             }
-            Operand::Typed(..) => return wrong("only numbers can be changed. Open it and change its parts"),
+            Operand::Typed(..) => return wrong(cc_lang::t!("only numbers can be changed. Open it and change its parts")),
         };
-        let Some(at) = at else { return wrong("it isn't in the memory at the moment, so it can't be changed") };
+        let Some(at) = at else { return wrong(cc_lang::t!("it isn't in the memory at the moment, so it can't be changed")) };
         let n = self.context(self.scope(frame).unwrap_or(None)).number(&expression::parse(text)?)?;
         let bits = 8 * size as u32;
         let (least, most) = if signed { (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1) } else { (0, (1i128 << bits) - 1) };
         if !(least..=most).contains(&n) {
-            return wrong(format!("it can be {least} to {most}"));
+            return wrong(cc_lang::t!("it can be {least} to {most}"));
         }
         self.write(if (0xD000..0xE000).contains(&at) { Bank::Cpu } else { Bank::Ram }, at, &n.to_le_bytes()[..size])?;
         self.evaluate(path, frame)

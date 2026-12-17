@@ -5,3 +5,7 @@ level = 3
 
 [test]
 seconds = 6
+
+[de]
+title = "Sinus-Scroller"
+about = "Buchstaben, die sich Punkt für Punkt an einer Welle entlang biegen"

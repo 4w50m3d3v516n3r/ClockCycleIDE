@@ -183,10 +183,11 @@ impl World {
             for (b, color) in t.colors.iter().enumerate() {
                 let rule = |text: String| Rule { tile: Some(i), block: Some(b), text: format!("{}: {text}", t.name) };
                 match self.block_multicolor(t, b) {
-                    None => found
-                        .push(rule("in a block of 2 x 2 characters all are multicolor or none: the C64 has one color for them, and it says that, too".into())),
+                    None => found.push(rule(cc_lang::t!(
+                        "in a block of 2 x 2 characters all are multicolor or none: the C64 has one color for them, and it says that, too"
+                    ))),
                     Some(true) if *color as u8 >= 8 => {
-                        found.push(rule(format!("multicolor characters can have the first 8 colors, Black to Yellow, and not {}", color.name())))
+                        found.push(rule(cc_lang::t!("multicolor characters can have the first 8 colors, Black to Yellow, and not {}", color.name())))
                     }
                     _ => {}
                 }
@@ -238,7 +239,7 @@ impl World {
             return Err(vec![Rule {
                 tile: Some(i),
                 block: None,
-                text: format!(
+                text: cc_lang::t!(
                     "{}: the maps have {} different blocks of 2 x 2 characters, and the C64 can scroll {TILES}. Here it was too many; tiles that are alike can share blocks",
                     self.tiles[i].name,
                     blocks.len()
@@ -333,18 +334,20 @@ const MULTI: &[u8] = b".+o#";
 /// 8 rows of 8 dots, or of 4 that are twice as wide. Which, the number of dots says.
 fn rows_to_character(rows: &[String]) -> Result<([u8; 8], bool), String> {
     if rows.len() != 8 {
-        return Err(format!("a character has 8 rows, not {}", rows.len()));
+        return Err(cc_lang::t!("a character has 8 rows, not {}", rows.len()));
     }
     let multicolor = rows[0].chars().count() == 4;
     let (signs, bits) = if multicolor { (MULTI, 2) } else { (NORMAL, 1) };
     let mut dots = [0; 8];
     for (r, row) in rows.iter().enumerate() {
         if row.chars().count() != 8 / bits {
-            return Err(format!("the row \"{row}\" must have {} dots, as the first one", 8 / bits));
+            return Err(cc_lang::t!("the row \"{row}\" must have {} dots, as the first one", 8 / bits));
         }
         for (i, c) in row.bytes().enumerate() {
-            let d =
-                signs.iter().position(|s| *s == c).ok_or_else(|| format!("in the row \"{row}\" only these are allowed: {}", String::from_utf8_lossy(signs)))?;
+            let d = signs
+                .iter()
+                .position(|s| *s == c)
+                .ok_or_else(|| cc_lang::t!("in the row \"{row}\" only these are allowed: {}", String::from_utf8_lossy(signs)))?;
             dots[r] |= (d as u8) << (8 - bits * (i + 1));
         }
     }
@@ -371,7 +374,7 @@ impl World {
         if let Ok(h) = options.from_str::<Head>(text)
             && h.format > FORMAT
         {
-            return Err(Problem { line: 1, column: 1, text: "this file comes from a newer ClockCycleIDE".into() });
+            return Err(Problem { line: 1, column: 1, text: cc_lang::t!("this file comes from a newer ClockCycleIDE") });
         }
         let f: File = options.from_str(text).map_err(wrong)?;
         // The parser is done: places can only be found by looking for a name.
@@ -381,18 +384,18 @@ impl World {
         let after = |from: usize, what: &str| text.lines().enumerate().skip(from).find(|(_, l)| l.contains(what)).map_or(from, |(i, _)| i + 1);
 
         if f.flags.len() > FLAGS {
-            return Err(at("flags:", format!("a character can have {FLAGS} flags, and here are {}", f.flags.len())));
+            return Err(at("flags:", cc_lang::t!("a character can have {FLAGS} flags, and here are {}", f.flags.len())));
         }
         for (i, n) in f.flags.iter().enumerate() {
             if !is_name(n) || f.flags[..i].contains(n) {
-                return Err(at("flags:", format!("{n}: a flag's name has capital letters, digits and _, begins with a letter, and is there once")));
+                return Err(at("flags:", cc_lang::t!("{n}: a flag's name has capital letters, digits and _, begins with a letter, and is there once")));
             }
         }
         let flag_bits = |names: &[String]| -> Result<u8, String> {
-            names.iter().try_fold(0, |all, n| f.flags.iter().position(|x| x == n).map(|i| all | 1 << i).ok_or_else(|| format!("there is no flag {n}")))
+            names.iter().try_fold(0, |all, n| f.flags.iter().position(|x| x == n).map(|i| all | 1 << i).ok_or_else(|| cc_lang::t!("there is no flag {n}")))
         };
         if f.characters.is_empty() || f.characters.len() > CHARACTERS {
-            return Err(at("characters:", format!("a world has 1 to {CHARACTERS} characters, and here are {}", f.characters.len())));
+            return Err(at("characters:", cc_lang::t!("a world has 1 to {CHARACTERS} characters, and here are {}", f.characters.len())));
         }
         let mut characters = vec![];
         for (i, c) in f.characters.iter().enumerate() {
@@ -403,10 +406,10 @@ impl World {
         }
         let (w, h) = (f.tile_width, f.tile_height);
         if !(2..=MOST_SIDE).contains(&w) || !(2..=MOST_SIDE).contains(&h) || w % 2 == 1 || h % 2 == 1 {
-            return Err(at("tile_width", format!("tiles have 2, 4, 6 or 8 characters on each side, not {w} x {h}")));
+            return Err(at("tile_width", cc_lang::t!("tiles have 2, 4, 6 or 8 characters on each side, not {w} x {h}")));
         }
         if f.tiles.is_empty() || f.tiles.len() > TILES {
-            return Err(at("tiles:", format!("a world has 1 to {TILES} tiles, and here are {}", f.tiles.len())));
+            return Err(at("tiles:", cc_lang::t!("a world has 1 to {TILES} tiles, and here are {}", f.tiles.len())));
         }
         let mut tiles: Vec<Tile> = vec![];
         let mut seen = line_of("tiles:");
@@ -414,19 +417,19 @@ impl World {
             seen = after(seen, &format!("\"{}\"", t.name));
             let problem = |p: String| Problem { line: seen, column: 1, text: format!("{}: {p}", t.name) };
             if !is_name(&t.name) {
-                return Err(problem("a name has capital letters, digits and _, and begins with a letter".into()));
+                return Err(problem(cc_lang::t!("a name has capital letters, digits and _, and begins with a letter")));
             }
             if tiles.iter().any(|x| x.name == t.name) {
-                return Err(problem("this name is there twice".into()));
+                return Err(problem(cc_lang::t!("this name is there twice")));
             }
             if t.characters.len() != w as usize * h as usize {
-                return Err(problem(format!("a tile has {} characters, not {}", w as usize * h as usize, t.characters.len())));
+                return Err(problem(cc_lang::t!("a tile has {} characters, not {}", w as usize * h as usize, t.characters.len())));
             }
             if let Some(c) = t.characters.iter().find(|c| **c as usize >= characters.len()) {
-                return Err(problem(format!("there is no character {c}")));
+                return Err(problem(cc_lang::t!("there is no character {c}")));
             }
             if t.colors.len() != blocks(w, h) {
-                return Err(problem(format!("a tile has {} colors, one for each block of 2 x 2 characters, not {}", blocks(w, h), t.colors.len())));
+                return Err(problem(cc_lang::t!("a tile has {} colors, one for each block of 2 x 2 characters, not {}", blocks(w, h), t.colors.len())));
             }
             tiles.push(Tile { name: t.name, characters: t.characters, colors: t.colors });
         }
@@ -436,13 +439,13 @@ impl World {
             seen = after(seen, &format!("\"{}\"", k.name));
             let problem = |p: &str| Problem { line: seen, column: 1, text: format!("{}: {p}", k.name) };
             if !is_name(&k.name) || kinds.iter().any(|x| x.name == k.name) {
-                return Err(problem("a kind's name has capital letters, digits and _, begins with a letter, and is there once"));
+                return Err(problem(&cc_lang::t!("a kind's name has capital letters, digits and _, begins with a letter, and is there once")));
             }
             for (i, x) in k.fields.iter().enumerate() {
                 let good =
                     x.name.starts_with(|c: char| c.is_ascii_lowercase()) && x.name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
                 if !good || ["x", "y"].contains(&x.name.as_str()) || k.fields[..i].iter().any(|o| o.name == x.name) {
-                    return Err(problem(&format!("{}: a field's name has small letters, digits and _, is there once, and isn't x or y", x.name)));
+                    return Err(problem(&cc_lang::t!("{}: a field's name has small letters, digits and _, is there once, and isn't x or y", x.name)));
                 }
             }
             kinds.push(k);
@@ -453,34 +456,38 @@ impl World {
             seen = after(seen, &format!("\"{}\"", m.name));
             let problem = |p: String| Problem { line: seen, column: 1, text: format!("{}: {p}", m.name) };
             if !is_name(&m.name) || maps.iter().any(|x| x.name == m.name) {
-                return Err(problem("a name has capital letters, digits and _, begins with a letter, and is there once".into()));
+                return Err(problem(cc_lang::t!("a name has capital letters, digits and _, begins with a letter, and is there once")));
             }
             let height = m.rows.len();
             let mut cells = vec![];
             for (r, row) in m.rows.iter().enumerate() {
                 let one: Result<Vec<u8>, _> = row.split_whitespace().map(|c| u8::from_str_radix(c, 16)).collect();
-                let one = one.map_err(|_| problem(format!("row {}: each tile is a number from 00 to FF", r + 1)))?;
+                let one = one.map_err(|_| problem(cc_lang::t!("row {}: each tile is a number from 00 to FF", r + 1)))?;
                 if r > 0 && one.len() != cells.len() / r {
-                    return Err(problem(format!("row {} has {} tiles, the first one {}", r + 1, one.len(), cells.len() / r)));
+                    return Err(problem(cc_lang::t!("row {} has {} tiles, the first one {}", r + 1, one.len(), cells.len() / r)));
                 }
                 if let Some(c) = one.iter().find(|c| **c as usize >= tiles.len()) {
-                    return Err(problem(format!("row {}: there is no tile {c:02X}", r + 1)));
+                    return Err(problem(cc_lang::t!("row {}: there is no tile {c:02X}", r + 1)));
                 }
                 cells.extend(one);
             }
             let width = cells.len().checked_div(height).unwrap_or(0);
             if width == 0 {
-                return Err(problem("a map has at least one row and one column".into()));
+                return Err(problem(cc_lang::t!("a map has at least one row and one column")));
             }
             let most = |side: u8| MOST_BLOCKS * 2 / side as usize;
             if width > most(w) || height > most(h) {
-                return Err(problem(format!("with tiles of {w} x {h} characters a map can be {} x {} tiles big, not {width} x {height}", most(w), most(h))));
+                return Err(problem(cc_lang::t!(
+                    "with tiles of {w} x {h} characters a map can be {} x {} tiles big, not {width} x {height}",
+                    most(w),
+                    most(h)
+                )));
             }
             let mut objects = vec![];
             for o in m.objects {
-                let Some(k) = kinds.iter().find(|k| k.name == o.kind) else { return Err(problem(format!("there is no kind {}", o.kind))) };
+                let Some(k) = kinds.iter().find(|k| k.name == o.kind) else { return Err(problem(cc_lang::t!("there is no kind {}", o.kind))) };
                 if let Some(n) = o.values.keys().find(|n| !k.fields.iter().any(|f| &f.name == *n)) {
-                    return Err(problem(format!("{} has no field {n}", k.name)));
+                    return Err(problem(cc_lang::t!("{} has no field {n}", k.name)));
                 }
                 let values = k.fields.iter().map(|f| o.values.get(&f.name).copied().unwrap_or(0)).collect::<Vec<_>>();
                 if let Some((f, v)) = k.fields.iter().zip(&values).find(|(f, v)| **v > f.kind.most()) {
@@ -497,12 +504,12 @@ impl World {
                 return Err(Problem {
                     line,
                     column: 1,
-                    text: format!("{}: the objects of kind {} on map {} have this name in Rust. Give the map another one", m.name, k.name, o.name),
+                    text: cc_lang::t!("{}: the objects of kind {} on map {} have this name in Rust. Give the map another one", m.name, k.name, o.name),
                 });
             }
         }
         if maps.is_empty() {
-            return Err(at("maps:", "a world has at least one map".into()));
+            return Err(at("maps:", cc_lang::t!("a world has at least one map")));
         }
         Ok(World {
             background: f.background,

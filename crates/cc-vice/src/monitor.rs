@@ -159,7 +159,7 @@ pub struct Monitor {
 /// The first message in `b` and its length. None: there must come more.
 fn parse(b: &[u8]) -> Result<Option<(Message, usize)>> {
     if b.first().is_some_and(|c| *c != STX) {
-        return Err(Error::Vice("the answer isn't from VICE's binary monitor".into()));
+        return Err(Error::Vice(cc_lang::t!("the answer isn't from VICE's binary monitor")));
     }
     let word = |o: usize| b.get(o..o + 4).map(|w| u32::from_le_bytes([w[0], w[1], w[2], w[3]]));
     let (Some(len), Some(id)) = (word(2), word(8)) else { return Ok(None) };
@@ -373,21 +373,21 @@ impl Monitor {
     pub fn clock(&mut self) -> Result<u64> {
         let b = self.one(cmd::CPU_HISTORY, &[0, 1, 0, 0, 0])?;
         // The entry ends with the clock, the length and four bytes of the instruction.
-        let at = b.len().checked_sub(13).ok_or_else(|| Error::Vice("VICE has no history of the processor".into()))?;
+        let at = b.len().checked_sub(13).ok_or_else(|| Error::Vice(cc_lang::t!("VICE has no history of the processor")))?;
         Ok(u64::from_le_bytes(b[at..at + 8].try_into().expect("8 bytes")))
     }
 
     /// The last `count` instructions the processor carried out, the oldest first. New in VICE 3.10.
     pub fn history(&mut self, count: u32) -> Result<Vec<Executed>> {
         let b = self.one(cmd::CPU_HISTORY, &[&[0][..], &count.to_le_bytes()].concat())?;
-        executed(&b).ok_or_else(|| Error::Vice("VICE's history of the processor has a form the IDE doesn't know".into()))
+        executed(&b).ok_or_else(|| Error::Vice(cc_lang::t!("VICE's history of the processor has a form the IDE doesn't know")))
     }
 
     /// What VICE shows at the moment, with the border, as colour numbers 0 to 15.
     pub fn screen(&mut self) -> Result<Screen> {
         let b = self.one(cmd::DISPLAY_GET, &[1, 0])?;
         screen(&b)
-            .ok_or_else(|| Error::Vice(format!("VICE's picture has a form the IDE doesn't know: {} bytes, beginning {:?}", b.len(), &b[..b.len().min(24)])))
+            .ok_or_else(|| Error::Vice(cc_lang::t!("VICE's picture has a form the IDE doesn't know: {} bytes, beginning {:?}", b.len(), &b[..b.len().min(24)])))
     }
 
     /// One of VICE's own settings that is a number.
@@ -395,7 +395,7 @@ impl Monitor {
         let b = self.one(cmd::RESOURCE_GET, &[&[name.len() as u8], name.as_bytes()].concat())?;
         match b[..] {
             [1, 4, a, b, c, d] => Ok(i32::from_le_bytes([a, b, c, d])),
-            _ => Err(Error::Vice(format!("VICE's setting {name} is no number"))),
+            _ => Err(Error::Vice(cc_lang::t!("VICE's setting {name} is no number"))),
         }
     }
 
@@ -415,7 +415,7 @@ impl Monitor {
     pub fn version(&mut self) -> Result<(u32, u32)> {
         match self.one(cmd::VICE_INFO, &[])?[..] {
             [n, major, minor, ..] if n >= 2 => Ok((major as u32, minor as u32)),
-            _ => Err(Error::Vice("VICE didn't tell its version".into())),
+            _ => Err(Error::Vice(cc_lang::t!("VICE didn't tell its version"))),
         }
     }
 
@@ -429,7 +429,7 @@ impl Monitor {
     pub fn read_as_processor(&mut self, bank: u16, first: u16, last: u16) -> Result<Vec<u8>> {
         let body = [&[1], &first.to_le_bytes()[..], &last.to_le_bytes(), &[0], &bank.to_le_bytes()].concat();
         let b = self.one(cmd::MEM_GET, &body)?;
-        b.get(2..).map(<[u8]>::to_vec).ok_or_else(|| Error::Vice("VICE sent no memory".into()))
+        b.get(2..).map(<[u8]>::to_vec).ok_or_else(|| Error::Vice(cc_lang::t!("VICE sent no memory")))
     }
 
     /// Reads without side effects: chips don't notice it.
@@ -442,7 +442,7 @@ impl Monitor {
         }
         let body = [&[0], &first.to_le_bytes()[..], &last.to_le_bytes(), &[0], &bank.to_le_bytes()].concat();
         let b = self.one(cmd::MEM_GET, &body)?;
-        b.get(2..).map(<[u8]>::to_vec).ok_or_else(|| Error::Vice("VICE sent no memory".into()))
+        b.get(2..).map(<[u8]>::to_vec).ok_or_else(|| Error::Vice(cc_lang::t!("VICE sent no memory")))
     }
 
     /// Writes as the processor would: a chip notices it.
@@ -457,7 +457,7 @@ impl Monitor {
 
     /// Types on the C64's keyboard, in its own character set: `b"BOB\r"` types `bob` and RETURN.
     pub fn type_keys(&mut self, petscii: &[u8]) -> Result<()> {
-        let len = u8::try_from(petscii.len()).map_err(|_| Error::Vice("too much to type at once".into()))?;
+        let len = u8::try_from(petscii.len()).map_err(|_| Error::Vice(cc_lang::t!("too much to type at once")))?;
         self.ask(cmd::KEYBOARD_FEED, &[&[len], petscii].concat()).map(|_| ())
     }
 
@@ -465,7 +465,7 @@ impl Monitor {
     /// after this command. A `resume` would stop it once more and let it go again.
     pub fn autostart(&mut self, file: &Path) -> Result<()> {
         let name = file.display().to_string().into_bytes();
-        let len = u8::try_from(name.len()).map_err(|_| Error::Vice(format!("VICE can't start {}: the path is too long", file.display())))?;
+        let len = u8::try_from(name.len()).map_err(|_| Error::Vice(cc_lang::t!("VICE can't start {}: the path is too long", file.display())))?;
         self.ask(cmd::AUTOSTART, &[&[1, 0, 0, len], &name[..]].concat()).map(|_| ())
     }
 

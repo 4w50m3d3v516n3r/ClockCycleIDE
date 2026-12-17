@@ -965,7 +965,7 @@ const en = {
   coursesOwnButton: "Use the IDE's own",
   coursesAbout: "Lessons come from here. Those who write lessons choose the repository's courses folder: Claude's proposals go there too.",
   language: "Language",
-  languageAbout: "Menus, dialogs and lessons. The IDE starts in it next time.",
+  languageAbout: "Menus, dialogs, messages, lessons and Help. The IDE starts in it next time.",
   languageAuto: "As Windows",
   languageNames: { en: "English", de: "Deutsch" },
 } as const;

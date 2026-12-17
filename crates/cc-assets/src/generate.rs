@@ -81,7 +81,7 @@ pub fn update(project: &Path) -> Result<bool, Vec<FileProblem>> {
     if old.is_some() && !ours {
         return Err(vec![problem(
             CODE,
-            "the IDE writes the code for the files in `assets` into a file with this name, but this one isn't from the IDE. Give it another name".into(),
+            cc_lang::t!("the IDE writes the code for the files in `assets` into a file with this name, but this one isn't from the IDE. Give it another name"),
         )]);
     }
     let (mut sources, mut problems) = (Vec::<Source>::new(), vec![]);
@@ -89,7 +89,7 @@ pub fn update(project: &Path) -> Result<bool, Vec<FileProblem>> {
         let file = format!("{FOLDER}/{name}");
         let module = module(&name);
         if let Some(s) = sources.iter().find(|s| s.module == module) {
-            problems.push(problem(&file, format!("its name in Rust is `{module}`, and {} has the same one", s.file)));
+            problems.push(problem(&file, cc_lang::t!("its name in Rust is `{module}`, and {} has the same one", s.file)));
             continue;
         }
         let text = match std::fs::read_to_string(&path) {
@@ -237,19 +237,19 @@ fn picture(text: &str) -> Result<What, Vec<Problem>> {
             let cell = bad[0];
             let (column, row) = (cell % cc_vic::bitmap::COLUMNS, cell / cc_vic::bitmap::COLUMNS);
             let text = if let Some(k) = p.mode.chars() {
-                let fields = if bad.len() == 1 { "1 field has".to_string() } else { format!("{} fields have", bad.len()) };
-                format!(
+                let fields = if bad.len() == 1 { cc_lang::t!("1 field has") } else { cc_lang::t!("{} fields have", bad.len()) };
+                cc_lang::t!(
                     "{fields} colors that the C64 can't show there, or shapes for which its set of {} characters has no more room, the first in column {column}, row {row} (counted from 0). The image editor's Fix Colors makes them right",
                     k.most()
                 )
             } else if p.mode.fli().is_some() {
-                let pieces = if bad.len() == 1 { "1 piece of a line has".to_string() } else { format!("{} pieces of lines have", bad.len()) };
-                format!(
+                let pieces = if bad.len() == 1 { cc_lang::t!("1 piece of a line has") } else { cc_lang::t!("{} pieces of lines have", bad.len()) };
+                cc_lang::t!(
                     "{pieces} colors that the C64 can't show there, the first in column {column} of line {row} (counted from 0). The image editor's Fix Colors makes them right"
                 )
             } else {
-                let fields = if bad.len() == 1 { "1 field has".to_string() } else { format!("{} fields have", bad.len()) };
-                format!(
+                let fields = if bad.len() == 1 { cc_lang::t!("1 field has") } else { cc_lang::t!("{} fields have", bad.len()) };
+                cc_lang::t!(
                     "{fields} more colors than the C64 can show there, the first in column {column}, row {row} (counted from 0). The image editor's Fix Colors makes them right"
                 )
             };

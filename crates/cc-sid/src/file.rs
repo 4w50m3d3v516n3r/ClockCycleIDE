@@ -51,35 +51,35 @@ fn put_text(out: &mut Vec<u8>, s: &str) {
 impl SidFile {
     pub fn read(bytes: &[u8]) -> Result<SidFile, String> {
         if bytes.len() < HEADER_1 + 2 {
-            return Err("this is too short for a SID file".into());
+            return Err(cc_lang::t!("this is too short for a SID file"));
         }
         let rsid = match &bytes[0..4] {
             b"PSID" => false,
             b"RSID" => true,
-            _ => return Err("this isn't a SID file: it doesn't begin with PSID or RSID".into()),
+            _ => return Err(cc_lang::t!("this isn't a SID file: it doesn't begin with PSID or RSID")),
         };
         let word = |at: usize| u16::from_be_bytes([bytes[at], bytes[at + 1]]);
         let version = word(4);
         if !(1..=4).contains(&version) || (rsid && version == 1) {
-            return Err(format!("version {version} of SID files is unknown"));
+            return Err(cc_lang::t!("version {version} of SID files is unknown"));
         }
         let offset = word(6) as usize;
         if offset != HEADER_1 && offset != HEADER_2 || offset > bytes.len() {
-            return Err(format!("the header's length, {offset}, is wrong"));
+            return Err(cc_lang::t!("the header's length, {offset}, is wrong"));
         }
         let mut load = word(8);
         let mut data = &bytes[offset..];
         if load == 0 {
             if data.len() < 2 {
-                return Err("the tune is missing".into());
+                return Err(cc_lang::t!("the tune is missing"));
             }
             load = u16::from_le_bytes([data[0], data[1]]);
             data = &data[2..];
         } else if rsid {
-            return Err("an RSID file must have its load address in the data".into());
+            return Err(cc_lang::t!("an RSID file must have its load address in the data"));
         }
         if data.is_empty() || load as usize + data.len() > 0x10000 {
-            return Err("the tune doesn't fit into the C64's memory".into());
+            return Err(cc_lang::t!("the tune doesn't fit into the C64's memory"));
         }
         let init = match word(10) {
             0 => load,
@@ -87,7 +87,7 @@ impl SidFile {
         };
         let songs = word(14);
         if songs == 0 || songs > 256 {
-            return Err(format!("{songs} songs: a SID file has 1 to 256"));
+            return Err(cc_lang::t!("{songs} songs: a SID file has 1 to 256"));
         }
         let start = word(16).clamp(1, songs);
         let speed = u32::from_be_bytes([bytes[18], bytes[19], bytes[20], bytes[21]]);

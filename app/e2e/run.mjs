@@ -159,6 +159,9 @@ try {
   await lektionen.getByRole("button", { name: "4. Welcher Teil?" }).click();
   await lektionen.getByText("Was macht vic::BACKGROUND0.write(Color::Black) schwarz?").waitFor();
   await shot(page, "33-german"); await accessible(page, "33-german");
+  // The Rust side's messages follow the window's language.
+  const backendSays = await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("learn_lesson", { id: "nope" }).then(() => "", (e) => String(e)));
+  assert.equal(backendSays, "es gibt keine Lektion „nope“", "the backend speaks German");
   await menu(page, "Extras", "Einrichtung");
   assert.equal(await page.locator("#language").inputValue(), "de");
   await page.locator("#language").selectOption("");
@@ -1235,6 +1238,12 @@ fn start() {
     for (let y = 0; y < 200; y++)
       for (let x = 0; x < 320; x++)
         if (screen.dots[(iy + y) * screen.width + ix + x] !== parseInt(fliRows[y][x >> 1], 16)) wrong.push([x, y]);
+    // A stop between the bitmap and the raster table (inside show()) has no colours for each line yet: look again.
+    if (wrong.length > 0 && Date.now() < fliShown) {
+      await page.keyboard.press("F5");
+      await status(page, "The program runs");
+      continue;
+    }
     assert.equal(wrong.length, 0, `dots that differ, the first: ${JSON.stringify(wrong.slice(0, 8))}`);
     break;
   }

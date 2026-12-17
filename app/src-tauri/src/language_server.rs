@@ -37,7 +37,7 @@ impl Server {
     pub fn send(&self, message: &str) -> Result<(), String> {
         match &mut *self.0.lock().unwrap() {
             Some(r) => write!(r.stdin, "Content-Length: {}\r\n\r\n{message}", message.len()).and_then(|()| r.stdin.flush()).map_err(|e| e.to_string()),
-            None => Err("rust-analyzer doesn't run".into()),
+            None => Err(cc_lang::t!("rust-analyzer doesn't run")),
         }
     }
 

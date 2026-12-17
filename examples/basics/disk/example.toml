@@ -13,3 +13,7 @@ files = [
 
 [test]
 seconds = 12
+
+[de]
+title = "Disketten-Ein- und -Ausgabe"
+about = "Level, die von der Diskette geladen werden, ein Highscore, der auf ihr gespeichert wird"

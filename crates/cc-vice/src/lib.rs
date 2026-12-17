@@ -19,11 +19,11 @@ pub const NEEDED: (u32, u32) = (3, 10);
 pub enum Error {
     #[error("{0}")]
     Vice(String),
-    #[error("the connection to VICE is lost: {0}")]
+    #[error("{}", cc_lang::t!("the connection to VICE is lost: {0}", .0))]
     Lost(std::io::Error),
-    #[error("VICE doesn't answer")]
+    #[error("{}", cc_lang::t!("VICE doesn't answer"))]
     Silent,
-    #[error("VICE refused the command ${command:02X} (error ${error:02X})")]
+    #[error("{}", cc_lang::t!("VICE refused the command ${command:02X} (error ${error:02X})", command = .command, error = .error))]
     Refused { command: u8, error: u8 },
 }
 
@@ -101,12 +101,12 @@ pub fn palettes(vice: &Found) -> Vec<VicePalette> {
 
 /// The same, or the reason why there is none that we can use.
 pub fn find_usable(chosen: Option<&Path>) -> Result<Found> {
-    let f = find(chosen).ok_or_else(|| Error::Vice("VICE wasn't found. The setup page of ClockCycleIDE helps with that".into()))?;
+    let f = find(chosen).ok_or_else(|| Error::Vice(cc_lang::t!("VICE wasn't found. The setup page of ClockCycleIDE helps with that")))?;
     if f.is_new_enough() {
         return Ok(f);
     }
     let (a, b) = f.version;
-    Err(Error::Vice(format!("{} is VICE {a}.{b}, but {}.{} or newer is needed", f.path.display(), NEEDED.0, NEEDED.1)))
+    Err(Error::Vice(cc_lang::t!("{} is VICE {a}.{b}, but {}.{} or newer is needed", f.path.display(), NEEDED.0, NEEDED.1)))
 }
 
 /// The file with VICE's settings for programs that we start. It begins as a copy of the
@@ -206,13 +206,13 @@ impl Vice {
         }
         c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         no_console(&mut c);
-        let child = c.spawn().map_err(|e| Error::Vice(format!("cannot start {}: {e}", program.display())))?;
+        let child = c.spawn().map_err(|e| Error::Vice(cc_lang::t!("cannot start {}: {e}", program.display())))?;
         let mut v = Vice { child, port, model, program: program.to_path_buf(), more: more.iter().map(|s| s.to_string()).collect() };
         // Does it give up at once, for example because of a missing file?
         let until = Instant::now() + Duration::from_secs(20);
         loop {
             if let Ok(Some(s)) = v.child.try_wait() {
-                return Err(Error::Vice(format!("VICE stopped at once ({s})")));
+                return Err(Error::Vice(cc_lang::t!("VICE stopped at once ({s})")));
             }
             if v.monitor().and_then(|mut m| m.resume()).is_ok() {
                 return Ok(v);
@@ -292,7 +292,10 @@ impl Vice {
 }
 
 fn free_port() -> Result<u16> {
-    TcpListener::bind(("127.0.0.1", 0)).and_then(|l| l.local_addr()).map(|a| a.port()).map_err(|e| Error::Vice(format!("there is no free port for VICE: {e}")))
+    TcpListener::bind(("127.0.0.1", 0))
+        .and_then(|l| l.local_addr())
+        .map(|a| a.port())
+        .map_err(|e| Error::Vice(cc_lang::t!("there is no free port for VICE: {e}")))
 }
 
 #[cfg(test)]

@@ -32,7 +32,7 @@ pub fn debug_settings_save(s: S, value: serde_json::Value) -> R<()> {
 /// Something with the debugged program.
 fn with<T: Send + 'static>(s: &State, f: impl FnOnce(&mut Core) -> cc_debug::Result<T> + Send + 'static) -> R<T> {
     // Not locked while it works: another command may come in between.
-    let session = s.debugger.lock().unwrap().clone().ok_or("no program is being debugged")?;
+    let session = s.debugger.lock().unwrap().clone().ok_or_else(|| cc_lang::t!("no program is being debugged"))?;
     session.call(f).map_err(text)
 }
 
@@ -73,7 +73,7 @@ fn begin(app: &AppHandle, s: &State, built: &Built, on: Channel<Notice>, with_ne
         let running = vice.as_mut().is_some_and(Vice::is_running);
         return match &*vice {
             Some(v) if running => connect(v),
-            _ => Err("no VICE is open that the IDE has started".into()),
+            _ => Err(cc_lang::t!("no VICE is open that the IDE has started")),
         };
     }
     let emulator = Emulator::new(s, &dir)?;
@@ -322,7 +322,7 @@ fn vice_address(text: &str) -> R<std::net::SocketAddr> {
     use std::net::ToSocketAddrs;
     let text = text.trim();
     let full = if text.rsplit_once(':').is_some_and(|(_, p)| p.parse::<u16>().is_ok()) { text.to_string() } else { format!("{text}:6502") };
-    full.to_socket_addrs().map_err(|e| format!("{text}: {e}"))?.next().ok_or_else(|| format!("there is no {text}"))
+    full.to_socket_addrs().map_err(|e| format!("{text}: {e}"))?.next().ok_or_else(|| cc_lang::t!("there is no {text}"))
 }
 
 #[tauri::command(async)]

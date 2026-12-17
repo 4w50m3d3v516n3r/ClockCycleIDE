@@ -61,7 +61,7 @@ impl Assembler {
     fn value(&self, text: &str) -> Result<Option<i64>, Error> {
         let t = text.trim();
         if t.is_empty() {
-            return self.error("a value is missing");
+            return self.error(cc_lang::t!("a value is missing"));
         }
         if let Some(rest) = t.strip_prefix('<') {
             return Ok(self.value(rest)?.map(|v| v & 0xFF));
@@ -101,7 +101,7 @@ impl Assembler {
                             "+" => a + b,
                             "-" => a - b,
                             "*" => a * b,
-                            _ if b == 0 => return self.error("division by 0"),
+                            _ if b == 0 => return self.error(cc_lang::t!("division by 0")),
                             _ => a / b,
                         }));
                     }
@@ -132,12 +132,12 @@ impl Assembler {
             return Ok(Some(n));
         }
         if !t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
-            return self.error(format!("I don't understand {t}"));
+            return self.error(cc_lang::t!("I don't understand {t}"));
         }
         match self.labels.get(t) {
             Some(v) => Ok(Some(*v as i64)),
             None if self.pass == 1 => Ok(None),
-            None => self.error(format!("{t} isn't there")),
+            None => self.error(cc_lang::t!("{t} isn't there")),
         }
     }
 
@@ -145,7 +145,7 @@ impl Assembler {
         match self.value(text)? {
             Some(v) => Ok(v),
             None if self.pass == 1 => Ok(0),
-            None => self.error(format!("{text} has no value")),
+            None => self.error(cc_lang::t!("{text} has no value")),
         }
     }
 
@@ -159,7 +159,7 @@ impl Assembler {
     fn byte(&mut self, text: &str) -> Result<(), Error> {
         let v = self.known(text)?;
         if self.pass == 2 && !(-128..=255).contains(&v) {
-            return self.error(format!("{text} is {v}, more than a byte"));
+            return self.error(cc_lang::t!("{text} is {v}, more than a byte"));
         }
         self.emit(v as u8);
         Ok(())
@@ -168,7 +168,7 @@ impl Assembler {
     fn word(&mut self, text: &str) -> Result<(), Error> {
         let v = self.known(text)?;
         if self.pass == 2 && !(-32768..=65535).contains(&v) {
-            return self.error(format!("{text} is {v}, more than a word"));
+            return self.error(cc_lang::t!("{text} is {v}, more than a word"));
         }
         self.emit(v as u8);
         self.emit((v >> 8) as u8);
@@ -215,7 +215,7 @@ impl Assembler {
             Mode::AbsoluteY if opcode(name, Mode::ZeroPageY).is_some() && small(self)? => Mode::ZeroPageY,
             m => m,
         };
-        let Some(op) = opcode(name, m) else { return self.error(format!("{name} has no such mode ({m:?})")) };
+        let Some(op) = opcode(name, m) else { return self.error(cc_lang::t!("{name} has no such mode ({m:?})")) };
         self.emit(op);
         match m.size() {
             1 => {}
@@ -224,7 +224,7 @@ impl Assembler {
                 let from = self.pc as i64 + 1;
                 let d = to - from;
                 if self.pass == 2 && !(-128..=127).contains(&d) {
-                    return self.error(format!("the branch to {expr} is {d} bytes, too far"));
+                    return self.error(cc_lang::t!("the branch to {expr} is {d} bytes, too far"));
                 }
                 self.emit(d as u8);
             }
@@ -293,13 +293,13 @@ impl Assembler {
                 Ok(())
             }
             w if w.len() == 3 => self.instruction(w, rest),
-            _ => self.error(format!("I don't know {word}")),
+            _ => self.error(cc_lang::t!("I don't know {word}")),
         }
     }
 
     fn define(&mut self, name: &str, v: i64) -> Result<(), Error> {
         if self.pass == 1 && self.labels.contains_key(name) {
-            return self.error(format!("{name} is there twice"));
+            return self.error(cc_lang::t!("{name} is there twice"));
         }
         self.labels.insert(name.into(), v as u16);
         Ok(())

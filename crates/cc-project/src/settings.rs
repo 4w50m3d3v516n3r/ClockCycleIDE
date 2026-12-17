@@ -85,16 +85,16 @@ impl Settings {
         }
         let f: Format = toml::from_str(text).map_err(|e| Error::Settings(e.to_string()))?;
         match f.format {
-            None => return Err(Error::Settings(format!("the line \"format = {FORMAT}\" is missing"))),
+            None => return Err(Error::Settings(cc_lang::t!("the line \"format = {FORMAT}\" is missing"))),
             Some(0) => return Err(Error::Settings("format = 0 doesn't exist".into())),
             Some(n) if n > FORMAT => {
-                return Err(Error::Settings(format!("it was made by a newer version of the IDE (format {n}; this one knows up to {FORMAT})")));
+                return Err(Error::Settings(cc_lang::t!("it was made by a newer version of the IDE (format {n}; this one knows up to {FORMAT})")));
             }
             Some(_) => {}
         }
         let s: Settings = toml::from_str(text).map_err(|e| Error::Settings(e.to_string()))?;
         if s.target.output.is_empty() {
-            return Err(Error::Settings("output is empty: it needs \"prg\", \"d64\" or both".into()));
+            return Err(Error::Settings(cc_lang::t!("output is empty: it needs \"prg\", \"d64\" or both")));
         }
         Ok(s)
     }

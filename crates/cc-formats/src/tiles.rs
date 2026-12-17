@@ -28,14 +28,14 @@ pub fn import(world: &mut World, map: usize, file: &str, data: &[u8]) -> Result<
     match kind(file).as_str() {
         "bin" | "64c" | "chr" | "prg" => characters(world, data),
         "png" => from_picture(world, map, data),
-        _ => Err(format!("these files can be read: {}", EXTENSIONS.join(", "))),
+        _ => Err(cc_lang::t!("these files can be read: {}", EXTENSIONS.join(", "))),
     }
 }
 
 pub fn export(world: &World, part: Part, map: usize) -> Result<Vec<u8>, String> {
     Ok(match part {
         Part::Characters => world.characters.iter().flat_map(|c| c.dots).collect(),
-        Part::Map => world.maps.get(map).ok_or("this map isn't there any more")?.cells.clone(),
+        Part::Map => world.maps.get(map).ok_or_else(|| cc_lang::t!("this map isn't there any more"))?.cells.clone(),
     })
 }
 
@@ -43,7 +43,10 @@ fn characters(world: &mut World, data: &[u8]) -> Result<(), String> {
     // The address in front of the bytes, as the SDK's `Characters::from_file` takes it.
     let bytes = if data.len() % 8 == 2 { &data[2..] } else { data };
     if bytes.is_empty() || bytes.len() % 8 != 0 || bytes.len() > CHARACTERS * 8 {
-        return Err(format!("a set of characters has 8 bytes for each, up to {CHARACTERS}, and perhaps 2 more at the beginning. This file has {}", data.len()));
+        return Err(cc_lang::t!(
+            "a set of characters has 8 bytes for each, up to {CHARACTERS}, and perhaps 2 more at the beginning. This file has {}",
+            data.len()
+        ));
     }
     for (i, dots) in bytes.as_chunks::<8>().0.iter().copied().enumerate() {
         match world.characters.get_mut(i) {
@@ -60,15 +63,15 @@ fn from_picture(world: &mut World, map: usize, data: &[u8]) -> Result<(), String
     let (w, h, dots) = picture::colors(data)?;
     let (tw, th) = (world.tile_width as usize * 8, world.tile_height as usize * 8);
     if w % tw != 0 || h % th != 0 {
-        return Err(format!("with tiles of {tw} x {th} dots, the picture must be a multiple of that. It has {w} x {h} dots"));
+        return Err(cc_lang::t!("with tiles of {tw} x {th} dots, the picture must be a multiple of that. It has {w} x {h} dots"));
     }
     let (columns, rows) = (w / tw, h / th);
     let (most_c, most_r) = (MOST_BLOCKS * 2 / world.tile_width as usize, MOST_BLOCKS * 2 / world.tile_height as usize);
     if columns > most_c || rows > most_r {
-        return Err(format!("a map can have up to {most_c} x {most_r} tiles of this size, and the picture has {columns} x {rows}"));
+        return Err(cc_lang::t!("a map can have up to {most_c} x {most_r} tiles of this size, and the picture has {columns} x {rows}"));
     }
     if map >= world.maps.len() {
-        return Err("this map isn't there any more".into());
+        return Err(cc_lang::t!("this map isn't there any more"));
     }
     // The background is the color that is there most.
     let mut count: HashMap<Color, usize> = HashMap::new();
@@ -89,7 +92,7 @@ fn from_picture(world: &mut World, map: usize, data: &[u8]) -> Result<(), String
                         continue;
                     }
                     if c.1.is_some_and(|o| o != d) {
-                        return Err(format!(
+                        return Err(cc_lang::t!(
                             "the character in column {column}, row {row} (dots {}, {}) has more than one color besides the background. A character has one; pictures in multicolor can't be read yet",
                             column * 8,
                             row * 8
@@ -109,7 +112,7 @@ fn from_picture(world: &mut World, map: usize, data: &[u8]) -> Result<(), String
             Some(n) => n,
             None => {
                 if world.characters.len() == CHARACTERS {
-                    return Err(format!("the picture needs more than the {CHARACTERS} characters that the C64 has, with those that are there already"));
+                    return Err(cc_lang::t!("the picture needs more than the {CHARACTERS} characters that the C64 has, with those that are there already"));
                 }
                 world.characters.push(Character { dots: *dots, ..Character::default() });
                 world.characters.len() - 1
@@ -134,7 +137,7 @@ fn from_picture(world: &mut World, map: usize, data: &[u8]) -> Result<(), String
                     let mut colors = [at(0, 0), at(1, 0), at(0, 1), at(1, 1)].into_iter().flatten();
                     let first = colors.next();
                     if let Some(other) = colors.find(|o| Some(*o) != first) {
-                        return Err(format!(
+                        return Err(cc_lang::t!(
                             "the block of 2 x 2 characters at dots {}, {} has {} and {}: the C64 scrolls blocks with one color",
                             (c * cw + bx * 2) * 8,
                             (r * ch + by * 2) * 8,
@@ -153,7 +156,7 @@ fn from_picture(world: &mut World, map: usize, data: &[u8]) -> Result<(), String
                 Some(n) => n,
                 None => {
                     if world.tiles.len() == TILES {
-                        return Err(format!("the picture needs more than {TILES} different tiles, with those that are there already"));
+                        return Err(cc_lang::t!("the picture needs more than {TILES} different tiles, with those that are there already"));
                     }
                     tile.name = free_name("TILE_1", world.tiles.iter().map(|t| t.name.as_str()));
                     world.tiles.push(tile);

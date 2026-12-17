@@ -5,3 +5,7 @@ level = 1
 
 [test]
 seconds = 7
+
+[de]
+title = "Karten und weiches Scrollen"
+about = "Eine Karte aus dem Karteneditor: ein Bildschirm, dann scrollt die ganze Karte vorbei"

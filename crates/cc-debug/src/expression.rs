@@ -125,7 +125,7 @@ impl<'a> Parser<'a> {
                 self.skip();
                 let name = self.word();
                 if name.is_empty() {
-                    return wrong("behind the dot there must be the name of a field");
+                    return wrong(cc_lang::t!("behind the dot there must be the name of a field"));
                 }
                 e = Expression::Field(Box::new(e), name.into());
             } else if self.rest.starts_with('[') {
@@ -140,13 +140,13 @@ impl<'a> Parser<'a> {
     }
 
     fn close(&mut self, c: char) -> Result<()> {
-        if self.eat(&c.to_string()) { Ok(()) } else { wrong(format!("a {c} is missing")) }
+        if self.eat(&c.to_string()) { Ok(()) } else { wrong(cc_lang::t!("a {c} is missing")) }
     }
 
     fn number(&mut self, digits: &str, base: u32) -> Result<Expression> {
         match i128::from_str_radix(&digits.replace('_', ""), base) {
             Ok(n) => Ok(Expression::Number(n)),
-            Err(_) => wrong(format!("\"{digits}\" is no number")),
+            Err(_) => wrong(cc_lang::t!("\"{digits}\" is no number")),
         }
     }
 
@@ -178,7 +178,7 @@ impl<'a> Parser<'a> {
                 self.rest = c.as_str();
                 return Ok(Expression::Number(x as i128));
             }
-            return wrong("a character is written like 'a'");
+            return wrong(cc_lang::t!("a character is written like 'a'"));
         }
         let w = self.word();
         if w.starts_with(|c: char| c.is_ascii_digit()) {
@@ -194,8 +194,8 @@ impl<'a> Parser<'a> {
             name = format!("{name}::{}", self.word());
         }
         match name.as_str() {
-            "" if self.rest.is_empty() => wrong("there is something missing at the end"),
-            "" => wrong(format!("\"{}\" doesn't belong here", self.rest.chars().next().unwrap_or(' '))),
+            "" if self.rest.is_empty() => wrong(cc_lang::t!("there is something missing at the end")),
+            "" => wrong(cc_lang::t!("\"{}\" doesn't belong here", self.rest.chars().next().unwrap_or(' '))),
             "true" => Ok(Expression::Number(1)),
             "false" => Ok(Expression::Number(0)),
             n => Ok(REGISTERS.iter().find(|r| r.0 == n).map_or_else(|| Expression::Name(name.clone()), |r| Expression::Register(r.1))),
@@ -209,8 +209,8 @@ pub fn parse(text: &str) -> Result<Expression> {
     p.skip();
     match p.rest.chars().next() {
         None => Ok(e),
-        Some('=') => wrong("a comparison is written ==, not ="),
-        Some(c) => wrong(format!("\"{c}\" doesn't belong here")),
+        Some('=') => wrong(cc_lang::t!("a comparison is written ==, not =")),
+        Some(c) => wrong(cc_lang::t!("\"{c}\" doesn't belong here")),
     }
 }
 
@@ -248,12 +248,12 @@ impl Context<'_> {
                         let size = self.program.kind(of).size;
                         Operand::Typed(of, v.part(i as u32 * size, size))
                     }
-                    TypeKind::Array { count, .. } => return wrong(format!("there are only the elements 0 to {}", count as i64 - 1)),
+                    TypeKind::Array { count, .. } => return wrong(cc_lang::t!("there are only the elements 0 to {}", count as i64 - 1)),
                     TypeKind::Pointer(Some(to)) => self.behind(to, v.unsigned(), i)?,
                     _ => match self.slice(kind, &v) {
                         Some((of, at, n)) if (0..n as i128).contains(&i) => self.behind(of, Some(at), i)?,
-                        Some((.., n)) => return wrong(format!("there are only the elements 0 to {}", n as i64 - 1)),
-                        None => return wrong("only arrays, slices and pointers have elements"),
+                        Some((.., n)) => return wrong(cc_lang::t!("there are only the elements 0 to {}", n as i64 - 1)),
+                        None => return wrong(cc_lang::t!("only arrays, slices and pointers have elements")),
                     },
                 }
             }
@@ -261,7 +261,7 @@ impl Context<'_> {
                 let (kind, v) = self.typed(of)?;
                 match self.program.kind(kind).kind {
                     TypeKind::Pointer(Some(to)) => self.behind(to, v.unsigned(), 0)?,
-                    _ => return wrong("only a pointer or a reference can have a * in front"),
+                    _ => return wrong(cc_lang::t!("only a pointer or a reference can have a * in front")),
                 }
             }
             Expression::Unary(op, of) => {
@@ -326,7 +326,7 @@ impl Context<'_> {
             "<<" => u32::try_from(y).ok().and_then(|y| x.checked_shl(y)),
             _ => u32::try_from(y).ok().and_then(|y| x.checked_shr(y)),
         };
-        r.map_or_else(|| wrong("the result is no number"), Ok)
+        r.map_or_else(|| wrong(cc_lang::t!("the result is no number")), Ok)
     }
 
     fn name(&self, n: &str) -> Result<Operand> {
@@ -337,8 +337,8 @@ impl Context<'_> {
             return match (p.find(v, self.registers.pc, self.machine), v.kind) {
                 (Found::Value(value), Some(k)) => Ok(Operand::Typed(k, value)),
                 (Found::Value(value), None) => Ok(Operand::Raw(value)),
-                (Found::NotHere, _) => wrong(format!("{n} has no value at this place")),
-                (Found::Gone, _) => wrong(format!("the compiler has optimised {n} out")),
+                (Found::NotHere, _) => wrong(cc_lang::t!("{n} has no value at this place")),
+                (Found::Gone, _) => wrong(cc_lang::t!("the compiler has optimised {n} out")),
             };
         }
         // The shortest way to write a static is its name; with modules if there are several.
@@ -346,17 +346,17 @@ impl Context<'_> {
         if let Some(v) = all.next() {
             return match (p.find(v, self.registers.pc, self.machine), v.kind) {
                 (Found::Value(value), Some(k)) => Ok(Operand::Typed(k, value)),
-                _ => wrong(format!("{n} has no value")),
+                _ => wrong(cc_lang::t!("{n} has no value")),
             };
         }
         match p.symbol(n) {
             Some(s) => Ok(Operand::Raw(Value::in_memory(self.machine, s.address, 1))),
-            None => wrong(format!("there is no {n} here")),
+            None => wrong(cc_lang::t!("there is no {n} here")),
         }
     }
 
     fn behind(&self, kind: TypeId, at: Option<u128>, i: i128) -> Result<Operand> {
-        let Some(at) = at else { return wrong("the pointer was optimised out") };
+        let Some(at) = at else { return wrong(cc_lang::t!("the pointer was optimised out")) };
         let size = self.program.kind(kind).size;
         Ok(Operand::Typed(kind, Value::in_memory(self.machine, (at as i128 + i * size as i128) as u16, size)))
     }
@@ -375,7 +375,7 @@ impl Context<'_> {
     fn typed(&self, e: &Expression) -> Result<(TypeId, Value)> {
         match self.evaluate(e)? {
             Operand::Typed(k, v) => Ok((k, v)),
-            _ => wrong("this has no type, so there is nothing inside of it"),
+            _ => wrong(cc_lang::t!("this has no type, so there is nothing inside of it")),
         }
     }
 
@@ -388,15 +388,15 @@ impl Context<'_> {
         }
         match self.program.children(kind, &v, self.machine).into_iter().find(|c| c.name == name) {
             Some(c) => Ok(Operand::Typed(c.kind, c.value)),
-            None => wrong(format!("{} has no field {name}", self.program.kind(kind).name)),
+            None => wrong(cc_lang::t!("{} has no field {name}", self.program.kind(kind).name)),
         }
     }
 
     pub fn number(&self, e: &Expression) -> Result<i128> {
         match self.evaluate(e)? {
             Operand::Number(n) => Ok(n),
-            Operand::Raw(v) => v.unsigned().map_or_else(|| wrong("it has no value here"), |n| Ok(n as i128)),
-            Operand::Typed(k, v) => self.program.as_number(k, &v).map_or_else(|| wrong(format!("a {} is no number", self.program.kind(k).name)), Ok),
+            Operand::Raw(v) => v.unsigned().map_or_else(|| wrong(cc_lang::t!("it has no value here")), |n| Ok(n as i128)),
+            Operand::Typed(k, v) => self.program.as_number(k, &v).map_or_else(|| wrong(cc_lang::t!("a {} is no number", self.program.kind(k).name)), Ok),
         }
     }
 
@@ -409,8 +409,8 @@ impl Context<'_> {
         };
         match at {
             Some(a) if size > 0 => Ok((a, a.saturating_add((size - 1) as u16))),
-            Some(_) => wrong("it takes no memory"),
-            None => wrong("it isn't in the memory"),
+            Some(_) => wrong(cc_lang::t!("it takes no memory")),
+            None => wrong(cc_lang::t!("it isn't in the memory")),
         }
     }
 }

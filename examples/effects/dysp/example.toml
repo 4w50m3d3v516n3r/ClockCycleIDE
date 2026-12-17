@@ -5,3 +5,7 @@ level = 3
 
 [test]
 seconds = 5
+
+[de]
+title = "DYSP"
+about = "Acht Sprites, die durch die seitlichen Ränder wehen"

@@ -7,6 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+cc-lang.workspace = true
 cc-assets.workspace = true
 cc-sid.workspace = true
 cpal = "0.18"

@@ -6,3 +6,7 @@ level = 1
 [test]
 seconds = 4
 keys = "rust"
+
+[de]
+title = "Tastatur und Joystick"
+about = "Ein Quadrat, das der Joystick oder die Cursortasten bewegen, und was jemand tippt"

@@ -5,3 +5,7 @@ level = 1
 
 [test]
 seconds = 4
+
+[de]
+title = "Musik und Soundeffekte"
+about = "Ein Stück und drei Soundeffekte aus dem Tracker"

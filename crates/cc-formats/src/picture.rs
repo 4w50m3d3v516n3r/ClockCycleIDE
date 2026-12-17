@@ -13,22 +13,22 @@ const MOST: usize = 4096;
 pub fn pixels(data: &[u8]) -> Result<(usize, Vec<Option<Color>>), String> {
     let (w, h, dots) = colors(data)?;
     if w % WIDTH != 0 || h % HEIGHT != 0 {
-        return Err(format!("sprites are side by side in a picture, {WIDTH} x {HEIGHT} dots each. This one has {w} x {h} dots"));
+        return Err(cc_lang::t!("sprites are side by side in a picture, {WIDTH} x {HEIGHT} dots each. This one has {w} x {h} dots"));
     }
     Ok((w, dots))
 }
 
 /// Width, height, and the dots as the nearest colours of the C64. None: nothing is there.
 pub fn colors(data: &[u8]) -> Result<(usize, usize, Vec<Option<Color>>), String> {
-    let no = |e: png::DecodingError| format!("this PNG picture can't be read: {e}");
+    let no = |e: png::DecodingError| cc_lang::t!("this PNG picture can't be read: {e}");
     let mut d = png::Decoder::new(std::io::Cursor::new(data));
     d.set_transformations(png::Transformations::normalize_to_color8() | png::Transformations::ALPHA);
     let mut r = d.read_info().map_err(no)?;
     let (w, h) = (r.info().width as usize, r.info().height as usize);
     if w > MOST || h > MOST || w == 0 || h == 0 {
-        return Err(format!("this picture has {w} x {h} dots; up to {MOST} on each side are possible"));
+        return Err(cc_lang::t!("this picture has {w} x {h} dots; up to {MOST} on each side are possible"));
     }
-    let mut bytes = vec![0; r.output_buffer_size().ok_or("this picture is too big")?];
+    let mut bytes = vec![0; r.output_buffer_size().ok_or_else(|| cc_lang::t!("this picture is too big"))?];
     let info = r.next_frame(&mut bytes).map_err(no)?;
     let size = info.color_type.samples();
     let mut known = std::collections::HashMap::new();
@@ -55,12 +55,12 @@ pub fn read(data: &[u8], sheet: &Sheet) -> Result<Found, String> {
     }
     let multi = colors.len() > 1;
     if colors.len() > 3 {
-        return Err(format!("a sprite can have 3 colors besides its background, and here are {}: {}", colors.len(), names(&colors)));
+        return Err(cc_lang::t!("a sprite can have 3 colors besides its background, and here are {}: {}", colors.len(), names(&colors)));
     }
     let columns = sprite::columns(multi);
     let step = WIDTH / columns;
     if multi && dots.chunks(2).any(|p| p[0] != p[1]) {
-        return Err(format!("with more than one color ({}) two dots side by side must be the same: multicolor dots are twice as wide", names(&colors)));
+        return Err(cc_lang::t!("with more than one color ({}) two dots side by side must be the same: multicolor dots are twice as wide", names(&colors)));
     }
     // The shared colors that are used already, then the sprite's own.
     let used = sheet.sprites.iter().any(|s| s.multicolor);
@@ -68,7 +68,7 @@ pub fn read(data: &[u8], sheet: &Sheet) -> Result<Found, String> {
     let mut own = colors.iter().copied().filter(|c| !multi || !shared.contains(c)).collect::<Vec<_>>();
     if multi && own.len() > 1 {
         if used {
-            return Err(format!(
+            return Err(cc_lang::t!(
                 "its colors are {}, and the shared ones of this file are {} and {}. Only one can be another: use a new file for them",
                 names(&colors),
                 shared[0].name(),

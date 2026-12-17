@@ -14,7 +14,7 @@ const UNUSED: u32 = 60;
 const MARK: &str = ".project";
 
 pub fn folder() -> R<PathBuf> {
-    let home = std::env::var_os("HOME").ok_or("the environment variable HOME isn't set")?;
+    let home = std::env::var_os("HOME").ok_or_else(|| cc_lang::t!("the environment variable HOME isn't set"))?;
     Ok(Path::new(&home).join(".cache/clockcycle"))
 }
 

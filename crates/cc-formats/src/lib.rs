@@ -54,17 +54,17 @@ pub fn import(sheet: &mut Sheet, after: usize, file: &str, data: &[u8]) -> Resul
         "png" => picture::read(data, sheet)?,
         "spd" => spritepad::read(data)?,
         "bin" | "prg" => raw::read(data)?,
-        _ => return Err(format!("these files can be read: {}", EXTENSIONS.join(", "))),
+        _ => return Err(cc_lang::t!("these files can be read: {}", EXTENSIONS.join(", "))),
     };
     if let Some(s) = found.sprites.iter().find(|s| s.frames.len() > FRAMES) {
-        return Err(format!("a sprite can have {FRAMES} frames, and here are {}", s.frames.len()));
+        return Err(cc_lang::t!("a sprite can have {FRAMES} frames, and here are {}", s.frames.len()));
     }
     if let Some([background, a, b]) = found.shared {
         let multi = |all: &[Sprite]| all.iter().any(|s| s.multicolor);
         if !multi(&sheet.sprites) {
             (sheet.multicolor0, sheet.multicolor1) = (a, b);
         } else if multi(&found.sprites) && [a, b] != [sheet.multicolor0, sheet.multicolor1] {
-            return Err(format!(
+            return Err(cc_lang::t!(
                 "its shared colors are {} and {}, those here are {} and {}. All multicolor sprites of a file have the same ones: use a new file for them",
                 a.name(),
                 b.name(),
@@ -89,12 +89,12 @@ pub fn import(sheet: &mut Sheet, after: usize, file: &str, data: &[u8]) -> Resul
 
 /// One sprite as the file that its name asks for. SpritePad's has all sprites.
 pub fn export(sheet: &Sheet, sprite: usize, file: &str) -> Result<Vec<u8>, String> {
-    let s = sheet.sprites.get(sprite).ok_or("there is no sprite")?;
+    let s = sheet.sprites.get(sprite).ok_or_else(|| cc_lang::t!("there is no sprite"))?;
     match kind(file).as_str() {
         "png" => picture::write(sheet, s),
         "spd" => spritepad::write(sheet),
         "bin" => Ok(raw::write(s)),
-        _ => Err("these files can be written: png, spd, bin".into()),
+        _ => Err(cc_lang::t!("these files can be written: png, spd, bin")),
     }
 }
 

@@ -361,10 +361,10 @@ impl Player {
     /// Loads the tune and calls its init for `song` (from 1).
     pub fn new(file: &SidFile, song: u16, model: Model, video: Video, rate: u32) -> Result<Player, String> {
         if file.mus() {
-            return Err("this SID file is for Compute!'s Sidplayer, which isn't here".into());
+            return Err(cc_lang::t!("this SID file is for Compute!'s Sidplayer, which isn't here"));
         }
         if file.basic() {
-            return Err("this tune needs C64 BASIC, which isn't here".into());
+            return Err(cc_lang::t!("this tune needs C64 BASIC, which isn't here"));
         }
         let song = song.clamp(1, file.songs);
         let mut machine = Machine::new(model, video, rate);
@@ -398,7 +398,7 @@ impl Player {
                 let c = p.step(0);
                 cycles += c;
                 if c == 0 || cycles > 50 * video.frame() {
-                    return Err("the tune's init doesn't return".into());
+                    return Err(cc_lang::t!("the tune's init doesn't return"));
                 }
             }
             p.machine.writes.iter_mut().for_each(|w| w.cycle = 0);
@@ -503,7 +503,7 @@ impl Player {
             }
             let c = self.step(t);
             if c == 0 {
-                self.broken = Some(format!("the tune stopped the processor at ${:04X}", self.machine.cpu.pc));
+                self.broken = Some(cc_lang::t!("the tune stopped the processor at ${:04X}", self.machine.cpu.pc));
                 break;
             }
             t += c;

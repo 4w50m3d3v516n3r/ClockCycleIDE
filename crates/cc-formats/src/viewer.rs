@@ -158,22 +158,22 @@ pub fn program_timed(p: &Picture, d: &Data, t: Timings) -> Result<Vec<u8>, Strin
         ("FIRST_NOPS_OLD", t.old.first.1),
         ("FIRST_BIT_OLD", t.old.first.2),
     ];
-    let code = cc_6502::asm::assemble(&source, START, &constants).map_err(|e| format!("the viewer: {e}"))?;
+    let code = cc_6502::asm::assemble(&source, START, &constants).map_err(|e| cc_lang::t!("the viewer: {e}"))?;
     // A branch over the end of a page takes a cycle more: the interrupts and all syncs are on one page.
     let label = |n: &str| code.labels.get(n).copied().unwrap_or_default();
     if label("irq1") >> 8 != (label("first_line") - 1) >> 8 {
-        return Err("the viewer's interrupts don't fit on their page".into());
+        return Err(cc_lang::t!("the viewer's interrupts don't fit on their page"));
     }
     // Each line's code must be as long as the patch for NTSC thinks.
     if p.mode.fli().is_some() {
         let line = &code.bytes[(label("lines") - START) as usize..][..LINE_SIZE as usize * 2];
         if line[LINE_BIT as usize] != 0x24 || line[(LINE_SIZE + LINE_BIT) as usize] != 0x24 {
-            return Err("the viewer's lines aren't as long as it thinks".into());
+            return Err(cc_lang::t!("the viewer's lines aren't as long as it thinks"));
         }
     }
     let at = |a: usize| a - START as usize;
     if START as usize + code.bytes.len() > COLORS {
-        return Err("the viewer is too long".into());
+        return Err(cc_lang::t!("the viewer is too long"));
     }
     let mut out = code.bytes;
     let mut put = |address: usize, bytes: &[u8]| {

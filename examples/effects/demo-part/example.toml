@@ -5,3 +5,7 @@ level = 2
 
 [test]
 seconds = 6
+
+[de]
+title = "Ein Demo-Teil"
+about = "Musik, Balken, ein Logo und ein Scroller auf einmal"

@@ -1002,7 +1002,7 @@ export const de: Strings = {
   coursesOwnButton: "Die eigenen der IDE nehmen",
   coursesAbout: "Lektionen kommen von hier. Wer Lektionen schreibt, wählt den Ordner courses des Repositorys: Claudes Vorschläge kommen auch dorthin.",
   language: "Sprache",
-  languageAbout: "Menüs, Dialoge und Lektionen. Die IDE startet beim nächsten Mal darin.",
+  languageAbout: "Menüs, Dialoge, Meldungen, Lektionen und Hilfe. Die IDE startet beim nächsten Mal darin.",
   languageAuto: "Wie Windows",
   languageNames: { en: "English", de: "Deutsch" },
 };

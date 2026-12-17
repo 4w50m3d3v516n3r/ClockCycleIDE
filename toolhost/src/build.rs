@@ -26,7 +26,7 @@ fn config_for(project: &Project, sdk: &Path) -> R<PathBuf> {
     let config = project.out().join("cargo-config.toml");
     let wanted = std::fs::read_to_string(cargo_config(sdk)).map_err(|e| format!("{}: {e}", cargo_config(sdk).display()))?;
     if std::fs::read_to_string(&config).ok().as_deref() != Some(wanted.as_str()) {
-        std::fs::create_dir_all(project.out()).map_err(|e| format!("cannot make the folder {}: {e}", project.out().display()))?;
+        std::fs::create_dir_all(project.out()).map_err(|e| cc_lang::t!("cannot make the folder {}: {e}", project.out().display()))?;
         write(&config, &wanted)?;
     }
     Ok(config)
@@ -38,11 +38,11 @@ fn config_for(project: &Project, sdk: &Path) -> R<PathBuf> {
 /// into our cache. Only llvm-mos comes from the C64's toolchain, for the build scripts' assembler. Gives the
 /// page of the crate `c64`.
 pub fn doc(t: &Toolchain, sdk: &Path) -> R<PathBuf> {
-    let home = std::env::var_os("HOME").ok_or("the environment variable HOME isn't set")?;
+    let home = std::env::var_os("HOME").ok_or_else(|| cc_lang::t!("the environment variable HOME isn't set"))?;
     let rustup = Path::new(&home).join(".cargo/bin");
     let channel = std::fs::read_to_string(sdk.join("../rust-toolchain.toml")).ok().and_then(|t| channel_of(&t));
     let target = crate::cache::folder()?.join("reference");
-    std::fs::create_dir_all(&target).map_err(|e| format!("cannot make the folder {}: {e}", target.display()))?;
+    std::fs::create_dir_all(&target).map_err(|e| cc_lang::t!("cannot make the folder {}: {e}", target.display()))?;
     let mut path = rustup.clone().into_os_string();
     path.push(":");
     path.push(std::env::var_os("PATH").unwrap_or_default());
@@ -60,16 +60,16 @@ pub fn doc(t: &Toolchain, sdk: &Path) -> R<PathBuf> {
     let done = c.stdout(Stdio::null()).status();
     let pc = channel.as_deref().unwrap_or("stable");
     match done {
-        Err(e) => return Err(format!("the SDK's reference needs Rust for Linux in WSL as well (rustup, with the toolchain {pc}): {e}")),
+        Err(e) => return Err(cc_lang::t!("the SDK's reference needs Rust for Linux in WSL as well (rustup, with the toolchain {pc}): {e}")),
         Ok(s) if !s.success() => {
-            return Err(format!(
+            return Err(cc_lang::t!(
                 "cargo doc failed: the Output window says why. It needs Rust for Linux in WSL (rustup) with the toolchain {pc}: rustup toolchain install {pc}"
             ));
         }
         Ok(_) => {}
     }
     let page = target.join("x86_64-unknown-linux-gnu/doc/c64/index.html");
-    if page.is_file() { Ok(page) } else { Err(format!("cargo doc wrote no page for the crate c64: {} is missing", page.display())) }
+    if page.is_file() { Ok(page) } else { Err(cc_lang::t!("cargo doc wrote no page for the crate c64: {} is missing", page.display())) }
 }
 
 /// `channel = "nightly-2026-11-29"` of a `rust-toolchain.toml`.
@@ -89,10 +89,10 @@ pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool, small: bool) -> R<
     if small {
         // What cargo-c64 does for --small: errors become a call of `abort`, and repeated code subroutines.
         c.env("CARGO_UNSTABLE_BUILD_STD_FEATURES", "optimize_for_size,panic_immediate_abort");
-        let me = std::env::current_exe().map_err(|e| format!("where is the tool host? {e}"))?;
+        let me = std::env::current_exe().map_err(|e| cc_lang::t!("where is the tool host? {e}"))?;
         cargo_c64::shrink::use_for(&mut c, &me);
     }
-    let mut child = c.stdout(Stdio::piped()).spawn().map_err(|e| format!("cannot start the C64's cargo: {e}"))?;
+    let mut child = c.stdout(Stdio::piped()).spawn().map_err(|e| cc_lang::t!("cannot start the C64's cargo: {e}"))?;
     let (mut errors, mut elsewhere) = (0, 0);
     let mut linker = false;
     for line in BufReader::new(child.stdout.take().expect("piped")).lines() {
@@ -122,33 +122,33 @@ pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool, small: bool) -> R<
     if !ok && !linker {
         return Err(match errors {
             0 if elsewhere > 0 => {
-                "the program wasn't built: the error is in the SDK, not in your program. Perhaps the SDK is being worked on at the moment".into()
+                cc_lang::t!("the program wasn't built: the error is in the SDK, not in your program. Perhaps the SDK is being worked on at the moment")
             }
-            0 => "the program wasn't built; the output says why".into(),
-            1 => "the program wasn't built: there is an error in it".into(),
-            n => format!("the program wasn't built: there are {n} errors in it"),
+            0 => cc_lang::t!("the program wasn't built; the output says why"),
+            1 => cc_lang::t!("the program wasn't built: there is an error in it"),
+            n => cc_lang::t!("the program wasn't built: there are {n} errors in it"),
         });
     }
     let programs = Project::build.programs(&project, &t, small)?;
     // With several programs: the one with the project's name.
-    let p = programs.iter().find(|p| p.name == project.name).or(programs.first()).ok_or("nothing was built")?;
+    let p = programs.iter().find(|p| p.name == project.name).or(programs.first()).ok_or_else(|| cc_lang::t!("nothing was built"))?;
     let memory = memory(p)?;
     if let Some(problem) = &memory.problem {
         return Err(problem.clone());
     }
 
     let out = project.dir.join("build");
-    std::fs::create_dir_all(&out).map_err(|e| format!("cannot make the folder {}: {e}", out.display()))?;
+    std::fs::create_dir_all(&out).map_err(|e| cc_lang::t!("cannot make the folder {}: {e}", out.display()))?;
     let copy = |from: &Path| -> R<String> {
-        let to = out.join(from.file_name().ok_or("a program without a name")?);
-        std::fs::copy(from, &to).map_err(|e| format!("cannot write {}: {e}", to.display()))?;
+        let to = out.join(from.file_name().ok_or_else(|| cc_lang::t!("a program without a name"))?);
+        std::fs::copy(from, &to).map_err(|e| cc_lang::t!("cannot write {}: {e}", to.display()))?;
         Ok(to.display().to_string())
     };
     // Drive 8's disk, with the program first. The SDK since c3f8650 can make disks for more drives.
     let disk = match d64 {
         true => {
             let disks = project.disks(p)?;
-            let (_, path, _) = disks.iter().find(|(drive, _, _)| *drive == 8).ok_or("the project has no disk for drive 8")?;
+            let (_, path, _) = disks.iter().find(|(drive, _, _)| *drive == 8).ok_or_else(|| cc_lang::t!("the project has no disk for drive 8"))?;
             Some(copy(path)?)
         }
         false => None,
@@ -184,7 +184,7 @@ impl<F: Fn(&Project, &Toolchain, &What, bool) -> R<Vec<Program>>> Build<bool> fo
 }
 
 fn memory(p: &Program) -> R<Memory> {
-    let file = std::fs::read(&p.elf).map_err(|e| format!("cannot read {}: {e}", p.elf.display()))?;
+    let file = std::fs::read(&p.elf).map_err(|e| cc_lang::t!("cannot read {}: {e}", p.elf.display()))?;
     let elf = Elf::parse(&file)?;
     let r = &p.report;
     let top = stack_top(&elf, &file);

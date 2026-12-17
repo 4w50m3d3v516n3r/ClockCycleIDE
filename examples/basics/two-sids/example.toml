@@ -5,3 +5,7 @@ level = 2
 
 [test]
 seconds = 6
+
+[de]
+title = "Zwei SIDs, zweimal pro Bild"
+about = "Sechs Stimmen auf zwei SIDs und ein Player, der in jedem Bild zweimal läuft"

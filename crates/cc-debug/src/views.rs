@@ -48,7 +48,7 @@ impl Core {
             (offset..offset + n)
                 .map(|o| {
                     self.vic_byte(bank, o).unwrap_or_else(|| {
-                        note = Some("This C64 can't show its character ROM.".to_string());
+                        note = Some(cc_lang::t!("This C64 can't show its character ROM."));
                         0
                     })
                 })
@@ -151,9 +151,9 @@ impl Core {
         let mut missing = Vec::new();
         if !p.frames {
             missing.push(Missing {
-                what: "How calls use the stack (.debug_frame)".into(),
-                effect: "The call stack is worked out from the return addresses on the 6502's stack. Where that isn't sure, it says (probably).".into(),
-                request: "llvm-mos: write .debug_frame for the 6502".into(),
+                what: cc_lang::t!("How calls use the stack (.debug_frame)"),
+                effect: cc_lang::t!("The call stack is worked out from the return addresses on the 6502's stack. Where that isn't sure, it says (probably)."),
+                request: cc_lang::t!("llvm-mos: write .debug_frame for the 6502"),
             });
         }
         // Variables of the person's own functions that have no place.
@@ -185,27 +185,27 @@ impl Core {
         if count > 0 {
             let list: Vec<String> = gone.iter().map(|(f, v)| format!("{f}: {}", v.join(", "))).collect();
             missing.push(Missing {
-                what: format!("A place for {count} of {all} variables in your functions: {}", list.join("; ")),
-                effect: "They show as optimised out. The compiler keeps such values in registers for a moment, or not at all.".into(),
-                request: "rustc and llvm-mos: locations for variables that live in registers, such as loop counters".into(),
+                what: cc_lang::t!("A place for {count} of {all} variables in your functions: {}", list.join("; ")),
+                effect: cc_lang::t!("They show as optimised out. The compiler keeps such values in registers for a moment, or not at all."),
+                request: cc_lang::t!("rustc and llvm-mos: locations for variables that live in registers, such as loop counters"),
             });
         }
         for u in units.iter().filter(|u| u.code && !u.lines) {
             missing.push(Missing {
-                what: format!("Lines for {}", u.name),
-                effect: "Its code is shown as machine code only, and steps go through it by instruction.".into(),
+                what: cc_lang::t!("Lines for {}", u.name),
+                effect: cc_lang::t!("Its code is shown as machine code only, and steps go through it by instruction."),
                 request: if u.name.ends_with(".s") || u.name.ends_with(".S") {
-                    "SDK: assemble .s files with -g (the IDE adds it today: gap G-05)".into()
+                    cc_lang::t!("SDK: assemble .s files with -g (the IDE adds it today: gap G-05)")
                 } else {
-                    format!("{}: write a line table", u.producer)
+                    cc_lang::t!("{}: write a line table", u.producer)
                 },
             });
         }
         for u in units.iter().filter(|u| u.code && !u.readable && !u.name.ends_with(".s") && !u.name.ends_with(".S")) {
             missing.push(Missing {
-                what: format!("Variables of {}", u.name),
-                effect: "They aren't shown: its compiler numbers the 6502's registers differently from Rust's.".into(),
-                request: format!("{}: the register numbers that rustc's LLVM uses, or rustc: the new ones", u.producer),
+                what: cc_lang::t!("Variables of {}", u.name),
+                effect: cc_lang::t!("They aren't shown: its compiler numbers the 6502's registers differently from Rust's."),
+                request: cc_lang::t!("{}: the register numbers that rustc's LLVM uses, or rustc: the new ones", u.producer),
             });
         }
         Modules { units, lines, missing }

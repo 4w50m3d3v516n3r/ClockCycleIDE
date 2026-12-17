@@ -44,6 +44,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `docs/hardware` | the C64's hardware for Help; the manual is the other book there. `app/src-tauri/src/help.rs` makes pages of them |
 | `crates/cc-plan` | the memory map and its conflicts. The SDK's places at run time are only here |
 | `crates/cc-web` | `cc-assets` and `cc-paint` as WebAssembly for the window |
+| `crates/cc-lang` | the Rust side in German: `t!("text {x}")`, and `s!` for tables, take the German from `de.toml` beside the crate's `Cargo.toml` while it compiles. `cc-lang-macros` is the macro, `tests/tables.rs` checks every table |
 | `crates/cc-learn` | the lessons: `lesson.rs` reads one, `library.rs` the courses, `check.rs` is what an exercise must do, `machine.rs` the VICE that checks it, `proposal.rs` changes that wait for a person, `drift.rs` whether lessons still fit the SDK. `tests/courses.rs` checks every lesson in VICE (`CC_LESSONS=a,b`) |
 | `courses/` | five courses, MIT or Apache-2.0: `<course>/NN-<id>.md` and the exercise in `<course>/<id>/` (start, `solution/`, `check.toml`). `sdk-api.txt`: the SDK's items they were written for |
 | `crates/cc-mcp` | the MCP server for Claude (`docs/MCP.md`): `tools.rs` has the tools. `cc-mcp api-snapshot` writes `courses/sdk-api.txt` |
@@ -174,6 +175,12 @@ started, and nothing else.
 - A picture's `dots` is what is seen: with layers it is made from them (`compose`); edits change a layer, and the rules' changes go to
   the layer seen at each dot (`store`). IFLI's `dots` are both pictures, one after the other; `fli.rs` counts frames by the length.
 - Hires and IFLI both have 64,000 dots: tell them apart by the mode, never by the length alone.
+- A message for the person goes through `cc_lang::t!`: without its German in the crate's `de.toml` it doesn't compile, and
+  `cc-lang`'s `tests/tables.rs` fails on German that nothing uses. The placeholders are `format!`'s and the same in both. Code and
+  comments written into projects, MCP, DAP and test tools stay English; so does `cancelled`, which the window compares.
+- The backend learns the language in `language_set`, the engine with the question `language`, the tool host by `--lang de` from
+  `cc-build` (an older tool host ignores it). In German, Help opens a book's `README.de.md`; `help.rs` checks that it has the
+  English one's headings and pictures. An example's title and line come from `[de]` in its `example.toml`.
 
 ## Building C64 programs
 
@@ -197,8 +204,8 @@ the program doesn't compile at `opt-level = 0`.
   ones left open came in M13
 - M11 learning module and MCP: done, approved 2026-12-16
 - M12 installer, polish, release: done, approved 2026-12-16, released as v0.3.0 (signed). Waiting for the user: the test on a
-  clean PC without WSL (`docs/RELEASE.md`). Open: the Rust side's error messages, the manual and Help are English
+  clean PC without WSL (`docs/RELEASE.md`). The Rust side's messages, the manual and Help became German in M16
 - M13 demo effects from the SDK: done, approved 2026-12-16
 - M14 music: multispeed, two SIDs, bigger tables: done, approved 2026-12-16
-- M15 image editor v3: done, approved 2026-12-16. Open: IFLI in a program needs the SDK. Next: M16 German
-  everywhere (`docs/ROADMAP.md`)
+- M15 image editor v3: done, approved 2026-12-16. Open: IFLI in a program needs the SDK
+- M16 German everywhere: done, approved 2026-12-17. Open: the gallery's READMEs and the manual's pictures are English

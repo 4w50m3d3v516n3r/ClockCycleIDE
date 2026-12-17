@@ -5,3 +5,7 @@ level = 2
 
 [test]
 seconds = 4
+
+[de]
+title = "Raster-Interrupts"
+about = "Ein Bildschirm in drei Teilen und Balken, die auf den Punkt genau stillstehen"

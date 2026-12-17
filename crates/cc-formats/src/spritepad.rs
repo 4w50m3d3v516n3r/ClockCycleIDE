@@ -22,9 +22,9 @@ use crate::{Found, blocks, sprite};
 const HEAD: usize = 9;
 
 pub fn read(data: &[u8]) -> Result<Found, String> {
-    let Some([version, rest @ ..]) = data.strip_prefix(b"SPD") else { return Err("this isn't a file from SpritePad".into()) };
+    let Some([version, rest @ ..]) = data.strip_prefix(b"SPD") else { return Err(cc_lang::t!("this isn't a file from SpritePad")) };
     if *version != 1 {
-        return Err(format!(
+        return Err(cc_lang::t!(
             "this is SpritePad's format version {version}, and only version 1 can be read. Save the sprites in SpritePad as version 1, as a picture (.png) or as bytes (.bin)"
         ));
     }
@@ -50,7 +50,7 @@ pub fn read(data: &[u8]) -> Result<Found, String> {
 }
 
 fn short() -> String {
-    "the file ends too early".into()
+    cc_lang::t!("the file ends too early")
 }
 
 /// The animation is that of the first sprite.
@@ -58,7 +58,7 @@ pub fn write(sheet: &Sheet) -> Result<Vec<u8>, String> {
     let all: Vec<u8> = sheet.sprites.iter().flat_map(blocks).collect();
     let n = all.len() / 64;
     if n > 256 {
-        return Err(format!("SpritePad's files can have 256 shapes, and here are {n}"));
+        return Err(cc_lang::t!("SpritePad's files can have 256 shapes, and here are {n}"));
     }
     let first = &sheet.sprites[0];
     let mut data = b"SPD\x01".to_vec();

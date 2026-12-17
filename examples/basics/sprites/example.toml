@@ -5,3 +5,7 @@ level = 1
 
 [test]
 seconds = 6
+
+[de]
+title = "Sprites"
+about = "Sprites aus dem Sprite-Editor: fliegend, animiert, springend, zusammenstoßend"

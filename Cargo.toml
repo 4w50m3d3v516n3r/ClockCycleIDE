@@ -28,6 +28,7 @@ cc-audio = { path = "crates/cc-audio" }
 cc-sid = { path = "crates/cc-sid" }
 cc-examples = { path = "crates/cc-examples" }
 cc-learn = { path = "crates/cc-learn" }
+cc-lang = { path = "crates/cc-lang" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"

@@ -5,3 +5,7 @@ level = 1
 
 [test]
 seconds = 4
+
+[de]
+title = "Ein Bild"
+about = "Ein Multicolor-Bild aus dem Bildeditor, gezeigt vom SDK"

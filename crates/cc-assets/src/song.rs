@@ -119,24 +119,27 @@ impl Row {
 
     pub fn parse(t: &str) -> Result<Row, String> {
         let parts: Vec<&str> = t.split_whitespace().collect();
-        let [note, ins, cmd] = parts[..] else { return Err(format!("\"{t}\": a row is a note, an instrument and a command, like \"C-4 01 ...\"")) };
+        let [note, ins, cmd] = parts[..] else { return Err(cc_lang::t!("\"{t}\": a row is a note, an instrument and a command, like \"C-4 01 ...\"")) };
         let note = match note {
             "..." => Note::None,
             "===" => Note::Off,
             "+++" => Note::Gate,
-            n => Note::On(parse_note(n).ok_or_else(|| format!("{n} isn't a note from C-0 to B-7"))?),
+            n => Note::On(parse_note(n).ok_or_else(|| cc_lang::t!("{n} isn't a note from C-0 to B-7"))?),
         };
         let instrument = match ins {
             ".." => 0,
-            i => u8::from_str_radix(i, 16).ok().filter(|i| (1..=INSTRUMENTS as u8).contains(i)).ok_or_else(|| format!("{i}: instruments are 01 to 3F"))?,
+            i => u8::from_str_radix(i, 16).ok().filter(|i| (1..=INSTRUMENTS as u8).contains(i)).ok_or_else(|| cc_lang::t!("{i}: instruments are 01 to 3F"))?,
         };
         let command = match cmd {
             "..." => None,
             c if c.len() == 3 => {
                 let (k, v) = (u8::from_str_radix(&c[..1], 16), u8::from_str_radix(&c[1..], 16));
-                Some((k.map_err(|_| format!("{c}: a command is a digit 0 to F and a value 00 to FF"))?, v.map_err(|_| format!("{c}: its value is 00 to FF"))?))
+                Some((
+                    k.map_err(|_| cc_lang::t!("{c}: a command is a digit 0 to F and a value 00 to FF"))?,
+                    v.map_err(|_| cc_lang::t!("{c}: its value is 00 to FF"))?,
+                ))
             }
-            c => return Err(format!("{c}: a command is a digit 0 to F and a value 00 to FF")),
+            c => return Err(cc_lang::t!("{c}: a command is a digit 0 to F and a value 00 to FF")),
         };
         Ok(Row { note, instrument, command })
     }
@@ -410,15 +413,15 @@ struct EffectFile {
 }
 
 fn hex(t: &str, most: u32, what: &str) -> Result<u32, String> {
-    u32::from_str_radix(t, 16).ok().filter(|v| *v <= most).ok_or_else(|| format!("{t}: {what} is a number from 0 to {most:X}, in hex"))
+    u32::from_str_radix(t, 16).ok().filter(|v| *v <= most).ok_or_else(|| cc_lang::t!("{t}: {what} is a number from 0 to {most:X}, in hex"))
 }
 
 fn signed(t: &str, what: &str) -> Result<i8, String> {
-    t.parse::<i8>().map_err(|_| format!("{t}: {what} is a number from -128 to 127, with + or -"))
+    t.parse::<i8>().map_err(|_| cc_lang::t!("{t}: {what} is a number from -128 to 127, with + or -"))
 }
 
 fn frames(t: &str) -> Result<u8, String> {
-    t.parse::<u8>().ok().filter(|f| (1..=127).contains(f)).ok_or_else(|| format!("{t}: the frames are 1 to 127"))
+    t.parse::<u8>().ok().filter(|f| (1..=127).contains(f)).ok_or_else(|| cc_lang::t!("{t}: the frames are 1 to 127"))
 }
 
 fn step_loop(parts: &[&str], len: usize) -> Option<Result<usize, String>> {
@@ -427,7 +430,7 @@ fn step_loop(parts: &[&str], len: usize) -> Option<Result<usize, String>> {
     }
     Some(match parts.get(1).and_then(|n| n.parse::<usize>().ok()) {
         Some(n) if n < len && parts.len() == 2 => Ok(n),
-        _ => Err(format!("\"{}\": loop goes back to a step before it, counted from 0", parts.join(" "))),
+        _ => Err(cc_lang::t!("\"{}\": loop goes back to a step before it, counted from 0", parts.join(" "))),
     })
 }
 
@@ -440,15 +443,18 @@ pub fn parse_orders(t: &str) -> Result<Vec<Order>, String> {
         let o = match w {
             "loop" => {
                 i += 1;
-                let n = words.get(i).and_then(|n| n.parse::<usize>().ok()).ok_or("loop needs the number of an entry, from 0")?;
+                let n = words.get(i).and_then(|n| n.parse::<usize>().ok()).ok_or_else(|| cc_lang::t!("loop needs the number of an entry, from 0"))?;
                 Order::Loop(n)
             }
             "end" => Order::End,
             w if w.starts_with(['+', '-']) => {
-                Order::Transpose(w.parse::<i8>().ok().filter(|t| (-32..=31).contains(t)).ok_or_else(|| format!("{w}: transpose by -32 to +31"))?)
+                Order::Transpose(w.parse::<i8>().ok().filter(|t| (-32..=31).contains(t)).ok_or_else(|| cc_lang::t!("{w}: transpose by -32 to +31"))?)
             }
             w => Order::Pattern(
-                u8::from_str_radix(w, 16).ok().filter(|p| (*p as usize) < PATTERNS).ok_or_else(|| format!("{w}: patterns are 00 to {:02X}", PATTERNS - 1))?,
+                u8::from_str_radix(w, 16)
+                    .ok()
+                    .filter(|p| (*p as usize) < PATTERNS)
+                    .ok_or_else(|| cc_lang::t!("{w}: patterns are 00 to {:02X}", PATTERNS - 1))?,
             ),
         };
         orders.push(o);
@@ -456,18 +462,18 @@ pub fn parse_orders(t: &str) -> Result<Vec<Order>, String> {
     }
     for (i, o) in orders.iter().enumerate() {
         match o {
-            Order::Loop(n) if i + 1 != orders.len() || *n >= i => return Err(format!("loop {n} must be at the end and go back to an entry before it")),
-            Order::End if i + 1 != orders.len() => return Err("end must be at the end".into()),
+            Order::Loop(n) if i + 1 != orders.len() || *n >= i => return Err(cc_lang::t!("loop {n} must be at the end and go back to an entry before it")),
+            Order::End if i + 1 != orders.len() => return Err(cc_lang::t!("end must be at the end")),
             _ => {}
         }
     }
     if !orders.iter().any(|o| matches!(o, Order::Pattern(_))) {
-        return Err("each voice needs a pattern, at least one".into());
+        return Err(cc_lang::t!("each voice needs a pattern, at least one"));
     }
     if let Some(Order::Loop(n)) = orders.last()
         && !orders[*n..].iter().any(|o| matches!(o, Order::Pattern(_)))
     {
-        return Err(format!("loop {n} goes back to where no pattern follows"));
+        return Err(cc_lang::t!("loop {n} goes back to where no pattern follows"));
     }
     Ok(orders)
 }
@@ -495,9 +501,10 @@ impl WaveStep {
             Ok(match p {
                 "=" => Pitch::Keep,
                 p if p.starts_with(['+', '-']) => Pitch::Relative(
-                    signed(p, "the step").and_then(|v| if (-32..=95).contains(&v) { Ok(v) } else { Err(format!("{p}: -32 to +95 semitones")) })?,
+                    signed(p, &cc_lang::t!("the step"))
+                        .and_then(|v| if (-32..=95).contains(&v) { Ok(v) } else { Err(cc_lang::t!("{p}: -32 to +95 semitones")) })?,
                 ),
-                p => Pitch::Absolute(parse_note(p).filter(|n| *n > 0).ok_or_else(|| format!("{p}: a pitch is =, +n, -n or a note from C#0 to B-7"))?),
+                p => Pitch::Absolute(parse_note(p).filter(|n| *n > 0).ok_or_else(|| cc_lang::t!("{p}: a pitch is =, +n, -n or a note from C#0 to B-7"))?),
             })
         };
         if let ["wait", n, p] = parts[..] {
@@ -505,9 +512,9 @@ impl WaveStep {
             return Ok(WaveStep::Wait { frames, pitch: pitch(p)? });
         }
         let [w, p] = parts[..] else {
-            return Err(format!("\"{t}\": a step is a waveform and a pitch, like \"41 +0\", wait, frames and a pitch, or loop and a step"));
+            return Err(cc_lang::t!("\"{t}\": a step is a waveform and a pitch, like \"41 +0\", wait, frames and a pitch, or loop and a step"));
         };
-        let wave = if w == ".." { None } else { Some(hex(w, 0xDF, "the waveform")? as u8) };
+        let wave = if w == ".." { None } else { Some(hex(w, 0xDF, &cc_lang::t!("the waveform"))? as u8) };
         Ok(WaveStep::Step { wave, pitch: pitch(p)? })
     }
 
@@ -532,9 +539,9 @@ impl PulseStep {
             return l.map(PulseStep::Loop);
         }
         match parts[..] {
-            ["set", v] => Ok(PulseStep::Set(hex(v, 0xFFF, "the pulse width")? as u16)),
-            ["sweep", s, f] => Ok(PulseStep::Sweep { speed: signed(s, "the speed")?, frames: frames(f)? }),
-            _ => Err(format!("\"{t}\": a step is \"set 800\", \"sweep +20 30\" or \"loop 1\"")),
+            ["set", v] => Ok(PulseStep::Set(hex(v, 0xFFF, &cc_lang::t!("the pulse width"))? as u16)),
+            ["sweep", s, f] => Ok(PulseStep::Sweep { speed: signed(s, &cc_lang::t!("the speed"))?, frames: frames(f)? }),
+            _ => Err(cc_lang::t!("\"{t}\": a step is \"set 800\", \"sweep +20 30\" or \"loop 1\"")),
         }
     }
 
@@ -564,19 +571,19 @@ impl FilterStep {
                             .iter()
                             .find(|(n, _)| *n == part)
                             .map(|(_, b)| *b)
-                            .ok_or_else(|| format!("{k}: the filter is low, band, high, a mix like low+high, or off"))?;
+                            .ok_or_else(|| cc_lang::t!("{k}: the filter is low, band, high, a mix like low+high, or off"))?;
                     }
                 }
                 Ok(FilterStep::Set {
                     kind,
-                    cutoff: hex(c, 0xFF, "the cutoff")? as u8,
-                    resonance: hex(r, 0xF, "the resonance")? as u8,
-                    voices: hex(v, 7, "the voices")? as u8,
+                    cutoff: hex(c, 0xFF, &cc_lang::t!("the cutoff"))? as u8,
+                    resonance: hex(r, 0xF, &cc_lang::t!("the resonance"))? as u8,
+                    voices: hex(v, 7, &cc_lang::t!("the voices"))? as u8,
                 })
             }
-            ["sweep", s, f] => Ok(FilterStep::Sweep { speed: signed(s, "the speed")?, frames: frames(f)? }),
-            ["cutoff", c] => Ok(FilterStep::Cutoff(hex(c, 0xFF, "the cutoff")? as u8)),
-            _ => Err(format!("\"{t}\": a step is \"set low 80 F 1\", \"sweep -2 40\", \"cutoff 40\" or \"loop 1\"")),
+            ["sweep", s, f] => Ok(FilterStep::Sweep { speed: signed(s, &cc_lang::t!("the speed"))?, frames: frames(f)? }),
+            ["cutoff", c] => Ok(FilterStep::Cutoff(hex(c, 0xFF, &cc_lang::t!("the cutoff"))? as u8)),
+            _ => Err(cc_lang::t!("\"{t}\": a step is \"set low 80 F 1\", \"sweep -2 40\", \"cutoff 40\" or \"loop 1\"")),
         }
     }
 
@@ -597,11 +604,11 @@ impl FilterStep {
 impl EffectStep {
     pub fn parse(t: &str) -> Result<EffectStep, String> {
         let parts: Vec<&str> = t.split_whitespace().collect();
-        let [w, f, p] = parts[..] else { return Err(format!("\"{t}\": a step is a waveform, a frequency and a pulse width, like \"41 1CD6 08\"")) };
+        let [w, f, p] = parts[..] else { return Err(cc_lang::t!("\"{t}\": a step is a waveform, a frequency and a pulse width, like \"41 1CD6 08\"")) };
         Ok(EffectStep {
-            wave: hex(w, 0xFE, "the waveform")? as u8,
-            frequency: hex(f, 0xFFFF, "the frequency")? as u16,
-            pulse: hex(p, 0xFF, "the pulse width")? as u8,
+            wave: hex(w, 0xFE, &cc_lang::t!("the waveform"))? as u8,
+            frequency: hex(f, 0xFFFF, &cc_lang::t!("the frequency"))? as u16,
+            pulse: hex(p, 0xFF, &cc_lang::t!("the pulse width"))? as u8,
         })
     }
 
@@ -742,7 +749,7 @@ impl Song {
         if let Ok(h) = options.from_str::<Head>(text)
             && h.format > FORMAT
         {
-            return Err(Problem { line: 1, column: 1, text: "this file comes from a newer ClockCycleIDE".into() });
+            return Err(Problem { line: 1, column: 1, text: cc_lang::t!("this file comes from a newer ClockCycleIDE") });
         }
         let f: File = options.from_str(text).map_err(wrong)?;
         let lines: Vec<&str> = text.lines().collect();
@@ -753,35 +760,35 @@ impl Song {
         if let Some(a) = second_sid
             && !is_second_sid(a)
         {
-            return Err(at(line_of(0, "second_sid:"), format!("a second SID is at $D420 to $D7E0 or $DE00 to $DFE0, a multiple of $20, not ${a:04X}")));
+            return Err(at(line_of(0, "second_sid:"), cc_lang::t!("a second SID is at $D420 to $D7E0 or $DE00 to $DFE0, a multiple of $20, not ${a:04X}")));
         }
 
         // Tunes
         if f.tunes.is_empty() {
-            return Err(at(line_of(0, "tunes:"), "a song file has a tune, at least one".into()));
+            return Err(at(line_of(0, "tunes:"), cc_lang::t!("a song file has a tune, at least one")));
         }
         let mut tunes: Vec<Tune> = vec![];
         let mut seen = line_of(0, "tunes:");
         for t in f.tunes {
             seen = line_of(seen, &format!("\"{}\"", t.name));
             if !is_name(&t.name) || tunes.iter().any(|x| x.name == t.name) {
-                return Err(at(seen, format!("{}: a name has capital letters, digits and _, begins with a letter, and is there once", t.name)));
+                return Err(at(seen, cc_lang::t!("{}: a name has capital letters, digits and _, begins with a letter, and is there once", t.name)));
             }
             if t.tempo == 0 {
-                return Err(at(seen, format!("{}: the tempo is 1 frame for each row, or more", t.name)));
+                return Err(at(seen, cc_lang::t!("{}: the tempo is 1 frame for each row, or more", t.name)));
             }
             if t.groove.len() == 1 || t.groove.len() > GROOVE || t.groove.contains(&0) {
-                return Err(at(line_of(seen, "groove:"), format!("{}: a groove has 2 to {GROOVE} values of 1 frame or more", t.name)));
+                return Err(at(line_of(seen, "groove:"), cc_lang::t!("{}: a groove has 2 to {GROOVE} values of 1 frame or more", t.name)));
             }
             if t.voices.len() != voices_of(second_sid) {
-                return Err(at(seen, format!("{}: a tune has an orderlist for each of the {} voices", t.name, voices_of(second_sid))));
+                return Err(at(seen, cc_lang::t!("{}: a tune has an orderlist for each of the {} voices", t.name, voices_of(second_sid))));
             }
             let mut voices: Vec<Vec<Order>> = vec![vec![]; t.voices.len()];
             for (v, o) in t.voices.iter().enumerate() {
                 let line = line_of(seen, &format!("\"{o}\""));
                 voices[v] = parse_orders(o).map_err(|e| at(line, format!("{}, voice {}: {e}", t.name, v + 1)))?;
                 if let Some(p) = voices[v].iter().find_map(|o| if let Order::Pattern(p) = o { (*p as usize >= f.patterns.len()).then_some(*p) } else { None }) {
-                    return Err(at(line, format!("{}, voice {}: there is no pattern {p:02X}", t.name, v + 1)));
+                    return Err(at(line, cc_lang::t!("{}, voice {}: there is no pattern {p:02X}", t.name, v + 1)));
                 }
             }
             tunes.push(Tune { name: t.name, tempo: t.tempo, groove: t.groove, voices });
@@ -789,7 +796,7 @@ impl Song {
 
         // Instruments
         if f.instruments.is_empty() || f.instruments.len() > INSTRUMENTS {
-            return Err(at(line_of(0, "instruments:"), format!("a song has 1 to {INSTRUMENTS} instruments, and here are {}", f.instruments.len())));
+            return Err(at(line_of(0, "instruments:"), cc_lang::t!("a song has 1 to {INSTRUMENTS} instruments, and here are {}", f.instruments.len())));
         }
         let mut instruments: Vec<Instrument> = vec![];
         let mut seen = line_of(0, "instruments:");
@@ -797,19 +804,19 @@ impl Song {
             seen = line_of(seen, &format!("\"{}\"", i.name));
             let problem = |e: String| at(seen, format!("{}: {e}", i.name));
             if !is_name(&i.name) || instruments.iter().any(|x| x.name == i.name) {
-                return Err(problem("a name has capital letters, digits and _, begins with a letter, and is there once".into()));
+                return Err(problem(cc_lang::t!("a name has capital letters, digits and _, begins with a letter, and is there once")));
             }
             if i.gate > 15 {
-                return Err(problem("the gate goes off 0 to 15 frames before the next note".into()));
+                return Err(problem(cc_lang::t!("the gate goes off 0 to 15 frames before the next note")));
             }
             if i.vibrato.depth > 15 {
-                return Err(problem("the vibrato's depth is 0 to 15".into()));
+                return Err(problem(cc_lang::t!("the vibrato's depth is 0 to 15")));
             }
             // An instrument without a wave program leaves the waveform as it is: one that command D starts.
             let wave =
                 i.wave.iter().enumerate().map(|(n, s)| WaveStep::parse(s, n).map_err(|e| problem(format!("wave {n}: {e}")))).collect::<Result<Vec<_>, _>>()?;
             if wave.first().is_some_and(|w| matches!(w, WaveStep::Loop(_))) {
-                return Err(problem("the wave table begins with a step, not a loop".into()));
+                return Err(problem(cc_lang::t!("the wave table begins with a step, not a loop")));
             }
             let pulse = i
                 .pulse
@@ -829,7 +836,7 @@ impl Song {
                 ("filter", filter.iter().map(|s| matches!(s, FilterStep::Loop(n) if matches!(filter[*n], FilterStep::Loop(_)))).collect()),
             ] {
                 if loops.contains(&true) {
-                    return Err(problem(format!("{what}: a loop goes to another loop")));
+                    return Err(problem(cc_lang::t!("{what}: a loop goes to another loop")));
                 }
             }
             instruments.push(Instrument {
@@ -847,25 +854,25 @@ impl Song {
         }
 
         if !(1..=SPEED).contains(&f.speed) {
-            return Err(at(line_of(0, "speed:"), format!("the speed is 1 to {SPEED} calls of the player in each frame")));
+            return Err(at(line_of(0, "speed:"), cc_lang::t!("the speed is 1 to {SPEED} calls of the player in each frame")));
         }
 
         // Patterns
         if f.patterns.is_empty() || f.patterns.len() > PATTERNS {
-            return Err(at(line_of(0, "patterns:"), format!("a song has 1 to {PATTERNS} patterns, and here are {}", f.patterns.len())));
+            return Err(at(line_of(0, "patterns:"), cc_lang::t!("a song has 1 to {PATTERNS} patterns, and here are {}", f.patterns.len())));
         }
         let mut patterns = vec![];
         let mut seen = line_of(0, "patterns:");
         for (p, rows) in f.patterns.iter().enumerate() {
             seen = line_of(seen, &format!("// {p:02X}"));
             if rows.is_empty() || rows.len() > ROWS {
-                return Err(at(seen, format!("pattern {p:02X} has {} rows; 1 to {ROWS} are possible", rows.len())));
+                return Err(at(seen, cc_lang::t!("pattern {p:02X} has {} rows; 1 to {ROWS} are possible", rows.len())));
             }
             let mut parsed = vec![];
             for (r, t) in rows.iter().enumerate() {
                 let row = Row::parse(t).map_err(|e| at(seen + 1 + r, format!("pattern {p:02X}, row {r:02X}: {e}")))?;
                 if row.instrument as usize > instruments.len() {
-                    return Err(at(seen + 1 + r, format!("pattern {p:02X}, row {r:02X}: there is no instrument {:02X}", row.instrument)));
+                    return Err(at(seen + 1 + r, cc_lang::t!("pattern {p:02X}, row {r:02X}: there is no instrument {:02X}", row.instrument)));
                 }
                 parsed.push(row);
             }
@@ -874,7 +881,7 @@ impl Song {
 
         // Effects
         if f.effects.len() > EFFECTS {
-            return Err(at(line_of(0, "effects:"), format!("a song has up to {EFFECTS} sound effects")));
+            return Err(at(line_of(0, "effects:"), cc_lang::t!("a song has up to {EFFECTS} sound effects")));
         }
         let mut effects: Vec<Effect> = vec![];
         let mut seen = line_of(0, "effects:");
@@ -883,13 +890,13 @@ impl Song {
             let problem = |t: String| at(seen, format!("{}: {t}", e.name));
             // Tunes and effects become names in Rust, side by side.
             if !is_name(&e.name) || effects.iter().any(|x| x.name == e.name) || tunes.iter().any(|x| x.name == e.name) {
-                return Err(problem("a name has capital letters, digits and _, begins with a letter, and is there once, also among the tunes".into()));
+                return Err(problem(cc_lang::t!("a name has capital letters, digits and _, begins with a letter, and is there once, also among the tunes")));
             }
             if !(1..=3).contains(&e.voice) {
-                return Err(problem("the voice is 1, 2 or 3".into()));
+                return Err(problem(cc_lang::t!("the voice is 1, 2 or 3")));
             }
             if e.steps.is_empty() || e.steps.len() > 250 {
-                return Err(problem("an effect has 1 to 250 steps, one for each frame".into()));
+                return Err(problem(cc_lang::t!("an effect has 1 to 250 steps, one for each frame")));
             }
             let steps =
                 e.steps.iter().enumerate().map(|(n, s)| EffectStep::parse(s).map_err(|t| problem(format!("step {n}: {t}")))).collect::<Result<Vec<_>, _>>()?;
@@ -1147,7 +1154,7 @@ impl Song {
                     _ => b.extend([0xFF, 0]),
                 }
                 if b.len() > 255 {
-                    return Err(format!("{}, voice {}: the orderlist is too long", t.name, v + 1));
+                    return Err(cc_lang::t!("{}, voice {}: the orderlist is too long", t.name, v + 1));
                 }
                 bytes(w, &format!("o_{v}_{n}"), &b);
                 offsets[n][v] = at;
@@ -1194,7 +1201,7 @@ impl Song {
                     }
                     out
                 })
-                .ok_or_else(|| format!("the instruments have more different steps in their wave tables together than ours can have, {}", 2 * TABLE))?
+                .ok_or_else(|| cc_lang::t!("the instruments have more different steps in their wave tables together than ours can have, {}", 2 * TABLE))?
             };
             let pulse_start = if i.pulse.is_empty() {
                 0
@@ -1235,9 +1242,9 @@ impl Song {
                     out
                 })
             };
-            for (name, n) in [("pulse", pulse.len()), ("filter", filter.len())] {
+            for (name, n) in [(cc_lang::t!("pulse tables"), pulse.len()), (cc_lang::t!("filter tables"), filter.len())] {
                 if n > TABLE + 1 {
-                    return Err(format!("the instruments have {} different steps in their {name} tables together; ours can have {TABLE}", n - 1));
+                    return Err(cc_lang::t!("the instruments have {} different steps in their {name} together; ours can have {TABLE}", n - 1));
                 }
             }
             let v = i.vibrato;
@@ -1350,11 +1357,11 @@ impl Song {
             format!("{PLAYER}\n; --- the song -------------------------------------------------------------------------------------------------\n{data}");
         // Constants that the player's layout depends on, known before its first pass.
         let defined = [("voices", self.voices() as u16), ("sid2", self.second_sid.unwrap_or(0xD420))];
-        let p = cc_6502::asm::assemble(&source, ADDRESS, &defined).map_err(|e| format!("the player: {e}"))?;
+        let p = cc_6502::asm::assemble(&source, ADDRESS, &defined).map_err(|e| cc_lang::t!("the player: {e}"))?;
         // Up to the chips at $D000. Above $C000 the SDK keeps its screen when there are sprites or pictures: the memory
         // map says so.
         if ADDRESS as usize + p.bytes.len() > 0xD000 {
-            return Err(format!("the song and its player are {} bytes; from $A000 to $CFFF there is room for 12288", p.bytes.len()));
+            return Err(cc_lang::t!("the song and its player are {} bytes; from $A000 to $CFFF there is room for 12288", p.bytes.len()));
         }
         let rows = self
             .patterns
@@ -1460,9 +1467,9 @@ impl Song {
             0x0801,
             &[("song_len", c.bytes.len() as u16), ("songs", self.tunes.len().min(9) as u16), ("songspeed", self.speed as u16)],
         )
-        .map_err(|e| format!("the program around the player: {e}"))?;
+        .map_err(|e| cc_lang::t!("the program around the player: {e}"))?;
         if 0x0801 + p.bytes.len() + c.bytes.len() > ADDRESS as usize {
-            return Err("the program and the song don't fit below $A000, where the song goes".into());
+            return Err(cc_lang::t!("the program and the song don't fit below $A000, where the song goes"));
         }
         let mut out = 0x0801u16.to_le_bytes().to_vec();
         out.extend(p.bytes);

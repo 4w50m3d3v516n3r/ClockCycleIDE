@@ -94,13 +94,18 @@ pub enum WorldEdit {
     },
 }
 
-const GONE: &str = "this isn't there any more";
-const NAME: &str = "A name has capital letters, digits and _, and begins with a letter.";
+fn gone() -> String {
+    cc_lang::t!("this isn't there any more")
+}
+
+fn name_rule() -> String {
+    cc_lang::t!("A name has capital letters, digits and _, and begins with a letter.")
+}
 
 fn character(dots: &[u8], multicolor: bool, flags: u8) -> Result<Character, String> {
     let bits = if multicolor { 2 } else { 1 };
     if dots.len() != 64 / bits || dots.iter().any(|d| *d >= 1 << bits) {
-        return Err("a character has 8 rows of 8 dots, or of 4 in multicolor".into());
+        return Err(cc_lang::t!("a character has 8 rows of 8 dots, or of 4 in multicolor"));
     }
     let mut c = Character { dots: [0; 8], multicolor, flags };
     for (i, d) in dots.iter().enumerate() {
@@ -131,14 +136,14 @@ impl World {
 
     fn check_map(&self, name: &str, width: u16, height: u16, other_than: Option<usize>) -> Result<(), String> {
         if !is_name(name) {
-            return Err(NAME.into());
+            return Err(name_rule());
         }
         if self.maps.iter().enumerate().any(|(i, m)| Some(i) != other_than && m.name == name) {
-            return Err(format!("There is a map {name} already."));
+            return Err(cc_lang::t!("There is a map {name} already."));
         }
         let (w, h) = self.most();
         if width == 0 || height == 0 || width as usize > w || height as usize > h {
-            return Err(format!("With tiles of this size a map has 1 to {w} columns and 1 to {h} rows."));
+            return Err(cc_lang::t!("With tiles of this size a map has 1 to {w} columns and 1 to {h} rows."));
         }
         Ok(())
     }
@@ -150,10 +155,10 @@ impl World {
             }
             WorldEdit::Flags { names } => {
                 if names.len() > FLAGS {
-                    return Err(format!("A character can have {FLAGS} flags."));
+                    return Err(cc_lang::t!("A character can have {FLAGS} flags."));
                 }
                 if names.iter().enumerate().any(|(i, n)| !is_name(n) || names[..i].contains(n)) {
-                    return Err(format!("{NAME} Each is there once."));
+                    return Err(cc_lang::t!("A name has capital letters, digits and _, and begins with a letter. Each is there once."));
                 }
                 // Bits without a name go.
                 let keep = ((1_u16 << names.len()) - 1) as u8;
@@ -162,21 +167,21 @@ impl World {
             }
             WorldEdit::Character { at, dots, multicolor, flags } => {
                 let c = character(&dots, multicolor, flags & ((1_u16 << self.flags.len()) - 1) as u8)?;
-                *self.characters.get_mut(at).ok_or(GONE)? = c;
+                *self.characters.get_mut(at).ok_or_else(gone)? = c;
             }
             WorldEdit::AddCharacter { copy } => {
                 if self.characters.len() >= CHARACTERS {
-                    return Err(format!("The C64 has {CHARACTERS} characters at a time."));
+                    return Err(cc_lang::t!("The C64 has {CHARACTERS} characters at a time."));
                 }
                 let new = match copy {
-                    Some(i) => *self.characters.get(i).ok_or(GONE)?,
+                    Some(i) => *self.characters.get(i).ok_or_else(gone)?,
                     None => Character::default(),
                 };
                 self.characters.push(new);
             }
             WorldEdit::RemoveCharacter { at } => {
                 if at >= self.characters.len() || self.characters.len() == 1 {
-                    return Err(GONE.into());
+                    return Err(gone());
                 }
                 self.characters.remove(at);
                 for c in self.tiles.iter_mut().flat_map(|t| t.characters.iter_mut()) {
@@ -189,7 +194,7 @@ impl World {
             }
             WorldEdit::TileSize { width, height } => {
                 if !(2..=MOST_SIDE).contains(&width) || !(2..=MOST_SIDE).contains(&height) || width % 2 == 1 || height % 2 == 1 {
-                    return Err("Tiles have 2, 4, 6 or 8 characters on each side.".into());
+                    return Err(cc_lang::t!("Tiles have 2, 4, 6 or 8 characters on each side."));
                 }
                 let (ow, oh) = (self.tile_width as usize, self.tile_height as usize);
                 let (w, h) = (width as usize, height as usize);
@@ -211,34 +216,34 @@ impl World {
             }
             WorldEdit::Tile { at, name, characters, colors } => {
                 if !is_name(&name) {
-                    return Err(NAME.into());
+                    return Err(name_rule());
                 }
                 if self.tiles.iter().enumerate().any(|(i, t)| i != at && t.name == name) {
-                    return Err(format!("There is a tile {name} already."));
+                    return Err(cc_lang::t!("There is a tile {name} already."));
                 }
                 let (w, h) = (self.tile_width as usize, self.tile_height as usize);
                 if characters.len() != w * h || colors.len() != w * h / 4 || characters.iter().any(|c| *c as usize >= self.characters.len()) {
-                    return Err(GONE.into());
+                    return Err(gone());
                 }
-                *self.tiles.get_mut(at).ok_or(GONE)? = Tile { name, characters, colors };
+                *self.tiles.get_mut(at).ok_or_else(gone)? = Tile { name, characters, colors };
             }
             WorldEdit::AddTile { copy, name } => {
                 if self.tiles.len() >= TILES {
-                    return Err(format!("A world has up to {TILES} tiles."));
+                    return Err(cc_lang::t!("A world has up to {TILES} tiles."));
                 }
                 let name = free_name(&name, self.tiles.iter().map(|t| t.name.as_str()));
                 if !is_name(&name) {
-                    return Err(NAME.into());
+                    return Err(name_rule());
                 }
                 let new = match copy {
-                    Some(i) => Tile { name, ..self.tiles.get(i).ok_or(GONE)?.clone() },
+                    Some(i) => Tile { name, ..self.tiles.get(i).ok_or_else(gone)?.clone() },
                     None => Tile::new(name, self.tile_width, self.tile_height),
                 };
                 self.tiles.push(new);
             }
             WorldEdit::RemoveTile { at } => {
                 if at >= self.tiles.len() || self.tiles.len() == 1 {
-                    return Err(GONE.into());
+                    return Err(gone());
                 }
                 self.tiles.remove(at);
                 for c in self.maps.iter_mut().flat_map(|m| m.cells.iter_mut()) {
@@ -251,10 +256,10 @@ impl World {
             }
             WorldEdit::Paint { map, tool, points, brush, random, seed } => {
                 let tiles = self.tiles.len();
-                let m = self.maps.get_mut(map).ok_or(GONE)?;
+                let m = self.maps.get_mut(map).ok_or_else(gone)?;
                 let flat: Vec<u8> = brush.iter().flatten().copied().collect();
                 if flat.is_empty() || brush.iter().any(|r| r.len() != brush[0].len()) || flat.iter().any(|t| *t as usize >= tiles) {
-                    return Err(GONE.into());
+                    return Err(gone());
                 }
                 paint(m, tool, &points, &brush, random.then_some(seed));
             }
@@ -262,7 +267,7 @@ impl World {
                 let name = free_name(&name, self.maps.iter().map(|m| m.name.as_str()));
                 self.check_map(&name, width, height, None)?;
                 let mut new = match copy {
-                    Some(i) => Map { name, ..self.maps.get(i).ok_or(GONE)?.clone() },
+                    Some(i) => Map { name, ..self.maps.get(i).ok_or_else(gone)?.clone() },
                     None => Map::new(name, width, height),
                 };
                 resize(&mut new, width, height);
@@ -270,26 +275,26 @@ impl World {
             }
             WorldEdit::RemoveMap { map } => {
                 if map >= self.maps.len() || self.maps.len() == 1 {
-                    return Err(GONE.into());
+                    return Err(gone());
                 }
                 self.maps.remove(map);
             }
             WorldEdit::Map { map, name, width, height } => {
                 self.check_map(&name, width, height, Some(map))?;
-                let m = self.maps.get_mut(map).ok_or(GONE)?;
+                let m = self.maps.get_mut(map).ok_or_else(gone)?;
                 m.name = name;
                 resize(m, width, height);
             }
             WorldEdit::Kinds { kinds } => {
                 for (i, k) in kinds.iter().enumerate() {
                     if !is_name(&k.name) || kinds[..i].iter().any(|o| o.name == k.name) {
-                        return Err(format!("{NAME} Each is there once."));
+                        return Err(cc_lang::t!("A name has capital letters, digits and _, and begins with a letter. Each is there once."));
                     }
                     for (j, f) in k.fields.iter().enumerate() {
                         let good = f.name.starts_with(|c: char| c.is_ascii_lowercase())
                             && f.name.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
                         if !good || ["x", "y"].contains(&f.name.as_str()) || k.fields[..j].iter().any(|o| o.name == f.name) {
-                            return Err(format!("{}: a field's name has small letters, digits and _, is there once, and isn't x or y.", f.name));
+                            return Err(cc_lang::t!("{}: a field's name has small letters, digits and _, is there once, and isn't x or y.", f.name));
                         }
                     }
                 }
@@ -310,12 +315,12 @@ impl World {
             }
             WorldEdit::Objects { map, objects } => {
                 for o in &objects {
-                    let k = self.kinds.iter().find(|k| k.name == o.kind).ok_or(GONE)?;
+                    let k = self.kinds.iter().find(|k| k.name == o.kind).ok_or_else(gone)?;
                     if o.values.len() != k.fields.len() || k.fields.iter().zip(&o.values).any(|(f, v)| *v > f.kind.most()) {
-                        return Err(GONE.into());
+                        return Err(gone());
                     }
                 }
-                self.maps.get_mut(map).ok_or(GONE)?.objects = objects;
+                self.maps.get_mut(map).ok_or_else(gone)?.objects = objects;
             }
         }
         Ok(())

@@ -179,42 +179,43 @@ impl Program {
     }
 
     fn full(&self, kind: TypeId, v: &Value, m: &dyn Machine, depth: u32) -> String {
-        const GONE: &str = "‹optimised out›";
+        let gone = cc_lang::t!("‹optimised out›");
+        let gone = gone.as_str();
         let t = self.kind(kind);
         let hex = |n: u128| format!("${n:0w$X}", w = 2 * t.size as usize);
         match &t.kind {
             TypeKind::Unsigned | TypeKind::Signed => {
-                let (Some(n), Some(s)) = (v.unsigned(), v.signed()) else { return GONE.into() };
+                let (Some(n), Some(s)) = (v.unsigned(), v.signed()) else { return gone.into() };
                 let text = if t.kind == TypeKind::Signed { s.to_string() } else { n.to_string() };
                 if depth == 0 { format!("{text} ({})", hex(n)) } else { text }
             }
             TypeKind::Bool => match v.unsigned() {
                 Some(0) => "false".into(),
                 Some(1) => "true".into(),
-                Some(n) => format!("{n}, which is no bool"),
-                None => GONE.into(),
+                Some(n) => cc_lang::t!("{n}, which is no bool"),
+                None => gone.into(),
             },
-            TypeKind::Char => v.unsigned().map_or(GONE.into(), |n| char::from_u32(n as u32).map_or(hex(n), |c| format!("{c:?}"))),
+            TypeKind::Char => v.unsigned().map_or(gone.into(), |n| char::from_u32(n as u32).map_or(hex(n), |c| format!("{c:?}"))),
             TypeKind::Float => match v.whole().as_deref() {
                 Some(&[a, b, c, d]) => f32::from_le_bytes([a, b, c, d]).to_string(),
                 Some(b) if b.len() == 8 => f64::from_le_bytes(b.try_into().expect("8 bytes")).to_string(),
-                _ => GONE.into(),
+                _ => gone.into(),
             },
-            TypeKind::Pointer(_) => v.unsigned().map_or(GONE.into(), hex),
+            TypeKind::Pointer(_) => v.unsigned().map_or(gone.into(), hex),
             TypeKind::Names(names) => match (v.unsigned(), v.signed()) {
                 (Some(n), Some(s)) => names.iter().find(|(x, _)| *x == n as i128 || *x == s).map_or(hex(n), |(_, name)| name.clone()),
-                _ => GONE.into(),
+                _ => gone.into(),
             },
             TypeKind::Enum { .. } => match self.variant(kind, v) {
                 Some((name, inner)) => match self.members(inner.kind, &inner.value) {
                     fields if fields.is_empty() => name,
                     fields => self.fields(&name, &fields, m, depth),
                 },
-                None => GONE.into(),
+                None => gone.into(),
             },
-            TypeKind::Struct(_) if t.name == "&str" => self.text(kind, v, m).unwrap_or(GONE.into()),
+            TypeKind::Struct(_) if t.name == "&str" => self.text(kind, v, m).unwrap_or(gone.into()),
             TypeKind::Struct(_) if self.slice_gone(kind, v).is_some() => {
-                format!("‹{} elements; where they are is optimised out›", self.slice_gone(kind, v).expect("just seen"))
+                cc_lang::t!("‹{} elements; where they are is optimised out›", self.slice_gone(kind, v).expect("just seen"))
             }
             TypeKind::Struct(_) if self.slice(kind, v).is_some() => {
                 let (of, at, n) = self.slice(kind, v).expect("just seen");
@@ -229,9 +230,9 @@ impl Program {
                     parts.push(x);
                 }
                 // In front: long texts are cut at the end.
-                if parts.len() < n as usize { format!("{n} of them: [{}, …]", parts.join(", ")) } else { format!("[{}]", parts.join(", ")) }
+                if parts.len() < n as usize { cc_lang::t!("{n} of them: [{}, …]", parts.join(", ")) } else { format!("[{}]", parts.join(", ")) }
             }
-            TypeKind::Struct(_) if v.bytes.iter().all(Option::is_none) && t.size > 0 => GONE.into(),
+            TypeKind::Struct(_) if v.bytes.iter().all(Option::is_none) && t.size > 0 => gone.into(),
             TypeKind::Struct(_) if self.wrapper(kind, v).is_some() => {
                 let (k, v) = self.wrapper(kind, v).expect("just seen");
                 self.full(k, &v, m, depth)

@@ -24,7 +24,7 @@ pub fn assets_new(s: S, path: String) -> R<()> {
     let p = files::inside(&project(&s)?, &path).map_err(text)?;
     files::check_name(&p.file_name().unwrap_or_default().to_string_lossy()).map_err(text)?;
     if p.exists() {
-        return Err(format!("{path} is there already"));
+        return Err(cc_lang::t!("{path} is there already"));
     }
     let first = if path.ends_with(generate::TILES) {
         World::default().write()
@@ -139,10 +139,10 @@ pub fn picture_as_photo(s: S, contents: String, palette: PaletteName) -> R<Opene
 }
 
 fn convert(s: &S, settings: &cc_vic::convert::Settings, palette: PaletteName, stop: &dyn Fn() -> bool) -> R<Option<cc_vic::convert::Converted>> {
-    let photo = s.photo.lock().unwrap().clone().ok_or("there is no photo to convert")?;
+    let photo = s.photo.lock().unwrap().clone().ok_or_else(|| cc_lang::t!("there is no photo to convert"))?;
     let chars = characters(s);
     if settings.target == cc_vic::convert::Target::Petscii && chars.is_none() {
-        return Err("PETSCII needs the C64's characters, and VICE has them: see Tools > Setup".into());
+        return Err(cc_lang::t!("PETSCII needs the C64's characters, and VICE has them: see Tools > Setup"));
     }
     let half = chars.as_ref().map(|c| if settings.lower { &c[2048..] } else { &c[..2048] });
     let p = cc_formats::bitmap::photo_of(photo.width, photo.height, &photo.rgb);
@@ -229,7 +229,7 @@ pub fn picture_convert(s: S, settings: cc_vic::convert::Settings, palette: Palet
 #[tauri::command(async)]
 pub fn picture_take(s: S, contents: String, settings: cc_vic::convert::Settings, palette: PaletteName) -> R<Option<Change>> {
     let old = Picture::read(&contents).map_err(text)?;
-    let c = convert(&s, &settings, palette, &|| false)?.ok_or("the conversion was stopped")?;
+    let c = convert(&s, &settings, palette, &|| false)?.ok_or_else(|| cc_lang::t!("the conversion was stopped"))?;
     *s.photo.lock().unwrap() = None;
     Ok(difference(&contents, &picture_of(c, &settings, old.border).write()))
 }
@@ -238,7 +238,7 @@ pub fn picture_take(s: S, contents: String, settings: cc_vic::convert::Settings,
 /// and alpha for each dot.
 #[tauri::command(async)]
 pub fn picture_photo(s: S, width: usize, height: usize) -> R<tauri::ipc::Response> {
-    let photo = s.photo.lock().unwrap().clone().ok_or("there is no photo to convert")?;
+    let photo = s.photo.lock().unwrap().clone().ok_or_else(|| cc_lang::t!("there is no photo to convert"))?;
     let k = (width as f32 / photo.width as f32).min(height as f32 / photo.height as f32).min(1.0);
     let (w, h) = (((photo.width as f32 * k) as usize).max(1), ((photo.height as f32 * k) as usize).max(1));
     let mut out = Vec::with_capacity(4 + w * h * 4);

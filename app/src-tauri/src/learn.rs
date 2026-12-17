@@ -149,7 +149,7 @@ fn library(app: &AppHandle, s: &crate::State) -> Library {
 }
 
 fn shown(lib: &Library, id: &str, p: &Progress) -> R<LessonShown> {
-    let (c, e) = lib.find(id).ok_or_else(|| format!("there is no lesson \"{id}\""))?;
+    let (c, e) = lib.find(id).ok_or_else(|| cc_lang::t!("there is no lesson \"{id}\""))?;
     let l = &e.lesson;
     let steps = l
         .steps
@@ -207,8 +207,8 @@ pub struct Answered {
 #[tauri::command(async)]
 pub fn learn_answer(app: AppHandle, s: S, id: String, step: usize, given: String) -> R<Answered> {
     let lib = library(&app, &s);
-    let (_, e) = lib.find(&id).ok_or_else(|| format!("there is no lesson \"{id}\""))?;
-    let Some(Kind::Quiz(q)) = e.lesson.steps.get(step).map(|st| &st.kind) else { return Err(format!("step {step} of \"{id}\" is no quiz")) };
+    let (_, e) = lib.find(&id).ok_or_else(|| cc_lang::t!("there is no lesson \"{id}\""))?;
+    let Some(Kind::Quiz(q)) = e.lesson.steps.get(step).map(|st| &st.kind) else { return Err(cc_lang::t!("step {step} of \"{id}\" is no quiz")) };
     let right = q.is_right(&given);
     with_progress(&s, |p| p.answer(&id, step, right))?;
     Ok(Answered { right, why: q.why.clone() })
@@ -250,8 +250,8 @@ pub fn learn_exercise(app: AppHandle, s: S, id: String) -> R<PathBuf> {
 #[tauri::command(async)]
 pub fn learn_program(app: AppHandle, s: S, id: String, step: usize) -> R<PathBuf> {
     let lib = library(&app, &s);
-    let (_, e) = lib.find(&id).ok_or_else(|| format!("there is no lesson \"{id}\""))?;
-    let Some(Kind::Program { code }) = e.lesson.steps.get(step).map(|st| &st.kind) else { return Err(format!("step {step} of \"{id}\" has no program")) };
+    let (_, e) = lib.find(&id).ok_or_else(|| cc_lang::t!("there is no lesson \"{id}\""))?;
+    let Some(Kind::Program { code }) = e.lesson.steps.get(step).map(|st| &st.kind) else { return Err(cc_lang::t!("step {step} of \"{id}\" has no program")) };
     let parent = projects_dir(&app, &s)?;
     std::fs::create_dir_all(&parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     let name =
@@ -285,10 +285,10 @@ pub struct Checked {
 #[tauri::command(async)]
 pub fn learn_check(app: AppHandle, s: S, built: cc_proto::Built) -> R<Checked> {
     let dir = project(&s)?;
-    let id = library::lesson_of(&dir).ok_or("this project isn't the exercise of a lesson")?;
+    let id = library::lesson_of(&dir).ok_or_else(|| cc_lang::t!("this project isn't the exercise of a lesson"))?;
     let lib = library(&app, &s);
     let files = lib.files(&id)?;
-    let check = files.check.ok_or("the exercise has no check")?;
+    let check = files.check.ok_or_else(|| cc_lang::t!("the exercise has no check"))?;
     let vice = cc_learn::machine::vice_program(s.config.get().vice.as_deref()).map_err(text)?;
     let host = host(&app, &s)?;
     let temp = tempfile::tempdir().map_err(text)?;
@@ -315,7 +315,7 @@ pub struct ProposedFile {
 #[tauri::command(async)]
 pub fn learn_proposal(app: AppHandle, s: S, id: String) -> R<Vec<ProposedFile>> {
     let root = courses_dir(&app, &s);
-    let p = proposal::list(&root).into_iter().find(|p| p.id == id).ok_or_else(|| format!("there is no proposal {id}"))?;
+    let p = proposal::list(&root).into_iter().find(|p| p.id == id).ok_or_else(|| cc_lang::t!("there is no proposal {id}"))?;
     p.files
         .iter()
         .map(|f| {

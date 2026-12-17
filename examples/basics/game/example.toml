@@ -7,3 +7,7 @@ small = true
 
 [test]
 seconds = 9
+
+[de]
+title = "Münzhöhle"
+about = "Ein kleines Spiel, gemacht mit jedem Editor: Bild, Karte, Sprites und Musik"

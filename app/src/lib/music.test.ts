@@ -140,7 +140,7 @@ describe("the tracker", () => {
 
   test("instruments and sound effects", () => {
     const { d } = begin();
-    expect(d.setInstrument({ wave: ["41 +0", "loop 7"] })).toContain("wave 1");
+    expect(d.setInstrument({ wave: ["41 +0", "loop 7"] })).toContain("wave table, step 1");
     expect(d.setInstrument({ attackDecay: 0x2a })).toBeNull();
     expect(d.song!.instruments[0]!.attackDecay).toBe(0x2a);
     d.newEffect("laser");

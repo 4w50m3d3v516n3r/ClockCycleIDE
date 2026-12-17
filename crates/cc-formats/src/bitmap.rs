@@ -101,12 +101,12 @@ pub fn read(file: &str, data: &[u8]) -> Result<Found, String> {
         return Ok(Found::Picture(p));
     }
     if C64.contains(&k.as_str()) {
-        return Err(format!(
+        return Err(cc_lang::t!(
             "a file with {} bytes isn't a picture I know. Koala has 10003, Advanced Art Studio 10018, Art Studio 9009, Doodle 9218, FLI Graph 17474, AFLI 16386, a PETSCII screen 2002",
             data.len()
         ));
     }
-    Err(format!("these files can be read: {}, {}", C64.join(", "), PHOTOS.join(", ")))
+    Err(cc_lang::t!("these files can be read: {}, {}", C64.join(", "), PHOTOS.join(", ")))
 }
 
 /// Amica Paint: Koala's 10001 bytes after the load address, in runs: `$C2 count byte` is `count` times `byte`, every
@@ -133,10 +133,10 @@ fn amica(d: &[u8]) -> Result<Picture, String> {
         }
     }
     if out.len() < KOALA {
-        return Err(format!("this Amica Paint file ends after {} of the picture's {KOALA} bytes", out.len()));
+        return Err(cc_lang::t!("this Amica Paint file ends after {} of the picture's {KOALA} bytes", out.len()));
     }
     out.truncate(KOALA);
-    c64(&[&[0x00, 0x60][..], &out, &[0, 0]].concat()[..10003]).ok_or_else(|| "this Amica Paint file can't be read".into())
+    c64(&[&[0x00, 0x60][..], &out, &[0, 0]].concat()[..10003]).ok_or_else(|| cc_lang::t!("this Amica Paint file can't be read"))
 }
 
 fn amica_file(koala: &[u8]) -> Vec<u8> {
@@ -216,12 +216,12 @@ fn c64(d: &[u8]) -> Option<Picture> {
 }
 
 fn photo(data: &[u8]) -> Result<Found, String> {
-    let img = image::load_from_memory(data).map_err(|e| format!("this picture can't be read: {e}"))?;
+    let img = image::load_from_memory(data).map_err(|e| cc_lang::t!("this picture can't be read: {e}"))?;
     let img = if img.width() > PHOTO_SIDE || img.height() > PHOTO_SIDE { img.thumbnail(PHOTO_SIDE, PHOTO_SIDE) } else { img };
     let rgba = img.to_rgba8();
     let (width, height) = (rgba.width() as usize, rgba.height() as usize);
     if width == 0 || height == 0 {
-        return Err("this picture has no dots".into());
+        return Err(cc_lang::t!("this picture has no dots"));
     }
     // What is transparent becomes black.
     let rgb = rgba.pixels().flat_map(|p| [0, 1, 2].map(|i| (p[i] as u32 * p[3] as u32 / 255) as u8)).collect();
@@ -231,18 +231,19 @@ fn photo(data: &[u8]) -> Result<Found, String> {
 /// The file's bytes. Raw gives three files: `(ending of the name, bytes)`.
 pub fn write(p: &Picture, f: Format, palette: &Palette, characters: Option<&[u8]>) -> Result<Vec<(&'static str, Vec<u8>)>, String> {
     if !f.fits(p.mode) {
-        return Err(format!("a {:?} picture can't be saved as {f:?}", p.mode));
+        return Err(cc_lang::t!("a {:?} picture can't be saved as {f:?}", p.mode));
     }
     let bytes = || {
         bitmap::encode(p.mode.bitmap().expect("fits() said so"), p.background as u8, &p.dots)
-            .map_err(|bad| format!("{} fields have more colors than the C64 can show there: Picture > Fix Colors makes them right", bad.len()))
+            .map_err(|bad| cc_lang::t!("{} fields have more colors than the C64 can show there: Picture > Fix Colors makes them right", bad.len()))
     };
     let fli_bytes = |kind| {
         fli::encode(kind, &p.backgrounds, &p.dots)
-            .map_err(|bad| format!("{} pieces of lines have colors that the C64 can't show there: Picture > Fix Colors makes them right", bad.len()))
+            .map_err(|bad| cc_lang::t!("{} pieces of lines have colors that the C64 can't show there: Picture > Fix Colors makes them right", bad.len()))
     };
     let char_bytes = || {
-        p.char_bytes().map_err(|bad| format!("{} fields have colors or shapes that the C64 can't show there: Picture > Fix Colors makes them right", bad.len()))
+        p.char_bytes()
+            .map_err(|bad| cc_lang::t!("{} fields have colors or shapes that the C64 can't show there: Picture > Fix Colors makes them right", bad.len()))
     };
     let file = || match p.mode.fli() {
         Some(kind) => fli_bytes(kind).map(|b| fli::file(kind, &b)),
@@ -313,7 +314,8 @@ pub fn render(p: &Picture, palette: &Palette, characters: Option<&[u8]>) -> Resu
     let rgb = |c: u8| palette[c as usize & 15];
     Ok(match p.mode {
         Mode::Petscii => {
-            let set = characters.filter(|c| c.len() >= 4096).ok_or("the C64's characters are missing: VICE has them, see Tools > Setup")?;
+            let set =
+                characters.filter(|c| c.len() >= 4096).ok_or_else(|| cc_lang::t!("the C64's characters are missing: VICE has them, see Tools > Setup"))?;
             let half = if p.lower { 2048 } else { 0 };
             let mut out = Vec::with_capacity(320 * 200 * 3);
             for y in 0..200 {

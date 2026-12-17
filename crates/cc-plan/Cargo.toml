@@ -7,6 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+cc-lang.workspace = true
 cc-dwarf.workspace = true
 cc-proto.workspace = true
 serde.workspace = true

@@ -11,9 +11,9 @@ pub enum Error {
     Target(String),
     #[error("{0}")]
     Wrong(String),
-    #[error("that works only while the program stands still")]
+    #[error("{}", cc_lang::t!("that works only while the program stands still"))]
     Running,
-    #[error("the debugger has ended")]
+    #[error("{}", cc_lang::t!("the debugger has ended"))]
     Ended,
 }
 
@@ -177,9 +177,9 @@ pub trait Target: Send {
     }
     /// The last `count` instructions, the oldest first.
     fn history(&mut self, _count: u32) -> Result<Vec<Done>> {
-        Err(Error::Target("this C64 keeps no history of its processor".into()))
+        Err(Error::Target(cc_lang::t!("this C64 keeps no history of its processor")))
     }
     fn screen(&mut self) -> Result<Screen> {
-        Err(Error::Target("this C64 can't show its picture".into()))
+        Err(Error::Target(cc_lang::t!("this C64 can't show its picture")))
     }
 }

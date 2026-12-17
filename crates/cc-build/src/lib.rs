@@ -17,7 +17,7 @@ use cc_proto::{Diagnostic, Event, Level, Outcome};
 pub enum Error {
     #[error("{0}")]
     Path(String),
-    #[error("cannot start the Linux side of the IDE: {0}")]
+    #[error("{}", cc_lang::t!("cannot start the Linux side of the IDE: {0}", .0))]
     Start(std::io::Error),
     /// What the tool host says is wrong.
     #[error("{0}")]
@@ -50,7 +50,7 @@ impl Host {
         match &self.place {
             Place::Native => Ok(p.display().to_string()),
             Place::Wsl(distro) => paths::to_linux(&p.display().to_string(), distro)
-                .ok_or_else(|| Error::Path(format!("Linux can't reach {}: the project must be on a drive with a letter, such as C:", p.display()))),
+                .ok_or_else(|| Error::Path(cc_lang::t!("Linux can't reach {}: the project must be on a drive with a letter, such as C:", p.display()))),
         }
     }
 
@@ -86,6 +86,10 @@ impl Host {
         for (k, v) in args {
             c.arg(format!("--{k}")).arg(v);
         }
+        // Its messages in the IDE's language. An older tool host ignores what it doesn't know.
+        if cc_lang::german() {
+            c.args(["--lang", "de"]);
+        }
         hide_window(&mut c);
         Ok(c)
     }
@@ -104,7 +108,7 @@ impl Host {
             _ if cancelled => Err(Error::Cancelled),
             (Some(Event::Done { result }), _) => Ok(result),
             (Some(Event::Failed { message }), _) => Err(Error::Failed(message)),
-            (_, said) if said.is_empty() => Err(Error::Failed("the Linux side of the IDE ended without an answer".into())),
+            (_, said) if said.is_empty() => Err(Error::Failed(cc_lang::t!("the Linux side of the IDE ended without an answer"))),
             (_, said) => Err(Error::Failed(plain(&said).unwrap_or(said))),
         }
     }
@@ -112,7 +116,7 @@ impl Host {
     pub fn check(&self, job: &Job) -> Result<cc_proto::Check> {
         match self.run("check", &[("sdk", &self.to_host(&self.sdk)?)], job, &|_| {})? {
             Outcome::Check(c) if c.version == cc_proto::VERSION => Ok(c),
-            Outcome::Check(c) => Err(Error::Failed(format!(
+            Outcome::Check(c) => Err(Error::Failed(cc_lang::t!(
                 "the Linux side of the IDE has another version (it speaks {}, the IDE {}): install the IDE again",
                 c.version,
                 cc_proto::VERSION
@@ -150,7 +154,7 @@ impl Host {
                     place: Some(cc_proto::Place { file: format!("{folder}/{}", p.file), line, column, end_line: line, end_column: column + 1 }),
                 }));
             }
-            return Err(Error::Failed("there is a mistake in the files in `assets`".into()));
+            return Err(Error::Failed(cc_lang::t!("there is a mistake in the files in `assets`")));
         }
         // A project without settings, or with ones the IDE can't read, is built as usual: opening it says why.
         let small = cc_project::Settings::load(dir).is_ok_and(|s| s.target.small);
@@ -181,12 +185,13 @@ impl Host {
 }
 
 fn unexpected(o: &Outcome) -> Error {
-    Error::Failed(format!("the Linux side of the IDE gave a strange answer: {o:?}"))
+    Error::Failed(cc_lang::t!("the Linux side of the IDE gave a strange answer: {o:?}"))
 }
 
 /// The compiler has the same need, so an older tool host wouldn't help.
 fn plain(said: &str) -> Option<String> {
-    said.contains("GLIBC_").then(|| "this Linux is too old for the compiler: it needs Ubuntu 24.04 or newer, or another Linux from 2024 on (glibc 2.39)".into())
+    said.contains("GLIBC_")
+        .then(|| cc_lang::t!("this Linux is too old for the compiler: it needs Ubuntu 24.04 or newer, or another Linux from 2024 on (glibc 2.39)"))
 }
 
 /// Passes messages on until the last one. Also gives what the program said at its end on

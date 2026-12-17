@@ -45,7 +45,7 @@ pub fn fingerprint(bytes: &[u8]) -> String {
 fn inside(path: &str) -> Result<PathBuf, String> {
     let p = Path::new(path);
     let fine = !path.is_empty() && p.components().all(|c| matches!(c, Component::Normal(_))) && !path.starts_with(FOLDER);
-    if fine { Ok(p.to_path_buf()) } else { Err(format!("\"{path}\" isn't a path inside the courses")) }
+    if fine { Ok(p.to_path_buf()) } else { Err(cc_lang::t!("\"{path}\" isn't a path inside the courses")) }
 }
 
 fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
@@ -64,11 +64,11 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
 /// `new`: a lesson that doesn't exist yet. Gives the proposal and the difference, for Claude to read.
 pub fn propose(lib: &Library, lesson: &str, summary: &str, files: &[(String, String)], new: bool) -> Result<(Proposal, String), String> {
     if files.is_empty() {
-        return Err("a proposal changes at least one file".into());
+        return Err(cc_lang::t!("a proposal changes at least one file"));
     }
     let course = match (lib.find(lesson), new) {
-        (Some(_), true) => return Err(format!("there is a lesson \"{lesson}\" already: use learning_update")),
-        (None, false) => return Err(format!("there is no lesson \"{lesson}\": use learning_create for a new one")),
+        (Some(_), true) => return Err(cc_lang::t!("there is a lesson \"{lesson}\" already: use learning_update")),
+        (None, false) => return Err(cc_lang::t!("there is no lesson \"{lesson}\": use learning_create for a new one")),
         (Some((c, _)), false) => Some(c.id.clone()),
         (None, true) => None,
     };
@@ -78,16 +78,16 @@ pub fn propose(lib: &Library, lesson: &str, summary: &str, files: &[(String, Str
         if let Some(c) = &course
             && first != *c
         {
-            return Err(format!("{path}: the lesson \"{lesson}\" is in the course \"{c}\""));
+            return Err(cc_lang::t!("{path}: the lesson \"{lesson}\" is in the course \"{c}\""));
         }
         if !lib.courses.iter().any(|c| c.id == first) {
-            return Err(format!("{path}: there is no course \"{first}\""));
+            return Err(cc_lang::t!("{path}: there is no course \"{first}\""));
         }
     }
     // The library as it would be: it must have no problem that it hasn't now.
-    let place = tempfile::tempdir().map_err(|e| format!("can't check the change: {e}"))?;
+    let place = tempfile::tempdir().map_err(|e| cc_lang::t!("can't check the change: {e}"))?;
     let temp = place.path().join("courses");
-    copy_dir(&lib.root, &temp).map_err(|e| format!("can't copy the courses to check them: {e}"))?;
+    copy_dir(&lib.root, &temp).map_err(|e| cc_lang::t!("can't copy the courses to check them: {e}"))?;
     for (path, text) in files {
         let to = temp.join(inside(path)?);
         if let Some(d) = to.parent() {
@@ -98,10 +98,10 @@ pub fn propose(lib: &Library, lesson: &str, summary: &str, files: &[(String, Str
     let after = Library::open(&temp);
     let added: Vec<&String> = after.problems.iter().filter(|p| !lib.problems.contains(p)).collect();
     if !added.is_empty() {
-        return Err(format!("the courses would have these problems:\n{}", added.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n")));
+        return Err(cc_lang::t!("the courses would have these problems:\n{}", added.iter().map(|s| s.as_str()).collect::<Vec<_>>().join("\n")));
     }
     if after.find(lesson).is_none() {
-        return Err(format!("after the change there is no lesson with the id \"{lesson}\""));
+        return Err(cc_lang::t!("after the change there is no lesson with the id \"{lesson}\""));
     }
 
     let mut changes = Vec::new();
@@ -147,7 +147,7 @@ pub fn list(root: &Path) -> Vec<Proposal> {
 }
 
 fn find(root: &Path, id: &str) -> Result<Proposal, String> {
-    list(root).into_iter().find(|p| p.id == id).ok_or_else(|| format!("there is no proposal {id}"))
+    list(root).into_iter().find(|p| p.id == id).ok_or_else(|| cc_lang::t!("there is no proposal {id}"))
 }
 
 /// A proposed file: what it is now (empty if new) and what it would become.
@@ -165,7 +165,7 @@ pub fn accept(root: &Path, id: &str) -> Result<(), String> {
     for c in &p.files {
         let now = std::fs::read(root.join(inside(&c.path)?)).ok();
         if now.as_deref().map(fingerprint) != c.base {
-            return Err(format!("{} has changed since this was proposed: reject it and ask again", c.path));
+            return Err(cc_lang::t!("{} has changed since this was proposed: reject it and ask again", c.path));
         }
     }
     for c in &p.files {

@@ -35,7 +35,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M13 | Demo effects from the SDK ([manual](manual/README.md#examples)) | done, approved 2026-12-16 | G-13 | effects that corrupt memory on some C64s (VSP) |
 | M14 | Music: multispeed, two SIDs, bigger tables ([manual](manual/README.md#music)) | done, approved 2026-12-16 | – | the player's size and time per frame |
 | M15 | Image editor v3: layers, IFLI, character modes, VICE's palettes, NTSC FLI, hires colours ([manual](manual/README.md#pictures)) | done, approved 2026-12-16 | G-09 | IFLI in a program needs the SDK |
-| M16 | German everywhere: the Rust side's messages, the manual | – | – | amount of text |
+| M16 | German everywhere: the Rust side's messages, the manual, Help ([manual](manual/README.md#setup)) | done, approved 2026-12-17 | – | amount of text |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
@@ -127,6 +127,16 @@ snippets. The MCP server isn't in the installer yet (M12). The SDK now has DYCP 
 
 **After M12** (decided 2026-12-16): the open items of M3 to M12, as milestones M13 to M16. Still blocked for want of
 something to test with: SpritePad files after version 1, CharPad's `.ctm`, SID-Wizard songs, a real Ultimate.
+
+**M16 German everywhere.** Done 2026-12-16. **Messages**: every text of the Rust side that reaches the person (the
+backend, the WebAssembly engine, the tool host, and the crates beneath them) is written `cc_lang::t!("English {x}")`. A
+macro finds the German in the crate's `de.toml` while it compiles, so a missing translation is an error, and `format!`
+checks that both have the same placeholders: 18 tables, 754 texts. The engine is told the language when it
+starts, the tool host by `--lang de`, which an older one ignores. **Help**: the manual and the hardware book in German,
+`README.de.md` beside each; Help opens the one in the IDE's language, and a test holds both to the same headings and
+pictures. **The gallery**: each example's title and line in German. Left English on purpose: MCP and DAP (for programs,
+not people), the code and comments the IDE writes into projects, the SDK's reference. Open: the 27 examples' READMEs, and the
+manual's pictures, which show the English IDE.
 
 **M15 Image editor v3.** Done 2026-12-16. **VICE's palettes**: the editors read the `.vpl` files of the VICE the IDE uses
 (27 here; its `colodore` and `pepto-pal` are ours to the byte), and photos are converted with the palette shown. **Colours

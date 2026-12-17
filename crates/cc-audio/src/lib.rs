@@ -166,7 +166,7 @@ impl Engine {
         let init = s.init();
         // A number without a tune: silence, and the player is ready for notes and effects.
         if self.machine.call(init, tune, 0, 0, 0, 100_000).is_none() {
-            self.error = Some("the player's init doesn't return".into());
+            self.error = Some(cc_lang::t!("the player's init doesn't return"));
         }
         self.tune = (tune != 0xFF).then_some(tune);
         self.positions = vec![None; self.song.as_ref().map_or(3, |s| s.voices())];
@@ -260,7 +260,7 @@ impl Engine {
             match self.call_play(n * part, part) {
                 Some(c) => cycles += c,
                 None => {
-                    self.error = Some(format!("the player didn't return within its part of the frame, {part} cycles"));
+                    self.error = Some(cc_lang::t!("the player didn't return within its part of the frame, {part} cycles"));
                     return;
                 }
             }
@@ -481,7 +481,7 @@ impl Audio {
                 let _ = thread.join();
                 Err(e)
             }
-            Err(_) => Err("the sound's thread ended".into()),
+            Err(_) => Err(cc_lang::t!("the sound's thread ended")),
         }
     }
 
@@ -535,7 +535,7 @@ fn run(commands: Receiver<Option<Command>>, shared: Arc<Shared>, ready: Sender<R
             let (producer, rate) = nowhere(shared.clone());
             return Ok((None, producer, rate));
         }
-        let device = host.default_output_device().ok_or("the PC has no device for sound")?;
+        let device = host.default_output_device().ok_or_else(|| cc_lang::t!("the PC has no device for sound"))?;
         let config = device.default_output_config().map_err(|e| e.to_string())?;
         let (format, config) = (config.sample_format(), config.config());
         let (rate, channels) = (config.sample_rate, config.channels as usize);
@@ -565,7 +565,7 @@ fn run(commands: Receiver<Option<Command>>, shared: Arc<Shared>, ready: Sender<R
                 failed,
                 None,
             ),
-            f => return Err(format!("the device wants samples as {f}, which the IDE can't give yet")),
+            f => return Err(cc_lang::t!("the device wants samples as {f}, which the IDE can't give yet")),
         }
         .map_err(|e| e.to_string())?;
         stream.play().map_err(|e| e.to_string())?;

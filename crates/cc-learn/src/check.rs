@@ -114,7 +114,7 @@ fn address<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Option
         A::S(s) => crate::lesson::number(&s)
             .and_then(|n| u16::try_from(n).ok())
             .map(Some)
-            .ok_or_else(|| serde::de::Error::custom(format!("\"{s}\" is no address: write \"$d020\" or 53280"))),
+            .ok_or_else(|| serde::de::Error::custom(cc_lang::t!("\"{s}\" is no address: write \"$d020\" or 53280"))),
     }
 }
 
@@ -203,32 +203,32 @@ impl Check {
 
     fn validate(&self) -> std::result::Result<(), String> {
         if self.expect.is_empty() {
-            return Err("a check expects something: [[expect]]".into());
+            return Err(cc_lang::t!("a check expects something: [[expect]]"));
         }
         for e in &self.expect {
             let sources = [e.at.is_some(), e.sprite.is_some(), e.text.is_some(), e.dot.is_some()].iter().filter(|b| **b).count();
             if sources != 1 {
-                return Err(format!("{}: one of at, sprite, text or dot says what is read", e.what));
+                return Err(cc_lang::t!("{}: one of at, sprite, text or dot says what is read", e.what));
             }
             if e.sprite.is_some() != e.field.is_some() {
-                return Err(format!("{}: a sprite needs its field, and a field its sprite", e.what));
+                return Err(cc_lang::t!("{}: a sprite needs its field, and a field its sprite", e.what));
             }
             if e.sprite.is_some_and(|s| s > 7) {
-                return Err(format!("{}: the sprites are 0 to 7", e.what));
+                return Err(cc_lang::t!("{}: the sprites are 0 to 7", e.what));
             }
             let tests =
                 [e.equals.is_some(), e.not.is_some(), e.between.is_some(), e.changed_since.is_some(), e.same_since.is_some()].iter().filter(|b| **b).count();
             if e.text.is_some() {
                 if tests != 0 {
-                    return Err(format!("{}: text is found or not, without equals", e.what));
+                    return Err(cc_lang::t!("{}: text is found or not, without equals", e.what));
                 }
             } else if tests != 1 {
-                return Err(format!("{}: one of equals, not, between, changed_since or same_since", e.what));
+                return Err(cc_lang::t!("{}: one of equals, not, between, changed_since or same_since", e.what));
             }
             if let Some(f) = e.changed_since.or(e.same_since)
                 && f >= e.frame.unwrap_or(self.frames)
             {
-                return Err(format!("{}: changed_since and same_since need an earlier frame", e.what));
+                return Err(cc_lang::t!("{}: changed_since and same_since need an earlier frame", e.what));
             }
         }
         Ok(())
@@ -312,7 +312,7 @@ fn read(e: &Expect, m: &mut dyn Memory) -> Result<Found> {
         let p = m.picture()?;
         let (left, top) = (p.inner.0 as i32 + x, p.inner.1 as i32 + y);
         if left < 0 || top < 0 || left >= p.width as i32 || top >= p.height as i32 {
-            return Err(crate::Error::Vice(format!("{}: the dot {x}, {y} is outside of what VICE shows", e.what)));
+            return Err(crate::Error::Vice(cc_lang::t!("{}: the dot {x}, {y} is outside of what VICE shows", e.what)));
         }
         return Ok(Found::Value(p.dots[(top * p.width as i32 + left) as usize] as i64 & 15));
     }

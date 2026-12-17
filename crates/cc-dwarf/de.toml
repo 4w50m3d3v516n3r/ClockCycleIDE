@@ -1,0 +1,6 @@
+"the program has no debug information: Cargo.toml needs debug = 2 in [profile.release]" = "das Programm hat keine Debug-Informationen: Cargo.toml braucht debug = 2 in [profile.release]"
+"the debug information can't be read: {0}" = "die Debug-Informationen lassen sich nicht lesen: {0}"
+"‹optimised out›" = "‹wegoptimiert›"
+"‹{} elements; where they are is optimised out›" = "‹{} Elemente; wo sie liegen, ist wegoptimiert›"
+"{n}, which is no bool" = "{n}, was kein bool ist"
+"{n} of them: [{}, …]" = "{n} davon: [{}, …]"

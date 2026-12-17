@@ -26,8 +26,8 @@ At its first start the IDE shows what it needs and what is missing. You find thi
 
 Below them:
 
-- **Language**: English or Deutsch for menus, dialogs and lessons, or **As Windows**. The IDE starts in it next time. This
-  manual and the hardware reference are in English.
+- **Language**: English or Deutsch for menus, dialogs, messages, lessons and this manual, or **As Windows**. The IDE starts in
+  it next time.
 
   ![The IDE in German, with a lesson](pictures/german.png)
 
@@ -137,7 +137,7 @@ you change; **Use the IDE's own** goes back.
 
 The IDE comes with an MCP server, `cc-mcp`, for Claude Code, Claude Desktop and other programs that speak the Model Context
 Protocol. With it Claude can build and run your projects, look at what VICE shows and at the C64's memory, export assets, run the
-examples and check the lessons against the SDK.
+examples and check the lessons against the SDK. Claude gets its answers in English.
 
 **Tools > Connect Claude** shows where `cc-mcp.exe` is and copies what Claude needs:
 
@@ -851,7 +851,7 @@ Each row is a line, each table step a string. F7 shows the text, Shift+F7 the tr
 | Ctrl+Enter | Play the sound effect |
 | Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A | Cut, copy, paste rows, choose the whole pattern |
 
-Not there yet: several calls each frame (multispeed), two SIDs, and songs of SID-Wizard.
+Not there yet: songs of SID-Wizard.
 
 ## Size
 
@@ -898,7 +898,7 @@ below its music at `$A000`.
 
 ## Help
 
-As in Visual Studio, help opens in the browser.
+As in Visual Studio, help opens in the browser, in the IDE's language.
 
 - **Help > View Help** (Ctrl+F1): this manual.
 - **Help > C64 Hardware Reference**: memory, the processor, the VIC, the SID, the CIAs, interrupts and their times; what the

@@ -43,7 +43,10 @@ pub fn entry(prg: &[u8]) -> Option<u16> {
 }
 
 fn free_port() -> Result<u16> {
-    TcpListener::bind(("127.0.0.1", 0)).and_then(|l| l.local_addr()).map(|a| a.port()).map_err(|e| Error::Vice(format!("there is no free port for VICE: {e}")))
+    TcpListener::bind(("127.0.0.1", 0))
+        .and_then(|l| l.local_addr())
+        .map(|a| a.port())
+        .map_err(|e| Error::Vice(cc_lang::t!("there is no free port for VICE: {e}")))
 }
 
 impl Machine {
@@ -51,7 +54,7 @@ impl Machine {
     /// first instruction. `dir`: for VICE's settings and its sound, which nobody hears.
     pub fn start(vice: &Path, program: &Path, disk: Option<&Path>, keys: &str, dir: &Path) -> Result<Machine> {
         let bytes = std::fs::read(program).map_err(|e| Error::Vice(format!("{}: {e}", program.display())))?;
-        let first = entry(&bytes).ok_or_else(|| Error::Vice(format!("{} doesn't begin with a line SYS for BASIC", program.display())))?;
+        let first = entry(&bytes).ok_or_else(|| Error::Vice(cc_lang::t!("{} doesn't begin with a line SYS for BASIC", program.display())))?;
         let port = free_port()?;
         let mut c = Command::new(vice);
         c.args(["-default", "-pal", "-seed", "1", "-warp", "-minimized", "-sounddev", "wav", "-soundarg"])
@@ -71,12 +74,12 @@ impl Machine {
         c.args(["-autostartprgmode", "1", "-autostart"]).arg(program);
         c.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         hide(&mut c);
-        let mut child = c.spawn().map_err(|e| Error::Vice(format!("cannot start {}: {e}", vice.display())))?;
+        let mut child = c.spawn().map_err(|e| Error::Vice(cc_lang::t!("cannot start {}: {e}", vice.display())))?;
         let (tell, stops) = channel();
         let until = Instant::now() + Duration::from_secs(30);
         let monitor = loop {
             if let Ok(Some(s)) = child.try_wait() {
-                return Err(Error::Vice(format!("VICE stopped at once ({s})")));
+                return Err(Error::Vice(cc_lang::t!("VICE stopped at once ({s})")));
             }
             let tell = tell.clone();
             let on = move |e: Event| {
@@ -90,7 +93,7 @@ impl Machine {
             if Instant::now() > until {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(Error::Vice("VICE's monitor didn't answer in 30 seconds".into()));
+                return Err(Error::Vice(cc_lang::t!("VICE's monitor didn't answer in 30 seconds")));
             }
             std::thread::sleep(Duration::from_millis(20));
         };
@@ -111,8 +114,8 @@ impl Machine {
         self.monitor.resume()?;
         match self.stops.recv_timeout(Duration::from_secs(60)) {
             Ok(()) => {}
-            Err(RecvTimeoutError::Timeout) => return Err(Error::Vice(format!("the program didn't start at ${first:04X} within 60 seconds"))),
-            Err(RecvTimeoutError::Disconnected) => return Err(Error::Vice("VICE has ended".into())),
+            Err(RecvTimeoutError::Timeout) => return Err(Error::Vice(cc_lang::t!("the program didn't start at ${first:04X} within 60 seconds"))),
+            Err(RecvTimeoutError::Disconnected) => return Err(Error::Vice(cc_lang::t!("VICE has ended"))),
         }
         self.monitor.remove_stops(&n[1..])?;
         while self.stops.try_recv().is_ok() {}
@@ -146,8 +149,8 @@ impl Machine {
     fn wait(&mut self) -> Result<()> {
         match self.stops.recv_timeout(FRAME_TIME) {
             Ok(()) => Ok(()),
-            Err(RecvTimeoutError::Timeout) => Err(Error::Vice("the C64 didn't reach the next frame".into())),
-            Err(RecvTimeoutError::Disconnected) => Err(Error::Vice("VICE has ended".into())),
+            Err(RecvTimeoutError::Timeout) => Err(Error::Vice(cc_lang::t!("the C64 didn't reach the next frame"))),
+            Err(RecvTimeoutError::Disconnected) => Err(Error::Vice(cc_lang::t!("VICE has ended"))),
         }
     }
 

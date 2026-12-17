@@ -107,7 +107,7 @@ impl Library {
         let mut lib = Library { root: root.to_path_buf(), language, ..Library::default() };
         let mut translations = Vec::new();
         let Ok(dirs) = std::fs::read_dir(root) else {
-            lib.problems.push(format!("{}: there are no courses there", root.display()));
+            lib.problems.push(cc_lang::t!("{}: there are no courses there", root.display()));
             return lib;
         };
         let mut dirs: Vec<PathBuf> = dirs.flatten().map(|d| d.path()).filter(|p| p.join("course.toml").is_file()).collect();
@@ -197,7 +197,7 @@ impl Library {
     }
 
     pub fn files(&self, id: &str) -> Result<Files, String> {
-        let dir = self.exercise_dir(id).ok_or_else(|| format!("there is no lesson \"{id}\""))?;
+        let dir = self.exercise_dir(id).ok_or_else(|| cc_lang::t!("there is no lesson \"{id}\""))?;
         files_in(&dir)
     }
 
@@ -209,7 +209,7 @@ impl Library {
                 self.problems.push(format!("{}: {d}", t.file));
             }
             if !t.course_translated {
-                self.problems.push(format!("{}: {}/course.toml needs [{}] title, about and badge", t.file, t.course, t.language.code()));
+                self.problems.push(cc_lang::t!("{}: {}/course.toml needs [{}] title, about and badge", t.file, t.course, t.language.code()));
             }
             let mut programs: Vec<String> = t.original.programs().map(str::to_string).collect();
             if t.original.exercise().is_some()
@@ -217,7 +217,7 @@ impl Library {
             {
                 if let Some(c) = &f.check {
                     for e in c.expect.iter().filter(|e| e.de.is_none()) {
-                        self.problems.push(format!("{}: check.toml needs [expect.{}] for \"{}\"", t.file, t.language.code(), e.what));
+                        self.problems.push(cc_lang::t!("{}: check.toml needs [expect.{}] for \"{}\"", t.file, t.language.code(), e.what));
                     }
                 }
                 programs.extend(f.start.iter().chain(&f.solution).filter(|(p, _)| p.ends_with(".rs")).map(|(_, b)| String::from_utf8_lossy(b).into_owned()));
@@ -236,14 +236,14 @@ impl Library {
             let l = &e.lesson;
             let id = &l.front.id;
             if !ids.insert(id.clone()) {
-                problems.push(format!("{}: the id \"{id}\" is there twice", e.file));
+                problems.push(cc_lang::t!("{}: the id \"{id}\" is there twice", e.file));
             }
             if !id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-') || !id.starts_with(|c: char| c.is_ascii_lowercase()) {
-                problems.push(format!("{}: an id is small letters, digits and -, as a project's name", e.file));
+                problems.push(cc_lang::t!("{}: an id is small letters, digits and -, as a project's name", e.file));
             }
             for r in &l.front.requires {
                 if !all.contains(r) {
-                    problems.push(format!("{}: it requires \"{r}\", which isn't a lesson", e.file));
+                    problems.push(cc_lang::t!("{}: it requires \"{r}\", which isn't a lesson", e.file));
                 }
             }
             let mut programs: Vec<String> = l.programs().map(str::to_string).collect();
@@ -251,10 +251,10 @@ impl Library {
                 match self.files(id) {
                     Ok(f) => {
                         if f.check.is_none() {
-                            problems.push(format!("{}: its exercise has no check.toml", e.file));
+                            problems.push(cc_lang::t!("{}: its exercise has no check.toml", e.file));
                         }
                         if !f.start.iter().any(|(p, _)| p == "src/main.rs") {
-                            problems.push(format!("{}: its exercise has no src/main.rs", e.file));
+                            problems.push(cc_lang::t!("{}: its exercise has no src/main.rs", e.file));
                         }
                         for (p, b) in f.start.iter().chain(&f.solution) {
                             if p.ends_with(".rs") {
@@ -279,7 +279,7 @@ fn code_not_in(file: &str, l: &Lesson, programs: &[String]) -> Vec<String> {
         .into_iter()
         .map(code)
         .filter(|c| !c.is_empty() && !c.contains("...") && !lines.contains(c))
-        .map(|c| format!("{file}: this line isn't in the lesson's programs: {c}"))
+        .map(|c| cc_lang::t!("{file}: this line isn't in the lesson's programs: {c}"))
         .collect()
 }
 
@@ -288,10 +288,10 @@ fn differences(original: &Lesson, t: &Lesson) -> Vec<String> {
     let (a, b) = (&original.front, &t.front);
     let mut v = Vec::new();
     if (&a.id, &a.sdk, &a.requires, a.minutes) != (&b.id, &b.sdk, &b.requires, b.minutes) {
-        v.push("id, sdk, requires and minutes must be the original's".to_string());
+        v.push(cc_lang::t!("id, sdk, requires and minutes must be the original's"));
     }
     if original.steps.len() != t.steps.len() {
-        v.push(format!("it has {} steps, the original {}", t.steps.len(), original.steps.len()));
+        v.push(cc_lang::t!("it has {} steps, the original {}", t.steps.len(), original.steps.len()));
         return v;
     }
     for (n, (x, y)) in original.steps.iter().zip(&t.steps).enumerate() {
@@ -303,7 +303,7 @@ fn differences(original: &Lesson, t: &Lesson) -> Vec<String> {
             _ => false,
         };
         if !same {
-            v.push(format!("step {} (\"{}\") isn't the original's: the same kind, program, answer and number of hints", n + 1, y.title));
+            v.push(cc_lang::t!("step {} (\"{}\") isn't the original's: the same kind, program, answer and number of hints", n + 1, y.title));
         }
     }
     v
@@ -312,7 +312,7 @@ fn differences(original: &Lesson, t: &Lesson) -> Vec<String> {
 /// An exercise's folder: the start, the solution over it, the check.
 pub fn files_in(dir: &Path) -> Result<Files, String> {
     if !dir.is_dir() {
-        return Err(format!("its exercise needs the folder {}", dir.display()));
+        return Err(cc_lang::t!("its exercise needs the folder {}", dir.display()));
     }
     let mut start = BTreeMap::new();
     let mut solution = BTreeMap::new();
@@ -338,7 +338,7 @@ pub fn files_in(dir: &Path) -> Result<Files, String> {
         }
     }
     if solution.is_empty() {
-        return Err(format!("{}: the exercise has no solution/", dir.display()));
+        return Err(cc_lang::t!("{}: the exercise has no solution/", dir.display()));
     }
     let mut both = start.clone();
     both.extend(solution);

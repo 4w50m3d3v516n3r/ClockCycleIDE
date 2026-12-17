@@ -30,7 +30,7 @@ pub(crate) fn io(path: &Path) -> impl FnOnce(std::io::Error) -> Error {
 /// never half of it.
 pub fn write_safely(path: &Path, data: &[u8]) -> Result<()> {
     use std::io::Write;
-    let dir = path.parent().ok_or_else(|| Error::Other(format!("{} is no file", path.display())))?;
+    let dir = path.parent().ok_or_else(|| Error::Other(cc_lang::t!("{} is no file", path.display())))?;
     std::fs::create_dir_all(dir).map_err(io(dir))?;
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let temp = dir.join(format!(".{name}.{}.tmp", std::process::id()));

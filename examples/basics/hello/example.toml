@@ -5,3 +5,7 @@ level = 1
 
 [test]
 seconds = 4
+
+[de]
+title = "Hallo C64"
+about = "Text, die 16 Farben, der Rahmen und der Hintergrund"

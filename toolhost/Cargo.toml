@@ -11,6 +11,7 @@ license = "GPL-3.0-or-later"
 publish = false
 
 [dependencies]
+cc-lang = { path = "../crates/cc-lang" }
 cc-proto = { path = "../crates/cc-proto" }
 cargo-c64 = { path = "../../c64power/cargo-c64" }
 rustc-demangle = "0.1"

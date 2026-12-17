@@ -16,7 +16,7 @@ pub fn read(data: &[u8]) -> Result<Found, String> {
     } else if n > 0 && n.is_multiple_of(BYTES) {
         (data, BYTES)
     } else {
-        return Err(format!("shapes of sprites have 64 bytes each (or 63), and this file has {n}"));
+        return Err(cc_lang::t!("shapes of sprites have 64 bytes each (or 63), and this file has {n}"));
     };
     // Without any information the dots are fine, and white.
     let a = if size == 64 && shapes[63] & 0x70 == 0 { shapes[63] } else { 0 };

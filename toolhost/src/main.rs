@@ -30,7 +30,7 @@ impl Options {
     }
 
     fn get(&self, k: &str) -> R<&str> {
-        self.0.get(k).map(String::as_str).ok_or_else(|| format!("--{k} is missing"))
+        self.0.get(k).map(String::as_str).ok_or_else(|| cc_lang::t!("--{k} is missing"))
     }
 
     fn path(&self, k: &str) -> R<PathBuf> {
@@ -50,7 +50,7 @@ fn installed() -> Option<Toolchain> {
 }
 
 pub fn compiler() -> R<Toolchain> {
-    installed().ok_or_else(|| "the compiler for the C64 isn't installed yet".into())
+    installed().ok_or_else(|| cc_lang::t!("the compiler for the C64 isn't installed yet"))
 }
 
 /// The assembler leaves line numbers out unless it is told to write them; the SDK doesn't tell
@@ -70,7 +70,7 @@ fn with_lines(t: Toolchain) -> R<Toolchain> {
     let file = tools.join("bin/mos-c64-clang");
     let text = ASSEMBLER.replace("COMPILER", &format!("'{}'", t.sdk.join("bin/mos-c64-clang").display()));
     if std::fs::read_to_string(&file).ok().as_deref() != Some(text.as_str()) {
-        std::fs::create_dir_all(tools.join("bin")).map_err(|e| format!("cannot make the folder {}: {e}", tools.display()))?;
+        std::fs::create_dir_all(tools.join("bin")).map_err(|e| cc_lang::t!("cannot make the folder {}: {e}", tools.display()))?;
         // Not in one piece, another build could be starting it: under another name first.
         let new = tools.join(format!("bin/new-{}", std::process::id()));
         write(&new, &text)?;
@@ -94,9 +94,9 @@ fn cargo_config(sdk: &Path) -> PathBuf {
 fn check(o: &Options) -> R<Outcome> {
     let sdk = o.path("sdk")?;
     let sdk_problem = if !sdk.join("c64/Cargo.toml").exists() {
-        Some(format!("there is no SDK in {}: the folder c64-rs of the SDK is needed, with the crate c64 in it", sdk.display()))
+        Some(cc_lang::t!("there is no SDK in {}: the folder c64-rs of the SDK is needed, with the crate c64 in it", sdk.display()))
     } else if !cargo_config(&sdk).exists() {
-        Some(format!("{} is missing", cargo_config(&sdk).display()))
+        Some(cc_lang::t!("{} is missing", cargo_config(&sdk).display()))
     } else {
         None
     };
@@ -146,13 +146,13 @@ fn new(o: &Options) -> R<Outcome> {
 }
 
 fn write(p: &Path, t: &str) -> R<()> {
-    std::fs::write(p, t).map_err(|e| format!("cannot write {}: {e}", p.display()))
+    std::fs::write(p, t).map_err(|e| cc_lang::t!("cannot write {}: {e}", p.display()))
 }
 
 /// Puts our settings behind the ones of `[profile.release]`.
 fn with_profiles(manifest: &str) -> R<String> {
-    let at = manifest.find("[profile.release]").ok_or("the SDK's template has no [profile.release] any more")?;
-    let end = at + manifest[at..].find("\n\n").ok_or("the SDK's template ends with [profile.release]")? + 1;
+    let at = manifest.find("[profile.release]").ok_or_else(|| cc_lang::t!("the SDK's template has no [profile.release] any more"))?;
+    let end = at + manifest[at..].find("\n\n").ok_or_else(|| cc_lang::t!("the SDK's template ends with [profile.release]"))? + 1;
     Ok(format!("{}{}{DEV}{}", &manifest[..end], &PROFILES[1..], &manifest[end..]))
 }
 
@@ -172,12 +172,14 @@ fn ra(o: &Options) -> R<Outcome> {
             None => c.env_remove(k),
         };
     }
-    Err(format!("cannot start {}: {}", program.display(), c.current_dir(dir).exec()))
+    Err(cc_lang::t!("cannot start {}: {}", program.display(), c.current_dir(dir).exec()))
 }
 
 fn run(args: &[String]) -> R<Outcome> {
     let [command, rest @ ..] = args else { return Err("which command?".into()) };
     let o = Options::parse(rest)?;
+    // The IDE says when it speaks German: our messages follow it.
+    cc_lang::set_german(o.get("lang").is_ok_and(|l| l == "de"));
     if command != "ra" {
         cancel_with_stdin();
     }

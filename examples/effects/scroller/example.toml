@@ -5,3 +5,7 @@ level = 1
 
 [test]
 seconds = 6
+
+[de]
+title = "Weicher Scroller"
+about = "Eine Textzeile, die Punkt für Punkt vorbeigleitet"

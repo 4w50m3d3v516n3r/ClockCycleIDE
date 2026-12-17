@@ -151,10 +151,10 @@ impl Core {
                 },
             };
             match input {
-                Input::Event(Event::Lost) => self.finish("The connection to VICE has ended."),
+                Input::Event(Event::Lost) => self.finish(&cc_lang::t!("The connection to VICE has ended.")),
                 Input::Event(Event::Stopped { registers, hits }) => {
                     if let Err(e) = self.stopped(registers, hits) {
-                        self.finish(&format!("The debugger had to end: {e}."));
+                        self.finish(&cc_lang::t!("The debugger had to end: {e}."));
                     }
                 }
                 Input::Call(f) => f(&mut self),
@@ -179,7 +179,9 @@ impl Core {
     /// Loads the program and starts it.
     pub fn launch(&mut self, file: &Path, stop_at_start: bool) -> Result<()> {
         self.need_stop()?;
-        let Some(begin) = self.program.symbol("_start").map(|s| s.address) else { return wrong("the program has no beginning: it isn't from the C64 SDK") };
+        let Some(begin) = self.program.symbol("_start").map(|s| s.address) else {
+            return wrong(cc_lang::t!("the program has no beginning: it isn't from the C64 SDK"));
+        };
         if !self.abilities.breakpoints {
             // Nothing can tell when it begins: it runs, and can be paused.
             self.target.get_mut().launch(file)?;
@@ -243,11 +245,11 @@ impl Core {
     pub fn step(&mut self, step: Step, instruction: bool) -> Result<()> {
         self.need_stop()?;
         if !self.abilities.steps {
-            return wrong("this C64 can't go step by step");
+            return wrong(cc_lang::t!("this C64 can't go step by step"));
         }
         let pc = self.registers.pc;
         if Instruction::at(pc, |a| self.cpu(a)).flow() == Flow::Jam {
-            return wrong("the processor has crashed here. Only a new start helps");
+            return wrong(cc_lang::t!("the processor has crashed here. Only a new start helps"));
         }
         let place = self.program.place(pc, self.only_ours);
         self.goal = match (step, instruction) {
@@ -270,7 +272,7 @@ impl Core {
     pub fn run_to(&mut self, place: &Kind) -> Result<()> {
         self.need_stop()?;
         if !self.abilities.breakpoints {
-            return wrong("this C64 can't stop at a place");
+            return wrong(cc_lang::t!("this C64 can't stop at a place"));
         }
         let (_, stops) = self.resolve(place)?;
         self.own.step = self.target.get_mut().add_stops(&stops)?;
@@ -286,7 +288,7 @@ impl Core {
     pub fn set_register(&mut self, r: Register, value: u16) -> Result<()> {
         self.need_stop()?;
         if r != Register::Pc && value > 255 {
-            return wrong("this register has only 8 bits: 0 to 255");
+            return wrong(cc_lang::t!("this register has only 8 bits: 0 to 255"));
         }
         self.target.get_mut().set_register(r, value)?;
         self.registers.set(r, value);
@@ -325,7 +327,7 @@ impl Core {
                 let mut armed = c.prepare(w, same.map_or(0, |b| b.bound.count));
                 if !c.abilities.breakpoints && armed.wish.enabled {
                     armed.stops.clear();
-                    armed.bound.problem = Some("this C64 can't stop at breakpoints".into());
+                    armed.bound.problem = Some(cc_lang::t!("this C64 can't stop at breakpoints"));
                 }
                 c.breakpoints.push(armed);
             }
@@ -365,7 +367,7 @@ impl Core {
                     None => condition = Some(e),
                 },
                 Err(e) => {
-                    bound.problem = Some(format!("the condition is wrong: {e}"));
+                    bound.problem = Some(cc_lang::t!("the condition is wrong: {e}"));
                     stops.clear();
                 }
             }
@@ -382,10 +384,10 @@ impl Core {
             Kind::Line { file, line } => {
                 // The two must sound different: a file that isn't known at all is a hint at a wrong path.
                 let Some(id) = self.program.file(file) else {
-                    return wrong("the program has no code from this file");
+                    return wrong(cc_lang::t!("the program has no code from this file"));
                 };
                 let Some(spot) = self.program.bind(id, *line) else {
-                    return wrong("there is nothing in the program from this line on");
+                    return wrong(cc_lang::t!("there is nothing in the program from this line on"));
                 };
                 Ok((Some(spot.line), spot.addresses.iter().map(|a| Stop::at(*a, When::Always)).collect()))
             }
@@ -394,7 +396,7 @@ impl Core {
                 let (first, last) = self.range(what)?;
                 Ok((None, vec![Stop { first, last, access: *access, when: When::Always }]))
             }
-            Kind::Raster { line } if *line > LAST_LINE => wrong(format!("the picture has only the lines 0 to {LAST_LINE}")),
+            Kind::Raster { line } if *line > LAST_LINE => wrong(cc_lang::t!("the picture has only the lines 0 to {LAST_LINE}")),
             Kind::Raster { line } => Ok((None, vec![Stop { first: WHOLE.0, last: WHOLE.1, access: crate::Access::Execute, when: When::Line(*line) }])),
         }
     }
@@ -405,7 +407,7 @@ impl Core {
         let one = |t: &str| c.addresses(&expression::parse(t)?);
         if let Some((a, b)) = what.split_once('-') {
             let (first, last) = (one(a)?.0, one(b)?.1);
-            return if first <= last { Ok((first, last)) } else { wrong("the first address must be the smaller one") };
+            return if first <= last { Ok((first, last)) } else { wrong(cc_lang::t!("the first address must be the smaller one")) };
         }
         one(what)
     }
@@ -449,7 +451,7 @@ impl Core {
             match self.inputs.recv_timeout(Duration::from_secs(5)) {
                 Ok(Input::Event(Event::Stopped { registers, hits })) => return Ok((registers, hits)),
                 Ok(i) => self.pending.push_back(i),
-                Err(_) => return Err(Error::Target("VICE doesn't stop".into())),
+                Err(_) => return Err(Error::Target(cc_lang::t!("VICE doesn't stop"))),
             }
         }
     }
@@ -472,7 +474,7 @@ impl Core {
         }
         if self.own.end.is_some_and(|e| hits.contains(&e)) {
             self.target.get_mut().release()?;
-            self.finish("The program has ended.");
+            self.finish(&cc_lang::t!("The program has ended."));
             return Ok(());
         }
         let mut reached = Vec::new();
@@ -489,7 +491,7 @@ impl Core {
                 Ok(true) => reached.push(self.breakpoints[i].wish.id),
                 Ok(false) => {}
                 Err(e) => {
-                    text = format!("The condition \"{}\" can't be decided: {e}", self.breakpoints[i].wish.condition);
+                    text = cc_lang::t!("The condition \"{}\" can't be decided: {e}", self.breakpoints[i].wish.condition);
                     reached.push(self.breakpoints[i].wish.id);
                 }
             }
@@ -561,7 +563,7 @@ impl Core {
         let Some((at, code)) = self.program.parts.iter().max_by_key(|p| p.1.len()) else { return Ok(()) };
         let n = code.len().min(64);
         let there: Vec<u8> = (0..n).map(|i| self.ram(at.wrapping_add(i as u16))).collect();
-        if there == code[..n] { Ok(()) } else { wrong("another program is in the C64 than the one that was built") }
+        if there == code[..n] { Ok(()) } else { wrong(cc_lang::t!("another program is in the C64 than the one that was built")) }
     }
 
     fn publish(&mut self, reason: Reason, breakpoints: Vec<u32>, text: String) -> Result<()> {
@@ -749,7 +751,7 @@ impl Core {
         }
         let m = Rc::new(self.target.borrow_mut().read(bank, 0, u16::MAX)?);
         if m.len() != 0x1_0000 {
-            return Err(Error::Target("VICE sent too little memory".into()));
+            return Err(Error::Target(cc_lang::t!("VICE sent too little memory")));
         }
         self.memory.borrow_mut().insert(bank as u8, m.clone());
         Ok(m)
@@ -774,7 +776,7 @@ impl Drop for Core {
     fn drop(&mut self) {
         // The windows must not wait for a debugger that has crashed.
         if std::thread::panicking() {
-            self.finish("The debugger has had an error in itself and had to end. The program runs on in VICE.");
+            self.finish(&cc_lang::t!("The debugger has had an error in itself and had to end. The program runs on in VICE."));
         }
     }
 }

@@ -83,19 +83,19 @@ fn text(b: &[u8]) -> String {
 impl Ct {
     pub fn read(bytes: &[u8]) -> Result<Ct, String> {
         if bytes.len() < 4 || &bytes[..3] != b"CC2" {
-            return Err("a CheeseCutter song begins with CC2".into());
+            return Err(cc_lang::t!("a CheeseCutter song begins with CC2"));
         }
         let mut data = vec![];
-        flate2::read::ZlibDecoder::new(&bytes[3..]).take(0x80000).read_to_end(&mut data).map_err(|e| format!("the song can't be unpacked: {e}"))?;
+        flate2::read::ZlibDecoder::new(&bytes[3..]).take(0x80000).read_to_end(&mut data).map_err(|e| cc_lang::t!("the song can't be unpacked: {e}"))?;
         if data.len() < NAMES + 48 * 32 {
-            return Err("the song ends too early".into());
+            return Err(cc_lang::t!("the song ends too early"));
         }
         let version = data[HEADER];
         if version < 6 {
-            return Err(format!("this song is of CheeseCutter's version {version}; it reads songs from version 6 on"));
+            return Err(cc_lang::t!("this song is of CheeseCutter's version {version}; it reads songs from version 6 on"));
         }
         if version >= 128 {
-            return Err("this song is for two SIDs; ours has one".into());
+            return Err(cc_lang::t!("this song is for two SIDs; ours has one"));
         }
         Ok(Ct {
             version,
@@ -258,14 +258,14 @@ impl Ct {
             } else {
                 let r = trans as i16 + value as i16;
                 if !(-32..=95).contains(&r) {
-                    report.note("wave steps more than 95 semitones up or 32 down became the farthest ours has");
+                    report.note(cc_lang::t!("wave steps more than 95 semitones up or 32 down became the farthest ours has"));
                 }
                 Pitch::Relative(r.clamp(-32, 95) as i8)
             };
             frames.push((written, pitch));
         }
         if back.is_none() {
-            report.note("a long wave program with a chord was cut");
+            report.note(cc_lang::t!("a long wave program with a chord was cut"));
         }
         // A loop in which nothing changes any more: the program ends before it.
         if let Some(b) = back
@@ -337,7 +337,7 @@ impl Ct {
             let [d, amount, w, next] = row(r);
             let delta = if d & 0x80 != 0 { -(amount as i16) } else { amount as i16 };
             if delta.abs() > 127 {
-                report.note("pulse sweeps of more than 127 a frame became 127");
+                report.note(cc_lang::t!("pulse sweeps of more than 127 a frame became 127"));
             }
             let speed = delta.clamp(-127, 127) as i8;
             let mut frames = (d & 0x7F) + 1;
@@ -390,7 +390,7 @@ impl Ct {
                 steps.push(if c != 0xFF { FilterStep::Cutoff(c) } else { FilterStep::Sweep { speed: 0, frames: 1 } });
                 let add = b as i8;
                 if add % 4 != 0 {
-                    report.note("filter sweeps finer than ours became a little faster or slower");
+                    report.note(cc_lang::t!("filter sweeps finer than ours became a little faster or slower"));
                 }
                 let speed = ((add as f32) / 4.0).round() as i8;
                 for f in split(a).filter(|&f| f > 0) {
@@ -412,9 +412,9 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
     let ct = Ct::read(bytes)?;
     let mut report = Report::default();
     if ct.multiplier > cc_assets::song::SPEED {
-        report.note(format!("the song plays {} times in each frame; ours at most {}", ct.multiplier, cc_assets::song::SPEED));
+        report.note(cc_lang::t!("the song plays {} times in each frame; ours at most {}", ct.multiplier, cc_assets::song::SPEED));
     }
-    report.note("only the tune that was open in CheeseCutter came over");
+    report.note(cc_lang::t!("only the tune that was open in CheeseCutter came over"));
 
     // The tracks, and which sequences and instruments they use.
     let tracks: Vec<Track> = (0..3).map(|v| ct.track(v)).collect();
@@ -447,12 +447,12 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         x.hard_restart = restart & 0x80 != 0;
         if x.hard_restart && used[n] {
             if restart & 0x20 != 0 {
-                report.note("hard restarts that set only the release kept the attack and decay of ours");
+                report.note(cc_lang::t!("hard restarts that set only the release kept the attack and decay of ours"));
             }
             let values = (hr_ad, cell(6));
             match hard_restart {
                 None => hard_restart = Some(values),
-                Some(v) if v != values => report.note("instruments with other hard restart values got the first one's"),
+                Some(v) if v != values => report.note(cc_lang::t!("instruments with other hard restart values got the first one's")),
                 _ => {}
             }
         }
@@ -478,7 +478,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
     commands.dedup();
     for c in commands {
         if ours.len() >= cc_assets::song::INSTRUMENTS {
-            report.note("no room for more instruments: commands that start a program were left out");
+            report.note(cc_lang::t!("no room for more instruments: commands that start a program were left out"));
             break;
         }
         let (what, pulse, filter) = if c < 0x60 {
@@ -505,7 +505,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
             return n;
         }
         if ours.len() >= cc_assets::song::INSTRUMENTS {
-            report.note("no room for more instruments: some chords and envelopes were left out");
+            report.note(cc_lang::t!("no room for more instruments: some chords and envelopes were left out"));
             return ins + 1;
         }
         let mut x = ours[ins as usize].clone();
@@ -543,7 +543,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
             1 => (g[0], vec![]),
             n if n <= cc_assets::song::GROOVE => (g[0], g),
             _ => {
-                report.note("swing tempos of more than 8 values kept their first");
+                report.note(cc_lang::t!("swing tempos of more than 8 values kept their first"));
                 (g[0], vec![])
             }
         }
@@ -563,7 +563,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
             1 => Some((2, quarter(v16))),
             2 => {
                 if x & 15 != 0 {
-                    report.note("vibrato that grows (its feel) became even");
+                    report.note(cc_lang::t!("vibrato that grows (its feel) became even"));
                 }
                 Some((4, ((y >> 4) + 1).min(15) << 4 | depth_of(semitone(note) >> (y & 15), note)))
             }
@@ -571,12 +571,12 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
             7 => Some((3, quarter((x as u32 & 15) << 8 | y as u32))),
             8 => Some((0, 0)),
             3 => {
-                report.note("command 3, detune, was left out");
+                report.note(cc_lang::t!("command 3, detune, was left out"));
                 None
             }
             6 => None,
             other => {
-                report.note(format!("command {other:X} was left out"));
+                report.note(cc_lang::t!("command {other:X} was left out"));
                 None
             }
         }
@@ -629,7 +629,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 2 => r.note = Note::Gate,
                 n => {
                     if n >= cc_assets::song::NOTES {
-                        report.note("notes above B-7 became B-7");
+                        report.note(cc_lang::t!("notes above B-7 became B-7"));
                     }
                     note = n.min(cc_assets::song::NOTES - 1);
                     r.note = Note::On(note);
@@ -669,7 +669,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 c @ 0xE0..=0xEF => own = Some((12, c & 15)),
                 c => match c & 15 {
                     0 => {}
-                    1 => report.note("swing tempo set in a sequence was left out"),
+                    1 => report.note(cc_lang::t!("swing tempo set in a sequence was left out")),
                     x => own = Some((15, x + 1)),
                 },
             }
@@ -684,7 +684,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 let porta = st.porta.and_then(|c| effect(c, note, &mut report));
                 r.command = if e.tie {
                     if own.is_some_and(|o| o.0 != 3) {
-                        report.note("slides and vibrato stop at tied notes");
+                        report.note(cc_lang::t!("slides and vibrato stop at tied notes"));
                     }
                     Some(porta.unwrap_or((3, 0)))
                 } else {
@@ -702,7 +702,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                         let (a, s) = base.unwrap_or((0, 0));
                         r.command = if ad != a { Some((5, ad)) } else { Some((6, sr)) };
                         if ad != a && sr != s {
-                            report.note("envelopes set between notes kept their sustain and release");
+                            report.note(cc_lang::t!("envelopes set between notes kept their sustain and release"));
                         }
                     }
                 }
@@ -720,7 +720,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         parts.insert((s, start), numbers);
     }
     if patterns.len() > cc_assets::song::PATTERNS {
-        return Err(format!("the song has {} patterns of 256 rows or fewer; ours can have {}", patterns.len(), cc_assets::song::PATTERNS));
+        return Err(cc_lang::t!("the song has {} patterns of 256 rows or fewer; ours can have {}", patterns.len(), cc_assets::song::PATTERNS));
     }
 
     // Tracks: transpositions and sequences, then a loop.
@@ -748,7 +748,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         voices[v] = list;
     }
     if ct.songset(7) & 7 != 7 {
-        report.note("voices that were switched off play");
+        report.note(cc_lang::t!("voices that were switched off play"));
     }
 
     let song = Song {
@@ -766,6 +766,6 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         effects: vec![],
     };
     let text = song.write();
-    let song = Song::read(&text).map_err(|p| format!("the song doesn't fit into ours: {}", p.text))?;
+    let song = Song::read(&text).map_err(|p| cc_lang::t!("the song doesn't fit into ours: {}", p.text))?;
     Ok(Imported { song, report: report.lines() })
 }

@@ -11,6 +11,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 cc-assets.workspace = true
+cc-lang.workspace = true
 cc-audio.workspace = true
 cc-dwarf.workspace = true
 cc-examples.workspace = true

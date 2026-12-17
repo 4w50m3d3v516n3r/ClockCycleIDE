@@ -5,3 +5,7 @@ level = 2
 
 [test]
 seconds = 5
+
+[de]
+title = "Plasma"
+about = "Feuer, das über den ganzen Bildschirm fließt"

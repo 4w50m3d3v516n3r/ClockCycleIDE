@@ -1,0 +1,6 @@
+"the player's init doesn't return" = "das init des Players kehrt nicht zurück"
+"the sound's thread ended" = "der Thread für den Klang hat geendet"
+"the PC has no device for sound" = "der PC hat kein Gerät für Klang"
+"the player didn't return within its part of the frame, {part} cycles" = "der Player ist nicht innerhalb seines Teils des Frames zurückgekehrt, {part} Takte"
+"the device wants samples as {f}, which the IDE can't give yet" = "das Gerät will Samples als {f}, was die IDE noch nicht liefern kann"
+"there is no MIDI input \"{name}\" any more" = "es gibt den MIDI-Eingang „{name}“ nicht mehr"

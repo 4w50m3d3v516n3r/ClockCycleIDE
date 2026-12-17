@@ -82,7 +82,9 @@ pub struct Change {
     pub text: String,
 }
 
-const GONE: &str = "this sprite isn't there any more";
+fn gone() -> String {
+    cc_lang::t!("this sprite isn't there any more")
+}
 
 impl Sheet {
     pub fn edit(&mut self, e: Edit) -> Result<(), String> {
@@ -93,12 +95,12 @@ impl Sheet {
             }
             Edit::Sprite { sprite, look } => {
                 if !is_name(&look.name) {
-                    return Err("A name has capital letters, digits and _, and begins with a letter.".into());
+                    return Err(cc_lang::t!("A name has capital letters, digits and _, and begins with a letter."));
                 }
                 if self.sprites.iter().enumerate().any(|(i, s)| i != sprite && s.name == look.name) {
-                    return Err(format!("There is a {} already.", look.name));
+                    return Err(cc_lang::t!("There is a {} already.", look.name));
                 }
-                let s = self.sprites.get_mut(sprite).ok_or(GONE)?;
+                let s = self.sprites.get_mut(sprite).ok_or_else(gone)?;
                 let Look { name, color, multicolor, wide, tall, hold, play, overlay } = look;
                 self.stage.iter_mut().filter(|a| a.sprite == s.name).for_each(|a| a.sprite.clone_from(&name));
                 *s = Sprite { name, color, multicolor, wide, tall, hold: hold.max(1), play, overlay, frames: std::mem::take(&mut s.frames) };
@@ -106,10 +108,10 @@ impl Sheet {
             Edit::AddSprite { at, copy, name } => {
                 let name = free_name(&name, self.sprites.iter().map(|s| s.name.as_str()));
                 if !is_name(&name) {
-                    return Err("A name has capital letters, digits and _, and begins with a letter.".into());
+                    return Err(cc_lang::t!("A name has capital letters, digits and _, and begins with a letter."));
                 }
                 let new = match copy {
-                    Some(i) => Sprite { name, ..self.sprites.get(i).ok_or(GONE)?.clone() },
+                    Some(i) => Sprite { name, ..self.sprites.get(i).ok_or_else(gone)?.clone() },
                     None => Sprite::new(name),
                 };
                 self.sprites.insert(at.min(count), new);
@@ -122,16 +124,16 @@ impl Sheet {
                 let s = self.sprites.remove(from);
                 self.sprites.insert(to, s);
             }
-            Edit::RemoveSprite { .. } | Edit::MoveSprite { .. } => return Err(GONE.into()),
+            Edit::RemoveSprite { .. } | Edit::MoveSprite { .. } => return Err(gone()),
             Edit::AddFrame { sprite, at, copy } => {
-                let s = self.sprites.get_mut(sprite).ok_or(GONE)?;
+                let s = self.sprites.get_mut(sprite).ok_or_else(gone)?;
                 let new = copy.and_then(|i| s.frames.get(i)).cloned().unwrap_or_default();
                 s.frames.insert(at.min(s.frames.len()), new);
             }
             Edit::RemoveFrame { sprite, frame } => {
-                let s = self.sprites.get_mut(sprite).ok_or(GONE)?;
+                let s = self.sprites.get_mut(sprite).ok_or_else(gone)?;
                 if frame >= s.frames.len() {
-                    return Err(GONE.into());
+                    return Err(gone());
                 }
                 s.frames.remove(frame);
                 // There is always one.
@@ -140,23 +142,23 @@ impl Sheet {
                 }
             }
             Edit::MoveFrame { sprite, from, to } => {
-                let s = self.sprites.get_mut(sprite).ok_or(GONE)?;
+                let s = self.sprites.get_mut(sprite).ok_or_else(gone)?;
                 if from >= s.frames.len() || to >= s.frames.len() {
-                    return Err(GONE.into());
+                    return Err(gone());
                 }
                 let f = s.frames.remove(from);
                 s.frames.insert(to, f);
             }
             Edit::Dots { sprite, frame, overlay, dots } => {
-                let s = self.sprites.get_mut(sprite).ok_or(GONE)?;
+                let s = self.sprites.get_mut(sprite).ok_or_else(gone)?;
                 let multicolor = s.multicolor && !overlay;
-                let f = s.frames.get_mut(frame).ok_or(GONE)?;
+                let f = s.frames.get_mut(frame).ok_or_else(gone)?;
                 let shape: Shape = cc_vic::sprite::shape(&dots, multicolor);
                 *if overlay { &mut f.overlay } else { &mut f.shape } = shape;
             }
             Edit::Stage { actors } => {
                 if actors.iter().any(|a| !self.sprites.iter().any(|s| s.name == a.sprite)) {
-                    return Err(GONE.into());
+                    return Err(gone());
                 }
                 self.stage = actors;
             }

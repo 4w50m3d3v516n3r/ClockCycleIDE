@@ -147,16 +147,18 @@ const MULTI: &[u8] = b".+o#";
 fn rows_to_shape(rows: &[String], multicolor: bool) -> Result<Shape, String> {
     let (signs, columns) = if multicolor { (MULTI, 12) } else { (NORMAL, 24) };
     if rows.len() != sprite::HEIGHT {
-        return Err(format!("a sprite has {} rows, not {}", sprite::HEIGHT, rows.len()));
+        return Err(cc_lang::t!("a sprite has {} rows, not {}", sprite::HEIGHT, rows.len()));
     }
     let mut dots = Vec::with_capacity(columns * sprite::HEIGHT);
     for r in rows {
         if r.chars().count() != columns {
-            return Err(format!("the row \"{r}\" must have {columns} dots"));
+            return Err(cc_lang::t!("the row \"{r}\" must have {columns} dots"));
         }
         for c in r.bytes() {
-            let d =
-                signs.iter().position(|s| *s == c).ok_or_else(|| format!("in the row \"{r}\" only these are allowed: {}", String::from_utf8_lossy(signs)))?;
+            let d = signs
+                .iter()
+                .position(|s| *s == c)
+                .ok_or_else(|| cc_lang::t!("in the row \"{r}\" only these are allowed: {}", String::from_utf8_lossy(signs)))?;
             dots.push(d as u8);
         }
     }
@@ -175,7 +177,7 @@ impl Sheet {
         if let Ok(h) = options.from_str::<Head>(text)
             && h.format > FORMAT
         {
-            return Err(Problem { line: 1, column: 1, text: "this file comes from a newer ClockCycleIDE".into() });
+            return Err(Problem { line: 1, column: 1, text: cc_lang::t!("this file comes from a newer ClockCycleIDE") });
         }
         let f: File = options.from_str(text).map_err(wrong)?;
         // The parser is done: a place can only be found by looking for the name.
@@ -187,18 +189,18 @@ impl Sheet {
         for x in f.sprites {
             let mut frames = vec![];
             for (i, r) in x.frames.iter().enumerate() {
-                let shape = |rows: &[String], multi| rows_to_shape(rows, multi).map_err(|e| at(&x.name, format!("frame {}: {e}", i + 1)));
+                let shape = |rows: &[String], multi| rows_to_shape(rows, multi).map_err(|e| at(&x.name, cc_lang::t!("frame {}: {e}", i + 1)));
                 let overlay = if r.overlay.is_empty() { [0; 63] } else { shape(&r.overlay, false)? };
                 frames.push(Frame { shape: shape(&r.dots, x.multicolor)?, overlay });
             }
             let Some(problem) = (if !is_name(&x.name) {
-                Some("a name has capital letters, digits and _, and begins with a letter")
+                Some(cc_lang::t!("a name has capital letters, digits and _, and begins with a letter"))
             } else if s.sprites.iter().any(|o: &Sprite| o.name == x.name) {
-                Some("this name is there twice")
+                Some(cc_lang::t!("this name is there twice"))
             } else if frames.is_empty() {
-                Some("a sprite needs at least one frame")
+                Some(cc_lang::t!("a sprite needs at least one frame"))
             } else if x.hold == 0 {
-                Some("hold must be at least 1")
+                Some(cc_lang::t!("hold must be at least 1"))
             } else {
                 None
             }) else {
@@ -206,10 +208,10 @@ impl Sheet {
                 s.sprites.push(Sprite { name, color, multicolor, wide, tall, hold, play, overlay, frames });
                 continue;
             };
-            return Err(at(&x.name, problem.into()));
+            return Err(at(&x.name, problem));
         }
         if let Some(a) = f.stage.iter().find(|a| !s.sprites.iter().any(|x| x.name == a.sprite)) {
-            return Err(at(&a.sprite, "this sprite is on the stage, but not in the file".into()));
+            return Err(at(&a.sprite, cc_lang::t!("this sprite is on the stage, but not in the file")));
         }
         s.stage = f.stage;
         Ok(s)

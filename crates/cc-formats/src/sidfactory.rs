@@ -67,18 +67,18 @@ fn text(codes: &[u8]) -> String {
 impl Sf2 {
     pub fn read(bytes: &[u8]) -> Result<Sf2, String> {
         if bytes.len() < 8 {
-            return Err("this isn't a SID Factory II song: it is too short".into());
+            return Err(cc_lang::t!("this isn't a SID Factory II song: it is too short"));
         }
         let load = u16::from_le_bytes([bytes[0], bytes[1]]);
         let end = load as u32 + bytes.len() as u32 - 2;
         if end > 0x10000 {
-            return Err("this isn't a SID Factory II song: it doesn't fit into a C64".into());
+            return Err(cc_lang::t!("this isn't a SID Factory II song: it doesn't fit into a C64"));
         }
         let mut memory = vec![0u8; 0x10000];
         memory[load as usize..end as usize].copy_from_slice(&bytes[2..]);
         let word = |a: usize| u16::from_le_bytes([memory[a & 0xFFFF], memory[(a + 1) & 0xFFFF]]);
         if word(load as usize) != ID {
-            return Err("this isn't a SID Factory II song: its header is missing".into());
+            return Err(cc_lang::t!("this isn't a SID Factory II song: its header is missing"));
         }
         let mut s = Sf2 {
             load,
@@ -138,7 +138,7 @@ impl Sf2 {
             a = b + size;
         }
         if !common || !music {
-            return Err("this SID Factory II song's header has no driver or no music".into());
+            return Err(cc_lang::t!("this SID Factory II song's header has no driver or no music"));
         }
         s.memory = memory;
         Ok(s)
@@ -317,7 +317,7 @@ fn trace<S>(
         }
         row += 1;
         if steps.len() > LONGEST {
-            report.note(format!("a program of the table {} that is too long was cut", t.name));
+            report.note(cc_lang::t!("a program of the table {} that is too long was cut", t.name));
             break;
         }
     }
@@ -351,18 +351,18 @@ impl Driver11<'_> {
                     0..=0x5F => Pitch::Relative(s as i8),
                     0x60..=0x7F => Pitch::Relative((s as i16 - 0x80) as i8),
                     0x80 => {
-                        odd.push("wave steps with the note C-0 got C#0");
+                        odd.push(cc_lang::t!("wave steps with the note C-0 got C#0"));
                         Pitch::Absolute(1)
                     }
                     0x81..=0xDF if s - 0x80 < cc_assets::song::NOTES => Pitch::Absolute(s - 0x80),
                     _ => {
-                        odd.push("wave steps with a note above B-7 got the note's pitch");
+                        odd.push(cc_lang::t!("wave steps with a note above B-7 got the note's pitch"));
                         Pitch::Relative(0)
                     }
                 };
                 let wave = match w {
                     0xE0..=0xFF => {
-                        odd.push("waveforms E0 to FF, three or four at once, became silent");
+                        odd.push(cc_lang::t!("waveforms E0 to FF, three or four at once, became silent"));
                         w & 15
                     }
                     _ => w,
@@ -374,7 +374,7 @@ impl Driver11<'_> {
             &mut Report::default(),
         );
         for o in odd {
-            notes(o);
+            notes(&o);
         }
         keep_pitch(steps)
     }
@@ -398,7 +398,7 @@ impl Driver11<'_> {
                 } else {
                     let v = signed12(a, b);
                     if !(-128..=127).contains(&v) {
-                        odd.push("pulse sweeps of more than 127 a frame became 127");
+                        odd.push(cc_lang::t!("pulse sweeps of more than 127 a frame became 127"));
                     }
                     if frames == 0 {
                         return false;
@@ -434,7 +434,7 @@ impl Driver11<'_> {
                 } else {
                     let v = signed12(a, b);
                     if v % 16 != 0 {
-                        odd.push("filter sweeps finer than ours became a little faster or slower");
+                        odd.push(cc_lang::t!("filter sweeps finer than ours became a little faster or slower"));
                     }
                     if c == 0 {
                         return false;
@@ -460,7 +460,7 @@ impl Driver11<'_> {
     /// were.
     fn combined(&self, wave: u8, speed: u8, start: u8, early: bool, report: &mut Report) -> Vec<WaveStep> {
         let Some(at) = &self.arp else {
-            report.note("arpeggios without an arpeggio table were left out");
+            report.note(cc_lang::t!("arpeggios without an arpeggio table were left out"));
             return self.wave_program(wave, report);
         };
         let (sf, wt) = (self.sf, &self.wave);
@@ -512,7 +512,7 @@ impl Driver11<'_> {
                 break;
             }
             if steps.len() >= 96 {
-                report.note("an arpeggio beside a long wave program was cut");
+                report.note(cc_lang::t!("an arpeggio beside a long wave program was cut"));
                 break;
             }
             seen.insert((wr, stuck, ar, t), steps.len());
@@ -561,7 +561,7 @@ impl Driver11<'_> {
             out.push(6);
         }
         if out.len() > cc_assets::song::GROOVE {
-            report.note("tempo programs of more than 8 values kept their first");
+            report.note(cc_lang::t!("tempo programs of more than 8 values kept their first"));
             out.truncate(1);
         }
         out
@@ -572,13 +572,14 @@ impl Driver11<'_> {
 pub fn import(bytes: &[u8]) -> Result<Imported, String> {
     let sf = Sf2::read(bytes)?;
     if sf.version.0 != 11 {
-        return Err(format!(
+        return Err(cc_lang::t!(
             "this song is made for SID Factory II's driver {}.{:02}; only driver 11's songs can come into the tracker. The SID player plays it as it is.",
-            sf.version.0, sf.version.1
+            sf.version.0,
+            sf.version.1
         ));
     }
     let mut report = Report::default();
-    let need = |kind: u8, name: &str| sf.table(kind, name).cloned().ok_or_else(|| format!("this song has no table {name}"));
+    let need = |kind: u8, name: &str| sf.table(kind, name).cloned().ok_or_else(|| cc_lang::t!("this song has no table {name}"));
     let instruments = need(0x80, "instruments")?;
     let commands = need(0x81, "commands")?;
     let d = Driver11 {
@@ -596,7 +597,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
     let sequences: Vec<Vec<Event>> = (0..sf.sequences as usize).map(|n| sf.events(n)).collect();
     let orderlists: Vec<Vec<u8>> = (0..sf.tracks.min(3) as usize).map(|t| sf.orderlist(t)).collect();
     if sf.tracks > 3 {
-        report.note("only the first three tracks came over: ours has one SID");
+        report.note(cc_lang::t!("only the first three tracks came over: ours has one SID"));
     }
     let used_sequences: Vec<usize> = {
         let mut u: Vec<usize> = orderlists.iter().flat_map(|o| o.iter().take(o.len().saturating_sub(1)).filter(|&&v| v < 0x80).map(|&v| v as usize)).collect();
@@ -628,7 +629,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 let values = (sf.cell(hr, (flags & 7) as usize, 0), sf.cell(hr, (flags & 7) as usize, 1));
                 match hard_restart {
                     None => hard_restart = Some(values),
-                    Some(v) if v != values && used => report.note("instruments with other hard restart values got the first one's"),
+                    Some(v) if v != values && used => report.note(cc_lang::t!("instruments with other hard restart values got the first one's")),
                     _ => {}
                 }
             }
@@ -639,10 +640,10 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         // row's first frame, which would make every note a frame later. The reset is left out.
         x.first_wave = 0;
         if flags & 0x10 != 0 {
-            report.note("the oscillator's reset before notes was left out");
+            report.note(cc_lang::t!("the oscillator's reset before notes was left out"));
         }
         if flags & 0x08 != 0 {
-            report.note("instruments that keep their pulse program from note to note start it again");
+            report.note(cc_lang::t!("instruments that keep their pulse program from note to note start it again"));
         }
         x.wave = d.wave_program(wave, &mut report);
         x.pulse = d.pulse_program(pulse, &mut report);
@@ -674,7 +675,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
             continue;
         }
         if ours.len() >= cc_assets::song::INSTRUMENTS {
-            report.note("no room for more instruments: commands that start a program were left out");
+            report.note(cc_lang::t!("no room for more instruments: commands that start a program were left out"));
             continue;
         }
         let mut h = Instrument::new(free_name(&format!("{what}_{c:02X}"), ours.iter().map(|i| i.name.as_str())));
@@ -694,7 +695,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
             return n;
         }
         if ours.len() >= cc_assets::song::INSTRUMENTS {
-            report.note("no room for more instruments: some arpeggios and envelopes were left out");
+            report.note(cc_lang::t!("no room for more instruments: some arpeggios and envelopes were left out"));
             return ins + 1;
         }
         let mut x = ours[ins as usize].clone();
@@ -775,7 +776,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 continue;
             }
             let Some(events) = sequences.get(x as usize) else {
-                return Err(format!("an orderlist plays sequence {x:02X}, which isn't there"));
+                return Err(cc_lang::t!("an orderlist plays sequence {x:02X}, which isn't there"));
             };
             here.insert(i, (x as usize, st));
             if !keys.contains(&(x as usize, st)) {
@@ -815,13 +816,13 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                 }
                 n @ 1..=0x6F => {
                     if n >= cc_assets::song::NOTES {
-                        report.note("notes above B-7 became B-7");
+                        report.note(cc_lang::t!("notes above B-7 became B-7"));
                     }
                     note = n.min(cc_assets::song::NOTES - 1);
                     r.note = Note::On(note);
                     gate = true;
                 }
-                _ => report.note("reserved notes 70 to 7D were left out"),
+                _ => report.note(cc_lang::t!("reserved notes 70 to 7D were left out")),
             }
             if let Some(i) = e.instrument
                 && ins != Some(i)
@@ -857,15 +858,15 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                     }
                     0xE => own = Some((12, y & 15)),
                     0xF => {}
-                    4 => report.note("T4, the fret slide, was left out"),
-                    other => report.note(format!("command T{other:X} was left out")),
+                    4 => report.note(cc_lang::t!("T4, the fret slide, was left out")),
+                    other => report.note(cc_lang::t!("command T{other:X} was left out")),
                 }
             }
             if moving && e.command.is_some() && !active.is_some_and(|c| command(c).0 & 15 <= 2) && !matches!(r.note, Note::On(_)) {
                 if own.is_none() {
                     own = Some((0, 0));
                 } else {
-                    report.note("slides and vibrato went on where another command stopped them");
+                    report.note(cc_lang::t!("slides and vibrato went on where another command stopped them"));
                 }
             }
             let arp = active.filter(|&c| command(c).0 & 15 == 3);
@@ -878,14 +879,14 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
                         ours_now = n;
                     }
                 } else if arp.is_some() || adsr.is_some() {
-                    report.note("arpeggios and envelopes at the start of a sequence without its instrument were left out");
+                    report.note(cc_lang::t!("arpeggios and envelopes at the start of a sequence without its instrument were left out"));
                 }
                 // Vibrato goes on over new notes; slides and portamento end there.
                 let lasting = active.filter(|&c| arp.is_none() && command(c).0 & 15 == 1).and_then(|c| effect(c, note));
                 // A tied note isn't played again: ours can't slide or swing it then.
                 r.command = if e.tied {
                     if own.is_some_and(|o| o.0 != 3) || lasting.is_some_and(|l| l.0 != 3) {
-                        report.note("slides and vibrato stop at tied notes");
+                        report.note(cc_lang::t!("slides and vibrato stop at tied notes"));
                     }
                     Some((3, 0))
                 } else {
@@ -915,7 +916,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         parts.insert((s, start), numbers);
     }
     if patterns.len() > cc_assets::song::PATTERNS {
-        return Err(format!("the song has {} patterns of 256 rows or fewer; ours can have {}", patterns.len(), cc_assets::song::PATTERNS));
+        return Err(cc_lang::t!("the song has {} patterns of 256 rows or fewer; ours can have {}", patterns.len(), cc_assets::song::PATTERNS));
     }
     if patterns.is_empty() {
         patterns.push(vec![Row::default()]);
@@ -960,7 +961,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
         }
         if !list.iter().any(|o| matches!(o, Order::Pattern(_))) {
             list.insert(0, Order::Pattern(0));
-            report.note("an empty orderlist got pattern 00");
+            report.note(cc_lang::t!("an empty orderlist got pattern 00"));
         }
         if !ended {
             list.push(Order::Loop(0));
@@ -995,7 +996,7 @@ pub fn import(bytes: &[u8]) -> Result<Imported, String> {
     };
     let _ = real;
     let text = song.write();
-    let song = Song::read(&text).map_err(|p| format!("the song doesn't fit into ours: {}", p.text))?;
+    let song = Song::read(&text).map_err(|p| cc_lang::t!("the song doesn't fit into ours: {}", p.text))?;
     Ok(Imported { song, report: report.lines() })
 }
 

@@ -6,3 +6,7 @@ small = true
 
 [test]
 seconds = 12
+
+[de]
+title = "Eine Demo"
+about = "Drei Teile, ihre Übergänge und ein Stück, mit c64::demo"

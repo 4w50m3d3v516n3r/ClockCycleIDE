@@ -5,3 +5,7 @@ level = 3
 
 [test]
 seconds = 5
+
+[de]
+title = "Vektorwürfel"
+about = "Ein Würfel aus Linien, der in Perspektive taumelt"

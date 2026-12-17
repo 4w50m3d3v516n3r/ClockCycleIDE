@@ -5,3 +5,7 @@ level = 2
 
 [test]
 seconds = 5
+
+[de]
+title = "Sprite-Multiplexer"
+about = "24 Bälle auf den 8 Sprites des VIC"

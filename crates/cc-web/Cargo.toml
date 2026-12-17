@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 cc-6502.workspace = true
 cc-assets.workspace = true
+cc-lang.workspace = true
 cc-paint.workspace = true
 cc-vic.workspace = true
 serde.workspace = true

@@ -320,6 +320,7 @@ dependencies = [
 name = "cc-6502"
 version = "0.3.0"
 dependencies = [
+ "cc-lang",
  "serde_json",
 ]
 
@@ -328,6 +329,7 @@ name = "cc-assets"
 version = "0.3.0"
 dependencies = [
  "cc-6502",
+ "cc-lang",
  "cc-paint",
  "cc-sid",
  "cc-vic",
@@ -342,6 +344,7 @@ name = "cc-audio"
 version = "0.3.0"
 dependencies = [
  "cc-assets",
+ "cc-lang",
  "cc-sid",
  "cpal",
  "midir",
@@ -355,6 +358,7 @@ version = "0.3.0"
 dependencies = [
  "cc-assets",
  "cc-dwarf",
+ "cc-lang",
  "cc-paint",
  "cc-plan",
  "cc-project",
@@ -387,6 +391,7 @@ dependencies = [
  "cc-6502",
  "cc-build",
  "cc-dwarf",
+ "cc-lang",
  "cc-vice",
  "rustc-demangle",
  "serde",
@@ -399,6 +404,7 @@ name = "cc-dwarf"
 version = "0.3.0"
 dependencies = [
  "cc-6502",
+ "cc-lang",
  "gimli",
  "object",
  "thiserror 2.0.21",
@@ -410,6 +416,7 @@ version = "0.3.0"
 dependencies = [
  "cc-assets",
  "cc-build",
+ "cc-lang",
  "cc-project",
  "cc-proto",
  "cc-vice",
@@ -426,6 +433,7 @@ version = "0.3.0"
 dependencies = [
  "cc-6502",
  "cc-assets",
+ "cc-lang",
  "cc-sid",
  "cc-vic",
  "cc-vice",
@@ -437,11 +445,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "cc-lang"
+version = "0.3.0"
+dependencies = [
+ "cc-lang-macros",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
+name = "cc-lang-macros"
+version = "0.3.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+ "toml",
+]
+
+[[package]]
 name = "cc-learn"
 version = "0.3.0"
 dependencies = [
  "cc-assets",
  "cc-build",
+ "cc-lang",
  "cc-project",
  "cc-proto",
  "cc-vice",
@@ -483,6 +512,7 @@ name = "cc-plan"
 version = "0.3.0"
 dependencies = [
  "cc-dwarf",
+ "cc-lang",
  "cc-proto",
  "serde",
 ]
@@ -491,6 +521,7 @@ dependencies = [
 name = "cc-project"
 version = "0.3.0"
 dependencies = [
+ "cc-lang",
  "serde",
  "serde_json",
  "tempfile",
@@ -512,6 +543,7 @@ name = "cc-sid"
 version = "0.3.0"
 dependencies = [
  "cc-6502",
+ "cc-lang",
  "resid-rs",
  "serde",
 ]
@@ -520,6 +552,7 @@ dependencies = [
 name = "cc-vic"
 version = "0.3.0"
 dependencies = [
+ "cc-lang",
  "serde",
 ]
 
@@ -527,6 +560,7 @@ dependencies = [
 name = "cc-vice"
 version = "0.3.0"
 dependencies = [
+ "cc-lang",
  "cc-vic",
  "serde",
  "tempfile",
@@ -540,6 +574,7 @@ version = "0.3.0"
 dependencies = [
  "cc-6502",
  "cc-assets",
+ "cc-lang",
  "cc-paint",
  "cc-vic",
  "serde",
@@ -590,6 +625,7 @@ dependencies = [
  "cc-dwarf",
  "cc-examples",
  "cc-formats",
+ "cc-lang",
  "cc-learn",
  "cc-plan",
  "cc-project",

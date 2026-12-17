@@ -56,7 +56,7 @@ fn place(s: &State) -> R<Place> {
     }
     match wsl::find() {
         Wsl::Systems(v) if !v.is_empty() => Ok(Place::Wsl(standard.insert(v[0].clone()).clone())),
-        _ => Err("there is no Linux in WSL yet, which the compiler for the C64 needs".into()),
+        _ => Err(cc_lang::t!("there is no Linux in WSL yet, which the compiler for the C64 needs")),
     }
 }
 
@@ -67,7 +67,7 @@ fn tool_host(app: &AppHandle) -> R<PathBuf> {
     }
     // While the IDE is being developed.
     let dev = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/cc-toolhost");
-    if dev.exists() { Ok(dev) } else { Err(format!("{} is missing: install the IDE again", p.display())) }
+    if dev.exists() { Ok(dev) } else { Err(cc_lang::t!("{} is missing: install the IDE again", p.display())) }
 }
 
 /// The MCP server for Claude, and what to give Claude so that it starts it.
@@ -79,10 +79,12 @@ pub struct McpServer {
     claude_desktop: String,
 }
 
-/// The window says which language it speaks: lessons and checks follow it.
+/// The window says which language it speaks: lessons, checks, messages and Help follow it.
 #[tauri::command]
 pub fn language_set(s: S, code: String) {
-    *s.ui_language.lock().unwrap() = cc_learn::Language::from_code(&code);
+    let language = cc_learn::Language::from_code(&code);
+    cc_lang::set_german(language == cc_learn::Language::De);
+    *s.ui_language.lock().unwrap() = language;
 }
 
 /// Tools > Connect Claude: the installer puts `cc-mcp` beside the IDE; while the IDE is being developed it is in `target`.
@@ -95,7 +97,7 @@ pub fn mcp_server() -> R<McpServer> {
         .map(|d| d.join(name))
         .filter(|p| p.is_file())
         .or_else(|| Some(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/release").join(name)).filter(|p| p.is_file()))
-        .ok_or("cc-mcp is missing: install the IDE again (while developing: cargo build --release -p cc-mcp)")?;
+        .ok_or_else(|| cc_lang::t!("cc-mcp is missing: install the IDE again (while developing: cargo build --release -p cc-mcp)"))?;
     let path = dunce(path);
     let desktop = serde_json::json!({ "mcpServers": { "clockcycle": { "command": path, "args": [] } } });
     Ok(McpServer {
@@ -115,12 +117,12 @@ fn dunce(p: PathBuf) -> PathBuf {
 }
 
 pub(crate) fn host(app: &AppHandle, s: &State) -> R<Host> {
-    let sdk = s.config.get().sdk.ok_or("the IDE doesn't know yet where the SDK is")?;
+    let sdk = s.config.get().sdk.ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
     Ok(Host { place: place(s)?, program: tool_host(app)?, sdk })
 }
 
 pub(crate) fn project(s: &State) -> R<PathBuf> {
-    s.project.lock().unwrap().clone().ok_or_else(|| "no project is open".into())
+    s.project.lock().unwrap().clone().ok_or_else(|| cc_lang::t!("no project is open"))
 }
 
 #[tauri::command(async)]
@@ -186,7 +188,7 @@ pub fn config_set(s: S, config: Config) -> R<Config> {
 fn begin(s: &State) -> R<Job> {
     let mut j = s.job.lock().unwrap();
     if j.is_some() {
-        return Err("something is running already".into());
+        return Err(cc_lang::t!("something is running already"));
     }
     Ok(j.insert(Job::default()).clone())
 }
@@ -213,7 +215,7 @@ pub fn install_compiler(app: AppHandle, s: S, on: Channel<Event>) -> R<()> {
 pub fn help_show(app: AppHandle, book: String) -> R<()> {
     let resources = app.path().resource_dir().map_err(text)?;
     let cache = app.path().app_cache_dir().map_err(text)?.join("help");
-    crate::help::show(&crate::help::write_book(&book, &resources, &cache)?)
+    crate::help::show(&crate::help::write_book(&book, &resources, &cache, cc_lang::german())?)
 }
 
 /// Help > SDK Reference: rustdoc's pages, built by the tool host, in the browser. Its words go to Output.
@@ -275,10 +277,10 @@ pub fn examples_list() -> R<Vec<ExampleShown>> {
         .into_iter()
         .map(|e| ExampleShown {
             picture: e.picture().map(base64).unwrap_or_default(),
+            title: e.title_shown().to_string(),
+            about: e.about_shown().to_string(),
             name: e.name,
             group: e.group,
-            title: e.title,
-            about: e.about,
             level: e.level,
         })
         .collect())
@@ -314,7 +316,7 @@ fn base64(bytes: &[u8]) -> String {
 #[tauri::command(async)]
 pub fn project_open(app: AppHandle, s: S, dir: PathBuf) -> R<Opened> {
     if !dir.join("Cargo.toml").is_file() {
-        return Err(format!("{} is no project: it has no Cargo.toml", dir.display()));
+        return Err(cc_lang::t!("{} is no project: it has no Cargo.toml", dir.display()));
     }
     Settings::load(&dir).map_err(text)?;
     let host_dir = host(&app, &s)?.project_to_host(&dir).map_err(text)?;
@@ -361,13 +363,13 @@ const BIGGEST: u64 = 4 << 20;
 fn read(p: &Path) -> R<Text> {
     let fail = |e: std::io::Error| format!("{}: {e}", p.display());
     if std::fs::metadata(p).map_err(fail)?.len() > BIGGEST {
-        return Err("this file is too big for the editor".into());
+        return Err(cc_lang::t!("this file is too big for the editor"));
     }
     let b = std::fs::read(p).map_err(fail)?;
     let base = fingerprint(&b);
     match String::from_utf8(b) {
         Ok(text) if !text.contains('\0') => Ok(Text { text, base }),
-        _ => Err("this file isn't text, and the IDE has no editor for it yet".into()),
+        _ => Err(cc_lang::t!("this file isn't text, and the IDE has no editor for it yet")),
     }
 }
 

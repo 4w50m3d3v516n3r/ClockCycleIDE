@@ -38,16 +38,16 @@ impl Ultimate {
         };
         let answer = u.ask("GET", "/v1/version", &[])?;
         if !String::from_utf8_lossy(&answer).contains("\"version\"") {
-            return Err(Error::Target(format!("{} doesn't answer like an Ultimate with firmware 3.11 or newer", u.address)));
+            return Err(Error::Target(cc_lang::t!("{} doesn't answer like an Ultimate with firmware 3.11 or newer", u.address)));
         }
         Ok(u)
     }
 
     /// One request; gives the body of the answer.
     fn ask(&self, method: &str, path: &str, body: &[u8]) -> Result<Vec<u8>> {
-        let lost = |e: std::io::Error| Error::Target(format!("the Ultimate at {} doesn't answer: {e}", self.address));
+        let lost = |e: std::io::Error| Error::Target(cc_lang::t!("the Ultimate at {} doesn't answer: {e}", self.address));
         let host = if self.address.contains(':') { self.address.clone() } else { format!("{}:80", self.address) };
-        let at = host.to_socket_addrs().map_err(lost)?.next().ok_or_else(|| Error::Target(format!("there is no {}", self.address)))?;
+        let at = host.to_socket_addrs().map_err(lost)?.next().ok_or_else(|| Error::Target(cc_lang::t!("there is no {}", self.address)))?;
         let mut s = TcpStream::connect_timeout(&at, TIMEOUT).map_err(lost)?;
         s.set_read_timeout(Some(TIMEOUT)).and_then(|()| s.set_write_timeout(Some(TIMEOUT))).map_err(lost)?;
         let mut head = format!("{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nContent-Length: {}\r\n", body.len());
@@ -87,8 +87,8 @@ impl Ultimate {
         }
         match status {
             200..=299 => Ok(answer),
-            403 => Err(Error::Target("the Ultimate wants another password (its network password)".into())),
-            _ => Err(Error::Target(format!("the Ultimate refused {path}: {status} {}", String::from_utf8_lossy(&answer).trim()))),
+            403 => Err(Error::Target(cc_lang::t!("the Ultimate wants another password (its network password)"))),
+            _ => Err(Error::Target(cc_lang::t!("the Ultimate refused {path}: {status} {}", String::from_utf8_lossy(&answer).trim()))),
         }
     }
 
@@ -98,7 +98,7 @@ impl Ultimate {
             while m.len() < 0x1_0000 {
                 let piece = self.ask("GET", &format!("/v1/machine:readmem?address={:04X}&length={PIECE}", m.len()), &[])?;
                 if piece.is_empty() {
-                    return Err(Error::Target("the Ultimate sent no memory".into()));
+                    return Err(Error::Target(cc_lang::t!("the Ultimate sent no memory")));
                 }
                 m.extend(piece.into_iter().take(PIECE));
             }
@@ -108,7 +108,7 @@ impl Ultimate {
     }
 
     fn cannot<T>(&self, what: &str) -> Result<T> {
-        Err(Error::Wrong(format!("an Ultimate can't {what}: only run, look and change memory")))
+        Err(Error::Wrong(cc_lang::t!("an Ultimate can't {what}: only run, look and change memory")))
     }
 }
 
@@ -127,11 +127,11 @@ impl Target for Ultimate {
     }
 
     fn advance(&mut self) -> Result<()> {
-        self.cannot("go one instruction further")
+        self.cannot(&cc_lang::t!("go one instruction further"))
     }
 
     fn set_register(&mut self, _: Register, _: u16) -> Result<()> {
-        self.cannot("change registers")
+        self.cannot(&cc_lang::t!("change registers"))
     }
 
     /// What the bus sees: the banks are those that the program has switched in.
@@ -149,7 +149,7 @@ impl Target for Ultimate {
     }
 
     fn add_stops(&mut self, stops: &[Stop]) -> Result<Vec<u32>> {
-        if stops.is_empty() { Ok(vec![]) } else { self.cannot("stop at breakpoints") }
+        if stops.is_empty() { Ok(vec![]) } else { self.cannot(&cc_lang::t!("stop at breakpoints")) }
     }
 
     fn remove_stops(&mut self, _: &[u32]) -> Result<()> {
@@ -158,7 +158,7 @@ impl Target for Ultimate {
 
     fn launch(&mut self, file: &Path) -> Result<()> {
         if !file.extension().is_some_and(|e| e.eq_ignore_ascii_case("prg")) {
-            return self.cannot("start disks from the IDE yet");
+            return self.cannot(&cc_lang::t!("start disks from the IDE yet"));
         }
         let prg = std::fs::read(file).map_err(|e| Error::Target(format!("{}: {e}", file.display())))?;
         self.memory = None;

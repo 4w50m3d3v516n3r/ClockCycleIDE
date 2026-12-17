@@ -24,6 +24,8 @@ let engine: Exports | null = null;
 export async function startEngine(bytes?: BufferSource): Promise<void> {
   const code = bytes ?? (await (await fetch(url)).arrayBuffer());
   engine ??= (await WebAssembly.instantiate(code)).instance.exports as unknown as Exports;
+  // Its messages in the window's language, chosen before anything was loaded (main.ts).
+  ask({ ask: "language", german: typeof document !== "undefined" && document.documentElement.lang === "de" });
 }
 
 export function ask<T>(question: { ask: string } & Record<string, unknown>): T {

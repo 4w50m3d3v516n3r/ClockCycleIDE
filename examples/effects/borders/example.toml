@@ -5,3 +5,7 @@ level = 2
 
 [test]
 seconds = 5
+
+[de]
+title = "Offene Ränder"
+about = "Sprites im Rahmen über und unter dem Text"

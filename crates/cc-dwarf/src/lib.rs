@@ -11,9 +11,9 @@ use std::collections::HashMap;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("the program has no debug information: Cargo.toml needs debug = 2 in [profile.release]")]
+    #[error("{}", cc_lang::t!("the program has no debug information: Cargo.toml needs debug = 2 in [profile.release]"))]
     Missing,
-    #[error("the debug information can't be read: {0}")]
+    #[error("{}", cc_lang::t!("the debug information can't be read: {0}", .0))]
     Broken(String),
 }
 

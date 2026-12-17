@@ -119,9 +119,9 @@ pub fn number(s: &str) -> Option<i64> {
 /// Reads a lesson. The error says what is wrong and where.
 pub fn parse(text: &str) -> Result<Lesson, String> {
     let text = text.replace("\r\n", "\n");
-    let rest = text.strip_prefix("+++\n").ok_or("a lesson begins with a line +++, then its settings, then +++ again")?;
-    let end = rest.find("\n+++\n").ok_or("the settings at the top end with a line +++")?;
-    let front: Front = toml::from_str(&rest[..end]).map_err(|e| format!("the settings at the top: {e}"))?;
+    let rest = text.strip_prefix("+++\n").ok_or_else(|| cc_lang::t!("a lesson begins with a line +++, then its settings, then +++ again"))?;
+    let end = rest.find("\n+++\n").ok_or_else(|| cc_lang::t!("the settings at the top end with a line +++"))?;
+    let front: Front = toml::from_str(&rest[..end]).map_err(|e| cc_lang::t!("the settings at the top: {e}"))?;
     let body = &rest[end + 5..];
     let mut steps = Vec::new();
     let (mut title, mut lines): (String, Vec<&str>) = (front.title.clone(), Vec::new());
@@ -142,18 +142,18 @@ pub fn parse(text: &str) -> Result<Lesson, String> {
         lines.push(line);
     }
     if fenced {
-        return Err("a block ``` isn't closed".into());
+        return Err(cc_lang::t!("a block ``` isn't closed"));
     }
     push_step(&mut steps, title, &lines, beginning)?;
     if steps.is_empty() {
-        return Err("the lesson has no steps".into());
+        return Err(cc_lang::t!("the lesson has no steps"));
     }
     Ok(Lesson { front, steps })
 }
 
 fn push_step(steps: &mut Vec<Step>, title: String, lines: &[&str], beginning: bool) -> Result<(), String> {
     if lines.iter().all(|l| l.trim().is_empty()) {
-        return if beginning { Ok(()) } else { Err(format!("the step \"{title}\" is empty")) };
+        return if beginning { Ok(()) } else { Err(cc_lang::t!("the step \"{title}\" is empty")) };
     }
     let mut kind = Kind::Text;
     let mut kept = Vec::new();
@@ -163,13 +163,13 @@ fn push_step(steps: &mut Vec<Step>, title: String, lines: &[&str], beginning: bo
             if *line == "```" {
                 let code = inner.join("\n");
                 let found = match info.as_str() {
-                    "quiz" => Some(Kind::Quiz(toml::from_str(&code).map_err(|e| format!("the quiz in \"{title}\": {e}"))?)),
-                    "exercise" => Some(Kind::Exercise(toml::from_str(&code).map_err(|e| format!("the exercise in \"{title}\": {e}"))?)),
+                    "quiz" => Some(Kind::Quiz(toml::from_str(&code).map_err(|e| cc_lang::t!("the quiz in \"{title}\": {e}"))?)),
+                    "exercise" => Some(Kind::Exercise(toml::from_str(&code).map_err(|e| cc_lang::t!("the exercise in \"{title}\": {e}"))?)),
                     "rust program" => Some(Kind::Program { code: code + "\n" }),
                     _ => None,
                 };
                 match found {
-                    Some(k) if kind != Kind::Text => return Err(format!("the step \"{title}\" has two blocks that give it a kind ({k:?})")),
+                    Some(k) if kind != Kind::Text => return Err(cc_lang::t!("the step \"{title}\" has two blocks that give it a kind ({k:?})")),
                     Some(k) => {
                         // A program stays in the text, to read; quizzes and exercises are shown by the window.
                         if info == "rust program" {
@@ -196,7 +196,7 @@ fn push_step(steps: &mut Vec<Step>, title: String, lines: &[&str], beginning: bo
         }
     }
     if let Kind::Quiz(q) = &kind {
-        check_quiz(q).map_err(|e| format!("the quiz in \"{title}\": {e}"))?;
+        check_quiz(q).map_err(|e| cc_lang::t!("the quiz in \"{title}\": {e}"))?;
     }
     let text = kept.join("\n").trim().to_string();
     steps.push(Step { title, text, kind });
@@ -218,26 +218,26 @@ fn check_quiz(q: &Quiz) -> Result<(), String> {
     match q.ask {
         Ask::Choice => {
             if q.choices.len() < 2 {
-                return Err("a choice needs two choices at least".into());
+                return Err(cc_lang::t!("a choice needs two choices at least"));
             }
             if q.answer < 0 || q.answer as usize >= q.choices.len() {
-                return Err(format!("the answer {} isn't one of the {} choices (they count from 0)", q.answer, q.choices.len()));
+                return Err(cc_lang::t!("the answer {} isn't one of the {} choices (they count from 0)", q.answer, q.choices.len()));
             }
         }
         Ask::Line => {
             let lines = q.code.lines().count() as i64;
             if q.answer < 1 || q.answer > lines {
-                return Err(format!("the answer {} isn't one of the {lines} lines of the code (they count from 1)", q.answer));
+                return Err(cc_lang::t!("the answer {} isn't one of the {lines} lines of the code (they count from 1)", q.answer));
             }
         }
         Ask::Value => {
             if q.code.trim().is_empty() {
-                return Err("a value is predicted for some code: code = \"\"\"...\"\"\"".into());
+                return Err(cc_lang::t!("a value is predicted for some code: code = \"\"\"...\"\"\""));
             }
         }
     }
     if q.why.trim().is_empty() {
-        return Err("why = \"...\" explains the answer".into());
+        return Err(cc_lang::t!("why = \"...\" explains the answer"));
     }
     Ok(())
 }

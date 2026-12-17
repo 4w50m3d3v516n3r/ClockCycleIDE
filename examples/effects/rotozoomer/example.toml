@@ -5,3 +5,7 @@ level = 2
 
 [test]
 seconds = 5
+
+[de]
+title = "Rotozoomer"
+about = "Ein gekachelter Boden, der sich dreht und zoomt"

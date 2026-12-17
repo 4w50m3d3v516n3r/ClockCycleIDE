@@ -47,7 +47,7 @@ impl Midi {
             .ports()
             .into_iter()
             .find(|p| input.port_name(p).is_ok_and(|n| n == name))
-            .ok_or_else(|| format!("there is no MIDI input \"{name}\" any more"))?;
+            .ok_or_else(|| cc_lang::t!("there is no MIDI input \"{name}\" any more"))?;
         let connection = input
             .connect(
                 &port,

@@ -144,7 +144,7 @@ pub fn music_export(song: String, file: PathBuf, tune: Option<u8>) -> R<Vec<Stri
             (cc_audio::wav(&samples, cc_audio::RATE), vec![])
         }
         "sng" => cc_formats::goattracker::export(&s)?,
-        e => return Err(format!("the tracker can't write .{e} files")),
+        e => return Err(cc_lang::t!("the tracker can't write .{e} files")),
     };
     cc_project::write_safely(&file, &bytes).map_err(text)?;
     Ok(report)
@@ -164,7 +164,7 @@ pub fn music_import(file: PathBuf) -> R<Imported> {
         "sng" => cc_formats::goattracker::import(&bytes)?,
         "sf2" => cc_formats::sidfactory::import(&bytes)?,
         "ct" => cc_formats::cheesecutter::import(&bytes)?,
-        e => return Err(format!("the tracker can't read .{e} files")),
+        e => return Err(cc_lang::t!("the tracker can't read .{e} files")),
     };
     Ok(Imported { text: i.song.write(), report: i.report })
 }
@@ -255,9 +255,9 @@ fn read_sid(file: &Path) -> R<SidFile> {
 pub fn sid_read(file: PathBuf) -> R<SidShown> {
     let f = read_sid(&file)?;
     let problem = if f.mus() {
-        Some("this SID file is for Compute!'s Sidplayer, which isn't here".to_string())
+        Some(cc_lang::t!("this SID file is for Compute!'s Sidplayer, which isn't here"))
     } else if f.basic() {
-        Some("this tune needs C64 BASIC, which isn't here".to_string())
+        Some(cc_lang::t!("this tune needs C64 BASIC, which isn't here"))
     } else {
         None
     };

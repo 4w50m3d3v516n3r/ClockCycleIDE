@@ -5,3 +5,7 @@ level = 3
 
 [test]
 seconds = 6
+
+[de]
+title = "AGSP"
+about = "Eine Welt, viermal so groß wie der Bildschirm, gleitet in jede Richtung vorbei, nie kopiert"

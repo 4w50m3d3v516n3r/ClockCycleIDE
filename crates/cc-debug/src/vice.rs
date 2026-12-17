@@ -40,7 +40,7 @@ impl Vice {
     fn begin(mut monitor: Monitor) -> Result<Vice> {
         let names = monitor.register_names()?;
         if NUMBERS.iter().any(|(n, name)| !names.iter().any(|(m, x)| m == n && x == name)) {
-            return Err(Error::Target("this VICE has other registers than the debugger knows".into()));
+            return Err(Error::Target(cc_lang::t!("this VICE has other registers than the debugger knows")));
         }
         monitor.clear_stops()?;
         let jam = monitor.setting(JAM)?;

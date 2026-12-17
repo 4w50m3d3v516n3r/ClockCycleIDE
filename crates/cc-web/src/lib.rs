@@ -15,6 +15,10 @@ use serde_json::{Value, json};
 #[derive(Deserialize)]
 #[serde(tag = "ask", rename_all = "camelCase")]
 enum Question {
+    /// Messages in German or English from now on.
+    Language {
+        german: bool,
+    },
     /// What is in a file?
     Read {
         text: String,
@@ -222,7 +226,7 @@ fn from_shown(s: ShownPicture) -> Result<Image, Value> {
         || (s.mode.line_backgrounds() && p.backgrounds.len() != s.mode.height())
         || s.mode.chars().is_some_and(|k| p.shared.len() != k.shared())
     {
-        return Err(json!({ "text": "this picture has the wrong number of dots" }));
+        return Err(json!({ "text": cc_lang::t!("this picture has the wrong number of dots") }));
     }
     Ok(p)
 }
@@ -368,6 +372,10 @@ fn answer(q: Question) -> Result<Value, Value> {
             let mut p = Picture::new(width, dots(&d));
             p.turn(turn, wide);
             json!(digits(&p.dots))
+        }
+        Question::Language { german } => {
+            cc_lang::set_german(german);
+            Value::Null
         }
         Question::Name { text } => json!(cc_assets::to_name(&text)),
         Question::Cycles { text } => {

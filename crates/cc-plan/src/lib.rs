@@ -46,7 +46,7 @@ pub struct Area {
     pub kind: Kind,
     pub from: u32,
     pub to: u32,
-    pub name: &'static str,
+    pub name: cc_lang::Text,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -96,48 +96,48 @@ pub fn plan(m: &Memory, uses: Uses) -> Plan {
     let area = |kind, (from, to): (u32, u32), name| Area { kind, from, to, name };
     let shapes: u32 = m.symbols.iter().filter(|s| is_shapes(&s.name)).map(|s| s.size / 63).sum();
     let mut areas = vec![
-        area(Kind::System, (0, 0x400), "Zero page, the processor's stack, and the KERNAL's variables"),
-        area(Kind::System, (0x400, 0x800), "Text screen"),
-        area(Kind::Program, (m.start, m.file_end), "Program"),
-        area(Kind::Variables, (m.file_end, m.end), "Variables"),
-        area(Kind::Free, (m.end, m.limit), "Free"),
-        area(Kind::Stack, (m.stack_top - STACK, m.stack_top), "Stack: the local variables of functions"),
+        area(Kind::System, (0, 0x400), cc_lang::s!("Zero page, the processor's stack, and the KERNAL's variables")),
+        area(Kind::System, (0x400, 0x800), cc_lang::s!("Text screen")),
+        area(Kind::Program, (m.start, m.file_end), cc_lang::s!("Program")),
+        area(Kind::Variables, (m.file_end, m.end), cc_lang::s!("Variables")),
+        area(Kind::Free, (m.end, m.limit), cc_lang::s!("Free")),
+        area(Kind::Stack, (m.stack_top - STACK, m.stack_top), cc_lang::s!("Stack: the local variables of functions")),
     ];
     let mut problems = vec![];
     problems.extend(m.problem.clone());
     if uses.fli {
         // The SDK's other graphics use these places too, at other times: FLI's are what the map shows.
-        areas.push(area(Kind::Graphics, FLI_SCREENS, "FLI picture: a screen of colors for each of the 8 lines of a row"));
-        areas.push(area(Kind::Graphics, DOTS, "FLI picture: dots"));
+        areas.push(area(Kind::Graphics, FLI_SCREENS, cc_lang::s!("FLI picture: a screen of colors for each of the 8 lines of a row")));
+        areas.push(area(Kind::Graphics, DOTS, cc_lang::s!("FLI picture: dots")));
         if m.stack_top > FLI_SCREENS.0 {
-            problems.push(format!(
+            problems.push(cc_lang::t!(
                 "The program shows an FLI picture, which needs $C000 to $FFFF, but the stack begins at ${:04X}. Start the program with c64::main!(start, stack_top = 0xC000)",
                 m.stack_top
             ));
         }
     }
     // Below $C000 everything is the program's; above it only graphics.
-    let shown = |a: &Area| !uses.fli || a.to <= FLI_SCREENS.0 || a.kind != Kind::Graphics || a.name.starts_with("FLI");
+    let shown = |a: &Area| !uses.fli || a.to <= FLI_SCREENS.0 || a.kind != Kind::Graphics || a.name.english.starts_with("FLI");
     let moved = uses.shapes || uses.characters || uses.maps;
     if moved || uses.picture {
         areas.push(area(
             Kind::Graphics,
             SCREEN,
             if uses.maps {
-                "Screen of the map"
+                cc_lang::s!("Screen of the map")
             } else if !moved {
-                "Colors of the picture"
+                cc_lang::s!("Colors of the picture")
             } else if uses.picture {
-                "Text screen, or colors of the picture"
+                cc_lang::s!("Text screen, or colors of the picture")
             } else {
-                "Text screen beside sprites and characters"
+                cc_lang::s!("Text screen beside sprites and characters")
             },
         ));
         if uses.maps {
-            areas.push(area(Kind::Graphics, SECOND, "Second screen of the map, for scrolling"));
+            areas.push(area(Kind::Graphics, SECOND, cc_lang::s!("Second screen of the map, for scrolling")));
         }
         if m.end > SCREEN.0 {
-            problems.push(format!(
+            problems.push(cc_lang::t!(
                 "The program ends at ${:04X}, but the SDK puts the screen for sprites, characters and pictures at $C000. It must be {} bytes smaller, or use another place (VideoLayout)",
                 m.end,
                 m.end - SCREEN.0
@@ -146,42 +146,43 @@ pub fn plan(m: &Memory, uses: Uses) -> Plan {
     }
     if uses.shapes {
         let n = shapes.clamp(1, 64);
-        areas.push(area(Kind::Graphics, (SHAPES, SHAPES + n * 64), "Shapes of sprites"));
+        areas.push(area(Kind::Graphics, (SHAPES, SHAPES + n * 64), cc_lang::s!("Shapes of sprites")));
         let most = if uses.picture { 2 * ROOM } else { ROOM };
         if shapes > most {
-            problems.push(format!(
-                "The sprites have {shapes} shapes, and the SDK has room for {most} at a time{}. Load fewer of them, or take frames away",
-                if uses.picture { " while a picture is shown" } else { "" }
-            ));
+            problems.push(if uses.picture {
+                cc_lang::t!("The sprites have {shapes} shapes, and the SDK has room for {most} at a time while a picture is shown. Load fewer of them, or take frames away")
+            } else {
+                cc_lang::t!("The sprites have {shapes} shapes, and the SDK has room for {most} at a time. Load fewer of them, or take frames away")
+            });
         }
     }
     if moved && !(uses.shapes && shapes > ROOM) {
-        areas.push(area(Kind::Graphics, CHARACTERS, "Characters"));
+        areas.push(area(Kind::Graphics, CHARACTERS, cc_lang::s!("Characters")));
     }
     if uses.picture {
-        areas.push(area(Kind::Graphics, DOTS, "Dots of the picture"));
+        areas.push(area(Kind::Graphics, DOTS, cc_lang::s!("Dots of the picture")));
         if m.high > 0 {
-            problems.push(format!(
+            problems.push(cc_lang::t!(
                 "{} bytes of the program are at $E000 (under_kernal!), where the SDK puts the dots of a picture. Give the picture another place (show_at)",
                 m.high
             ));
         }
     } else if m.high > 0 {
-        areas.push(area(Kind::Program, (0xE000, 0xE000 + m.high), "Program, under the KERNAL"));
+        areas.push(area(Kind::Program, (0xE000, 0xE000 + m.high), cc_lang::s!("Program, under the KERNAL")));
     }
     // Several song files take turns there: the biggest counts.
     let music = m.symbols.iter().filter(|s| is_music(&s.name)).map(|s| s.size.saturating_sub(2)).max();
     if let Some(size) = music {
-        areas.push(area(Kind::Graphics, (MUSIC, MUSIC + size), "Music: the player and the song"));
+        areas.push(area(Kind::Graphics, (MUSIC, MUSIC + size), cc_lang::s!("Music: the player and the song")));
         if m.end > MUSIC {
-            problems.push(format!(
+            problems.push(cc_lang::t!(
                 "The program ends at ${:04X}, but the music is put at $A000 when it plays. The program must be {} bytes smaller",
                 m.end,
                 m.end - MUSIC
             ));
         }
         if (moved || uses.picture) && MUSIC + size > SCREEN.0 {
-            problems.push(format!(
+            problems.push(cc_lang::t!(
                 "The music goes up to ${:04X}, but the SDK puts its screen at $C000. The songs of a file must be {} bytes smaller",
                 MUSIC + size - 1,
                 MUSIC + size - SCREEN.0
@@ -249,7 +250,7 @@ mod tests {
         let mut m = memory(0xA100, 0, 0);
         m.symbols.push(Symbol { name: "game::assets::music::_BYTES".into(), address: 0x2000, size: 3002 });
         let p = plan(&m, Uses::default());
-        assert!(p.areas.contains(&Area { kind: Kind::Graphics, from: 0xA000, to: 0xA000 + 3000, name: "Music: the player and the song" }));
+        assert!(p.areas.contains(&Area { kind: Kind::Graphics, from: 0xA000, to: 0xA000 + 3000, name: cc_lang::s!("Music: the player and the song") }));
         assert!(p.problems.join("").contains("256 bytes smaller"), "{:?}", p.problems);
         // 10 KB of music: without sprites and pictures it fits, with them it reaches their screen.
         let mut m = memory(0x3000, 0, 0);
@@ -264,6 +265,6 @@ mod tests {
         m.stack_top = 0xC000;
         let p = plan(&m, fli);
         assert!(p.problems.is_empty(), "{:?}", p.problems);
-        assert!(p.areas.contains(&Area { kind: Kind::Stack, from: 0xBC00, to: 0xC000, name: "Stack: the local variables of functions" }));
+        assert!(p.areas.contains(&Area { kind: Kind::Stack, from: 0xBC00, to: 0xC000, name: cc_lang::s!("Stack: the local variables of functions") }));
     }
 }

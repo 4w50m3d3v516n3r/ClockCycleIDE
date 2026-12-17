@@ -5,3 +5,7 @@ level = 2
 
 [test]
 seconds = 5
+
+[de]
+title = "FLD"
+about = "Ein Logo, das hüpft, ohne dass sich ein Byte bewegt"

@@ -245,20 +245,20 @@ impl Song {
 
     /// Makes the change; then the song must still be one that can be read.
     pub fn edit(&mut self, edit: SongEdit) -> Result<(), String> {
-        let at = |i: usize, len: usize, what: &str| if i < len { Ok(()) } else { Err(format!("there is no {what} {i}")) };
+        let at = |i: usize, len: usize, what: &str| if i < len { Ok(()) } else { Err(cc_lang::t!("there is no {what} {i}")) };
         match edit {
             SongEdit::Song { title, author, released, model, video, speed, second_sid, hard_restart } => {
                 if let Some(a) = second_sid
                     && !crate::song::is_second_sid(a)
                 {
-                    return Err(format!("a second SID is at $D420 to $D7E0 or $DE00 to $DFE0, a multiple of $20, not ${a:04X}"));
+                    return Err(cc_lang::t!("a second SID is at $D420 to $D7E0 or $DE00 to $DFE0, a multiple of $20, not ${a:04X}"));
                 }
                 // With a second SID each tune gets three more voices, on an empty pattern of their own; without it they go.
                 if second_sid.is_some() != self.second_sid.is_some() {
                     let voices = crate::song::voices_of(second_sid);
                     if second_sid.is_some() {
                         if self.patterns.len() == crate::song::PATTERNS {
-                            return Err(format!("the new voices need an empty pattern, and the song has {} already", crate::song::PATTERNS));
+                            return Err(cc_lang::t!("the new voices need an empty pattern, and the song has {} already", crate::song::PATTERNS));
                         }
                         self.patterns.push(vec![Row::default(); 32]);
                     }
@@ -270,25 +270,25 @@ impl Song {
                 self.second_sid = second_sid;
                 if let Some(speed) = speed {
                     if !(1..=crate::song::SPEED).contains(&speed) {
-                        return Err(format!("the speed is 1 to {} calls of the player in each frame", crate::song::SPEED));
+                        return Err(cc_lang::t!("the speed is 1 to {} calls of the player in each frame", crate::song::SPEED));
                     }
                     self.speed = speed;
                 }
-                for (what, text) in [("title", &title), ("author", &author), ("released", &released)] {
+                for (what, text) in [(cc_lang::t!("Title"), &title), (cc_lang::t!("Author"), &author), (cc_lang::t!("Released"), &released)] {
                     if text.chars().count() > 32 || text.chars().any(|c| c as u32 > 255 || c.is_control()) {
-                        return Err(format!("the {what} is up to 32 letters, without signs that SID files can't hold"));
+                        return Err(cc_lang::t!("{what}: up to 32 letters, without signs that SID files can't hold"));
                     }
                 }
                 (self.title, self.author, self.released) = (title, author, released);
                 (self.model, self.video, self.hard_restart) = (model, video, (hard_restart[0], hard_restart[1]));
             }
             SongEdit::Tune { index, value } => {
-                at(index, self.tunes.len(), "tune")?;
+                at(index, self.tunes.len(), &cc_lang::t!("tune"))?;
                 if value.tempo == 0 || value.groove.len() == 1 || value.groove.len() > crate::song::GROOVE || value.groove.contains(&0) {
-                    return Err(format!("the tempo is 1 to 255 frames for each row, or a groove of 2 to {} such values", crate::song::GROOVE));
+                    return Err(cc_lang::t!("the tempo is 1 to 255 frames for each row, or a groove of 2 to {} such values", crate::song::GROOVE));
                 }
                 if value.voices.len() != self.voices() {
-                    return Err(format!("the tune has {} voices", self.voices()));
+                    return Err(cc_lang::t!("the tune has {} voices", self.voices()));
                 }
                 let mut voices = vec![];
                 for (v, t) in value.voices.iter().enumerate() {
@@ -299,14 +299,14 @@ impl Song {
             SongEdit::AddTune { copy } => {
                 let mut t = match copy {
                     Some(i) => {
-                        at(i, self.tunes.len(), "tune")?;
+                        at(i, self.tunes.len(), &cc_lang::t!("tune"))?;
                         self.tunes[i].clone()
                     }
                     None => {
                         // Each voice its own new empty pattern.
                         let first = self.patterns.len();
                         if first + self.voices() > crate::song::PATTERNS {
-                            return Err(format!("a new tune needs {} empty patterns, and the song can have {}", self.voices(), crate::song::PATTERNS));
+                            return Err(cc_lang::t!("a new tune needs {} empty patterns, and the song can have {}", self.voices(), crate::song::PATTERNS));
                         }
                         for _ in 0..self.voices() {
                             self.patterns.push(vec![Row::default(); 32]);
@@ -323,21 +323,21 @@ impl Song {
                 self.tunes.push(t);
             }
             SongEdit::RemoveTune { index } => {
-                at(index, self.tunes.len(), "tune")?;
+                at(index, self.tunes.len(), &cc_lang::t!("tune"))?;
                 if self.tunes.len() == 1 {
-                    return Err("a song has a tune, at least one".into());
+                    return Err(cc_lang::t!("a song has a tune, at least one"));
                 }
                 self.tunes.remove(index);
             }
             SongEdit::Pattern { index, rows } => {
-                at(index, self.patterns.len(), "pattern")?;
+                at(index, self.patterns.len(), &cc_lang::t!("pattern"))?;
                 self.patterns[index] =
                     rows.iter().enumerate().map(|(r, t)| Row::parse(t).map_err(|e| format!("row {r:02X}: {e}"))).collect::<Result<_, _>>()?;
             }
             SongEdit::AddPattern { copy, rows } => {
                 let p = match copy {
                     Some(i) => {
-                        at(i, self.patterns.len(), "pattern")?;
+                        at(i, self.patterns.len(), &cc_lang::t!("pattern"))?;
                         self.patterns[i].clone()
                     }
                     None => vec![Row::default(); rows],
@@ -345,9 +345,9 @@ impl Song {
                 self.patterns.push(p);
             }
             SongEdit::RemovePattern { index } => {
-                at(index, self.patterns.len(), "pattern")?;
+                at(index, self.patterns.len(), &cc_lang::t!("pattern"))?;
                 if let Some(t) = self.tunes.iter().find(|t| t.voices.iter().flatten().any(|o| *o == Order::Pattern(index as u8))) {
-                    return Err(format!("pattern {index:02X} is in the orderlist of {}", t.name));
+                    return Err(cc_lang::t!("pattern {index:02X} is in the orderlist of {}", t.name));
                 }
                 self.patterns.remove(index);
                 for o in self.tunes.iter_mut().flat_map(|t| t.voices.iter_mut().flatten()) {
@@ -359,12 +359,26 @@ impl Song {
                 }
             }
             SongEdit::Instrument { index, value } => {
-                at(index, self.instruments.len(), "instrument")?;
+                at(index, self.instruments.len(), &cc_lang::t!("instrument"))?;
                 let step = |what: &str, n: usize, e: String| format!("{what} {n}: {e}");
-                let wave = value.wave.iter().enumerate().map(|(n, s)| WaveStep::parse(s, n).map_err(|e| step("wave", n, e))).collect::<Result<_, _>>()?;
-                let pulse = value.pulse.iter().enumerate().map(|(n, s)| PulseStep::parse(s, n).map_err(|e| step("pulse", n, e))).collect::<Result<_, _>>()?;
-                let filter =
-                    value.filter.iter().enumerate().map(|(n, s)| FilterStep::parse(s, n).map_err(|e| step("filter", n, e))).collect::<Result<_, _>>()?;
+                let wave = value
+                    .wave
+                    .iter()
+                    .enumerate()
+                    .map(|(n, s)| WaveStep::parse(s, n).map_err(|e| step(&cc_lang::t!("wave table, step"), n, e)))
+                    .collect::<Result<_, _>>()?;
+                let pulse = value
+                    .pulse
+                    .iter()
+                    .enumerate()
+                    .map(|(n, s)| PulseStep::parse(s, n).map_err(|e| step(&cc_lang::t!("pulse table, step"), n, e)))
+                    .collect::<Result<_, _>>()?;
+                let filter = value
+                    .filter
+                    .iter()
+                    .enumerate()
+                    .map(|(n, s)| FilterStep::parse(s, n).map_err(|e| step(&cc_lang::t!("filter table, step"), n, e)))
+                    .collect::<Result<_, _>>()?;
                 self.instruments[index] = Instrument {
                     name: value.name,
                     attack_decay: value.attack_decay,
@@ -381,7 +395,7 @@ impl Song {
             SongEdit::AddInstrument { copy, preset, demo } => {
                 let mut i = match (copy, preset) {
                     (Some(i), _) => {
-                        at(i, self.instruments.len(), "instrument")?;
+                        at(i, self.instruments.len(), &cc_lang::t!("instrument"))?;
                         self.instruments[i].clone()
                     }
                     (None, Some(p)) => crate::presets::instrument(p),
@@ -394,11 +408,11 @@ impl Song {
                 }
             }
             SongEdit::RemoveInstrument { index } => {
-                at(index, self.instruments.len(), "instrument")?;
+                at(index, self.instruments.len(), &cc_lang::t!("instrument"))?;
                 let number = index as u8 + 1;
                 for (p, rows) in self.patterns.iter().enumerate() {
                     if let Some(r) = rows.iter().position(|r| r.instrument == number) {
-                        return Err(format!("instrument {number:02X} is used in pattern {p:02X}, row {r:02X}"));
+                        return Err(cc_lang::t!("instrument {number:02X} is used in pattern {p:02X}, row {r:02X}"));
                     }
                 }
                 self.instruments.remove(index);
@@ -409,11 +423,11 @@ impl Song {
                 }
             }
             SongEdit::Effect { index, value } => {
-                at(index, self.effects.len(), "effect")?;
+                at(index, self.effects.len(), &cc_lang::t!("effect"))?;
                 let mut steps = vec![];
                 for (n, [wave, f, pulse]) in value.steps.iter().copied().enumerate() {
                     if wave > 0xFE || pulse > 0xFF {
-                        return Err(format!("step {n}: the waveform is 00 to FE, the pulse width 00 to FF"));
+                        return Err(cc_lang::t!("step {n}: the waveform is 00 to FE, the pulse width 00 to FF"));
                     }
                     steps.push(EffectStep { wave: wave as u8, frequency: f, pulse: pulse as u8 });
                 }
@@ -432,11 +446,11 @@ impl Song {
                 self.effects.push(e);
             }
             SongEdit::RemoveEffect { index } => {
-                at(index, self.effects.len(), "effect")?;
+                at(index, self.effects.len(), &cc_lang::t!("effect"))?;
                 self.effects.remove(index);
             }
             SongEdit::MutateEffect { index, seed, amount } => {
-                at(index, self.effects.len(), "effect")?;
+                at(index, self.effects.len(), &cc_lang::t!("effect"))?;
                 self.effects[index] = self.effects[index].mutated(seed, amount.clamp(0.0, 1.0));
             }
             SongEdit::RandomEffect { seed } => {
@@ -707,7 +721,7 @@ mod tests {
         assert_eq!(t.instruments[3].name, "DRUM_2");
         let mut i = t.shown().instruments[3].clone();
         i.wave.push("loop 9".into());
-        assert!(t.clone().edit(SongEdit::Instrument { index: 3, value: i.clone() }).unwrap_err().starts_with("wave 5"));
+        assert!(t.clone().edit(SongEdit::Instrument { index: 3, value: i.clone() }).unwrap_err().starts_with("wave table, step 5"));
         i.wave[5] = "loop 1".into();
         t.edit(SongEdit::Instrument { index: 3, value: i }).unwrap();
         // Instruments after one that goes are renumbered in the rows.
