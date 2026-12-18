@@ -21,14 +21,21 @@ pub fn build(host: &Host, e: &Example, parent: &Path, job: &Job) -> Result<(Path
     let output: &[Output] = if e.disk { &[Output::Prg, Output::D64] } else { &[Output::Prg] };
     Settings::create(&project, output, e.small).map_err(|x| x.to_string())?;
     cc_assets::generate::update(&project).map_err(|x| format!("assets: {x:?}"))?;
-    let log = std::sync::Mutex::new(String::new());
+    // What the compiler found, and the last lines of the log: a failure without a diagnostic says why there.
+    let (log, lines) = (std::sync::Mutex::new(String::new()), std::sync::Mutex::new(std::collections::VecDeque::new()));
     let b = host
-        .build(&project, e.disk, job, &|ev| {
-            if let cc_proto::Event::Diagnostic(d) = ev {
-                *log.lock().unwrap() += &format!("{d:?}\n");
+        .build(&project, e.disk, job, &|ev| match ev {
+            cc_proto::Event::Diagnostic(d) => *log.lock().unwrap() += &format!("{d:?}\n"),
+            cc_proto::Event::Log { text } => {
+                let mut l = lines.lock().unwrap();
+                if l.len() == 20 {
+                    l.pop_front();
+                }
+                l.push_back(text.trim_start_matches('\r').to_string());
             }
+            _ => {}
         })
-        .map_err(|x| format!("build: {x}\n{}", log.lock().unwrap()))?;
+        .map_err(|x| format!("build: {x}\n{}{}", log.lock().unwrap(), lines.lock().unwrap().iter().map(|l| format!("  {l}\n")).collect::<String>()))?;
     let disk = if e.disk { Some(host.to_local(b.d64.as_ref().ok_or("no disk")?)) } else { None };
     Ok((host.to_local(&b.prg), disk))
 }

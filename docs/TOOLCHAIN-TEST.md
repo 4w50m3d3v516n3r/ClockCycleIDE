@@ -7,6 +7,10 @@
 **Stay on the SDK's compiler (1.87) for now, and test again with every new release of `rust-mos-sync`.**
 Rust 1.100 builds the whole SDK and has big advantages, but some programs then compute wrong results. We switch when the SDK's tests pass completely.
 
+**2026-12-17:** they do. `rust-mos-sync`'s `v1.100.1-mos.3` for Windows passes 204 of 204 runs, as 1.87 does
+([below](#the-windows-compiler-v11001-mos3-2026-12-17)). The user asked for building without WSL the same day: M18. The SDK
+switched, too (its ADR 0076, `v1.100.1-mos.2`), and the IDE takes the release the SDK pins.
+
 ## Results
 
 The SDK's 105 test programs, 125 runs in VICE 3.10, judged by the SDK's own code. All from the same copy of the SDK.
@@ -46,7 +50,33 @@ That would be a real debug build, and the biggest possible improvement to the de
 
 It is no option to debug with 1.100 and release with 1.87 yet: the SDK's crates would still contain the wrong code.
 
-## The Windows compiler (2026-12-16)
+## The Windows compiler, `v1.100.1-mos.3` (2026-12-17)
+
+The published release (`00c2acb75`, SHA-256 checked), unpacked into a folder of its own and called directly, not installed, against the
+SDK's 1.87 in WSL. Both built the same copy of the SDK (`03acaf6`, 140 test programs); the SDK's judge from that copy ran every program in
+VICE 3.10.
+
+| | Rust 1.87 (SDK, WSL) | Rust 1.100.1-mos.3 (Windows) |
+|---|---|---|
+| Programs built | 140 | 140, natively on Windows, in 59 s with 4 processors, without a warning |
+| **Runs passed** | **204 of 204** | **204 of 204** |
+| Size of all programs | 4,053,056 bytes | 3,564,946 bytes (12.0 % smaller) |
+
+The seven failures of `mos.1` (below) are gone: three in the compiler's patches (floating-point comparisons, `fmt` on an odd stack
+address, `static-stack`), two in the SDK's own tests. The release brings `rust-src`, so `__CARGO_TESTS_ONLY_SRC_ROOT` is no longer needed;
+`RUSTC_BOOTSTRAP=1`, the `.bat` linker and the llvm-mos SDK's `bin` on `PATH` still are. The SDK's `find_elf` now finds the `.elf` in cargo
+1.100's `build/<package>/<hash>/out/`.
+
+**The compiler is no longer the reason for WSL.** On the SDK's commit `03acaf6`, `cargo-c64` still was: `toolchain::ensure` refused every
+system but Linux and installed 1.87. Its next step (ADR 0076, in its working tree on 2026-12-17) installs `v1.100.1-mos.2` for Linux and
+Windows; M18's tool host runs on Windows with it.
+
+What changed for the IDE's own tests with it (M18): 14 of the gallery's 27 pictures show another moment of the same animation, because
+the code runs at another speed; they were written anew after a look at each pair. `cc-debug`'s test looks 512 instructions back for the call
+of `weigh`, no longer 64. A small program (`--small`) didn't link on Windows (`SDK-INVENTORY.md` G-14), and 1.100 wants
+`panic = "immediate-abort"` where 1.87 had the feature `panic_immediate_abort`.
+
+## The Windows compiler, `mos.1` (2026-12-16)
 
 `rust-mos-sync`'s Windows port, 1.100.1 (`ee56595c6`, LLVM 23.1.5), from the user's own build of it, against the SDK's 1.87 in WSL. Both built the
 same copy of the SDK (`c1689ba`, 140 test programs now); the SDK's own judge (copied from `xtask`, unchanged) ran every program in VICE 3.10.
@@ -77,7 +107,7 @@ comparisons (`compiler_builtins` gave 16-bit results where LLVM-MOS reads 32), `
 plain string: `machine_sound`, `kernal_float_text`) and the `static-stack` warning, and its archive contains `rust-src`. The other two failures
 are the SDK's tests, which its working tree already changes: `sound_sidtune_ram` starts counting at a frame's beginning, and `sys_mem` gets 40
 million cycles (it needs 21.65 million with 1.100, 18.3 million with 1.87). The SDK's `d7672eb` builds on Windows and finds the `.elf` in
-cargo 1.100's layout. When `mos.2` is published, this test runs again.
+cargo 1.100's layout. `mos.3` (above) passes all runs.
 
 Earlier, before the port: Windows Sandbox is not enabled on this PC, and I did not want to run an unofficial program without isolation. I tested the Linux
 version of the same release instead. Its results are the worst of the three, so there is no reason to go further. **WSL2 stays necessary.**

@@ -3,8 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cc_build::wsl::{self, Wsl};
-use cc_build::{Host, Job, Place};
+use cc_build::{Host, Job};
 use cc_project::recovery::{self, Unsaved};
 use cc_project::settings::{Model, Output};
 use cc_project::{Settings, files, fingerprint, write_safely};
@@ -29,45 +28,26 @@ pub(crate) type S<'a> = tauri::State<'a, State>;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Environment {
-    /// None: there is no WSL. Empty: no Linux in it. On Linux itself: always one, "".
-    linux: Option<Vec<String>>,
-    distro: String,
     sdk: Option<PathBuf>,
     sdk_problem: Option<String>,
     compiler: bool,
     vice: Option<cc_vice::Found>,
     vice_ok: bool,
     templates: Vec<Template>,
-    /// When the Linux side of the IDE doesn't work at all.
+    /// When the IDE's tool host doesn't work at all.
     problem: Option<String>,
 }
 
-fn place(s: &State) -> R<Place> {
-    if !cfg!(windows) {
-        return Ok(Place::Native);
+/// The tool host: the installer puts it beside the IDE (a "sidecar", as `cc-mcp`); while the IDE is being developed,
+/// `scripts/build-toolhost.ps1` puts it into `resources`.
+fn tool_host() -> R<PathBuf> {
+    let exe = std::env::current_exe().map_err(text)?;
+    let beside = cc_build::tool_host_in(exe.parent().unwrap_or(Path::new(".")));
+    if beside.is_file() {
+        return Ok(beside);
     }
-    if let Some(d) = s.config.get().distro {
-        return Ok(Place::Wsl(d));
-    }
-    // Asking Windows takes a while, and this is needed often.
-    let mut standard = s.standard_linux.lock().unwrap();
-    if let Some(d) = &*standard {
-        return Ok(Place::Wsl(d.clone()));
-    }
-    match wsl::find() {
-        Wsl::Systems(v) if !v.is_empty() => Ok(Place::Wsl(standard.insert(v[0].clone()).clone())),
-        _ => Err(cc_lang::t!("there is no Linux in WSL yet, which the compiler for the C64 needs")),
-    }
-}
-
-fn tool_host(app: &AppHandle) -> R<PathBuf> {
-    let p = app.path().resource_dir().map_err(text)?.join("cc-toolhost");
-    if p.exists() {
-        return Ok(p);
-    }
-    // While the IDE is being developed.
-    let dev = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/cc-toolhost");
-    if dev.exists() { Ok(dev) } else { Err(cc_lang::t!("{} is missing: install the IDE again", p.display())) }
+    let dev = cc_build::tool_host_in(&Path::new(env!("CARGO_MANIFEST_DIR")).join("resources"));
+    if dev.is_file() { Ok(dev) } else { Err(cc_lang::t!("{} is missing: install the IDE again", beside.display())) }
 }
 
 /// The MCP server for Claude, and what to give Claude so that it starts it.
@@ -116,9 +96,9 @@ fn dunce(p: PathBuf) -> PathBuf {
     }
 }
 
-pub(crate) fn host(app: &AppHandle, s: &State) -> R<Host> {
+pub(crate) fn host(s: &State) -> R<Host> {
     let sdk = s.config.get().sdk.ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
-    Ok(Host { place: place(s)?, program: tool_host(app)?, sdk })
+    Ok(Host { program: tool_host()?, sdk })
 }
 
 pub(crate) fn project(s: &State) -> R<PathBuf> {
@@ -126,37 +106,21 @@ pub(crate) fn project(s: &State) -> R<PathBuf> {
 }
 
 #[tauri::command(async)]
-pub fn environment(app: AppHandle, s: S) -> Environment {
+pub fn environment(s: S) -> Environment {
     let c = s.config.get();
-    let linux = if cfg!(windows) {
-        match wsl::find() {
-            Wsl::Missing => None,
-            Wsl::Systems(v) => Some(v),
-        }
-    } else {
-        Some(vec![String::new()])
-    };
-    *s.standard_linux.lock().unwrap() = linux.as_ref().and_then(|v| v.first().cloned());
-    let distro = c.distro.clone().or(linux.as_ref().and_then(|v| v.first().cloned())).unwrap_or_default();
     let vice = cc_vice::find(c.vice.as_deref());
     let mut e = Environment {
         vice_ok: vice.as_ref().is_some_and(cc_vice::Found::is_new_enough),
         vice,
-        linux,
-        distro: distro.clone(),
         sdk: c.sdk.clone(),
         sdk_problem: None,
         compiler: false,
         templates: vec![],
         problem: None,
     };
-    if e.linux.as_ref().is_none_or(Vec::is_empty) {
-        return e;
-    }
-    let check = tool_host(&app).and_then(|program| {
-        let place = if cfg!(windows) { Place::Wsl(distro) } else { Place::Native };
+    let check = tool_host().and_then(|program| {
         // The compiler can be checked also without an SDK.
-        let host = Host { place, sdk: c.sdk.unwrap_or_else(|| program.clone()), program };
+        let host = Host { sdk: c.sdk.unwrap_or_else(|| program.clone()), program };
         host.check(&Job::default()).map_err(text)
     });
     match check {
@@ -202,9 +166,9 @@ impl Drop for Ends<'_> {
 }
 
 #[tauri::command(async)]
-pub fn install_compiler(app: AppHandle, s: S, on: Channel<Event>) -> R<()> {
-    let program = tool_host(&app)?;
-    let host = Host { place: place(&s)?, sdk: program.clone(), program };
+pub fn install_compiler(s: S, on: Channel<Event>) -> R<()> {
+    let program = tool_host()?;
+    let host = Host { sdk: program.clone(), program };
     let job = begin(&s)?;
     let _end = Ends(&s);
     host.install(&job, &|e| _ = on.send(e)).map_err(text)
@@ -220,8 +184,8 @@ pub fn help_show(app: AppHandle, book: String) -> R<()> {
 
 /// Help > SDK Reference: rustdoc's pages, built by the tool host, in the browser. Its words go to Output.
 #[tauri::command(async)]
-pub fn sdk_reference(app: AppHandle, s: S, on: Channel<Event>) -> R<()> {
-    let host = host(&app, &s)?;
+pub fn sdk_reference(s: S, on: Channel<Event>) -> R<()> {
+    let host = host(&s)?;
     let job = begin(&s)?;
     let _end = Ends(&s);
     let page = host.doc(&job, &|e| _ = on.send(e)).map_err(text)?;
@@ -240,15 +204,15 @@ pub fn cancel(s: S) {
 pub struct Opened {
     name: String,
     dir: PathBuf,
-    /// The folder as Linux sees it: the language server and the compiler use such paths.
+    /// The folder as the tool host writes it (`E:/src/game`): the language server and the compiler use such paths.
     host_dir: String,
     tree: Vec<files::Entry>,
     lost: Vec<Unsaved>,
 }
 
 #[tauri::command(async)]
-pub fn project_create(app: AppHandle, s: S, parent: PathBuf, name: String, template: String) -> R<PathBuf> {
-    let host = host(&app, &s)?;
+pub fn project_create(s: S, parent: PathBuf, name: String, template: String) -> R<PathBuf> {
+    let host = host(&s)?;
     let dir = host.create(&parent, &name, &template, &Job::default()).map_err(text)?;
     // The template for programs with files on their disk needs the disk.
     let output: &[Output] = if template == "app" { &[Output::Prg, Output::D64] } else { &[Output::Prg] };
@@ -288,9 +252,9 @@ pub fn examples_list() -> R<Vec<ExampleShown>> {
 
 /// A new project with an example in it: the SDK's template "hello", then the example's files.
 #[tauri::command(async)]
-pub fn project_create_example(app: AppHandle, s: S, parent: PathBuf, name: String, example: String) -> R<PathBuf> {
+pub fn project_create_example(s: S, parent: PathBuf, name: String, example: String) -> R<PathBuf> {
     let e = cc_examples::find(&example).map_err(text)?;
-    let host = host(&app, &s)?;
+    let host = host(&s)?;
     let dir = host.create(&parent, &name, "hello", &Job::default()).map_err(text)?;
     e.write_into(&dir).map_err(text)?;
     let output: &[Output] = if e.disk { &[Output::Prg, Output::D64] } else { &[Output::Prg] };
@@ -314,12 +278,12 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 #[tauri::command(async)]
-pub fn project_open(app: AppHandle, s: S, dir: PathBuf) -> R<Opened> {
+pub fn project_open(s: S, dir: PathBuf) -> R<Opened> {
     if !dir.join("Cargo.toml").is_file() {
         return Err(cc_lang::t!("{} is no project: it has no Cargo.toml", dir.display()));
     }
     Settings::load(&dir).map_err(text)?;
-    let host_dir = host(&app, &s)?.project_to_host(&dir).map_err(text)?;
+    let host_dir = host(&s)?.project_to_host(&dir).map_err(text)?;
     let o = Opened {
         name: dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
         tree: files::tree(&dir).map_err(text)?,
@@ -380,8 +344,8 @@ pub fn file_read(s: S, path: String) -> R<Text> {
 
 /// A file of the SDK or of Rust's library, to look at: `path` is Linux's.
 #[tauri::command(async)]
-pub fn file_read_outside(app: AppHandle, s: S, path: String) -> R<Text> {
-    read(&host(&app, &s)?.to_local(&path))
+pub fn file_read_outside(s: S, path: String) -> R<Text> {
+    read(&host(&s)?.to_local(&path))
 }
 
 /// Saves. `base`: the contents that were changed. None in the answer: another program has
@@ -434,11 +398,11 @@ pub fn unsaved_forget(s: S, path: String) -> R<()> {
 }
 
 #[tauri::command(async)]
-pub fn build(app: AppHandle, s: S, on: Channel<Event>) -> R<Built> {
+pub fn build(s: S, on: Channel<Event>) -> R<Built> {
     // First, so that it can be cancelled from the beginning.
     let job = begin(&s)?;
     let _end = Ends(&s);
-    let (host, dir) = (host(&app, &s)?, project(&s)?);
+    let (host, dir) = (host(&s)?, project(&s)?);
     let settings = Settings::load(&dir).map_err(text)?;
     host.build(&dir, settings.wants_disk(), &job, &|e| _ = on.send(e)).map_err(text)
 }
@@ -480,8 +444,8 @@ impl Emulator {
 
 /// Starts what [`build`] made, in the VICE that is open already if there is one.
 #[tauri::command(async)]
-pub fn run(app: AppHandle, s: S, built: Built) -> R<()> {
-    let (host, dir) = (host(&app, &s)?, project(&s)?);
+pub fn run(s: S, built: Built) -> R<()> {
+    let (host, dir) = (host(&s)?, project(&s)?);
     let emulator = Emulator::new(&s, &dir)?;
     let file = host.to_local(built.d64.as_ref().unwrap_or(&built.prg));
     *s.running.lock().unwrap() = Some(built.memory.symbols);
@@ -500,8 +464,8 @@ pub fn run(app: AppHandle, s: S, built: Built) -> R<()> {
 }
 
 #[tauri::command(async)]
-pub fn language_start(app: AppHandle, s: S, on: Channel<Option<String>>) -> R<LanguageServer> {
-    let (host, dir) = (host(&app, &s)?, project(&s)?);
+pub fn language_start(s: S, on: Channel<Option<String>>) -> R<LanguageServer> {
+    let (host, dir) = (host(&s)?, project(&s)?);
     s.language.start(&host, &dir, move |m| _ = on.send(m))?;
     Ok(LanguageServer { cargo_config: format!("{}/.cargo/config.toml", host.to_host(&host.sdk).map_err(text)?) })
 }

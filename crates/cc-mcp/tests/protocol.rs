@@ -163,8 +163,7 @@ fn claude_builds_runs_and_looks() {
     let settings = json!({ "sdk": sdk, "vice": vice });
     std::fs::write(temp.path().join("settings.json"), settings.to_string()).unwrap();
     // The first lesson's solution, as a project.
-    let place = if cfg!(windows) { cc_build::Place::Wsl(std::env::var("CC_DISTRO").unwrap_or("Ubuntu-24.04".into())) } else { cc_build::Place::Native };
-    let host = cc_build::Host { place, program: root.join("app/src-tauri/resources/cc-toolhost"), sdk };
+    let host = cc_build::Host { program: cc_build::tool_host_in(&root.join("app/src-tauri/resources")), sdk };
     let lib = cc_learn::library::Library::open(&courses());
     let files = lib.files("first-program").unwrap();
     let project = cc_learn::library::make_project(&host, temp.path(), "first-program", &files.solution, &cc_build::Job::default()).unwrap();

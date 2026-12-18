@@ -15,6 +15,16 @@ export const isProjectName = (n: string): boolean => /^[a-z][a-z0-9-]*$/.test(n)
 /** The last part of a path, Windows or Linux. */
 export const baseName = (p: string): string => p.split(/[\\/]/).filter(Boolean).at(-1) ?? p;
 
+/** A file's path as the tool host and the debugger write it, from its URI: Monaco makes `/e:/src/game` of Windows'
+ * `E:/src/game`. */
+export const hostPath = (uri: { path: string }): string => {
+  const drive = /^\/([a-zA-Z]):\//.exec(uri.path)?.[1];
+  return drive ? `${drive.toUpperCase()}:${uri.path.slice(3)}` : uri.path;
+};
+
+/** A full path, on Linux (`/home/x`) or on Windows (`E:/src/x`). */
+export const isAbsolute = (p: string): boolean => /^(\/|[a-zA-Z]:[\\/])/.test(p);
+
 /** The folder of a path with `/`; "" at the top. */
 export const folderOf = (p: string): string => p.slice(0, Math.max(0, p.lastIndexOf("/")));
 

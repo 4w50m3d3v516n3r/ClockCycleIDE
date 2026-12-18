@@ -5,7 +5,7 @@
 .DESCRIPTION
   Installs or updates, with winget: Git, the GitHub CLI, Node.js 22 (unless a newer one is there), Rust (rustup, stable, MSVC, the WebAssembly target),
   Visual Studio's C++ build tools and the Windows SDK with signtool. Then it signs in to GitHub if needed, clones or updates
-  the repository, downloads the Linux tool host that CI built for the same commit (no WSL needed) and installs the window's
+  the repository, downloads the tool host that CI built for the same commit (no SDK needed) and installs the window's
   packages. At the end it lists the code-signing certificates it sees, with the thumbprint for release.ps1.
 
   The repository is private: copy this file to the PC (a USB stick will do), then, in a normal PowerShell window:
@@ -190,8 +190,8 @@ if (Test-Path (Join-Path $Folder ".git")) {
 $sha = (git -C $Folder rev-parse HEAD).Trim()
 Write-Host "Commit $sha"
 
-# The tool host is the Linux half of every build. CI builds it; it must belong to the same commit, because the IDE and
-# the tool host speak cc-proto, which changes with both.
+# The tool host runs the compiler for every build. CI builds it against the SDK; it must belong to the same commit, because
+# the IDE and the tool host speak cc-proto, which changes with both.
 Write-Step "The tool host from CI"
 $runs = (gh run list -R $Repo --workflow CI --branch master --status success --limit 50 --json databaseId,headSha | Out-String) | ConvertFrom-Json
 $run = $runs | Where-Object { $_.headSha -eq $sha } | Select-Object -First 1
@@ -206,7 +206,7 @@ if (-not $run) {
   Write-Host "CI hasn't finished $sha yet; the tool host of $($run.headSha) is the same."
 }
 $resources = Join-Path $Folder "app\src-tauri\resources"
-$toolhost = Join-Path $resources "cc-toolhost"
+$toolhost = Join-Path $resources "cc-toolhost.exe"
 if (Test-Path $toolhost) { Remove-Item $toolhost -Force }
 Invoke-Program "gh run download" gh run download $run.databaseId -R $Repo -n cc-toolhost -D $resources
 Write-Host "Run $($run.databaseId): $toolhost"

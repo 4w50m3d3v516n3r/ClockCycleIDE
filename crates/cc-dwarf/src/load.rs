@@ -37,7 +37,7 @@ pub fn load(elf: &[u8], project: &str) -> Result<Program> {
     let mut p = l.p;
     let project = format!("{}/", project.trim_end_matches('/'));
     let inside = |f: &String| {
-        if project.starts_with("/mnt/") { f.get(..project.len()).is_some_and(|s| s.eq_ignore_ascii_case(&project)) } else { f.starts_with(&project) }
+        if crate::on_windows(&project) { f.get(..project.len()).is_some_and(|s| s.eq_ignore_ascii_case(&project)) } else { f.starts_with(&project) }
     };
     p.ours = p.files.iter().map(inside).collect();
     p.paint();
@@ -306,7 +306,7 @@ impl<'a> Loader<'a, '_> {
                     let name = self.text(u, e, gimli::DW_AT_name).unwrap_or_default();
                     let folder = u.comp_dir.map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
                     self.p.units.push(crate::Unit {
-                        name: if name.starts_with('/') || folder.is_empty() { name } else { format!("{folder}/{name}") },
+                        name: if folder.is_empty() { name } else { absolute(&folder, "", &name) },
                         producer: producer.clone(),
                         version: u.header.version(),
                         readable: known,
@@ -465,26 +465,41 @@ fn constant(e: &Entry, what: gimli::DwAt) -> Option<i128> {
     }
 }
 
+/// The full path, with `/`. The compiler on Windows writes `E:\\src\\game` and `src\\main.rs`: that becomes
+/// `E:/src/game/src/main.rs`, as the IDE writes paths.
 fn absolute(folder: &str, dir: &str, name: &str) -> String {
-    let mut path = String::new();
+    let mut root = "/".to_string();
+    let mut v: Vec<String> = Vec::new();
     for part in [folder, dir, name] {
-        if part.starts_with('/') {
-            path.clear();
+        let part = part.replace('\\', "/");
+        let rest = match drive(&part) {
+            Some(d) => {
+                root = format!("{d}/");
+                v.clear();
+                &part[2..]
+            }
+            None if part.starts_with('/') => {
+                root = "/".into();
+                v.clear();
+                &part[..]
+            }
+            None => &part[..],
+        };
+        for p in rest.split('/') {
+            match p {
+                "" | "." => {}
+                ".." => _ = v.pop(),
+                p => v.push(p.into()),
+            }
         }
-        if !path.is_empty() && !path.ends_with('/') {
-            path.push('/');
-        }
-        path.push_str(part);
     }
-    let mut v: Vec<&str> = Vec::new();
-    for p in path.split('/') {
-        match p {
-            "" | "." => {}
-            ".." => _ = v.pop(),
-            p => v.push(p),
-        }
-    }
-    format!("/{}", v.join("/"))
+    format!("{root}{}", v.join("/"))
+}
+
+/// `E:` of `E:/…`.
+fn drive(p: &str) -> Option<&str> {
+    let b = p.as_bytes();
+    (b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':').then(|| &p[..2])
 }
 
 /// The compiler gives arrays no size and no name.
@@ -510,6 +525,11 @@ mod tests {
         assert_eq!(absolute("/a/b", "/sdk/c64/src", "lib.rs"), "/sdk/c64/src/lib.rs");
         assert_eq!(absolute("/a/b", "", "../c/./x.s"), "/a/c/x.s");
         assert_eq!(absolute("/a", "src", "/x/y.s"), "/x/y.s");
+        // As the compiler on Windows writes them.
+        assert_eq!(absolute(r"E:\src\game", "src", r"src\main.rs"), "E:/src/game/src/src/main.rs");
+        assert_eq!(absolute(r"E:\src\game", r"F:\sdk\c64", r"src\lib.rs"), "F:/sdk/c64/src/lib.rs");
+        assert_eq!(absolute(r"E:\a", "", r"..\b\x.s"), "E:/b/x.s");
+        assert_eq!(absolute(r"E:\", "", "x.s"), "E:/x.s");
     }
 
     #[test]

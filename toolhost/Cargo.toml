@@ -1,4 +1,4 @@
-# The IDE's Linux side: starts the compiler for the C64, which exists for Linux only.
+# The IDE's tool host: starts the SDK's compiler for the C64, on Windows and on Linux.
 # Build it with scripts/build-toolhost.ps1. The SDK must lie beside this repository
 # (../c64power); it is only read, all output goes elsewhere.
 [workspace]
@@ -16,6 +16,10 @@ cc-proto = { path = "../crates/cc-proto" }
 cargo-c64 = { path = "../../c64power/cargo-c64" }
 rustc-demangle = "0.1"
 serde_json = "1"
+sha2 = "0.10"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 
 [profile.release]
 strip = true

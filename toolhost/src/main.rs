@@ -2,11 +2,15 @@
 //!
 //! `check`, `install`, `new` and `build` answer with [`cc_proto::Event`]s on standard output.
 //! Lines on standard error are for the output panel. When standard input closes, the job is
-//! cancelled. `ra` becomes rust-analyzer, which speaks for itself.
+//! cancelled. `ra` becomes rust-analyzer, which speaks for itself. `assemble` is the assembler's
+//! (see [`os::assembler`]).
 
+mod analyzer;
 mod build;
 mod cache;
 mod messages;
+mod os;
+mod small;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -42,46 +46,36 @@ pub fn send(e: &Event) {
     println!("{}", serde_json::to_string(e).expect("plain data"));
 }
 
-/// The compiler where the SDK's own tool installs it, if it is there. Never downloads.
+/// The compiler where the SDK's own tool installs it, if it is there. Never downloads. Since the SDK's ADR 0076
+/// each release has its folder (`build.rs` finds its name), before it all was in `mos`.
 fn installed() -> Option<Toolchain> {
-    let base = toolchain::cache().ok()?.join("mos");
+    let base = toolchain::cache().ok()?.join("mos").join(env!("CC_COMPILER_RELEASE"));
     let t = Toolchain { rust: base.join("rust"), sdk: base.join("llvm-mos") };
-    (base.join(".installed").exists() && t.rust.join("bin/cargo").exists() && t.sdk.join("bin/mos-c64-clang").exists()).then_some(t)
+    let complete = t.rust.join("bin").join(os::exe("cargo")).exists() && t.sdk.join("bin").join(os::LINKER).exists();
+    (base.join(".installed").exists() && complete).then_some(t)
 }
 
 pub fn compiler() -> R<Toolchain> {
     installed().ok_or_else(|| cc_lang::t!("the compiler for the C64 isn't installed yet"))
 }
 
-/// The assembler leaves line numbers out unless it is told to write them; the SDK doesn't tell
-/// it. So a little program with the same name stands before it and adds `-g`. The machine code
-/// stays the same.
-const ASSEMBLER: &str = "#!/bin/sh
-for a in \"$@\"; do
-    case \"$a\" in *.s | *.S) exec COMPILER -g \"$@\" ;; esac
-done
-exec COMPILER \"$@\"
-";
-
-/// The compiler for programs that the debugger can read.
+/// The compiler for programs that the debugger can read: [`os::assembler`] before the SDK's.
 fn with_lines(t: Toolchain) -> R<Toolchain> {
-    use std::os::unix::fs::PermissionsExt;
     let tools = cache::folder()?.join("tools");
-    let file = tools.join("bin/mos-c64-clang");
-    let text = ASSEMBLER.replace("COMPILER", &format!("'{}'", t.sdk.join("bin/mos-c64-clang").display()));
+    let bin = tools.join("bin");
+    let file = bin.join(os::LINKER);
+    let text = os::assembler(&t.sdk.join("bin").join(os::LINKER))?;
     if std::fs::read_to_string(&file).ok().as_deref() != Some(text.as_str()) {
-        std::fs::create_dir_all(tools.join("bin")).map_err(|e| cc_lang::t!("cannot make the folder {}: {e}", tools.display()))?;
+        std::fs::create_dir_all(&bin).map_err(|e| cc_lang::t!("cannot make the folder {}: {e}", bin.display()))?;
         // Not in one piece, another build could be starting it: under another name first.
-        let new = tools.join(format!("bin/new-{}", std::process::id()));
+        let new = bin.join(format!("new-{}", std::process::id()));
         write(&new, &text)?;
-        std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o755))
-            .and_then(|()| std::fs::rename(&new, &file))
-            .map_err(|e| format!("{}: {e}", file.display()))?;
+        os::executable(&new)?;
+        std::fs::rename(&new, &file).map_err(|e| format!("{}: {e}", file.display()))?;
     }
     // The SDK's other tools come behind it.
-    let mut path = t.sdk.join("bin").into_os_string();
-    path.push(":");
-    path.push(std::env::var_os("PATH").unwrap_or_default());
+    let outer = std::env::var_os("PATH").unwrap_or_default();
+    let path = std::env::join_paths(std::iter::once(t.sdk.join("bin")).chain(std::env::split_paths(&outer))).map_err(|e| e.to_string())?;
     // SAFETY: called before anything else starts.
     unsafe { std::env::set_var("PATH", path) };
     Ok(Toolchain { rust: t.rust, sdk: tools })
@@ -111,7 +105,8 @@ fn check(o: &Options) -> R<Outcome> {
         .collect();
     Ok(Outcome::Check(Check {
         version: cc_proto::VERSION,
-        compiler: installed().is_some(),
+        // The editor needs rust-analyzer, which comes with the compiler.
+        compiler: installed().is_some_and(|t| analyzer::program(&t).is_some()),
         sdk_problem,
         templates,
         cargo_config: cargo_config(&sdk).display().to_string(),
@@ -158,11 +153,10 @@ fn with_profiles(manifest: &str) -> R<String> {
 
 /// Becomes rust-analyzer.
 fn ra(o: &Options) -> R<Outcome> {
-    use std::os::unix::process::CommandExt;
     let dir = o.path("dir")?;
     cache::use_for(&dir, "editor")?;
     let t = compiler()?;
-    let program = t.rust.join("bin/rust-analyzer");
+    let program = analyzer::program(&t).ok_or_else(|| cc_lang::t!("rust-analyzer isn't installed yet"))?;
     // As for cargo: the settings of another Rust on this PC must not get in.
     let clean = t.cargo();
     let mut c = std::process::Command::new(&program);
@@ -172,7 +166,8 @@ fn ra(o: &Options) -> R<Outcome> {
             None => c.env_remove(k),
         };
     }
-    Err(cc_lang::t!("cannot start {}: {}", program.display(), c.current_dir(dir).exec()))
+    c.current_dir(dir);
+    Err(cc_lang::t!("cannot start {}: {}", program.display(), os::become_program(c)))
 }
 
 fn run(args: &[String]) -> R<Outcome> {
@@ -181,11 +176,11 @@ fn run(args: &[String]) -> R<Outcome> {
     // The IDE says when it speaks German: our messages follow it.
     cc_lang::set_german(o.get("lang").is_ok_and(|l| l == "de"));
     if command != "ra" {
-        cancel_with_stdin();
+        os::cancel_with_stdin();
     }
     match command.as_str() {
         "check" => check(&o),
-        "install" => toolchain::ensure().map(|_| Outcome::Installed),
+        "install" => toolchain::ensure().and_then(|t| analyzer::ensure(&t)).map(|()| Outcome::Installed),
         "new" => new(&o),
         "build" => {
             let dir = o.path("dir")?;
@@ -206,28 +201,21 @@ fn run(args: &[String]) -> R<Outcome> {
     }
 }
 
-/// The IDE closes our standard input to cancel, and the system does it when the IDE ends.
-/// Everything we started is in our process group and ends with us.
-fn cancel_with_stdin() {
-    unsafe extern "C" {
-        fn setpgid(pid: i32, group: i32) -> i32;
-        fn kill(pid: i32, signal: i32) -> i32;
-    }
-    // SAFETY: plain system calls. If we lead a session already, we lead a group, too.
-    unsafe { setpgid(0, 0) };
-    std::thread::spawn(|| {
-        let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
-        // SAFETY: as above; 0 is our own group, 9 SIGKILL.
-        unsafe { kill(0, 9) };
-    });
-}
-
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "assemble") {
+        std::process::exit(os::assemble(&args[1..]));
+    }
     if std::env::var_os(cargo_c64::shrink::VARIABLE).is_some() {
         // A small build: cargo has started this instead of rustc, or rustc instead of the linker,
-        // as with `cargo c64 build --small`.
-        if let Err(e) = cargo_c64::shrink::between(&args) {
+        // as with `cargo c64 build --small`. The linker's arguments may be in a file: see `small.rs`.
+        let rustc = args.first().is_some_and(|a| Path::new(a).file_stem().is_some_and(|n| n == "rustc"));
+        let done = if rustc {
+            cargo_c64::shrink::between(&args)
+        } else {
+            small::link(&args).and_then(|done| if done { Ok(()) } else { cargo_c64::shrink::between(&args) })
+        };
+        if let Err(e) = done {
             eprintln!("error: {e}");
             std::process::exit(1);
         }

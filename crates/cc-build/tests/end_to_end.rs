@@ -2,13 +2,12 @@
 //! it runs only on request: `scripts/check.ps1 -All`.
 //!
 //! `CC_SDK`: the SDK's folder `c64-rs`. `CC_VICE`: VICE 3.10, if it isn't in the PATH.
-//! `CC_DISTRO`: the Linux in WSL, default Ubuntu-24.04.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use cc_build::{Error, Host, Job, Place};
+use cc_build::{Error, Host, Job};
 use cc_proto::{Event, Level};
 use cc_vice::{Model, Vice};
 
@@ -17,9 +16,8 @@ fn root() -> PathBuf {
 }
 
 fn host() -> Host {
-    let place = if cfg!(windows) { Place::Wsl(std::env::var("CC_DISTRO").unwrap_or("Ubuntu-24.04".into())) } else { Place::Native };
     let sdk = std::env::var_os("CC_SDK").map(PathBuf::from).unwrap_or(root().parent().unwrap().join("c64power/c64-rs"));
-    Host { place, program: root().join("app/src-tauri/resources/cc-toolhost"), sdk }
+    Host { program: cc_build::tool_host_in(&root().join("app/src-tauri/resources")), sdk }
 }
 
 /// Ends VICE also when the test fails.

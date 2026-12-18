@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use cc_build::{Host, Job, Place};
+use cc_build::{Host, Job};
 use cc_debug::{Access, Bank, Bound, Breakpoint, Hits, Kind, Notice, Program, Reason, Result, Session, Step, Stopped};
 use cc_vice::Model;
 
@@ -43,9 +43,8 @@ fn root() -> PathBuf {
 
 impl Debugger {
     fn new() -> Debugger {
-        let place = if cfg!(windows) { Place::Wsl(std::env::var("CC_DISTRO").unwrap_or("Ubuntu-24.04".into())) } else { Place::Native };
         let sdk = std::env::var_os("CC_SDK").map(PathBuf::from).unwrap_or(root().parent().unwrap().join("c64power/c64-rs"));
-        let host = Host { place, program: root().join("app/src-tauri/resources/cc-toolhost"), sdk };
+        let host = Host { program: cc_build::tool_host_in(&root().join("app/src-tauri/resources")), sdk };
         let dir = tempfile::tempdir().unwrap();
         let project = host.create(dir.path(), "debug-test", "hello", &Job::default()).unwrap();
         let from = root().join("crates/cc-debug/testdata");
@@ -54,7 +53,7 @@ impl Debugger {
             std::fs::copy(from.join(a), project.join(b)).unwrap();
         }
         let built = host.build(&project, false, &Job::default(), &|e| println!("{e:?}")).unwrap();
-        let linux = host.to_host(&project).unwrap();
+        let linux = host.project_to_host(&project).unwrap();
         let program = Program::load(&std::fs::read(host.to_local(&built.elf)).unwrap(), &linux).unwrap();
         let found = cc_vice::find(std::env::var_os("CC_VICE").map(PathBuf::from).as_deref()).expect("a VICE");
         let vice = Emulator(cc_vice::Vice::start(&found.path, None, Model::Pal, &dir.path().join("vicerc"), &["-minimized", "-sounddev", "dummy"]).unwrap());
@@ -223,10 +222,12 @@ fn a_program_with_everything() {
     let g = d.session.call(|c| c.graphics()).unwrap();
     assert_eq!((g.mode.as_str(), g.sprites.len(), g.text.len(), g.character_bytes.len()), ("text", 8, 1000, 2048));
     assert!(g.character_bytes.iter().any(|b| *b != 0) && g.note.is_none(), "the characters are there: {:?}", g.note);
-    let history = d.session.call(|c| c.history(64)).unwrap();
-    assert_eq!(history.len(), 64);
+    // Far enough back for the call of `weigh`: with Rust 1.100 it runs more than 64 instructions before line 77.
+    let history = d.session.call(|c| c.history(512)).unwrap();
+    assert_eq!(history.len(), 512);
     assert!(history.windows(2).all(|w| w[0].cycle < w[1].cycle), "the oldest first");
-    assert!(history.iter().any(|e| e.text.starts_with("JSR") && e.text.contains("weigh")), "{:#?}", &history[48..]);
+    let calls: Vec<_> = history.iter().filter(|e| e.text.starts_with("JSR")).map(|e| &e.text).collect();
+    assert!(calls.iter().any(|t| t.contains("weigh")), "{calls:#?}");
     let screen = d.session.call(|c| c.screen()).unwrap();
     assert_eq!(screen.dots.len(), screen.width as usize * screen.height as usize);
     assert!(screen.dots.iter().all(|c| *c < 16) && screen.inner.2 == 320 && screen.inner.3 == 200, "{:?}", screen.inner);

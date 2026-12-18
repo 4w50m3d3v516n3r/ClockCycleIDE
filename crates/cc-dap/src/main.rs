@@ -23,10 +23,10 @@ fn settings() -> PathBuf {
     base.unwrap_or_default().join(IDENTIFIER)
 }
 
-/// The IDE's Linux side: beside this program, or where it is built.
+/// The IDE's tool host: beside this program, or where it is built.
 fn toolhost() -> PathBuf {
-    let beside = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join("cc-toolhost"))).unwrap_or_default();
-    if beside.exists() { beside } else { Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/src-tauri/resources/cc-toolhost") }
+    let beside = std::env::current_exe().ok().and_then(|p| Some(cc_build::tool_host_in(p.parent()?))).unwrap_or_default();
+    if beside.exists() { beside } else { cc_build::tool_host_in(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/src-tauri/resources")) }
 }
 
 fn main() {

@@ -7,7 +7,7 @@ use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use cc_build::{Host, Job, Place};
+use cc_build::{Host, Job};
 use serde_json::{Value, json};
 
 struct Client {
@@ -112,9 +112,8 @@ impl Drop for Client {
 #[ignore = "needs the SDK, its compiler and VICE"]
 fn as_vs_code_does_it() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().parent().unwrap();
-    let place = if cfg!(windows) { Place::Wsl(std::env::var("CC_DISTRO").unwrap_or("Ubuntu-24.04".into())) } else { Place::Native };
     let sdk = std::env::var_os("CC_SDK").map(PathBuf::from).unwrap_or(root.parent().unwrap().join("c64power/c64-rs"));
-    let host = Host { place, program: root.join("app/src-tauri/resources/cc-toolhost"), sdk: sdk.clone() };
+    let host = Host { program: cc_build::tool_host_in(&root.join("app/src-tauri/resources")), sdk: sdk.clone() };
     let dir = tempfile::tempdir().unwrap();
     let project = host.create(dir.path(), "dap-test", "hello", &Job::default()).unwrap();
     let from = root.join("crates/cc-debug/testdata");

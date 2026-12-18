@@ -11,7 +11,7 @@ and what Claude can do with the IDE.
 courses and `cc-mcp.exe`, the server for [Claude](#claude). Windows 11 has the WebView2 that the window needs; on Windows 10 the
 installer downloads it if it is missing. **Settings > Apps** removes the IDE again; your projects and settings stay.
 
-What the IDE needs besides comes in [Setup](#setup): Linux in WSL, the compiler, the SDK and VICE.
+What the IDE needs besides comes in [Setup](#setup): the compiler, the SDK and VICE. It needs no WSL and no Linux.
 
 ## Setup
 
@@ -19,8 +19,7 @@ At its first start the IDE shows what it needs and what is missing. You find thi
 
 | | What it is for | If it is missing |
 |---|---|---|
-| **Linux** | The compiler for the C64 is a Linux program. WSL runs it on Windows. | Open PowerShell as administrator, type `wsl --install -d Ubuntu-24.04`, restart the PC. It must be Ubuntu 24.04 or newer. |
-| **Compiler** | Turns Rust into a program for the C64. | Click **Download and install**. It needs about 1.2 GB on the disk. You can cancel and go on later. |
+| **Compiler** | Turns Rust into a program for the C64: the SDK's compiler (rust-mos-sync, with llvm-mos), and rust-analyzer for the editor. | Click **Download and install**. It downloads about 750 MB, checks each file, and needs about 3.5 GB on the disk, in `%LOCALAPPDATA%\viceboot` (where the SDK's own `cargo c64` puts it, too) and `%LOCALAPPDATA%\clockcycle`. You can cancel and go on later. |
 | **C64 SDK** | The library for screen, sprites, sound and disk. | Click **Choose…** and take the SDK's folder. The IDE only reads it. |
 | **VICE** | The emulator that runs your programs. | Get version 3.10 or newer from vice-emu.sourceforge.io, unpack it anywhere, click **Choose…** and take its folder. An older VICE can stay beside it. |
 
@@ -907,9 +906,9 @@ As in Visual Studio, help opens in the browser, in the IDE's language.
 - **Help > Courses**: the [lessons](#lessons), on the right.
 - **Help > SDK Reference**: every function of the SDK, with its explanation and a sample, as rustdoc makes it from the SDK you
   have chosen. The first time it is built, which takes some seconds; Output shows what happens. The compiler for the C64 has no
-  rustdoc, so this needs Rust for Linux in WSL as well, with the version the SDK names in its `rust-toolchain.toml`: in Ubuntu,
-  install `rustup` (rustup.rs) and then `rustup toolchain install` with that version. The IDE only reads the SDK; what it
-  builds stays in WSL, in `~/.cache/clockcycle/reference`.
+  rustdoc, so this needs Rust for the PC as well, with the version the SDK names in its `rust-toolchain.toml`: install `rustup`
+  (rustup.rs) and then `rustup toolchain install` with that version. The IDE only reads the SDK; what it builds goes into
+  `%LOCALAPPDATA%\clockcycle\reference`.
 
 ## Menus, toolbar and windows
 
@@ -966,7 +965,7 @@ Those of the debugger are in [its chapter](#the-debugger), those of the sprite e
 | F12, Shift+F12 | Go to where a name comes from, show where it is used |
 | Ctrl+R, Ctrl+R | Rename, in all files |
 | Ctrl+. | Suggestions for a mistake (light bulb) |
-| Ctrl+K, Ctrl+D | Format the file |
+| Ctrl+K, Ctrl+D | Format the file (with rustfmt, which comes with Rust from rustup.rs; the compiler for the C64 has none) |
 | Ctrl+K, Ctrl+C and Ctrl+K, Ctrl+U | Make comments of the chosen lines, and take that back |
 | F7, Shift+F7 | Sprites, maps, pictures, music: show the text, show the editor |
 | F8, Shift+F8 | Next error, previous error |

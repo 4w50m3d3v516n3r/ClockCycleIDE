@@ -14,8 +14,6 @@ pub struct Config {
     pub sdk: Option<PathBuf>,
     /// VICE, if not the newest one in the PATH.
     pub vice: Option<PathBuf>,
-    /// The Linux in WSL, if not the standard one.
-    pub distro: Option<String>,
     /// Where new projects go.
     pub projects: Option<PathBuf>,
     /// The projects opened last, the newest first.

@@ -33,7 +33,6 @@ in the same proposal. When the SDK changes, call sdk_inventory and docs_check_dr
 pub struct Settings {
     pub sdk: Option<PathBuf>,
     pub vice: Option<PathBuf>,
-    pub distro: Option<String>,
     pub projects: Option<PathBuf>,
     pub courses: Option<PathBuf>,
 }
@@ -88,20 +87,10 @@ impl Server {
         let program = self
             .toolhost
             .clone()
-            .or_else(|| std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.join("cc-toolhost"))).filter(|p| p.is_file()))
-            .or_else(|| repository().map(|r| r.join("app/src-tauri/resources/cc-toolhost")))
+            .or_else(|| std::env::current_exe().ok().and_then(|e| e.parent().map(cc_build::tool_host_in)).filter(|p| p.is_file()))
+            .or_else(|| repository().map(|r| cc_build::tool_host_in(&r.join("app/src-tauri/resources"))))
             .ok_or("the tool host wasn't found: start cc-mcp with --toolhost <file>")?;
-        let place = if !cfg!(windows) {
-            cc_build::Place::Native
-        } else if let Some(d) = s.distro {
-            cc_build::Place::Wsl(d)
-        } else {
-            match cc_build::wsl::find() {
-                cc_build::wsl::Wsl::Systems(v) if !v.is_empty() => cc_build::Place::Wsl(v[0].clone()),
-                _ => return Err("there is no Linux in WSL, which the compiler needs".into()),
-            }
-        };
-        Ok(cc_build::Host { place, program, sdk })
+        Ok(cc_build::Host { program, sdk })
     }
 
     pub fn vice_program(&self) -> Result<PathBuf, String> {

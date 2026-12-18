@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cc_build::{Host, Job, Place};
+use cc_build::{Host, Job};
 use cc_learn::library::Library;
 
 fn root() -> PathBuf {
@@ -48,9 +48,8 @@ fn every_lesson_is_translated() {
 #[ignore = "needs the SDK, its compiler and VICE"]
 fn every_lesson_fits_the_sdk() {
     let only: Vec<String> = std::env::var("CC_LESSONS").map(|s| s.split(',').map(str::to_string).collect()).unwrap_or_default();
-    let place = if cfg!(windows) { Place::Wsl(std::env::var("CC_DISTRO").unwrap_or("Ubuntu-24.04".into())) } else { Place::Native };
     let sdk = std::env::var_os("CC_SDK").map(PathBuf::from).unwrap_or(root().parent().unwrap().join("c64power/c64-rs"));
-    let host = Host { place, program: root().join("app/src-tauri/resources/cc-toolhost"), sdk };
+    let host = Host { program: cc_build::tool_host_in(&root().join("app/src-tauri/resources")), sdk };
     let vice = cc_learn::machine::vice_program(std::env::var_os("CC_VICE").map(PathBuf::from).as_deref()).unwrap();
     let problems = cc_learn::drift::check(&courses(), &only, &host, &vice, &Job::default(), &|line| eprintln!("{line}"));
     assert!(problems.is_empty(), "{}", problems.join("\n"));

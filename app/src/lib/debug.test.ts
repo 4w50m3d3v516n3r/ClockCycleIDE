@@ -23,7 +23,7 @@ test("a build that begins while VICE closes keeps its status", async () => {
     status: say,
     statusChanges: () => changes,
     inProject: () => null,
-    onLinux: (p) => p,
+    onHost: (p) => p,
   });
   const ending = debug.end(true);
   expect(debug.on).toBe(false);

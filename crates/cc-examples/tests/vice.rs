@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use cc_build::{Host, Job, Place};
+use cc_build::{Host, Job};
 use cc_examples::Example;
 use cc_examples::vice::{build, compare, run};
 
@@ -19,9 +19,8 @@ fn root() -> PathBuf {
 }
 
 fn host() -> Host {
-    let place = if cfg!(windows) { Place::Wsl(std::env::var("CC_DISTRO").unwrap_or("Ubuntu-24.04".into())) } else { Place::Native };
     let sdk = std::env::var_os("CC_SDK").map(PathBuf::from).unwrap_or(root().parent().unwrap().join("c64power/c64-rs"));
-    Host { place, program: root().join("app/src-tauri/resources/cc-toolhost"), sdk }
+    Host { program: cc_build::tool_host_in(&root().join("app/src-tauri/resources")), sdk }
 }
 
 #[test]

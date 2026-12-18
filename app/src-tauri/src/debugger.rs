@@ -47,7 +47,7 @@ fn end(s: &State) {
 type Options = (bool, bool);
 
 fn begin(app: &AppHandle, s: &State, built: &Built, on: Channel<Notice>, with_new: bool) -> R<Session> {
-    let (host, dir) = (host(app, s)?, project(s)?);
+    let (host, dir) = (host(s)?, project(s)?);
     let elf = host.to_local(&built.elf);
     let data = std::fs::read(&elf).map_err(|e| format!("{}: {e}", elf.display()))?;
     let program = Arc::new(data);
@@ -101,7 +101,7 @@ fn begin(app: &AppHandle, s: &State, built: &Built, on: Channel<Notice>, with_ne
 #[allow(clippy::too_many_arguments)]
 pub fn debug_start(app: AppHandle, s: S, built: Built, stop: bool, breakpoints: Vec<Breakpoint>, options: Options, on: Channel<Notice>) -> R<Vec<Bound>> {
     let session = begin(&app, &s, &built, on, true)?;
-    let file = host(&app, &s)?.to_local(built.d64.as_ref().unwrap_or(&built.prg));
+    let file = host(&s)?.to_local(built.d64.as_ref().unwrap_or(&built.prg));
     let bound = session
         .call(move |c| {
             c.options(options.0, options.1);
@@ -282,7 +282,7 @@ pub fn debug_connect(app: AppHandle, s: S, built: Built, choice: Choice, breakpo
         Choice::Vice { address } => (address.clone(), false),
         Choice::Ultimate { address, launch, .. } => (address.clone(), *launch),
     };
-    let (host, dir) = (host(&app, &s)?, project(&s)?);
+    let (host, dir) = (host(&s)?, project(&s)?);
     let elf = host.to_local(&built.elf);
     let data = std::fs::read(&elf).map_err(|e| format!("{}: {e}", elf.display()))?;
     let program = Program::load(&data, &host.project_to_host(&dir).map_err(text)?).map_err(text)?;

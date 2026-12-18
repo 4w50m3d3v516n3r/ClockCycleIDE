@@ -1,10 +1,7 @@
-//! The way to the compiler, which is a Linux program: on Windows through WSL, on Linux directly.
+//! The way to the compiler: the tool host (`cc-toolhost`), a program beside the IDE that runs the SDK's
+//! `cargo-c64`.
 //!
-//! [`Host`] knows where the tool host (`cc-toolhost`) is and translates paths; [`Job`] is one
-//! run of it.
-
-pub mod paths;
-pub mod wsl;
+//! [`Host`] knows where the tool host is and how paths look on its side; [`Job`] is one run of it.
 
 use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
@@ -15,9 +12,7 @@ use cc_proto::{Diagnostic, Event, Level, Outcome};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    #[error("{0}")]
-    Path(String),
-    #[error("{}", cc_lang::t!("cannot start the Linux side of the IDE: {0}", .0))]
+    #[error("{}", cc_lang::t!("cannot start the IDE's tool host: {0}", .0))]
     Start(std::io::Error),
     /// What the tool host says is wrong.
     #[error("{0}")]
@@ -28,60 +23,46 @@ pub enum Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Place {
-    /// The name of the Linux in WSL.
-    Wsl(String),
-    Native,
-}
-
 #[derive(Clone, Debug)]
 pub struct Host {
-    pub place: Place,
     /// `cc-toolhost`, as a path on this PC.
     pub program: PathBuf,
     /// The SDK's folder `c64-rs`, as a path on this PC.
     pub sdk: PathBuf,
 }
 
+/// The tool host in a folder: `cc-toolhost.exe` on Windows.
+pub fn tool_host_in(dir: &Path) -> PathBuf {
+    dir.join(format!("cc-toolhost{}", std::env::consts::EXE_SUFFIX))
+}
+
+/// A path as the tool host, the debugger and the window write it: with `/` also on Windows (`E:/src/game`), which
+/// Windows takes as well. The window puts paths together with `/`, and the compiler's `\` would get mixed in.
+pub fn slashes(p: &str) -> String {
+    if cfg!(windows) { p.replace('\\', "/") } else { p.to_string() }
+}
+
 impl Host {
     /// A path on this PC as the tool host sees it.
     pub fn to_host(&self, p: &Path) -> Result<String> {
-        match &self.place {
-            Place::Native => Ok(p.display().to_string()),
-            Place::Wsl(distro) => paths::to_linux(&p.display().to_string(), distro)
-                .ok_or_else(|| Error::Path(cc_lang::t!("Linux can't reach {}: the project must be on a drive with a letter, such as C:", p.display()))),
-        }
+        Ok(slashes(&p.display().to_string()))
     }
 
-    /// A project's folder, or a file in it, as the compiler names it. The tool host goes into the folder, and Linux names
-    /// the place it is in without links: a project in `F:\src`, where `F:\src` is a link to `E:\src`,
-    /// is in `/mnt/e/src` for the debug information. The editors, rust-analyzer and the debugger must
-    /// use the same name, or breakpoints find no lines.
+    /// A project's folder, or a file in it, as the compiler names it: without links. The tool host goes into this
+    /// folder, so a project in `F:\src`, where `F:\src` is a link to `E:\src`, is in `E:/src` for the debug information.
+    /// The editors, rust-analyzer and the debugger must use the same name, or breakpoints find no lines.
     pub fn project_to_host(&self, dir: &Path) -> Result<String> {
         self.to_host(&resolved(dir))
     }
 
-    /// A path from the tool host as this PC sees it.
+    /// A path from the tool host as this PC writes it.
     pub fn to_local(&self, p: &str) -> PathBuf {
-        match &self.place {
-            Place::Native => p.into(),
-            Place::Wsl(distro) => paths::to_windows(p, distro).into(),
-        }
+        if cfg!(windows) { p.replace('/', "\\").into() } else { p.into() }
     }
 
     /// The tool host with these arguments. Arguments go through no shell.
     fn command(&self, args: &[(&str, &str)], what: &str) -> Result<Command> {
-        let program = self.to_host(&self.program)?;
-        let mut c = match &self.place {
-            Place::Native => Command::new(program),
-            Place::Wsl(distro) => {
-                let mut c = Command::new("wsl.exe");
-                // A folder that exists in every Linux: ours may be unknown there.
-                c.args(["-d", distro, "--cd", "/", "-e", &program]);
-                c
-            }
-        };
+        let mut c = Command::new(&self.program);
         c.arg(what);
         for (k, v) in args {
             c.arg(format!("--{k}")).arg(v);
@@ -108,7 +89,7 @@ impl Host {
             _ if cancelled => Err(Error::Cancelled),
             (Some(Event::Done { result }), _) => Ok(result),
             (Some(Event::Failed { message }), _) => Err(Error::Failed(message)),
-            (_, said) if said.is_empty() => Err(Error::Failed(cc_lang::t!("the Linux side of the IDE ended without an answer"))),
+            (_, said) if said.is_empty() => Err(Error::Failed(cc_lang::t!("the IDE's tool host ended without an answer"))),
             (_, said) => Err(Error::Failed(plain(&said).unwrap_or(said))),
         }
     }
@@ -117,7 +98,7 @@ impl Host {
         match self.run("check", &[("sdk", &self.to_host(&self.sdk)?)], job, &|_| {})? {
             Outcome::Check(c) if c.version == cc_proto::VERSION => Ok(c),
             Outcome::Check(c) => Err(Error::Failed(cc_lang::t!(
-                "the Linux side of the IDE has another version (it speaks {}, the IDE {}): install the IDE again",
+                "the IDE's tool host has another version (it speaks {}, the IDE {}): install the IDE again",
                 c.version,
                 cc_proto::VERSION
             ))),
@@ -139,11 +120,11 @@ impl Host {
         }
     }
 
-    /// First the Rust code for the files in `assets`, then the program. Paths in the result and
-    /// in the messages stay the tool host's.
+    /// First the Rust code for the files in `assets`, then the program, in the folder without links. Paths in the
+    /// result and in the messages stay the tool host's.
     pub fn build(&self, dir: &Path, d64: bool, job: &Job, on: &(dyn Fn(Event) + Sync)) -> Result<cc_proto::Built> {
         if let Err(problems) = cc_assets::generate::update(dir) {
-            let folder = self.to_host(dir)?;
+            let folder = self.project_to_host(dir)?;
             for p in &problems {
                 let (line, column) = (p.problem.line as u32, p.problem.column as u32);
                 on(Event::Diagnostic(Diagnostic {
@@ -159,7 +140,7 @@ impl Host {
         // A project without settings, or with ones the IDE can't read, is built as usual: opening it says why.
         let small = cc_project::Settings::load(dir).is_ok_and(|s| s.target.small);
         let yes = |b: bool| if b { "yes" } else { "no" };
-        let args = [("sdk", &*self.to_host(&self.sdk)?), ("dir", &self.to_host(dir)?), ("d64", yes(d64)), ("small", yes(small))];
+        let args = [("sdk", &*self.to_host(&self.sdk)?), ("dir", &self.project_to_host(dir)?), ("d64", yes(d64)), ("small", yes(small))];
         match self.run("build", &args, job, on)? {
             Outcome::Built(b) => Ok(*b),
             o => Err(unexpected(&o)),
@@ -178,17 +159,17 @@ impl Host {
     /// Starts rust-analyzer for a project; its standard input and output are free for the
     /// language server protocol.
     pub fn language_server(&self, dir: &Path) -> Result<Child> {
-        let mut c = self.command(&[("dir", &self.to_host(dir)?)], "ra")?;
+        let mut c = self.command(&[("dir", &self.project_to_host(dir)?)], "ra")?;
         c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
         c.spawn().map_err(Error::Start)
     }
 }
 
 fn unexpected(o: &Outcome) -> Error {
-    Error::Failed(cc_lang::t!("the Linux side of the IDE gave a strange answer: {o:?}"))
+    Error::Failed(cc_lang::t!("the IDE's tool host gave a strange answer: {o:?}"))
 }
 
-/// The compiler has the same need, so an older tool host wouldn't help.
+/// On Linux: the compiler has the same need, so an older tool host wouldn't help.
 fn plain(said: &str) -> Option<String> {
     said.contains("GLIBC_")
         .then(|| cc_lang::t!("this Linux is too old for the compiler: it needs Ubuntu 24.04 or newer, or another Linux from 2024 on (glibc 2.39)"))
@@ -317,18 +298,19 @@ mod tests {
 
     #[test]
     fn a_cancelled_job_does_not_begin() {
-        let host = Host { place: Place::Native, program: "cc-no-such-program".into(), sdk: "x".into() };
+        let host = Host { program: "cc-no-such-program".into(), sdk: "x".into() };
         assert!(matches!(host.check(&Job::default()), Err(Error::Start(_))));
     }
 }
 
-/// The folder without links, if this PC can say so as a path with a drive letter; else as it is.
+/// The folder without links, if this PC can say so as a path with a drive letter; else as it is. A network share
+/// (`\\?\UNC\…`) stays as it was written.
 fn resolved(dir: &Path) -> PathBuf {
     let Ok(real) = std::fs::canonicalize(dir) else { return dir.to_path_buf() };
     if !cfg!(windows) {
         return real;
     }
-    // Windows says `\\?\E:\…`. A network share (`\\?\UNC\…`) has no letter that Linux knows.
+    // Windows says `\\?\E:\…`.
     let text = real.to_string_lossy();
     match text.strip_prefix(r"\\?\") {
         Some(rest) if rest.as_bytes().get(1) == Some(&b':') => PathBuf::from(rest),

@@ -14,7 +14,7 @@ means the SDK's own ADRs or `docs/c64-notes.md` say so and I did not repeat it. 
 | 1 | **Source-level debugging works.** With `debug = 2`, a breakpoint on a Rust line stopped a running program in VICE, and a local struct was read back with the right values. *Measured* | The debugger in the spec is realistic. DWARF work can start in M2 |
 | 2 | **Many scalar locals cannot be shown.** The compiler keeps them in registers and records no location. *Measured* | "Locals" will have gaps. The UI must say "optimised out" and never guess |
 | 3 | **There is no inline assembly.** `asm!` and `global_asm!` both fail with E0472. *Measured* | Spec §3 (cycle gutter for asm inside Rust) and §10 must target `.s` files instead |
-| 4 | **The compiler is Linux-only.** On Windows everything goes through WSL2. *SDK docs, and the installer's code* | The IDE needs a toolchain host in WSL. A clean Windows PC needs WSL2 before it can build |
+| 4 | **The compiler is Linux-only.** On Windows everything goes through WSL2. *SDK docs, and the installer's code* | The IDE needs a toolchain host in WSL. A clean Windows PC needs WSL2 before it can build. **No longer since M18:** the SDK installs rust-mos-sync for Windows too (its ADR 0076), and the tool host runs on Windows |
 | 5 | **The SDK already consumes most asset kinds natively** (`Picture`, `Shapes`, `Characters`, `Tiles`/`Map`, `SidTune`) | Generated modules can be thin: typed statics in the form the SDK already takes |
 | 6 | **The compiler is frozen at Rust 1.87** (March 2025), but newer builds now exist elsewhere, see §3 | Decide on the toolchain before M1 |
 
@@ -196,7 +196,7 @@ C64 crates on top of its public API (`c64/` in this repository, see [ARCHITECTUR
 
 | ID | Gap | What the IDE does | Needed for |
 |---|---|---|---|
-| G-01 | Compiler is old and Linux-only | Uses the SDK's pinned compiler. A newer one is an option only if the *unchanged* SDK passes its tests with it | M0.5 |
+| G-01 | Compiler is old and Linux-only | Uses the SDK's pinned compiler. A newer one is an option only if the *unchanged* SDK passes its tests with it. Since M18 the SDK pins rust-mos-sync 1.100 for Linux and Windows, which passed them | M0.5, M18 |
 | G-02 | `cargo-c64` prints text, not data | Uses the `cargo-c64` library as it is; runs `cargo` with JSON messages for diagnostics; reads sizes from the ELF file | M1 |
 | G-03 | The SDK has no releases | `project.toml` names a folder or a git commit. CI tests against the pinned and the newest commit | M1 |
 | G-04 | Template has no `dev` profile | Our own project templates contain it | M1 |
@@ -207,8 +207,9 @@ C64 crates on top of its public API (`c64/` in this repository, see [ARCHITECTUR
 | G-09 | No PETSCII, FLI or AFLI pictures | PETSCII: closed in M5, in the generated code (`Petscii`, 20 lines). FLI and AFLI: closed by the SDK itself (`c64::fx::Fli`, its commit 2a53b72); M9 writes its files and checks the stack's place | M5, M9 |
 | G-10 | No tracker player | Closed in M6: our player (`c64/cc64-player`, MIT or Apache-2.0) with the song at $A000, played by the SDK's `SidTune::from_prg`. Sound effects through a request byte at $A009, because `SidTune` has no call for them | M6 |
 | G-11 | Assets can't be reloaded while running | The debugger patches every copy in memory | M3 |
-| G-12 | rust-mos has no rustdoc | The SDK's reference is built as the SDK's own `xtask` builds it (its ADR 0042): with the PC's rustdoc in WSL, for the PC, with the toolchain the SDK pins and `--locked`, into `~/.cache/clockcycle/reference`. Needs rustup in WSL | M10 |
+| G-12 | rust-mos has no rustdoc | The SDK's reference is built as the SDK's own `xtask` builds it (its ADR 0042): with the PC's rustdoc, for the PC, with the toolchain the SDK pins and `--locked`, into `%LOCALAPPDATA%\clockcycle\reference`. Needs rustup (in WSL until M18) | M10, M18 |
 | G-13 | DYCP, DYSP, sine scrollers, tech-tech, plasma, rotozoomer, vector lines, a demo framework | Wait for the SDK (decided 2026-12-15). VSP and AGSP are in the SDK now, with its warning that VSP can corrupt memory on some C64s: no example yet | M10 |
+| G-14 | `--small` doesn't link on Windows: rustc gives the linker its arguments as `@file`, and `shrink::between` looks for `-o` among them | The tool host links small programs itself (`toolhost/src/small.rs`): the same steps with the SDK's `shrink`, and the arguments in a file again, because the linker is a `.bat` and `cmd` takes 8191 characters | M18 |
 
 If the SDK gains one of these later, our crate becomes a thin layer over it, or goes away.
 

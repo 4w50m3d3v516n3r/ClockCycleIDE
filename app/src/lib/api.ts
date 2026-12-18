@@ -22,8 +22,6 @@ export interface Template {
 }
 
 export interface Environment {
-  linux: string[] | null;
-  distro: string;
   sdk: string | null;
   sdkProblem: string | null;
   compiler: boolean;
@@ -36,7 +34,6 @@ export interface Environment {
 export interface Config {
   sdk: string | null;
   vice: string | null;
-  distro: string | null;
   projects: string | null;
   recent: string[];
   fontSize: number | null;

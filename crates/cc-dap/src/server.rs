@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use cc_build::{Host, Job, Place, wsl};
+use cc_build::{Host, Job};
 use cc_debug::{Access, Bank, Bound, Breakpoint, Core, Hits, Kind, Notice, Program, Reason, Register, Session, Shown, Step, Stopped};
 use cc_project::settings::{Model, Output};
 use serde::Deserialize;
@@ -25,7 +25,6 @@ fn text(e: impl std::fmt::Display) -> String {
 pub struct Config {
     sdk: Option<PathBuf>,
     vice: Option<PathBuf>,
-    distro: Option<String>,
 }
 
 /// From `launch.json`. What isn't there comes from the IDE's settings.
@@ -38,7 +37,6 @@ struct Launch {
     step_into_interrupts: bool,
     sdk: Option<PathBuf>,
     vice: Option<PathBuf>,
-    linux: Option<String>,
 }
 
 /// What VS Code can open in its Variables window.
@@ -217,16 +215,7 @@ impl Server {
         }
         let c: Config = std::fs::read(self.settings.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         let sdk = l.sdk.or(c.sdk).ok_or("The C64 SDK isn't known yet: set it up in ClockCycleIDE, or write \"sdk\" in launch.json")?;
-        let place = if cfg!(windows) {
-            let standard = || match wsl::find() {
-                wsl::Wsl::Systems(v) => v.into_iter().next(),
-                wsl::Wsl::Missing => None,
-            };
-            Place::Wsl(l.linux.or(c.distro).or_else(standard).ok_or("there is no Linux in WSL yet, which the compiler for the C64 needs")?)
-        } else {
-            Place::Native
-        };
-        let host = Host { place, program: self.toolhost.clone(), sdk };
+        let host = Host { program: self.toolhost.clone(), sdk };
         let settings = cc_project::Settings::load(&l.project).map_err(text)?;
 
         let job = Job::default();

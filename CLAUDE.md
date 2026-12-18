@@ -27,7 +27,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `docs/manual/` | the IDE's manual. Every feature and shortcut gets into it with the milestone that adds it |
 | `crates/cc-proto` | messages between the IDE and the tool host |
 | `crates/cc-project` | `project.toml`, files, recovery of unsaved work |
-| `crates/cc-build` | runs the tool host through WSL, translates paths |
+| `crates/cc-build` | runs the tool host; its paths are written with `/` (`E:/src/game`), in the folder without links |
 | `crates/cc-vice` | finds, starts and controls VICE (binary monitor) |
 | `crates/cc-6502` | the processor's instructions: lengths, names, disassembly. `cpu.rs` runs them, `asm.rs` assembles the music player, `timing.rs` counts each line of a `.s` file for the editor's margin (`CC_6502_SDK` compares with the SDK's comments). `tests/suite.rs`: Dormann's and Harte's tests, with `CC_6502_SUITE` and `CC_6502_STEPS` |
 | `crates/cc-sid` | reSID with a 6502 in front: runs a player, records its SID writes, makes the sound. `file.rs`: PSID and RSID, `c64.rs`: a small C64 for them, `analyse.rs`: what a player does |
@@ -49,9 +49,9 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `courses/` | five courses, MIT or Apache-2.0: `<course>/NN-<id>.md` and the exercise in `<course>/<id>/` (start, `solution/`, `check.toml`). `sdk-api.txt`: the SDK's items they were written for |
 | `crates/cc-mcp` | the MCP server for Claude (`docs/MCP.md`): `tools.rs` has the tools. `cc-mcp api-snapshot` writes `courses/sdk-api.txt` |
 | `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
-| `toolhost/` | `cc-toolhost`: the Linux side, around the SDK's `cargo-c64`. Its own workspace |
+| `toolhost/` | `cc-toolhost.exe`: the tool host, around the SDK's `cargo-c64`, beside the IDE. Installs the compiler the SDK pins (`build.rs` reads its release from the SDK) and rust-analyzer (`analyzer.rs`); `os.rs` is what Windows and Linux do differently, `small.rs` links a small program on Windows. Its own workspace; it still builds for Linux, which CI tests |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
-| `app/src-tauri/tauri.release.json` | what only the installer has: `cc-mcp` as a sidecar beside the IDE. `scripts/release.ps1` uses it |
+| `app/src-tauri/tauri.release.json` | what only the installer has: `cc-mcp` and `cc-toolhost` as sidecars beside the IDE. `scripts/release.ps1` uses it |
 | `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it. `lib/strings.ts` has the English texts,
 `lib/strings.de.ts` the German ones in the same shape; `main.ts` chooses the language before anything else is loaded |
 | `app/e2e/run.mjs` | drives the real window, compiler and VICE. `CC_LANGUAGE=de` runs all of it in German: `words.mjs` gives each `tr("English")` its German from the window's and the Rust side's tables (`node e2e/words.mjs` checks them without a run) |
@@ -60,13 +60,13 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 
 | Command | What |
 |---|---|
-| `scripts/build-toolhost.ps1` | builds the Linux side in WSL. First of all, and after changes in `toolhost/`, `crates/cc-proto` or `cargo-c64` |
+| `scripts/build-toolhost.ps1` | builds the tool host into `app/src-tauri/resources`. First of all, and after changes in `toolhost/`, `crates/cc-proto` or `cargo-c64` |
 | `cd app; npx tauri dev` | the IDE, with changes shown at once |
 | `cd app; npx tauri build` | the installer, in `target/release/bundle/nsis` |
 | `scripts/check.ps1` | all checks that CI does on Windows |
 | `scripts/manual-pictures.ps1 -Shots <folder> [-German]` | after `check.ps1 -All` with `CC_SHOTS=<folder>`: the manual's pictures from the test's. With `-German`, after the test with `CC_LANGUAGE=de`: the German manual's, in `pictures/de` |
 | `scripts/release.ps1 [-Thumbprint <sha1>]` | the installer with `cc-mcp`, signed with the token's certificate; then `docs/RELEASE.md` |
-| `scripts/prepare-signing-pc.ps1` | prepares and updates a PC without WSL to sign: every tool through winget, the repository, CI's tool host |
+| `scripts/prepare-signing-pc.ps1` | prepares and updates a PC without the SDK to sign: every tool through winget, the repository, CI's tool host |
 | `scripts/check.ps1 -All` | also with the compiler and VICE (`CC_VICE`: the folder of VICE 3.10). Before every commit that touches building or running |
 
 Tests start VICE minimised and silent, and the IDE outside of the screen: somebody works on this PC. They must end what they
@@ -95,13 +95,18 @@ started, and nothing else.
 - VICE speaks with one monitor connection at a time. A second one gets no answer, also in a test that forgot to drop the first.
 - Tauri's `invoke` can't be replaced in a test: a menu entry with a file dialog opens a real one on somebody's screen. Call the backend instead.
 - In `run.mjs` everything made from `page` before `crash()` belongs to the old window.
-- The tool host and the compiler need glibc 2.39 (Ubuntu 24.04).
+- On Linux, the tool host and the compiler need glibc 2.39 (Ubuntu 24.04).
 - This PC has VICE 3.8 in the PATH: tests without `CC_VICE` take it. It answers `--version` with nothing 3 times in 20, so `cc-vice` asks
   three times.
 - The C64's characters (for PETSCII) are copyrighted: the IDE reads them from the user's VICE (`cc_vice::characters`), and the window
   draws blocks without them.
 - The `image` crate and `cc-vic` are built with `opt-level = 3` also in debug builds: else a photo takes seconds instead of 0.1.
 - The tracker plays on the PC's sound device. Tests set `CLOCKCYCLE_SILENT`: the engine runs without a device, nobody hears it.
+- The window asks the backend what is heard with the next question after the last answer, never with `setInterval`: on a busy PC
+  the answers came faster than the window drew them, and it stopped drawing (a screenshot waited 60 s).
+- A script (also Playwright's click) can scroll a box with `overflow: hidden`, and `clip` on `html` counts as `hidden`: `app.css`
+  clips at `body`, which is positioned. A menu taller than the window scrolls its entries; its submenu stands beside them, and
+  scrolling moves it instead of closing it, or the focus is lost with it and Escape reaches nobody.
 - reSID needs 0.4 s to start (its filter tables). Only samples from the engine count as played, or the display runs ahead.
 - The player's `init` must not trust X or Y: PSID players don't set them. "Play from here" changes the orderlists instead.
 - GoatTracker's `gt2reloc` fails on long paths: the test copies each song to a short one first.
@@ -120,11 +125,11 @@ started, and nothing else.
 - The IDE's `vice.ini` begins as a copy of the person's, with their ROMs (JiffyDOS here) and drives. VICE's default autostart
   goes through the emulated 1541; `cc-vice` starts VICE with `-autostartprgmode 1`, which puts the program into memory.
 - A project in a folder behind a link (here `F:\src` → `E:\src`) is in the debug information under the link's target: the tool
-  host goes into the folder, and Linux names it without links. `Host::project_to_host` resolves it the same way; use it for
-  everything that must match the compiler's paths. The SDK's paths stay as written, as Cargo got them.
+  host is given the folder without links (`Host::project_to_host`) and goes into it; use that for everything that must match
+  the compiler's paths. The SDK's paths stay as written, as Cargo got them.
 - VICE 3.10's answer to `DISPLAY_GET` is 4 bytes shorter than it says. `cc-vice` fills the last dots.
-- The system's `llvm-dwarfdump` can't read our programs: take the one in `~/.cache/viceboot/mos/llvm-mos/bin`. The ELF is in
-  `~/.cache/clockcycle/target/<project>-<hash>/program/mos-unknown-none/release/deps/`.
+- The system's `llvm-dwarfdump` can't read our programs: take the one in `%LOCALAPPDATA%\viceboot\mos\<release>\llvm-mos\bin`. The
+  ELF is in `%LOCALAPPDATA%\clockcycle\target\<project>-<hash>\program\mos-unknown-none\release\build\<project>\<hash>\out`.
 - The compiler folds constant arguments into a function and gives parameters places only after the prologue: `testdata` uses
   `black_box`, and its test stops inside the function, not at its first line.
 - An Ultimate's `readmem` takes the address in hex and the length in decimal; `writemem` with POST takes the bytes as the body.
@@ -143,6 +148,9 @@ started, and nothing else.
   autostart through the true drive takes 90 s: the test puts the program into memory and the disk in drive 8.
 - A song is at $A000: the program, with its variables and heap, must end below, or `SidTune::play_song` stops it. `small = true` in
   `project.toml` (`cargo c64 build --small`) saves a third.
+- On Windows, rustc gives the linker its arguments in a file (`@…\linker-arguments`). The SDK's `--small` step doesn't read it,
+  and the linker is a `.bat`, which takes 8191 characters: `toolhost/src/small.rs`. The settings for `--small` must be the SDK's
+  (`shrink::smallest`, found by `build.rs`), or the next `cargo c64` builds everything again. Rust 1.100 has `panic = "immediate-abort"`.
 - The SDK's map scrolling prepares the next step in the frames before it, only while 120 lines are left before the map's end: a loop
   that calls `scroll_to` later than line 85 or so does all of it in the step's frame and needs two.
 - The SDK's `mem` functions refuse to write into the program's own memory (`c64_mem::check_target`): a buffer that
@@ -157,7 +165,7 @@ started, and nothing else.
 - VICE's monitor reads the SID's `$D41B` and `$D41C` as 0 without side effects. `Monitor::read_as_processor` reads them as the
   processor does; never use it on a CIA, whose interrupts it would clear.
 - rustdoc's `all.html` is empty with the SDK's nightly: `cc-mcp` takes the SDK's items from the pages' names (`fn.name.html`).
-- rust-mos has no rustdoc. The SDK's reference comes from rustup's nightly in WSL, for the PC, as the SDK's `xtask` does it; run from
+- rust-mos has no rustdoc. The SDK's reference comes from rustup's nightly, for the PC, as the SDK's `xtask` does it; run from
   outside `c64-rs`, or its 6502 settings come along, and with `--locked`, or cargo writes the SDK's `Cargo.lock`.
 
 - Windows PowerShell 5.1 takes the quotation marks out of JSON that it gives to a program: `release.ps1` gives Tauri a file.
@@ -187,8 +195,10 @@ started, and nothing else.
 
 ## Building C64 programs
 
-The compiler runs in WSL (Ubuntu-24.04), from `~/.cache/viceboot/mos`. Keep `CARGO_TARGET_DIR` inside WSL. Always build with `--release`:
-the program doesn't compile at `opt-level = 0`.
+The compiler is the one the SDK pins (rust-mos-sync, since its ADR 0076), installed by the SDK's `toolchain::ensure` into
+`%LOCALAPPDATA%\viceboot\mos\<release>` (`VICEBOOT_CACHE` moves it). It needs `RUSTC_BOOTSTRAP=1`, and its linker is a `.bat`:
+`Toolchain::cargo()` sets both. Always build with `--release`: the program doesn't compile at `opt-level = 0`. Tests on this PC put
+the compiler and the tool host's cache into the scratchpad (`VICEBOOT_CACHE`, `CLOCKCYCLE_CACHE`): nothing gets installed.
 
 ## Status
 
@@ -213,3 +223,4 @@ the program doesn't compile at `opt-level = 0`.
 - M15 image editor v3: done, approved 2026-12-16. Open: IFLI in a program needs the SDK
 - M16 German everywhere: done, approved 2026-12-17. The gallery's READMEs and the manual's pictures came in M17
 - M17 German gallery and pictures: done, approved 2026-12-17
+- M18 building without WSL: done, approved 2026-12-18. Tested with `v1.100.1-mos.2`; the SDK committed its Windows support (ADR 0076) and then moved to `mos.4`, not pushed yet

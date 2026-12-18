@@ -2,6 +2,7 @@
 import type { editor } from "monaco-editor";
 import { api, type Abilities, type Bank, type Bound, type BreakKind, type Breakpoint, type Built, type CodeLine, type Notice, type RegisterName, type Registers, type Shown, type Step, type Stopped, type Target } from "./api";
 import { dialogs } from "./dialog.svelte";
+import { hostPath } from "./format";
 import { LineMap, moved, type Change } from "./lines";
 import { t } from "./strings";
 
@@ -15,9 +16,9 @@ export interface Window {
   status: (text: string) => void;
   /** Counts the changes of the status line: the same text can come twice. */
   statusChanges: () => number;
-  /** Full path on Linux -> the one in the project, or null. And back. */
+  /** Full path, as the tool host writes it -> the one in the project, or null. And back. */
   inProject: (file: string) => string | null;
-  onLinux: (path: string) => string;
+  onHost: (path: string) => string;
 }
 
 /** A value, and whether it was another one at the last stop. */
@@ -69,7 +70,7 @@ class Debug {
   async open(window: Window): Promise<void> {
     this.#window = window;
     const saved = (await api.debug.load().catch(() => null)) as { breakpoints?: Breakpoint[]; watches?: string[] } | null;
-    this.breakpoints = (saved?.breakpoints ?? []).map((b, i) => ({ ...b, id: i + 1, ...(b.kind === "line" && { file: window.onLinux(b.file) }) }));
+    this.breakpoints = (saved?.breakpoints ?? []).map((b, i) => ({ ...b, id: i + 1, ...(b.kind === "line" && { file: window.onHost(b.file) }) }));
     this.watches = saved?.watches ?? [];
   }
 
@@ -98,7 +99,7 @@ class Debug {
   // --- lines
 
   opened(model: editor.ITextModel): void {
-    if (!this.#lines.has(model.uri.path)) this.#lines.set(model.uri.path, new LineMap(model.getLineCount()));
+    if (!this.#lines.has(hostPath(model.uri))) this.#lines.set(hostPath(model.uri), new LineMap(model.getLineCount()));
   }
 
   typed(file: string, changes: readonly Change[]): void {
@@ -118,7 +119,7 @@ class Debug {
 
   /** These are the texts that are built now. */
   building(models: editor.ITextModel[]): void {
-    this.#lines = new Map(models.map((m) => [m.uri.path, new LineMap(m.getLineCount())]));
+    this.#lines = new Map(models.map((m) => [hostPath(m.uri), new LineMap(m.getLineCount())]));
   }
 
   #toBuilt = (file: string, line: number): number => this.#lines.get(file)?.toBuilt(line) ?? line;

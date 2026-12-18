@@ -38,38 +38,45 @@ fn config_for(project: &Project, sdk: &Path) -> R<PathBuf> {
 /// into our cache. Only llvm-mos comes from the C64's toolchain, for the build scripts' assembler. Gives the
 /// page of the crate `c64`.
 pub fn doc(t: &Toolchain, sdk: &Path) -> R<PathBuf> {
-    let home = std::env::var_os("HOME").ok_or_else(|| cc_lang::t!("the environment variable HOME isn't set"))?;
-    let rustup = Path::new(&home).join(".cargo/bin");
+    let rustup = rustup()?;
     let channel = std::fs::read_to_string(sdk.join("../rust-toolchain.toml")).ok().and_then(|t| channel_of(&t));
     let target = crate::cache::folder()?.join("reference");
     std::fs::create_dir_all(&target).map_err(|e| cc_lang::t!("cannot make the folder {}: {e}", target.display()))?;
-    let mut path = rustup.clone().into_os_string();
-    path.push(":");
-    path.push(std::env::var_os("PATH").unwrap_or_default());
-    path.push(":");
-    path.push(t.sdk.join("bin"));
-    let cargo = rustup.join("cargo");
+    let outer = std::env::var_os("PATH").unwrap_or_default();
+    let dirs = std::iter::once(rustup.clone()).chain(std::env::split_paths(&outer)).chain(std::iter::once(t.sdk.join("bin")));
+    let path = std::env::join_paths(dirs).map_err(|e| e.to_string())?;
+    let cargo = rustup.join(crate::os::exe("cargo"));
     let mut c = Command::new(if cargo.exists() { cargo } else { "cargo".into() });
     if let Some(ch) = &channel {
         c.arg(format!("+{ch}"));
     }
     c.current_dir(&target).env("PATH", path).env("CARGO_TARGET_DIR", &target).env_remove("RUSTUP_TOOLCHAIN");
-    c.args(["doc", "--no-deps", "--locked", "--target", "x86_64-unknown-linux-gnu", "--workspace", "--exclude", "c64-tests", "--exclude", "c64-test"]);
+    c.args(["doc", "--no-deps", "--locked", "--target", crate::os::PC, "--workspace", "--exclude", "c64-tests", "--exclude", "c64-test"]);
     c.arg("--manifest-path").arg(sdk.join("Cargo.toml"));
     // Its words go to standard error, which the IDE shows; standard output is for our messages.
     let done = c.stdout(Stdio::null()).status();
     let pc = channel.as_deref().unwrap_or("stable");
     match done {
-        Err(e) => return Err(cc_lang::t!("the SDK's reference needs Rust for Linux in WSL as well (rustup, with the toolchain {pc}): {e}")),
+        Err(e) => return Err(cc_lang::t!("the SDK's reference needs Rust for the PC as well (rustup, with the toolchain {pc}): {e}")),
         Ok(s) if !s.success() => {
             return Err(cc_lang::t!(
-                "cargo doc failed: the Output window says why. It needs Rust for Linux in WSL (rustup) with the toolchain {pc}: rustup toolchain install {pc}"
+                "cargo doc failed: the Output window says why. It needs Rust for the PC (rustup) with the toolchain {pc}: rustup toolchain install {pc}"
             ));
         }
         Ok(_) => {}
     }
-    let page = target.join("x86_64-unknown-linux-gnu/doc/c64/index.html");
+    let page = target.join(crate::os::PC).join("doc/c64/index.html");
     if page.is_file() { Ok(page) } else { Err(cc_lang::t!("cargo doc wrote no page for the crate c64: {} is missing", page.display())) }
+}
+
+/// rustup's programs: `$CARGO_HOME/bin`, else `.cargo/bin` in the home folder.
+fn rustup() -> R<PathBuf> {
+    if let Some(home) = std::env::var_os("CARGO_HOME") {
+        return Ok(Path::new(&home).join("bin"));
+    }
+    let name = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    let home = std::env::var_os(name).ok_or_else(|| cc_lang::t!("the environment variable {name} isn't set"))?;
+    Ok(Path::new(&home).join(".cargo").join("bin"))
 }
 
 /// `channel = "nightly-2026-11-29"` of a `rust-toolchain.toml`.
@@ -86,8 +93,17 @@ pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool, small: bool) -> R<
     let config = config_for(&project, sdk)?;
     let mut c = t.cargo();
     c.current_dir(&project.dir).args(["build", "--release", "-p", &project.name, "--bins", "--message-format", "json", "--config"]).arg(&config);
+    if !env!("CC_COMPILER_RELEASE").is_empty() {
+        // As `cargo-c64` since its ADR 0076: the file would win over the variable that `t.cargo()` sets. The same
+        // words, or cargo builds everything again in the second run.
+        c.arg("--config").arg(format!("target.mos-unknown-none.linker={:?}", t.linker().display().to_string()));
+    }
     if small {
-        // What cargo-c64 does for --small: errors become a call of `abort`, and repeated code subroutines.
+        // What cargo-c64 does for --small, in the same words, or its second run builds everything again: errors become
+        // a call of `abort`, and repeated code subroutines. Rust 1.100 has a panic strategy for it, and inlines less.
+        #[cfg(sdk_smallest)]
+        cargo_c64::shrink::smallest(&mut c);
+        #[cfg(not(sdk_smallest))]
         c.env("CARGO_UNSTABLE_BUILD_STD_FEATURES", "optimize_for_size,panic_immediate_abort");
         let me = std::env::current_exe().map_err(|e| cc_lang::t!("where is the tool host? {e}"))?;
         cargo_c64::shrink::use_for(&mut c, &me);

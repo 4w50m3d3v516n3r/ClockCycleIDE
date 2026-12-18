@@ -6,11 +6,11 @@ speaks JSON-RPC on its standard input and output and uses the same crates as the
 
 ## Where it is
 
-The installer puts it beside the IDE: `%LOCALAPPDATA%\ClockCycleIDE\cc-mcp.exe`, with the courses and the tool host (the Linux
-half of every build) in the same folder. **Tools > Connect Claude** in the IDE shows the path and copies the command for Claude
+The installer puts it beside the IDE: `%LOCALAPPDATA%\ClockCycleIDE\cc-mcp.exe`, with the courses and the tool host (`cc-toolhost.exe`,
+which runs the compiler) in the same folder. **Tools > Connect Claude** in the IDE shows the path and copies the command for Claude
 Code or the lines for Claude Desktop.
 
-It needs what the IDE needs (WSL with the compiler, the SDK, VICE 3.10) and takes them from the IDE's settings in
+It needs what the IDE needs (the compiler, the SDK, VICE 3.10) and takes them from the IDE's settings in
 `%APPDATA%\com.clockcycle.ide\settings.json`: set the IDE up first (**Tools > Setup**).
 
 To build it from the repository:

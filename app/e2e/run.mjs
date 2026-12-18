@@ -46,10 +46,11 @@ const port = await new Promise((done) => {
 });
 
 /** The variables that a program gets from Windows when a person starts it. Those of the shell that
- *  runs this test once hid that VICE 3.10 wasn't found. */
+ *  runs this test once hid that VICE 3.10 wasn't found. And where the compiler (`VICEBOOT_CACHE`) and the tool
+ *  host's cache (`CLOCKCYCLE_CACHE`) are, if the test was told. */
 function variables() {
   if (process.platform !== "win32") return process.env;
-  const session = /^(appdata|localappdata|userprofile|username|userdomain|homedrive|homepath|computername|systemroot|systemdrive|programdata|programfiles.*|commonprogram.*|public|allusersprofile)$/i;
+  const session = /^(appdata|localappdata|userprofile|username|userdomain|homedrive|homepath|computername|systemroot|systemdrive|programdata|programfiles.*|commonprogram.*|public|allusersprofile|viceboot_cache|clockcycle_cache)$/i;
   const script = `$v = @{}; foreach ($s in 'Machine', 'User') { $e = [Environment]::GetEnvironmentVariables($s); foreach ($k in $e.Keys) { if ($k -eq 'Path' -and $v.Path) { $v.Path += ';' + $e[$k] } else { $v[[string]$k] = [string]$e[$k] } } }; $v | ConvertTo-Json -Compress`;
   const own = JSON.parse(execFileSync("powershell.exe", ["-NoProfile", "-Command", script], { encoding: "utf8" }));
   return { ...own, ...Object.fromEntries(Object.entries(process.env).filter(([k]) => session.test(k))) };

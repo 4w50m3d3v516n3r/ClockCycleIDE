@@ -23,7 +23,13 @@
   background: var(--ground);
 }
 * { box-sizing: border-box; }
-html, body, #app { height: 100%; margin: 0; overflow: hidden; }
+/* Nothing may scroll the whole window, also no script (a click into a long menu moved it up). `hidden` can be scrolled by a
+   script, and `clip` on `html` counts as `hidden` for the viewport: so `body` clips, and as the box of whatever is placed
+   `absolute` without a parent of its own, nothing reaches beyond it. */
+html, body, #app { height: 100%; margin: 0; }
+html { overflow: hidden; }
+body, #app { overflow: clip; }
+body { position: relative; }
 button, input, select { font: inherit; color: inherit; }
 button {
   background: var(--raised);

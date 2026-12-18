@@ -143,7 +143,9 @@
   .sprites { display: grid; grid-template-columns: repeat(4, auto); gap: 8px 12px; }
   figure { margin: 0; display: flex; flex-direction: column; gap: 2px; }
   .sprite { background: repeating-conic-gradient(#2a2f36 0 25%, #22262c 0 50%) 0 0 / 8px 8px; }
-  .off { opacity: 0.45; }
+  /* Faded: only the picture. A text that fades becomes hard to read (WCAG contrast). */
+  .off .sprite { opacity: 0.45; }
+  .off figcaption { color: var(--quiet); }
   figcaption { font-family: var(--mono); font-size: 11px; }
   .characters { width: 256px; height: 256px; }
 </style>

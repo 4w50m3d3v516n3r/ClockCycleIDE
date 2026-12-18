@@ -47,12 +47,17 @@ fn place(m: &Value, root: &Path) -> Option<Place> {
     }
     let n = |k: &str| s[k].as_u64().and_then(|v| u32::try_from(v).ok());
     Some(Place {
-        file: root.join(s["file_name"].as_str()?).display().to_string(),
+        file: slashes(&root.join(s["file_name"].as_str()?).display().to_string()),
         line: n("line_start")?,
         column: n("column_start")?,
         end_line: n("line_end")?,
         end_column: n("column_end")?,
     })
+}
+
+/// As the IDE writes paths: with `/` also on Windows, where the compiler writes `src\\main.rs`.
+pub fn slashes(p: &str) -> String {
+    if cfg!(windows) { p.replace('\\', "/") } else { p.to_string() }
 }
 
 pub fn base64(data: &[u8]) -> String {

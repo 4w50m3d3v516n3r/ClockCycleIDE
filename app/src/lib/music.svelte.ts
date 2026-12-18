@@ -199,7 +199,8 @@ class Sound {
   /** The song that plays or was played last: a tracker, an instrument of the library, or a SID file by its path. */
   owner = $state.raw<MusicDesigner | string | null>(null);
   error = $state<string | null>(null);
-  #timer: ReturnType<typeof setInterval> | undefined;
+  /** Asking: one question at a time. */
+  #asking = false;
   #until = 0;
 
   get playing(): boolean {
@@ -209,10 +210,13 @@ class Sound {
   /** Asks the backend what is heard, for a while or as long as something plays. */
   watch(ms = 3000): void {
     this.#until = Math.max(this.#until, Date.now() + ms);
-    if (this.#timer) return;
-    this.#timer = setInterval(() => void this.#poll(), 40);
+    if (this.#asking) return;
+    this.#asking = true;
+    void this.#poll();
   }
 
+  /** The next question 40 ms after the answer to the last one, not every 40 ms: on a busy PC the window would
+   *  get answers faster than it shows them, and stop drawing. */
   async #poll(): Promise<void> {
     try {
       this.status = await api.music.status();
@@ -220,9 +224,10 @@ class Sound {
       this.status = null;
     }
     if (!this.playing && !this.status?.effect && Date.now() > this.#until) {
-      clearInterval(this.#timer);
-      this.#timer = undefined;
+      this.#asking = false;
+      return;
     }
+    setTimeout(() => void this.#poll(), 40);
   }
 
   async run(what: Promise<unknown>): Promise<boolean> {

@@ -19,22 +19,28 @@
   }
   let { items, label, first = false, at, onclose, onback }: Props = $props();
   let box: HTMLElement;
+  let list: HTMLElement;
   let sub = $state<{ index: number; first: boolean } | null>(null);
+  /** Where the open submenu begins, below the top of this menu: beside its entry, also when the entries scroll. */
+  let top = $state(0);
 
-  const entries = () => [...box.querySelectorAll<HTMLButtonElement>(":scope > .entry > button:not(:disabled)")];
+  const entries = () => [...list.querySelectorAll<HTMLButtonElement>(":scope > .entry > button:not(:disabled)")];
+  const entry = (i: number) => list.querySelector<HTMLElement>(`:scope > .entry > [data-index="${i}"]`);
+  /** Where a submenu of this entry begins: beside it, below the top of this menu. */
+  const besides = (i: number) => (entry(i)?.getBoundingClientRect().top ?? 0) - box.getBoundingClientRect().top - 4;
 
   onMount(() => {
-    (first ? entries()[0] : box)?.focus();
-    // Never outside of the window.
+    // Never outside of the window; first, or the focus would scroll to it.
     const r = box.getBoundingClientRect();
     if (r.right > innerWidth) box.style.translate = `${innerWidth - r.right - 4}px 0`;
     if (r.bottom > innerHeight) box.style.translate = `${r.right > innerWidth ? innerWidth - r.right - 4 : 0}px ${Math.max(-r.top, innerHeight - r.bottom - 4)}px`;
+    (first ? entries()[0] : box)?.focus();
   });
 
   function choose(i: number, first: boolean) {
     const item = items[i]!;
     if (item === "-") return;
-    if (isSubmenu(item)) sub = { index: i, first };
+    if (isSubmenu(item)) [sub, top] = [{ index: i, first }, besides(i)];
     else if (item.enabled?.() ?? true) onclose(item);
   }
 
@@ -66,16 +72,21 @@
   function over(e: MouseEvent, i: number) {
     (e.currentTarget as HTMLElement).querySelector("button")?.focus({ preventScroll: true });
     const item = items[i]!;
-    if (sub?.index !== i) sub = item !== "-" && isSubmenu(item) ? { index: i, first: false } : null;
+    if (sub?.index === i) return;
+    sub = item !== "-" && isSubmenu(item) ? { index: i, first: false } : null;
+    top = besides(i);
   }
 
   function back(i: number) {
     sub = null;
-    box.querySelector<HTMLElement>(`:scope > .entry > [data-index="${i}"]`)?.focus();
+    entry(i)?.focus();
   }
 </script>
 
+<!-- The entries scroll when the menu is taller than the window; its submenu stands beside them, or they would cut it off. -->
 <div bind:this={box} class="menu" role="menu" aria-label={label} tabindex="-1" style={at && `position: fixed; left: ${at.x}px; top: ${at.y}px`} onkeydown={key}>
+  <!-- Scrolling must not close the submenu: it may have the focus, which would be lost with it. -->
+  <div bind:this={list} class="list" onscroll={() => sub && (top = besides(sub.index))}>
   {#each items as item, i (i)}
     {#if item === "-"}
       <hr />
@@ -99,22 +110,28 @@
           <span class="label">{a}{#if letter}<u>{letter}</u>{/if}{b}</span>
           <span class="keys">{command ? (command.keys?.[0] ? keyText(command.keys[0]) : "") : "▸"}</span>
         </button>
-        {#if sub?.index === i && isSubmenu(item)}
-          {#key sub}<div class="sub"><Self items={item.items()} label={item.label.replace("&", "")} first={sub.first} {onclose} onback={() => back(i)} /></div>{/key}
-        {/if}
       </div>
     {/if}
   {/each}
+  </div>
+  {#if sub}
+    {@const i = sub.index}
+    {@const item = items[i]}
+    {#if item && item !== "-" && isSubmenu(item)}
+      {#key sub}<div class="sub" style="top: {top}px"><Self items={item.items()} label={item.label.replace("&", "")} first={sub.first} {onclose} onback={() => back(i)} /></div>{/key}
+    {/if}
+  {/if}
 </div>
 
 <style>
-  .menu { z-index: 100; width: max-content; background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 3px; box-shadow: 0 6px 20px #0008; outline: none; }
+  .menu { position: relative; z-index: 100; width: max-content; background: var(--raised); border: 1px solid var(--line); border-radius: 4px; padding: 3px; box-shadow: 0 6px 20px #0008; outline: none; }
+  .list { max-height: calc(100vh - 16px); overflow-y: auto; }
   .entry { position: relative; }
   button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 10px 3px 4px; border-radius: 3px; text-align: left; white-space: nowrap; }
   button:focus { background: var(--hover); outline: none; }
   .mark { width: 22px; display: grid; place-items: center; flex: none; }
   .keys { margin-left: auto; padding-left: 28px; color: var(--quiet); }
-  .sub { position: absolute; left: 100%; top: -4px; z-index: 101; }
+  .sub { position: absolute; left: 100%; z-index: 101; }
   hr { border: 0; border-top: 1px solid var(--line); margin: 3px 4px 3px 34px; }
   u { text-underline-offset: 2px; }
 </style>

@@ -2,6 +2,7 @@
 import type { editor, languages, IRange, CancellationToken } from "monaco-editor";
 import { api } from "./api";
 import * as c from "./convert";
+import { hostPath } from "./format";
 import { monaco } from "./monaco";
 import { fromServer, type Change, type Problem } from "./problems";
 import { t } from "./strings";
@@ -17,7 +18,7 @@ type State = "off" | "starting" | "busy" | "ready" | "problem";
 interface Pending { resolve: (v: any) => void; reject: (e: Error) => void }
 
 /** The same file can be written in several ways (%3A or :). */
-export const pathOf = (uri: string): string => monaco.Uri.parse(uri).path;
+export const pathOf = (uri: string): string => hostPath(monaco.Uri.parse(uri));
 
 const LABEL: Record<State, string> = { off: t.rustOff, starting: t.rustStarting, busy: t.rustBusy, ready: t.rustReady, problem: t.rustProblem };
 const RUST = "rust";
@@ -26,7 +27,7 @@ const OWNER = "rust-analyzer";
 class Language {
   state = $state<State>("off");
   message = $state("");
-  /** By Linux's path. */
+  /** By the tool host's path. */
   problems = $state.raw<Record<string, Problem[]>>({});
   label = $derived(LABEL[this.state]);
 
@@ -56,6 +57,8 @@ class Language {
       this.#config = {
         cargo: { target: "mos-unknown-none", extraArgs: ["--config", cargoConfig, "--release"] },
         check: { allTargets: false },
+        // rust-mos-sync has no proc-macro server, and the SDK no proc macros: built-in derives need none.
+        procMacro: { enable: false },
         checkOnSave: true,
         files: { watcher: "client" },
       };
@@ -260,7 +263,7 @@ class Language {
 
   #diagnostics(uri: string, all: c.LspDiagnostic[]): void {
     const path = pathOf(uri);
-    const model = monaco.editor.getModels().find((m) => m.uri.path === path);
+    const model = monaco.editor.getModels().find((m) => hostPath(m.uri) === path);
     const S = monaco.MarkerSeverity;
     const severity = [S.Error, S.Error, S.Warning, S.Info, S.Hint];
     if (model) {

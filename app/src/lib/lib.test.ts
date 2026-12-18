@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Diagnostic, Entry } from "./api";
 import { completionKind, editsOf, fromLspRange, toLocations, toLspRange, toMarkdown } from "./convert";
-import { aboutPart, baseName, folderOf, hex, isProjectName, join, thousands } from "./format";
+import { aboutPart, baseName, folderOf, hex, hostPath, isAbsolute, isProjectName, join, thousands } from "./format";
 import { LineMap, moved, type Change } from "./lines";
 import { keyText, parts, plain, Shortcuts, strokeOf, type Command } from "./menu";
 import { fromBuild, fromServer, merge, treeChanges } from "./problems";
@@ -19,6 +19,11 @@ describe("format", () => {
   it("takes paths apart", () => {
     expect([baseName("C:\\a\\b c"), baseName("/a/b/"), folderOf("src/x/a.rs"), folderOf("a.rs")]).toEqual(["b c", "b", "src/x", ""]);
     expect([join("", "a"), join("src", "a")]).toEqual(["a", "src/a"]);
+  });
+  it("writes paths as the tool host does", () => {
+    // Monaco's URI of E:/src/game/src/main.rs, and of a file on Linux.
+    expect([hostPath({ path: "/e:/src/game/src/main.rs" }), hostPath({ path: "/home/x/main.rs" })]).toEqual(["E:/src/game/src/main.rs", "/home/x/main.rs"]);
+    expect(["E:/src", "e:\\x", "/home", "src/main.rs", "E:", ""].map(isAbsolute)).toEqual([true, true, true, false, false, false]);
   });
   it("explains parts", () => {
     expect(aboutPart("my_game", "my-game")).toContain("your code");

@@ -3,6 +3,7 @@
   import { editorMenu, marginMenu } from "../lib/commands";
   import { countCycles, selected, styleFor, sum, type LineCycles } from "../lib/cycles.svelte";
   import { debug } from "../lib/debug.svelte";
+  import { hostPath } from "../lib/format";
   import { ide, type Doc } from "../lib/ide.svelte";
   import type { Command } from "../lib/menu";
   import { monaco } from "../lib/monaco";
@@ -44,7 +45,7 @@
     const click = editor.onMouseDown((e) => {
       const line = e.target.position?.lineNumber;
       if (e.target.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN || !line || !e.event.leftButton || !shown) return;
-      void debug.toggle({ kind: "line", file: shown.model.uri.path, line });
+      void debug.toggle({ kind: "line", file: hostPath(shown.model.uri), line });
     });
     ide.editor = editor;
     // Jumps to other files, also from lists of references.
@@ -127,7 +128,7 @@
   $effect(() => {
     const doc = ide.active;
     if (!doc) return;
-    const file = doc.model.uri.path;
+    const file = hostPath(doc.model.uri);
     const line = (n: number) => ({ startLineNumber: n, startColumn: 1, endLineNumber: n, endColumn: 1 });
     const now = debug.marked(file);
     const arrow = now && (now.caller ? "debug-caller" : "debug-line");

@@ -14,7 +14,6 @@ use cc_debug::Pieces;
 use cc_project::{files, write_safely};
 use cc_proto::Built;
 use cc_vice::monitor::bank;
-use tauri::AppHandle;
 
 use crate::commands::{R, S, host, project, text};
 
@@ -281,8 +280,8 @@ pub fn picture_export(s: S, contents: String, format: cc_formats::bitmap::Format
 
 /// Where everything is in the C64's memory.
 #[tauri::command(async)]
-pub fn memory_plan(app: AppHandle, s: S, built: Built) -> R<cc_plan::Plan> {
-    let elf = host(&app, &s)?.to_local(&built.elf);
+pub fn memory_plan(s: S, built: Built) -> R<cc_plan::Plan> {
+    let elf = host(&s)?.to_local(&built.elf);
     let program = cc_dwarf::Program::load(&std::fs::read(elf).map_err(text)?, "").map_err(text)?;
     Ok(cc_plan::plan(&built.memory, cc_plan::Uses::of(&program)))
 }

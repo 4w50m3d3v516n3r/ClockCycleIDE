@@ -10,13 +10,13 @@ Approved on 2026-12-14. The SDK is used unchanged (spec, rule 9). Evidence for t
 | Shell | Tauri 2 with TypeScript | the spec's default, and I found no reason to change it |
 | Window | menu bar, toolbars and tool windows as in Visual Studio; no command palette | the user's rule. One list of commands (`app/src/lib/commands.ts`) feeds menus, toolbars and shortcuts |
 | Code editor | Monaco | inlay hints, peek and a **diff view** are built in. We need the diff view to review Claude's edits |
-| Compiler | behind a *toolchain host* interface: WSL2 now, native later | the compiler is Linux-only today |
+| Compiler | behind a *toolchain host*: `cc-toolhost.exe` beside the IDE, built against the SDK's `cargo-c64`, with the compiler the SDK pins (rust-mos-sync 1.100) | it was WSL2 until M18, while the compiler was Linux-only; the SDK made the same step (its ADR 0076) |
 | Emulator | VICE 3.10 or newer, as its own process | CPU history is new in 3.10; its GPL code stays separate |
 | SID sound | `resid-rs` first, `libresidfp` as the alternative | pure Rust, 6581 and 8580, simple build |
-| 6502 assembly | own two-pass assembler in `cc-6502` for the music player, not the SDK's `llvm-mc` in WSL | the IDE joins the player and a song's tables in 5 ms, also in the window's engine, without WSL. Only the player's simple syntax is needed (decided in M6) |
+| 6502 assembly | own two-pass assembler in `cc-6502` for the music player, not the SDK's `llvm-mc` | the IDE joins the player and a song's tables in 5 ms, also in the window's engine, without the tool host. Only the player's simple syntax is needed (decided in M6) |
 | Licence | **IDE: GPL-3.0-or-later.** C64-side player: MIT or Apache-2.0 | both SID engines are GPL, see §9 |
 | Build tool | use `cargo-c64` as a library, don't replace it | one way to build, the same as on the command line |
-| Help | in the browser, as Visual Studio's: the manual and the hardware reference rendered from Markdown (`pulldown-cmark`); the SDK's reference from the PC's rustdoc in WSL | rust-mos has no rustdoc; the SDK builds its own docs the same way (decided in M10) |
+| Help | in the browser, as Visual Studio's: the manual and the hardware reference rendered from Markdown (`pulldown-cmark`); the SDK's reference from the PC's rustdoc (rustup) | rust-mos has no rustdoc; the SDK builds its own docs the same way (decided in M10) |
 | Examples | complete projects in `examples/`, built into the IDE by `cc-examples`; tested in stock VICE with `-limitcycles` and `-exitscreenshot` | the same picture on every run, no monitor needed (decided in M10) |
 | Lessons | Markdown with TOML front matter in `courses/`, one `## ` heading per step; an exercise is a project with a `check.toml`. Checked in a VICE that nobody sees, stopped at line 0 of each frame through the binary monitor | the same text is the lesson, the diff Claude proposes and what a person reviews; frames counted from the program's start make a check the same on every run (decided in M11) |
 | Languages | English and German. The window's texts are one object (`strings.ts`), the German one has its type (`strings.de.ts`), chosen before the window's modules load. A lesson's translation is a file beside it (`NN-id.de.md`), held to the same steps, code and answers by `cc-learn`; it falls back to English if it doesn't fit. The Rust side writes `cc_lang::t!("English {x}")` and finds the German in the crate's `de.toml` while it compiles; the backend, the WebAssembly engine and the tool host (`--lang de`) are told the language. The manual and the hardware book have a `README.de.md` beside them, with the same headings and pictures. MCP and DAP, and the code the IDE writes into projects, stay English | a missing text is a compile error, a lesson can't drift from its translation (decided in M12); a missing German message too (M16) |
@@ -34,10 +34,10 @@ flowchart LR
     DAP["cc-dap<br/>for other editors"]
     MCP["cc-mcp<br/>for Claude"]
   end
-  subgraph WSL2
+  subgraph Tools["%LOCALAPPDATA%"]
     HOST["cc-toolhost<br/>wraps cargo-c64"]
     RA["rust-analyzer"]
-    MOS["rust-mos + llvm-mos"]
+    MOS["rust-mos-sync + llvm-mos"]
   end
   UI <-->|"Tauri IPC"| APP
   APP <-->|"JSON lines over stdio"| HOST
@@ -50,19 +50,23 @@ flowchart LR
 
 - **Webview:** display and input only. It never touches files or processes.
 - **Backend:** owns all state. Long work runs as *jobs* with progress and cancel.
-- **`cc-toolhost`:** a small Linux program started through `wsl.exe`. It calls the `cargo-c64` library and reports diagnostics,
-  sizes and the ELF path as JSON. On Linux it runs directly. If a Windows compiler becomes usable, it runs there natively
-  and nothing else changes.
-- **A job is cancelled** by closing the tool host's standard input. The same happens by itself when the IDE ends or crashes, so
-  nothing keeps running in Linux.
-- **Two target folders** per project, both in Linux (`~/.cache/clockcycle/target`): `build`, and `editor` for rust-analyzer. With one,
+- **`cc-toolhost`:** a small program beside the IDE (an installer's sidecar, as `cc-mcp`). It calls the `cargo-c64` library
+  and reports diagnostics, sizes and the ELF path as JSON. It installs the compiler the SDK pins with the SDK's own
+  `toolchain::ensure` (`%LOCALAPPDATA%\viceboot\mos\<release>`; `build.rs` reads the release's name from the SDK's source), and
+  rust-analyzer, which rust-mos-sync lacks, from a pinned release with its SHA-256. Until M18 it was a Linux program in WSL; it still
+  builds for Linux.
+- **A job is cancelled** by closing the tool host's standard input. Everything it started is in a job object that Windows ends with
+  it (on Linux: its process group), also when the IDE ends or crashes, so nothing keeps running.
+- **The assembler writes line numbers** only with `-g`, which the SDK doesn't give it: the tool host puts a `mos-c64-clang.bat` of
+  its own first in `PATH`, which calls the tool host (`cc-toolhost assemble`), which adds `-g` for `.s` files.
+- **Two target folders** per project, in `%LOCALAPPDATA%\clockcycle\target`: `build`, and `editor` for rust-analyzer. With one,
   they would wait for each other.
-- **Paths in the editor are Linux's** (`file:///mnt/c/…`). rust-analyzer, the compiler and DWARF all speak of files that way; only
-  reading and writing translates them.
+- **Paths are written with `/`** also on Windows (`E:/src/game/src/main.rs`), in the folder without links: the window puts paths
+  together with `/`, and Windows takes them. The compiler writes `\`; the tool host's messages and `cc-dwarf` turn it into `/`.
+  Monaco makes `/e:/src/…` of such a path in a URI; `hostPath` in `format.ts` turns it back.
 - **VICE** runs on Windows, in its own window. The IDE binds the monitor to 127.0.0.1 on a free port, because the protocol has no password.
 
-**Files.** Projects live on the Windows drive, build output in WSL. An edit-and-build cycle took 0.9 s that way, as fast as inside WSL.
-Paths in diagnostics and DWARF arrive as `/mnt/c/…` and are translated in one place (`cc-toolhost`'s client).
+**Files.** Projects live where the person puts them, build output in `%LOCALAPPDATA%\clockcycle`.
 
 ## 3. Crates
 

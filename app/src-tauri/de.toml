@@ -2,7 +2,6 @@
 "there is no photo to convert" = "es gibt kein Foto zum Umwandeln"
 "PETSCII needs the C64's characters, and VICE has them: see Tools > Setup" = "PETSCII braucht die Zeichen des C64, und VICE hat sie: siehe Extras > Einrichtung"
 "the conversion was stopped" = "das Umwandeln wurde abgebrochen"
-"there is no Linux in WSL yet, which the compiler for the C64 needs" = "in WSL gibt es noch kein Linux, das der Compiler für den C64 braucht"
 "{} is missing: install the IDE again" = "{} fehlt: Installiere die IDE neu"
 "cc-mcp is missing: install the IDE again (while developing: cargo build --release -p cc-mcp)" = "cc-mcp fehlt: Installiere die IDE neu (beim Entwickeln: cargo build --release -p cc-mcp)"
 "the IDE doesn't know yet where the SDK is" = "die IDE weiß noch nicht, wo das SDK ist"

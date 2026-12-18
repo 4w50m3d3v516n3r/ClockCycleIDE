@@ -11,7 +11,7 @@ Musik, die Beispiele, die Lektionen und was Claude mit der IDE tun kann.
 Kurse und `cc-mcp.exe`, der Server für [Claude](#claude). Windows 11 hat das WebView2, das das Fenster braucht; unter Windows 10 lädt
 der Installer es herunter, wenn es fehlt. **Einstellungen > Apps** entfernt die IDE wieder; deine Projekte und Einstellungen bleiben.
 
-Was die IDE außerdem braucht, steht unter [Einrichtung](#einrichtung): Linux in WSL, den Compiler, das SDK und VICE.
+Was die IDE außerdem braucht, steht unter [Einrichtung](#einrichtung): den Compiler, das SDK und VICE. Sie braucht kein WSL und kein Linux.
 
 ## Einrichtung
 
@@ -19,8 +19,7 @@ Beim ersten Start zeigt die IDE, was sie braucht und was fehlt. Du findest diese
 
 | | Wofür | Wenn es fehlt |
 |---|---|---|
-| **Linux** | Der Compiler für den C64 ist ein Linux-Programm. WSL führt es unter Windows aus. | Öffne PowerShell als Administrator, gib `wsl --install -d Ubuntu-24.04` ein und starte den PC neu. Es muss Ubuntu 24.04 oder neuer sein. |
-| **Compiler** | Macht aus Rust ein Programm für den C64. | Klick auf **Herunterladen und installieren**. Er braucht etwa 1,2 GB auf der Festplatte. Du kannst abbrechen und später weitermachen. |
+| **Compiler** | Macht aus Rust ein Programm für den C64: der Compiler des SDK (rust-mos-sync, mit llvm-mos) und rust-analyzer für den Editor. | Klick auf **Herunterladen und installieren**. Er lädt etwa 750 MB herunter, prüft jede Datei und braucht etwa 3,5 GB auf der Festplatte, in `%LOCALAPPDATA%\viceboot` (wohin ihn auch das eigene `cargo c64` des SDK legt) und `%LOCALAPPDATA%\clockcycle`. Du kannst abbrechen und später weitermachen. |
 | **C64-SDK** | Die Bibliothek für Bildschirm, Sprites, Klang und Diskette. | Klick auf **Auswählen…** und nimm den Ordner des SDK. Die IDE liest ihn nur. |
 | **VICE** | Der Emulator, der deine Programme ausführt. | Hol dir Version 3.10 oder neuer von vice-emu.sourceforge.io, pack sie irgendwo aus, klick auf **Auswählen…** und nimm ihren Ordner. Ein älteres VICE kann daneben bleiben. |
 
@@ -947,9 +946,9 @@ Wie in Visual Studio öffnet sich die Hilfe im Browser, in der Sprache der IDE.
 - **Hilfe > Kurse**: die [Lektionen](#lektionen), rechts.
 - **Hilfe > SDK-Referenz**: jede Funktion des SDK, mit ihrer Erklärung und einem Beispiel, wie rustdoc sie aus dem SDK macht, das du
   gewählt hast. Sie ist auf Englisch. Beim ersten Mal wird sie erstellt, was einige Sekunden dauert; Ausgabe zeigt, was geschieht. Der
-  Compiler für den C64 hat kein rustdoc, also braucht das außerdem Rust für Linux in WSL, mit der Version, die das SDK in seiner
-  `rust-toolchain.toml` nennt: Installier in Ubuntu `rustup` (rustup.rs) und dann `rustup toolchain install` mit dieser Version. Die
-  IDE liest das SDK nur; was sie erstellt, bleibt in WSL, in `~/.cache/clockcycle/reference`.
+  Compiler für den C64 hat kein rustdoc, also braucht das außerdem Rust für den PC, mit der Version, die das SDK in seiner
+  `rust-toolchain.toml` nennt: Installier `rustup` (rustup.rs) und dann `rustup toolchain install` mit dieser Version. Die IDE liest
+  das SDK nur; was sie erstellt, kommt nach `%LOCALAPPDATA%\clockcycle\reference`.
 
 ## Menüs, Symbolleiste und Fenster
 
@@ -1008,7 +1007,7 @@ der Musik](#tasten-im-tracker). Es sind die von Visual Studio. Strg+K, Strg+D he
 | F12, Umschalt+F12 | Dorthin gehen, wo ein Name herkommt, zeigen, wo er benutzt wird |
 | Strg+R, Strg+R | Umbenennen, in allen Dateien |
 | Strg+. | Vorschläge für einen Fehler (Glühbirne) |
-| Strg+K, Strg+D | Die Datei formatieren |
+| Strg+K, Strg+D | Die Datei formatieren (mit rustfmt, das mit Rust von rustup.rs kommt; der Compiler für den C64 hat keins) |
 | Strg+K, Strg+C und Strg+K, Strg+U | Die gewählten Zeilen zu Kommentaren machen, und das zurücknehmen |
 | F7, Umschalt+F7 | Sprites, Karten, Bilder, Musik: den Text zeigen, den Editor zeigen |
 | F8, Umschalt+F8 | Nächster Fehler, vorheriger Fehler |

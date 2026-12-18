@@ -1,9 +1,19 @@
-# Builds the IDE's Linux side in WSL and puts it where the app looks for it.
-# Needs a Rust for Linux in WSL (https://rustup.rs) and the SDK in ..\c64power.
-param([string]$Distro = "Ubuntu-24.04", [switch]$Test)
+# Builds the IDE's tool host and puts it where the IDE looks for it while it is being developed
+# (app\src-tauri\resources). Needs rustup, which takes the toolchain from toolhost\rust-toolchain.toml,
+# and the SDK in ..\c64power, which is only read.
+param([switch]$Test)
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot
-$linux = (wsl.exe -d $Distro -e wslpath -a ($root -replace '\\', '/')).Trim()
-$do = if ($Test) { "cargo fmt --check && cargo test && cargo clippy --all-targets -- -D warnings" } else { "cargo build --release && mkdir -p ../app/src-tauri/resources && cp `$CARGO_TARGET_DIR/release/cc-toolhost ../app/src-tauri/resources/" }
-wsl.exe -d $Distro --cd "$linux/toolhost" -e bash -lc "export CARGO_TARGET_DIR=~/.cache/clockcycle/toolhost; $do"
-exit $LASTEXITCODE
+Push-Location "$root\toolhost"
+try {
+    if ($Test) {
+        cargo fmt --check; if ($LASTEXITCODE -ne 0) { exit 1 }
+        cargo test; if ($LASTEXITCODE -ne 0) { exit 1 }
+        cargo clippy --all-targets -- -D warnings; if ($LASTEXITCODE -ne 0) { exit 1 }
+    } else {
+        cargo build --release; if ($LASTEXITCODE -ne 0) { exit 1 }
+        New-Item -ItemType Directory -Force "$root\app\src-tauri\resources" | Out-Null
+        Copy-Item "target\release\cc-toolhost.exe" "$root\app\src-tauri\resources\" -Force
+    }
+} finally { Pop-Location }
+exit 0

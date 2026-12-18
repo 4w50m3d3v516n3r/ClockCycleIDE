@@ -9,7 +9,7 @@ import { fromLspRange, type LspTextEdit } from "./convert";
 import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
 import { startEngine } from "./engine";
-import { baseName, decimal, folderOf, join, thousands } from "./format";
+import { baseName, decimal, folderOf, hostPath, isAbsolute, join, thousands } from "./format";
 import { language, pathOf } from "./language.svelte";
 import { learn } from "./learn.svelte";
 import { monaco } from "./monaco";
@@ -63,7 +63,7 @@ export class Doc {
   }
 
   get name(): string {
-    return baseName(this.path ?? this.model.uri.path);
+    return baseName(this.path ?? hostPath(this.model.uri));
   }
 }
 
@@ -258,7 +258,7 @@ class Ide {
       status: (text) => (this.status = text),
       statusChanges: () => this.#statusChanges,
       inProject: (file) => this.inProject(file),
-      onLinux: (path) => (path.startsWith("/") ? path : `${p.hostDir}/${path}`),
+      onHost: (path) => (isAbsolute(path) ? path : `${p.hostDir}/${path}`),
     });
     void getCurrentWindow().setTitle(`${p.name} – ${t.app}`);
     void language.start(p.hostDir, {
@@ -322,7 +322,7 @@ class Ide {
 
   #uri = (path: string): string => monaco.Uri.file(`${this.project!.hostDir}/${path}`).toString();
 
-  /** Linux's path -> the one in the project, or null. */
+  /** The tool host's path -> the one in the project, or null. */
   inProject(file: string): string | null {
     const dir = `${this.project?.hostDir}/`;
     return file.startsWith(dir) ? file.slice(dir.length) : null;
@@ -331,9 +331,9 @@ class Ide {
   #add(uri: string, path: string | null, text: string, base: string): Doc {
     const model = monaco.editor.createModel(text, undefined, monaco.Uri.parse(uri));
     const doc = new Doc(path, model, base);
-    this.#docs.set(model.uri.path, doc);
+    this.#docs.set(hostPath(model.uri), doc);
     model.onDidChangeContent((e) => {
-      debug.typed(model.uri.path, e.changes);
+      debug.typed(hostPath(model.uri), e.changes);
       this.#changed(doc);
     });
     debug.opened(model);
@@ -353,7 +353,7 @@ class Ide {
 
   #changed(doc: Doc): void {
     doc.dirty = doc.model.getAlternativeVersionId() !== doc.saved;
-    this.#fromBuild = this.#fromBuild.filter((p) => p.file !== doc.model.uri.path);
+    this.#fromBuild = this.#fromBuild.filter((p) => p.file !== hostPath(doc.model.uri));
     const path = doc.path;
     if (path === null) return;
     // Changed by a rename in another file: it must be seen that there is something to save.
@@ -372,9 +372,9 @@ class Ide {
 
   #forget(doc: Doc): void {
     clearTimeout(doc.timer);
-    if (doc.dirty) debug.forgotten(doc.model.uri.path);
+    if (doc.dirty) debug.forgotten(hostPath(doc.model.uri));
     language.close(doc.model);
-    this.#docs.delete(doc.model.uri.path);
+    this.#docs.delete(hostPath(doc.model.uri));
     // The editor lets go of it a moment later.
     setTimeout(() => doc.model.dispose());
   }
@@ -410,7 +410,7 @@ class Ide {
     }
   }
 
-  /** The cursor goes to a line of a file, by its path on Linux. false: the file can't be shown. */
+  /** The cursor goes to a line of a file, by the tool host's path. false: the file can't be shown. */
   async showLine(file: string, line: number): Promise<boolean> {
     try {
       const doc = await this.#load(monaco.Uri.file(file).toString());
@@ -433,7 +433,7 @@ class Ide {
   here(): BreakKind | null {
     if (this.code === "front") return this.address === null ? null : { kind: "address", address: this.address };
     const line = this.editor?.getPosition()?.lineNumber;
-    return this.active && line ? { kind: "line", file: this.active.model.uri.path, line } : null;
+    return this.active && line ? { kind: "line", file: hostPath(this.active.model.uri), line } : null;
   }
 
   newBreakpoint(): void {

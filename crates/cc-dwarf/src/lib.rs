@@ -215,7 +215,7 @@ impl Program {
 
     /// The file with this path. On Windows' drives capital letters make no difference.
     pub fn file(&self, path: &str) -> Option<FileId> {
-        self.files.iter().position(|f| if path.starts_with("/mnt/") { f.eq_ignore_ascii_case(path) } else { f == path }).map(|i| i as FileId)
+        self.files.iter().position(|f| if on_windows(path) { f.eq_ignore_ascii_case(path) } else { f == path }).map(|i| i as FileId)
     }
 
     /// Is there code in the program that comes from a file whose path ends so? Files whose code
@@ -390,4 +390,10 @@ impl Scope {
     pub fn new(name: &str, kind: ScopeKind, parent: Option<ScopeId>, ranges: Vec<Range>) -> Scope {
         Scope { parent, kind, name: name.into(), ranges, variables: vec![], frame_base: vec![] }
     }
+}
+
+/// A path on a Windows drive (`E:/…`), or one that WSL had (`/mnt/e/…`): Windows doesn't tell `Game` from `game`.
+pub(crate) fn on_windows(path: &str) -> bool {
+    let b = path.as_bytes();
+    path.starts_with("/mnt/") || (b.len() >= 2 && b[0].is_ascii_alphabetic() && b[1] == b':')
 }

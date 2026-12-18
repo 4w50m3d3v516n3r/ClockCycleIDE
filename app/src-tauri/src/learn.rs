@@ -238,7 +238,7 @@ pub fn learn_exercise(app: AppHandle, s: S, id: String) -> R<PathBuf> {
         let lib = library(&app, &s);
         let files = lib.files(&id)?;
         std::fs::create_dir_all(&parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-        let host = host(&app, &s)?;
+        let host = host(&s)?;
         let dir = host.create(&parent, &name, "hello", &Job::default()).map_err(text)?;
         library::put_files(&dir, &id, &files.start)?;
         return Ok(dir);
@@ -256,7 +256,7 @@ pub fn learn_program(app: AppHandle, s: S, id: String, step: usize) -> R<PathBuf
     std::fs::create_dir_all(&parent).map_err(|e| format!("{}: {e}", parent.display()))?;
     let name =
         (1..).map(|n| if n == 1 { format!("{id}-program") } else { format!("{id}-program-{n}") }).find(|n| !parent.join(n).exists()).expect("a free name");
-    let host = host(&app, &s)?;
+    let host = host(&s)?;
     let dir = host.create(&parent, &name, "hello", &Job::default()).map_err(text)?;
     std::fs::write(dir.join("src/main.rs"), code).map_err(text)?;
     Ok(dir)
@@ -290,7 +290,7 @@ pub fn learn_check(app: AppHandle, s: S, built: cc_proto::Built) -> R<Checked> {
     let files = lib.files(&id)?;
     let check = files.check.ok_or_else(|| cc_lang::t!("the exercise has no check"))?;
     let vice = cc_learn::machine::vice_program(s.config.get().vice.as_deref()).map_err(text)?;
-    let host = host(&app, &s)?;
+    let host = host(&s)?;
     let temp = tempfile::tempdir().map_err(text)?;
     let outcomes = cc_learn::run_check(&vice, &host.to_local(&built.prg), &check, temp.path(), lib.language).map_err(text)?;
     let passed = outcomes.iter().all(|o| o.ok);

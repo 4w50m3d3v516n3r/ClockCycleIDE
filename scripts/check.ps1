@@ -1,5 +1,7 @@
-# All checks, as CI does them. With -All also those that need WSL, the SDK in ..\c64power and
-# VICE 3.10 (set CC_VICE to its folder if it isn't in the PATH).
+# All checks, as CI does them. With -All also those that need the tool host, the SDK in ..\c64power, the
+# compiler for the C64 and VICE 3.10 (set CC_VICE to its folder if it isn't in the PATH). The compiler is
+# installed where the IDE installs it, or where VICEBOOT_CACHE says; CLOCKCYCLE_CACHE moves the tool host's
+# cache (built programs, rust-analyzer).
 param([switch]$All)
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot
@@ -14,11 +16,8 @@ function Invoke-Step([string]$Name, [string]$Folder, [scriptblock]$Do) {
 }
 
 if ($All) {
-    Invoke-Step "Linux side: tests" "." { & "$PSScriptRoot\build-toolhost.ps1" -Test }
-    Invoke-Step "Linux side: build" "." { & "$PSScriptRoot\build-toolhost.ps1" }
-} elseif (-not (Test-Path "$root\app\src-tauri\resources\cc-toolhost")) {
-    Write-Host "The Linux side is missing: run scripts\build-toolhost.ps1 first"
-    exit 1
+    Invoke-Step "Tool host: tests" "." { & "$PSScriptRoot\build-toolhost.ps1" -Test }
+    Invoke-Step "Tool host: build" "." { & "$PSScriptRoot\build-toolhost.ps1" }
 }
 if (-not (Test-Path "$root\app\node_modules")) { Invoke-Step "Packages" "app" { npm ci } }
 Invoke-Step "Window: types" "app" { npm run check }

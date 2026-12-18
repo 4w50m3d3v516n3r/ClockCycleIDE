@@ -1,6 +1,6 @@
-//! Compiled programs and everything between: outside of the projects, on Linux's own disk,
-//! where it is much faster than on a Windows drive. Some hundred megabytes for each project, so
-//! what nobody uses any more goes away by itself.
+//! Compiled programs and everything between: outside of the projects, in `%LOCALAPPDATA%\clockcycle`
+//! (on Linux `~/.cache/clockcycle`, and `$CLOCKCYCLE_CACHE` for tests). Some hundred megabytes for each
+//! project, so what nobody uses any more goes away by itself. rust-analyzer is here, too.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
@@ -14,6 +14,13 @@ const UNUSED: u32 = 60;
 const MARK: &str = ".project";
 
 pub fn folder() -> R<PathBuf> {
+    if let Some(p) = std::env::var_os("CLOCKCYCLE_CACHE") {
+        return Ok(p.into());
+    }
+    if cfg!(windows) {
+        let local = std::env::var_os("LOCALAPPDATA").ok_or_else(|| cc_lang::t!("the environment variable LOCALAPPDATA isn't set"))?;
+        return Ok(Path::new(&local).join("clockcycle"));
+    }
     let home = std::env::var_os("HOME").ok_or_else(|| cc_lang::t!("the environment variable HOME isn't set"))?;
     Ok(Path::new(&home).join(".cache/clockcycle"))
 }

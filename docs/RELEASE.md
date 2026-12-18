@@ -5,21 +5,21 @@
 On the PC with the code-signing token:
 
 ```powershell
-scripts\build-toolhost.ps1                 # the Linux side, if toolhost/ or cc-proto changed
+scripts\build-toolhost.ps1                 # the tool host, if toolhost/, cc-proto or the SDK changed
 $env:CC_VICE = "F:\bin\GTK3VICE-3.10-win64"
 scripts\check.ps1 -All                     # everything, with the compiler and VICE
 scripts\release.ps1 -Thumbprint <sha1>     # the token asks for its PIN
 ```
 
-`release.ps1` builds `cc-mcp`, puts it beside the IDE as a sidecar (`app\src-tauri\tauri.release.json`) and makes
-`target\release\bundle\nsis\ClockCycleIDE_<version>_x64-setup.exe`. With `-Thumbprint` Tauri signs the IDE, `cc-mcp.exe`, the
-uninstaller and the installer with `signtool` from the Windows SDK, SHA-256 with an RFC 3161 time stamp (`-TimestampUrl`, by
+`release.ps1` builds `cc-mcp`, puts it and the tool host beside the IDE as sidecars (`app\src-tauri\tauri.release.json`) and makes
+`target\release\bundle\nsis\ClockCycleIDE_<version>_x64-setup.exe`. With `-Thumbprint` Tauri signs the IDE, `cc-mcp.exe`,
+`cc-toolhost.exe`, the uninstaller and the installer with `signtool` from the Windows SDK, SHA-256 with an RFC 3161 time stamp (`-TimestampUrl`, by
 default DigiCert's). `-SignCommand "tool … %1"` takes another tool instead. At its end the script names the installer, its size,
 its SHA-256 and the signature of each file: `Valid` is signed, `NotSigned` isn't.
 
-### On a PC without WSL
+### On a PC without the SDK
 
-Only the tool host, the Linux half of every build, needs WSL. CI builds it on every push and keeps it as the artifact
+Only the tool host needs the SDK's source to be built. CI builds it on every push and keeps it as the artifact
 `cc-toolhost`. `scripts\prepare-signing-pc.ps1` prepares such a PC and brings it up to date, as often as it is run: Git, the GitHub
 CLI, Node.js 22, Rust with the WebAssembly target, Visual Studio's C++ build tools and the Windows SDK with `signtool`, all through
 winget; then the GitHub sign-in, the repository (`%USERPROFILE%\src\ClockCycleIDE`, or `-Folder`), the tool host of the same
@@ -51,10 +51,10 @@ that was unclear, wrong or slow.
 
 1. **Install.** Start the installer. Signed, Windows names the publisher; unsigned, SmartScreen warns (**More info > Run
    anyway**). It needs no administrator. The IDE is in the Start menu and in `%LOCALAPPDATA%\ClockCycleIDE`, beside it
-   `cc-mcp.exe`, `cc-toolhost`, `courses\` and `help\`.
-2. **First start.** The Setup page says what is missing. Linux: open PowerShell as administrator,
-   `wsl --install -d Ubuntu-24.04`, restart the PC, and let Ubuntu ask for a user name and password once.
-3. **Compiler.** Back in Setup (**Tools > Setup**): Linux is green. **Download and install**: about 1.2 GB, some minutes.
+   `cc-mcp.exe`, `cc-toolhost.exe`, `courses\` and `help\`.
+2. **First start.** The Setup page says what is missing. Since M18 it needs no WSL: there is no Linux on the page.
+3. **Compiler.** **Download and install**: about 750 MB, a few minutes, 3.5 GB on the disk. Output shows each file; at the end
+   the compiler is green.
 4. **SDK.** Get the SDK (`git clone https://github.com/4w50m3d3v516n3r/VICEBOOT`, or its ZIP) and choose its folder `c64-rs`.
 5. **VICE.** Get VICE 3.10 or newer for Windows from vice-emu.sourceforge.io, unpack it, choose its folder. Everything is green.
 6. **A program.** **New project**, **hello**, **Create project**, Ctrl+F5: VICE shows the program. F9 in a line of `main.rs`

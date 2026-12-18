@@ -5,7 +5,6 @@
   import { LANGUAGES, t } from "../lib/strings";
 
   const e = $derived(ide.environment);
-  const linux = $derived(!!e?.linux?.length);
   const version = $derived(e?.vice ? e.vice.version.join(".") : "");
 
   async function choose(what: "sdk" | "vice" | "courses") {
@@ -24,29 +23,11 @@
   </section>
 {/snippet}
 
-{#snippet linuxBody()}
-  {#if !linux}
-    <p>{e?.linux === null ? t.wslNone : t.wslEmpty}</p>
-    <code class="command">wsl --install -d Ubuntu-24.04</code>
-  {:else}
-    <p class="quiet">{e?.distro ? t.wslOk(e.distro) : t.linuxHere}</p>
-    {#if e!.linux!.length > 1}
-      <label>
-        {t.linuxChoice}
-        <select value={e!.distro} onchange={(x) => ide.configure({ distro: x.currentTarget.value })}>
-          {#each e!.linux! as d (d)}<option>{d}</option>{/each}
-        </select>
-      </label>
-    {/if}
-  {/if}
-  {#if e?.problem}<p class="bad">{e.problem}</p>{/if}
-{/snippet}
-
 {#snippet compilerBody()}
-  {#if e?.compiler}
+  {#if e?.problem}
+    <p class="bad">{e.problem}</p>
+  {:else if e?.compiler}
     <p class="quiet">{t.compilerOk}</p>
-  {:else if !linux || e?.problem}
-    <p class="quiet">{t.compilerWaits}</p>
   {:else}
     <p>{t.compilerNone}</p>
     <div class="row">
@@ -74,8 +55,7 @@
       <p class="quiet">{t.setupIntro}</p>
     </header>
     {#if e}
-      {@render item(t.linux, linux && !e.problem, linuxBody)}
-      {@render item(t.compiler, e.compiler, compilerBody)}
+      {@render item(t.compiler, e.compiler && !e.problem, compilerBody)}
       {@render item(t.sdk, !!e.sdk && !e.sdkProblem, sdkBody)}
       {@render item(t.vice, e.viceOk, viceBody)}
       <section class="option">
@@ -124,6 +104,5 @@
   .good { color: var(--good); }
   .bad { color: var(--warning); }
   .row { display: flex; gap: 8px; }
-  .command { background: var(--field); padding: 8px 10px; border-radius: 5px; user-select: all; }
   pre { margin: 0; font: 11px/1.5 var(--mono); color: var(--quiet); overflow: hidden; }
 </style>

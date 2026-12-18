@@ -37,9 +37,18 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M15 | Image editor v3: layers, IFLI, character modes, VICE's palettes, NTSC FLI, hires colours ([manual](manual/README.md#pictures)) | done, approved 2026-12-16 | G-09 | IFLI in a program needs the SDK |
 | M16 | German everywhere: the Rust side's messages, the manual, Help ([manual](manual/README.md#setup)) | done, approved 2026-12-17 | – | amount of text |
 | M17 | German gallery and pictures: the examples' READMEs, the whole end-to-end test in German, the German manual's pictures | done, approved 2026-12-17 | – | texts that look the same in English and differ in German |
+| M18 | Building without WSL: the tool host for Windows, the SDK's rust-mos-sync, rust-analyzer of its own ([manual](manual/README.md#setup)) | done, approved 2026-12-18 | G-01, G-02, G-14 | the SDK's Windows support isn't pushed yet |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
+
+**M18 Building without WSL.** Asked for 2026-12-17, after `rust-mos-sync` passed every test on Windows ([toolchain test](TOOLCHAIN-TEST.md)).
+The SDK makes the same step (its ADR 0076: `cargo c64` installs rust-mos-sync for Linux and Windows). The tool host becomes a Windows program
+beside the IDE, built against the SDK's `cargo-c64` as before, and installs the compiler the SDK pins. It cancels with a job object
+instead of a process group, and its `-g` for `.s` files stands in a `.bat` before the SDK's. rust-mos-sync has no rust-analyzer: the tool host
+downloads a pinned release and checks its SHA-256. WSL, the choice of a Linux and the translation of paths go. *Done when* the
+whole check (`check.ps1 -All`, both languages of the end-to-end test) passes on Windows without WSL. Small programs (`--small`) link through the tool host
+(G-14); the gallery's pictures were written anew for Rust 1.100, and the tracker's window asks for the sound's state one question at a time.
 
 **M0.5 Toolchain test.** Build the SDK and its examples with `rust-mos-sync` 1.100. Compare size, the SDK's own test suite, and
 debug information. Test Kassane's compiler in a sandbox. The SDK itself stays unchanged; everything runs on a copy. *Done when* there is a recommendation with numbers.

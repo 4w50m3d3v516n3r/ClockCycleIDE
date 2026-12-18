@@ -10,7 +10,7 @@
   import Picture from "./Picture.svelte";
   import Music from "./Music.svelte";
   import SidPlayer from "./SidPlayer.svelte";
-  import { baseName } from "../lib/format";
+  import { baseName, hostPath } from "../lib/format";
   import { MusicDesigner } from "../lib/music.svelte";
   import Breakpoints from "./Breakpoints.svelte";
   import CallStack from "./CallStack.svelte";
@@ -88,7 +88,7 @@
         <div class={["tab", ide.active === d && fileInFront && "active"]}>
           <button
             aria-current={ide.active === d && fileInFront}
-            title={d.path ?? d.model.uri.path}
+            title={d.path ?? hostPath(d.model.uri)}
             onclick={() => ide.choose(d)}
             onauxclick={(e) => e.button === 1 && ide.closeTab(d)}
           >{d.name}{#if d.path === null}<span class="quiet">&nbsp;({t.readOnly})</span>{/if}</button>

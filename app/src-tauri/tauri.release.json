@@ -1,5 +1,5 @@
 {
   "bundle": {
-    "externalBin": ["binaries/cc-mcp"]
+    "externalBin": ["binaries/cc-mcp", "binaries/cc-toolhost"]
   }
 }

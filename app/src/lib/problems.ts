@@ -8,7 +8,7 @@ export interface Problem {
   code: string | null;
   /** The compiler's whole text, with the source around it. */
   rendered: string;
-  /** Linux's path, or null. */
+  /** The tool host's path, or null. */
   file: string | null;
   line: number;
   column: number;
