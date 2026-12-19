@@ -9,7 +9,8 @@ Rust 1.100 builds the whole SDK and has big advantages, but some programs then c
 
 **2026-12-17:** they do. `rust-mos-sync`'s `v1.100.1-mos.3` for Windows passes 204 of 204 runs, as 1.87 does
 ([below](#the-windows-compiler-v11001-mos3-2026-12-17)). The user asked for building without WSL the same day: M18. The SDK
-switched, too (its ADR 0076, `v1.100.1-mos.2`), and the IDE takes the release the SDK pins.
+switched, too (its ADR 0076, `v1.100.1-mos.2`), and the IDE takes the release the SDK pins: since 2026-12-19 `v1.100.1-mos.5`
+([below](#the-windows-compiler-v11001-mos3-2026-12-17)).
 
 ## Results
 
@@ -75,6 +76,11 @@ What changed for the IDE's own tests with it (M18): 14 of the gallery's 27 pictu
 the code runs at another speed; they were written anew after a look at each pair. `cc-debug`'s test looks 512 instructions back for the call
 of `weigh`, no longer 64. A small program (`--small`) didn't link on Windows (`SDK-INVENTORY.md` G-14), and 1.100 wants
 `panic = "immediate-abort"` where 1.87 had the feature `panic_immediate_abort`.
+
+**`v1.100.1-mos.5` (2026-12-19).** The SDK pins it since its commit `d696e5c`. Its code is smaller, so programs lie
+at other addresses and reach a moment a frame or a few earlier or later: 5 of the gallery's pictures (two-sids, game, demo-part, dysp,
+plasma) show the same effect at another moment and were written anew after a look at each pair. Everything else in `check.ps1 -All`
+passes unchanged: building, the debugger, the debug adapter, every lesson, the MCP server, the cycle counts and the end-to-end test.
 
 ## The Windows compiler, `mos.1` (2026-12-16)
 

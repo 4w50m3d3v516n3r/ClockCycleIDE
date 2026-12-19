@@ -223,4 +223,4 @@ the compiler and the tool host's cache into the scratchpad (`VICEBOOT_CACHE`, `C
 - M15 image editor v3: done, approved 2026-12-16. Open: IFLI in a program needs the SDK
 - M16 German everywhere: done, approved 2026-12-17. The gallery's READMEs and the manual's pictures came in M17
 - M17 German gallery and pictures: done, approved 2026-12-17
-- M18 building without WSL: done, approved 2026-12-18. Tested with `v1.100.1-mos.2`; the SDK committed its Windows support (ADR 0076) and then moved to `mos.4`, not pushed yet
+- M18 building without WSL: done, approved 2026-12-18. The SDK pins `v1.100.1-mos.5` since 2026-12-19 (its `d696e5c`); it passes all checks

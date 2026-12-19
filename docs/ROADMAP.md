@@ -37,7 +37,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M15 | Image editor v3: layers, IFLI, character modes, VICE's palettes, NTSC FLI, hires colours ([manual](manual/README.md#pictures)) | done, approved 2026-12-16 | G-09 | IFLI in a program needs the SDK |
 | M16 | German everywhere: the Rust side's messages, the manual, Help ([manual](manual/README.md#setup)) | done, approved 2026-12-17 | – | amount of text |
 | M17 | German gallery and pictures: the examples' READMEs, the whole end-to-end test in German, the German manual's pictures | done, approved 2026-12-17 | – | texts that look the same in English and differ in German |
-| M18 | Building without WSL: the tool host for Windows, the SDK's rust-mos-sync, rust-analyzer of its own ([manual](manual/README.md#setup)) | done, approved 2026-12-18 | G-01, G-02, G-14 | the SDK's Windows support isn't pushed yet |
+| M18 | Building without WSL: the tool host for Windows, the SDK's rust-mos-sync, rust-analyzer of its own ([manual](manual/README.md#setup)) | done, approved 2026-12-18 | G-01, G-02, G-14 | |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
