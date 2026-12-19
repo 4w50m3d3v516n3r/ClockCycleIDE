@@ -20,7 +20,7 @@ dependencies = [
 
 [[package]]
 name = "cc-lang"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-lang-macros",
  "serde",
@@ -28,7 +28,7 @@ dependencies = [
 
 [[package]]
 name = "cc-lang-macros"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -38,14 +38,14 @@ dependencies = [
 
 [[package]]
 name = "cc-proto"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "cc-toolhost"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cargo-c64",
  "cc-lang",

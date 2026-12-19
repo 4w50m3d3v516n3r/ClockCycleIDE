@@ -318,7 +318,7 @@ dependencies = [
 
 [[package]]
 name = "cc-6502"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-lang",
  "serde_json",
@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "cc-assets"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-6502",
  "cc-lang",
@@ -341,7 +341,7 @@ dependencies = [
 
 [[package]]
 name = "cc-audio"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-assets",
  "cc-lang",
@@ -354,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "cc-build"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-assets",
  "cc-dwarf",
@@ -372,7 +372,7 @@ dependencies = [
 
 [[package]]
 name = "cc-dap"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-build",
  "cc-debug",
@@ -386,7 +386,7 @@ dependencies = [
 
 [[package]]
 name = "cc-debug"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-6502",
  "cc-build",
@@ -401,7 +401,7 @@ dependencies = [
 
 [[package]]
 name = "cc-dwarf"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-6502",
  "cc-lang",
@@ -412,7 +412,7 @@ dependencies = [
 
 [[package]]
 name = "cc-examples"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-assets",
  "cc-build",
@@ -429,7 +429,7 @@ dependencies = [
 
 [[package]]
 name = "cc-formats"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-6502",
  "cc-assets",
@@ -446,7 +446,7 @@ dependencies = [
 
 [[package]]
 name = "cc-lang"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-lang-macros",
  "serde",
@@ -456,7 +456,7 @@ dependencies = [
 
 [[package]]
 name = "cc-lang-macros"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -466,7 +466,7 @@ dependencies = [
 
 [[package]]
 name = "cc-learn"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-assets",
  "cc-build",
@@ -483,7 +483,7 @@ dependencies = [
 
 [[package]]
 name = "cc-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-assets",
  "cc-build",
@@ -502,14 +502,14 @@ dependencies = [
 
 [[package]]
 name = "cc-paint"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "cc-plan"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-dwarf",
  "cc-lang",
@@ -519,7 +519,7 @@ dependencies = [
 
 [[package]]
 name = "cc-project"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-lang",
  "serde",
@@ -532,7 +532,7 @@ dependencies = [
 
 [[package]]
 name = "cc-proto"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -540,7 +540,7 @@ dependencies = [
 
 [[package]]
 name = "cc-sid"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-6502",
  "cc-lang",
@@ -550,7 +550,7 @@ dependencies = [
 
 [[package]]
 name = "cc-vic"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-lang",
  "serde",
@@ -558,7 +558,7 @@ dependencies = [
 
 [[package]]
 name = "cc-vice"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-lang",
  "cc-vic",
@@ -570,7 +570,7 @@ dependencies = [
 
 [[package]]
 name = "cc-web"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-6502",
  "cc-assets",
@@ -616,7 +616,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "clockcycle-ide"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "cc-assets",
  "cc-audio",
