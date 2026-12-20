@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="Circles from a table">
+<title>Circles from a table</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="960" height="560" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Circles from a table</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Where the balls' places come from: a table of sines, and shifts instead of divisions.</text>
+
+<text x="40" y="92" font-size="12.5" fill="#e8e6f2" font-weight="600">SINE: 64 steps of a circle, -64 to 64</text>
+<line x1="40" y1="170" x2="488" y2="170" stroke="#3b3850" stroke-width="1"/>
+<rect x="41" y="170" width="5" height="1" rx="1" fill="#9d90ee"/>
+<rect x="48" y="164" width="5" height="6" rx="1" fill="#9d90ee"/>
+<rect x="55" y="158" width="5" height="12" rx="1" fill="#9d90ee"/>
+<rect x="62" y="152" width="5" height="18" rx="1" fill="#9d90ee"/>
+<rect x="69" y="146" width="5" height="24" rx="1" fill="#9d90ee"/>
+<rect x="76" y="140" width="5" height="30" rx="1" fill="#9d90ee"/>
+<rect x="83" y="135" width="5" height="35" rx="1" fill="#9d90ee"/>
+<rect x="90" y="130" width="5" height="40" rx="1" fill="#9d90ee"/>
+<rect x="97" y="125" width="5" height="45" rx="1" fill="#9d90ee"/>
+<rect x="104" y="121" width="5" height="49" rx="1" fill="#9d90ee"/>
+<rect x="111" y="117" width="5" height="53" rx="1" fill="#9d90ee"/>
+<rect x="118" y="114" width="5" height="56" rx="1" fill="#9d90ee"/>
+<rect x="125" y="111" width="5" height="59" rx="1" fill="#9d90ee"/>
+<rect x="132" y="109" width="5" height="61" rx="1" fill="#9d90ee"/>
+<rect x="139" y="108" width="5" height="62" rx="1" fill="#9d90ee"/>
+<rect x="146" y="107" width="5" height="63" rx="1" fill="#9d90ee"/>
+<rect x="153" y="106" width="5" height="64" rx="1" fill="#9d90ee"/>
+<rect x="160" y="107" width="5" height="63" rx="1" fill="#3b3850"/>
+<rect x="167" y="108" width="5" height="62" rx="1" fill="#3b3850"/>
+<rect x="174" y="109" width="5" height="61" rx="1" fill="#3b3850"/>
+<rect x="181" y="111" width="5" height="59" rx="1" fill="#3b3850"/>
+<rect x="188" y="114" width="5" height="56" rx="1" fill="#3b3850"/>
+<rect x="195" y="117" width="5" height="53" rx="1" fill="#3b3850"/>
+<rect x="202" y="121" width="5" height="49" rx="1" fill="#3b3850"/>
+<rect x="209" y="125" width="5" height="45" rx="1" fill="#3b3850"/>
+<rect x="216" y="130" width="5" height="40" rx="1" fill="#3b3850"/>
+<rect x="223" y="135" width="5" height="35" rx="1" fill="#3b3850"/>
+<rect x="230" y="140" width="5" height="30" rx="1" fill="#3b3850"/>
+<rect x="237" y="146" width="5" height="24" rx="1" fill="#3b3850"/>
+<rect x="244" y="152" width="5" height="18" rx="1" fill="#3b3850"/>
+<rect x="251" y="158" width="5" height="12" rx="1" fill="#3b3850"/>
+<rect x="258" y="164" width="5" height="6" rx="1" fill="#3b3850"/>
+<rect x="265" y="170" width="5" height="1" rx="1" fill="#3b3850"/>
+<rect x="272" y="170" width="5" height="6" rx="1" fill="#3b3850"/>
+<rect x="279" y="170" width="5" height="12" rx="1" fill="#3b3850"/>
+<rect x="286" y="170" width="5" height="18" rx="1" fill="#3b3850"/>
+<rect x="293" y="170" width="5" height="24" rx="1" fill="#3b3850"/>
+<rect x="300" y="170" width="5" height="30" rx="1" fill="#3b3850"/>
+<rect x="307" y="170" width="5" height="35" rx="1" fill="#3b3850"/>
+<rect x="314" y="170" width="5" height="40" rx="1" fill="#3b3850"/>
+<rect x="321" y="170" width="5" height="45" rx="1" fill="#3b3850"/>
+<rect x="328" y="170" width="5" height="49" rx="1" fill="#3b3850"/>
+<rect x="335" y="170" width="5" height="53" rx="1" fill="#3b3850"/>
+<rect x="342" y="170" width="5" height="56" rx="1" fill="#3b3850"/>
+<rect x="349" y="170" width="5" height="59" rx="1" fill="#3b3850"/>
+<rect x="356" y="170" width="5" height="61" rx="1" fill="#3b3850"/>
+<rect x="363" y="170" width="5" height="62" rx="1" fill="#3b3850"/>
+<rect x="370" y="170" width="5" height="63" rx="1" fill="#3b3850"/>
+<rect x="377" y="170" width="5" height="64" rx="1" fill="#3b3850"/>
+<rect x="384" y="170" width="5" height="63" rx="1" fill="#3b3850"/>
+<rect x="391" y="170" width="5" height="62" rx="1" fill="#3b3850"/>
+<rect x="398" y="170" width="5" height="61" rx="1" fill="#3b3850"/>
+<rect x="405" y="170" width="5" height="59" rx="1" fill="#3b3850"/>
+<rect x="412" y="170" width="5" height="56" rx="1" fill="#3b3850"/>
+<rect x="419" y="170" width="5" height="53" rx="1" fill="#3b3850"/>
+<rect x="426" y="170" width="5" height="49" rx="1" fill="#3b3850"/>
+<rect x="433" y="170" width="5" height="45" rx="1" fill="#3b3850"/>
+<rect x="440" y="170" width="5" height="40" rx="1" fill="#3b3850"/>
+<rect x="447" y="170" width="5" height="35" rx="1" fill="#3b3850"/>
+<rect x="454" y="170" width="5" height="30" rx="1" fill="#3b3850"/>
+<rect x="461" y="170" width="5" height="24" rx="1" fill="#3b3850"/>
+<rect x="468" y="170" width="5" height="18" rx="1" fill="#3b3850"/>
+<rect x="475" y="170" width="5" height="12" rx="1" fill="#3b3850"/>
+<rect x="482" y="170" width="5" height="6" rx="1" fill="#3b3850"/>
+<text x="43.5" y="252" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<text x="155.5" y="252" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">16</text>
+<text x="267.5" y="252" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">32</text>
+<text x="379.5" y="252" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">48</text>
+<text x="496" y="110" font-size="10.5" fill="#a9a5c0" class="mono">64</text>
+<text x="496" y="238" font-size="10.5" fill="#a9a5c0" class="mono">-64</text>
+<text x="40" y="276" font-size="12"><tspan fill="#9d90ee">quarter</tspan><tspan fill="#e8e6f2">: 17 numbers written by hand; the loop mirrors them into the other three quarters</tspan></text>
+<text x="40" y="296" font-size="12"><tspan fill="#6db3f2">sin(a) = SINE[a % 64]</tspan><tspan fill="#e8e6f2">   </tspan><tspan fill="#6db3f2">cos(a) = SINE[(a + 16) % 64]</tspan><tspan fill="#e8e6f2">: a quarter further</tspan></text>
+<rect x="560" y="92" width="352" height="220" fill="#000000" stroke="#3b3850"/>
+<ellipse cx="736" cy="202" rx="88" ry="70.4" fill="none" stroke="#9d90ee" stroke-dasharray="4 3"/><ellipse cx="736" cy="202" rx="44" ry="35.2" fill="none" stroke="#e58bd0" stroke-dasharray="4 3"/><circle cx="824" cy="202" r="7.700000000000001" fill="#68372b"/><circle cx="816.3" cy="228.4" r="7.700000000000001" fill="#6f4f25"/><circle cx="797.6" cy="251.5" r="7.700000000000001" fill="#b8c76f"/><circle cx="769" cy="266.9" r="7.700000000000001" fill="#9ad284"/><circle cx="736" cy="272.4" r="7.700000000000001" fill="#70a4b2"/><circle cx="703" cy="266.9" r="7.700000000000001" fill="#6c5eb5"/><circle cx="673.3" cy="251.5" r="7.700000000000001" fill="#6f3d86"/><circle cx="654.6" cy="228.4" r="7.700000000000001" fill="#9a6759"/><circle cx="648" cy="202" r="7.700000000000001" fill="#68372b"/><circle cx="654.6" cy="175.60000000000002" r="7.700000000000001" fill="#6f4f25"/><circle cx="673.3" cy="152.5" r="7.700000000000001" fill="#b8c76f"/><circle cx="703" cy="137.1" r="7.700000000000001" fill="#9ad284"/><circle cx="736" cy="131.6" r="7.700000000000001" fill="#70a4b2"/><circle cx="769" cy="137.1" r="7.700000000000001" fill="#6c5eb5"/><circle cx="797.6" cy="152.5" r="7.700000000000001" fill="#6f3d86"/><circle cx="816.3" cy="175.60000000000002" r="7.700000000000001" fill="#9a6759"/><circle cx="780" cy="202" r="7.700000000000001" fill="#68372b"/><circle cx="766.8" cy="226.20000000000002" r="7.700000000000001" fill="#6f4f25"/><circle cx="736" cy="237.20000000000002" r="7.700000000000001" fill="#b8c76f"/><circle cx="704.1" cy="226.20000000000002" r="7.700000000000001" fill="#9ad284"/><circle cx="692" cy="202" r="7.700000000000001" fill="#70a4b2"/><circle cx="704.1" cy="176.7" r="7.700000000000001" fill="#6c5eb5"/><circle cx="736" cy="166.8" r="7.700000000000001" fill="#6f3d86"/><circle cx="766.8" cy="176.7" r="7.700000000000001" fill="#9a6759"/><line x1="736" y1="202" x2="824" y2="202" stroke="#e8e6f2" stroke-width="1"/>
+<text x="780" y="197" font-size="11" fill="#e8e6f2" text-anchor="middle" class="mono">80</text>
+<line x1="736" y1="202" x2="736" y2="131.6" stroke="#e8e6f2" stroke-width="1"/>
+<text x="731" y="166.8" font-size="11" fill="#e8e6f2" text-anchor="end" class="mono">64</text>
+<text x="560" y="330" font-size="11.5" fill="#a9a5c0"><tspan x="560" dy="0">the screen, 320 x 200: both rings around (148, 90);</tspan><tspan x="560" dy="14.95">a ball's middle is 12 and 10 dots further, at (160, 100)</tspan></text>
+<text x="40" y="360" font-size="12.5" fill="#e8e6f2" font-weight="600">The sizes, without a division</text>
+<text x="40" y="386" font-size="11" fill="#a9a5c0"></text>
+<text x="210" y="386" font-size="11" fill="#a9a5c0">x</text>
+<text x="340" y="386" font-size="11" fill="#a9a5c0">across</text>
+<text x="480" y="386" font-size="11" fill="#a9a5c0">y</text>
+<text x="610" y="386" font-size="11" fill="#a9a5c0">down</text>
+<text x="750" y="386" font-size="11" fill="#a9a5c0">angle</text>
+<text x="40" y="410" font-size="12" fill="#9d90ee">outer ring, 16 balls</text>
+<text x="210" y="410" font-size="12" fill="#e8e6f2" class="mono">(cos * 5) &gt;&gt; 2</text>
+<text x="340" y="410" font-size="12" fill="#e8e6f2" class="mono">64 · 5 / 4 = 80</text>
+<text x="480" y="410" font-size="12" fill="#e8e6f2" class="mono">(sin * 4) &gt;&gt; 2</text>
+<text x="610" y="410" font-size="12" fill="#e8e6f2" class="mono">64 · 4 / 4 = 64</text>
+<text x="750" y="410" font-size="12" fill="#e8e6f2" class="mono">time + n * 4</text>
+<text x="40" y="434" font-size="12" fill="#e58bd0">inner ring, 8 balls</text>
+<text x="210" y="434" font-size="12" fill="#e8e6f2" class="mono">(cos * 5) &gt;&gt; 3</text>
+<text x="340" y="434" font-size="12" fill="#e8e6f2" class="mono">64 · 5 / 8 = 40</text>
+<text x="480" y="434" font-size="12" fill="#e8e6f2" class="mono">(sin * 4) &gt;&gt; 3</text>
+<text x="610" y="434" font-size="12" fill="#e8e6f2" class="mono">64 · 4 / 8 = 32</text>
+<text x="750" y="434" font-size="12" fill="#e8e6f2" class="mono">128 - time % 64 + n * 8</text>
+<rect x="40" y="470" width="860" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="470" width="3" height="62.6" fill="#6db3f2"/>
+<text x="52" y="487" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">&gt;&gt; 2 moves the bits 2 places to the right: a division by 4 in a few cycles. The 6502 has no division; / 4 on a signed number becomes a loop of</tspan><tspan x="52" dy="15.6">hundreds of cycles, 24 times a picture. The outer ring's 16 balls are 4 steps apart, 64 in all: one circle. The inner one's 8 are 8 apart and turn the</tspan><tspan x="52" dy="15.6">other way: - time. The rings are wider than high, as the screen is: 320 by 200.</tspan></text>
+</svg>

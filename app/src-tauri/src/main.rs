@@ -78,6 +78,8 @@ fn main() {
             commands::language_set,
             commands::install_compiler,
             commands::help_show,
+            commands::markdown_html,
+            commands::link_open,
             commands::sdk_reference,
             commands::project_create,
             commands::project_create_example,

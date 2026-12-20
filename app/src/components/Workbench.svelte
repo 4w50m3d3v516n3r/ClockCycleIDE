@@ -22,6 +22,7 @@
   import History from "./History.svelte";
   import Locals from "./Locals.svelte";
   import Modules from "./Modules.svelte";
+  import Markdown from "./Markdown.svelte";
   import Memory from "./Memory.svelte";
   import Output from "./Output.svelte";
   import MemoryMap from "./MemoryMap.svelte";
@@ -112,7 +113,9 @@
       <Editor />
       {#if ide.player?.front}
         {#key ide.player.file}<SidPlayer file={ide.player.file} />{/key}
-      {:else if ide.code === "front"}<Disassembly />{:else if ide.active?.designing}
+      {:else if ide.code === "front"}<Disassembly />{:else if ide.active?.reading}
+        {#key ide.active}<Markdown p={ide.active.page!} path={ide.active.path} />{/key}
+      {:else if ide.active?.designing}
         {#key ide.active}
           {#if ide.active.designer instanceof TileDesigner}<Tiles d={ide.active.designer} />{:else if ide.active.designer instanceof PictureDesigner}<Picture
               d={ide.active.designer}

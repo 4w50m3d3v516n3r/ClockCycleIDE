@@ -149,3 +149,20 @@ describe("lines", () => {
     expect([1, 2].map((l) => moved(l, change(1, 1, 2, 1, "")))).toEqual([1, 1]);
   });
 });
+
+describe("markdown", async () => {
+  const { codeLanguage, linkOf } = await import("./markdown.svelte");
+  it("follows links", () => {
+    expect(linkOf("#how-it-works", "README.md")).toEqual({ kind: "here", anchor: "how-it-works" });
+    expect(linkOf("https://vice-emu.sourceforge.io/", "README.md")).toEqual({ kind: "web", url: "https://vice-emu.sourceforge.io/" });
+    expect(linkOf("src/main.rs", "README.md")).toEqual({ kind: "file", path: "src/main.rs", anchor: null });
+    expect(linkOf("../README.md#the-code", "docs/a.md")).toEqual({ kind: "file", path: "README.md", anchor: "the-code" });
+    expect(linkOf("./my%20notes.md", "docs/a.md")).toEqual({ kind: "file", path: "docs/my notes.md", anchor: null });
+    expect(linkOf("c.md", "E:/src/game/b.md")).toEqual({ kind: "file", path: "E:/src/game/c.md", anchor: null });
+    // Out of the project, and other kinds of addresses, lead nowhere.
+    for (const href of ["../raster/README.md", "mailto:x@y.z", "file:///C:/x", "/etc/passwd", "javascript:alert(1)"]) expect(linkOf(href, "README.md")).toEqual({ kind: "none" });
+  });
+  it("colours code", () => {
+    expect(["rust", "toml", "asm", "text", "RS"].map(codeLanguage)).toEqual(["rust", "ini", "mos-asm", null, "rust"]);
+  });
+});

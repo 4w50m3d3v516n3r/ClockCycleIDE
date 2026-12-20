@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 500" width="900" height="500" role="img" aria-label="Two SIDs in the memory">
+<title>Two SIDs in the memory</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="500" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Two SIDs in the memory</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Each SID has 29 registers; the second has the same, 32 bytes higher.</text>
+
+<rect x="90" y="102" width="152" height="14" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="94" y="113" font-size="10.5" fill="#6db3f2">voice 1</text>
+<rect x="90" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="100" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">00</text>
+<rect x="112" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="122" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">01</text>
+<rect x="134" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="144" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">02</text>
+<rect x="156" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="166" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">03</text>
+<rect x="178" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="188" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">04</text>
+<rect x="200" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="210" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">05</text>
+<rect x="222" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="232" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">06</text>
+<rect x="244" y="102" width="152" height="14" rx="2" fill="#9ad284" opacity="0.25"/>
+<text x="248" y="113" font-size="10.5" fill="#9ad284">voice 2</text>
+<rect x="244" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="254" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">07</text>
+<rect x="266" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="276" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">08</text>
+<rect x="288" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="298" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">09</text>
+<rect x="310" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="320" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0A</text>
+<rect x="332" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="342" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0B</text>
+<rect x="354" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="364" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0C</text>
+<rect x="376" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="386" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0D</text>
+<rect x="398" y="102" width="152" height="14" rx="2" fill="#fbb315" opacity="0.25"/>
+<text x="402" y="113" font-size="10.5" fill="#fbb315">voice 3</text>
+<rect x="398" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="408" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0E</text>
+<rect x="420" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="430" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0F</text>
+<rect x="442" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="452" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">10</text>
+<rect x="464" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="474" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">11</text>
+<rect x="486" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="496" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">12</text>
+<rect x="508" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="518" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">13</text>
+<rect x="530" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="540" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">14</text>
+<rect x="552" y="102" width="86" height="14" rx="2" fill="#959595" opacity="0.25"/>
+<text x="556" y="113" font-size="10.5" fill="#959595">filter, volume</text>
+<rect x="552" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#959595"/>
+<text x="562" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">15</text>
+<rect x="574" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#959595"/>
+<text x="584" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">16</text>
+<rect x="596" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#959595"/>
+<text x="606" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">17</text>
+<rect x="618" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#959595"/>
+<text x="628" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">18</text>
+<rect x="640" y="102" width="86" height="14" rx="2" fill="#70a4b2" opacity="0.25"/>
+<text x="644" y="113" font-size="10.5" fill="#70a4b2">read only</text>
+<rect x="640" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#70a4b2"/>
+<text x="650" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">19</text>
+<rect x="662" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#70a4b2"/>
+<text x="672" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">1A</text>
+<rect x="684" y="120" width="20" height="30" rx="2" fill="#232230" stroke="#70a4b2"/>
+<text x="694" y="139" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">1B</text>
+<rect x="706" y="120" width="20" height="30" rx="2" fill="#fbb315" stroke="#70a4b2"/>
+<text x="716" y="139" font-size="10.5" fill="#000" text-anchor="middle" class="mono">1C</text>
+<text x="80" y="139" font-size="12" fill="#e8e6f2" text-anchor="end" font-weight="600" class="mono">$D400</text>
+<text x="736" y="139" font-size="11.5" fill="#fbb315" class="mono">← $D41C: ENV3</text>
+<text x="90" y="170" font-size="11.5" fill="#a9a5c0">Each voice: freq lo, freq hi, pulse lo, pulse hi, control, attack decay, sustain release. The last four only for reading.</text>
+<text x="90" y="186" font-size="11.5" fill="#a9a5c0">Read only: POT X, POT Y, OSC 3, ENV 3: the paddles, voice 3's wave and its envelope.</text>
+<rect x="90" y="218" width="152" height="14" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="94" y="229" font-size="10.5" fill="#6db3f2">voice 4</text>
+<rect x="90" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="100" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">00</text>
+<rect x="112" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="122" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">01</text>
+<rect x="134" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="144" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">02</text>
+<rect x="156" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="166" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">03</text>
+<rect x="178" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="188" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">04</text>
+<rect x="200" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="210" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">05</text>
+<rect x="222" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#6db3f2"/>
+<text x="232" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">06</text>
+<rect x="244" y="218" width="152" height="14" rx="2" fill="#9ad284" opacity="0.25"/>
+<text x="248" y="229" font-size="10.5" fill="#9ad284">voice 5</text>
+<rect x="244" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="254" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">07</text>
+<rect x="266" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="276" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">08</text>
+<rect x="288" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="298" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">09</text>
+<rect x="310" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="320" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0A</text>
+<rect x="332" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="342" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0B</text>
+<rect x="354" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="364" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0C</text>
+<rect x="376" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#9ad284"/>
+<text x="386" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0D</text>
+<rect x="398" y="218" width="152" height="14" rx="2" fill="#fbb315" opacity="0.25"/>
+<text x="402" y="229" font-size="10.5" fill="#fbb315">voice 6</text>
+<rect x="398" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="408" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0E</text>
+<rect x="420" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="430" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">0F</text>
+<rect x="442" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="452" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">10</text>
+<rect x="464" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="474" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">11</text>
+<rect x="486" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="496" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">12</text>
+<rect x="508" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="518" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">13</text>
+<rect x="530" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#fbb315"/>
+<text x="540" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">14</text>
+<rect x="552" y="218" width="86" height="14" rx="2" fill="#959595" opacity="0.25"/>
+<text x="556" y="229" font-size="10.5" fill="#959595">filter, volume</text>
+<rect x="552" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#959595"/>
+<text x="562" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">15</text>
+<rect x="574" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#959595"/>
+<text x="584" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">16</text>
+<rect x="596" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#959595"/>
+<text x="606" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">17</text>
+<rect x="618" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#959595"/>
+<text x="628" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">18</text>
+<rect x="640" y="218" width="86" height="14" rx="2" fill="#70a4b2" opacity="0.25"/>
+<text x="644" y="229" font-size="10.5" fill="#70a4b2">read only</text>
+<rect x="640" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#70a4b2"/>
+<text x="650" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">19</text>
+<rect x="662" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#70a4b2"/>
+<text x="672" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">1A</text>
+<rect x="684" y="236" width="20" height="30" rx="2" fill="#232230" stroke="#70a4b2"/>
+<text x="694" y="255" font-size="10.5" fill="#e8e6f2" text-anchor="middle" class="mono">1B</text>
+<rect x="706" y="236" width="20" height="30" rx="2" fill="#fbb315" stroke="#70a4b2"/>
+<text x="716" y="255" font-size="10.5" fill="#000" text-anchor="middle" class="mono">1C</text>
+<text x="80" y="255" font-size="12" fill="#e8e6f2" text-anchor="end" font-weight="600" class="mono">$D420</text>
+<text x="736" y="255" font-size="11.5" fill="#fbb315" class="mono">← $D43C: ENV6</text>
+<text x="90" y="286" font-size="11.5" fill="#a9a5c0">The second SID: the same 29 registers, $20 higher. Voices 4, 5 and 6 of the tune.</text>
+<text x="40" y="330" font-size="12.5" fill="#e8e6f2" font-weight="600">$D400 to $D7FF: room for 32 SIDs of 32 bytes</text>
+<rect x="40" y="340" width="21.75" height="26" rx="2" fill="#fbb315"/>
+<text x="40" y="382" font-size="10.5" fill="#a9a5c0" class="mono">$D400</text>
+<rect x="63.75" y="340" width="21.75" height="26" rx="2" fill="#4fd063"/>
+<rect x="87.5" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="111.25" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="135" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="158.75" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="182.5" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="206.25" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="230" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<text x="230" y="382" font-size="10.5" fill="#a9a5c0" class="mono">$D500</text>
+<rect x="253.75" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="277.5" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="301.25" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="325" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="348.75" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="372.5" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="396.25" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="420" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<text x="420" y="382" font-size="10.5" fill="#a9a5c0" class="mono">$D600</text>
+<rect x="443.75" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="467.5" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="491.25" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="515" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="538.75" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="562.5" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="586.25" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="610" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<text x="610" y="382" font-size="10.5" fill="#a9a5c0" class="mono">$D700</text>
+<rect x="633.75" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="657.5" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="681.25" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="705" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="728.75" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="752.5" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<rect x="776.25" y="340" width="21.75" height="26" rx="2" fill="#3b3a48"/>
+<text x="800" y="382" font-size="10.5" fill="#a9a5c0" text-anchor="end" class="mono">$D7FF</text>
+<text x="40" y="406" font-size="12"><tspan fill="#fbb315">■ </tspan><tspan fill="#e8e6f2">the C64's SID</tspan><tspan fill="#4fd063">    ■ </tspan><tspan fill="#e8e6f2">$D420: the second SID, if there is one</tspan><tspan fill="#5a586a">    ■ </tspan><tspan fill="#e8e6f2">copies of the first</tspan></text>
+<rect x="40" y="422" width="760" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="422" width="3" height="62.6" fill="#6db3f2"/>
+<text x="52" y="439" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">The C64's SID only looks at the lowest 5 bits of the address: at $D420, $D440 … $D7E0 it answers again, the same chip.</tspan><tspan x="52" dy="15.6">A second SID on a board such as SIDFX or ARM2SID, in an Ultimate or in VICE takes one of these places, or one at $DE00.</tspan><tspan x="52" dy="15.6">Without it the program reads the first SID at $D43C, and both bars show voice 3.</tspan></text>
+</svg>

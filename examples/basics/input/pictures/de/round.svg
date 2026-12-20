@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 890 400" width="890" height="400" role="img" aria-label="Einmal je Bild">
+<title>Einmal je Bild</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="890" height="400" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Einmal je Bild</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Die Schleife fragt Joystick und Tastatur 50-mal in der Sekunde und bewegt das Quadrat höchstens um einen Platz.</text>
+
+<rect x="40" y="84" width="300" height="32" rx="6" fill="#232230" stroke="#3b3850"/>
+<text x="52" y="98" font-size="12" fill="#6db3f2" class="mono">vic::wait_frames(1)</text>
+<text x="52" y="111" font-size="11" fill="#a9a5c0">auf das nächste Bild warten</text>
+<line x1="190" y1="116" x2="190" y2="120" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="190,124 192.17,119.5 187.83,119.5" fill="#a9a5c0"/>
+<rect x="40" y="124" width="300" height="32" rx="6" fill="#232230" stroke="#3b3850"/>
+<text x="52" y="138" font-size="12" fill="#6db3f2" class="mono">joystick::port2()</text>
+<text x="52" y="151" font-size="11" fill="#a9a5c0">die fünf Schalter, jetzt</text>
+<line x1="190" y1="156" x2="190" y2="160" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="190,164 192.17,159.5 187.83,159.5" fill="#a9a5c0"/>
+<rect x="40" y="164" width="300" height="32" rx="6" fill="#232230" stroke="#3b3850"/>
+<text x="52" y="178" font-size="12" fill="#6db3f2" class="mono">keyboard::key()</text>
+<text x="52" y="191" font-size="11" fill="#a9a5c0">eine Taste, falls eine gedrückt wurde</text>
+<line x1="190" y1="196" x2="190" y2="200" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="190,204 192.17,199.5 187.83,199.5" fill="#a9a5c0"/>
+<rect x="40" y="204" width="300" height="32" rx="6" fill="#232230" stroke="#3b3850"/>
+<text x="52" y="218" font-size="12" fill="#6db3f2" class="mono">put(x, y, EMPTY, …)</text>
+<text x="52" y="231" font-size="11" fill="#a9a5c0">das Quadrat löschen</text>
+<line x1="190" y1="236" x2="190" y2="240" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="190,244 192.17,239.5 187.83,239.5" fill="#a9a5c0"/>
+<rect x="40" y="244" width="300" height="32" rx="6" fill="#232230" stroke="#3b3850"/>
+<text x="52" y="258" font-size="12" fill="#6db3f2" class="mono">x -= 1 …</text>
+<text x="52" y="271" font-size="11" fill="#a9a5c0">ein Schritt, innerhalb des Feldes</text>
+<line x1="190" y1="276" x2="190" y2="280" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="190,284 192.17,279.5 187.83,279.5" fill="#a9a5c0"/>
+<rect x="40" y="284" width="300" height="32" rx="6" fill="#232230" stroke="#3b3850"/>
+<text x="52" y="298" font-size="12" fill="#6db3f2" class="mono">put(x, y, SQUARE, …)</text>
+<text x="52" y="311" font-size="11" fill="#a9a5c0">es am neuen Platz zeichnen</text>
+<path d="M340,300 h22 V100 h-18" stroke="#9d90ee" fill="none" stroke-width="1.5"/>
+<line x1="352" y1="100" x2="346.8" y2="100" stroke="#9d90ee" stroke-width="1.5"/>
+<polygon points="342,100 347.4,102.61 347.4,97.39" fill="#9d90ee"/>
+<text x="368" y="220" font-size="11.5" fill="#9d90ee"><tspan x="368" dy="0">50-mal in</tspan><tspan x="368" dy="14.95">der Sekunde</tspan></text>
+<text x="470" y="100" font-size="12.5" fill="#e8e6f2" font-weight="600" class="mono">$DC00: Joystick in Port 2</text>
+<rect x="470" y="110" width="32" height="30" rx="3" fill="#232230" opacity="1"/>
+<text x="486" y="130" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">7</text>
+<rect x="504" y="110" width="32" height="30" rx="3" fill="#232230" opacity="1"/>
+<text x="520" y="130" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">6</text>
+<rect x="538" y="110" width="32" height="30" rx="3" fill="#232230" opacity="1"/>
+<text x="554" y="130" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">5</text>
+<rect x="572" y="110" width="32" height="30" rx="3" fill="#f0706f" opacity="0.9"/>
+<text x="588" y="130" font-size="12" fill="#000" text-anchor="middle" class="mono">4</text>
+<rect x="606" y="110" width="32" height="30" rx="3" fill="#6db3f2" opacity="0.9"/>
+<text x="622" y="130" font-size="12" fill="#000" text-anchor="middle" class="mono">3</text>
+<rect x="640" y="110" width="32" height="30" rx="3" fill="#6db3f2" opacity="0.9"/>
+<text x="656" y="130" font-size="12" fill="#000" text-anchor="middle" class="mono">2</text>
+<rect x="674" y="110" width="32" height="30" rx="3" fill="#6db3f2" opacity="0.9"/>
+<text x="690" y="130" font-size="12" fill="#000" text-anchor="middle" class="mono">1</text>
+<rect x="708" y="110" width="32" height="30" rx="3" fill="#6db3f2" opacity="0.9"/>
+<text x="724" y="130" font-size="12" fill="#000" text-anchor="middle" class="mono">0</text>
+<path d="M572,146 v5 H604 v-5" stroke="#f0706f" fill="none" stroke-width="1.2"/>
+<text x="588" y="166" font-size="11.5" fill="#e8e6f2" text-anchor="middle">Feuer</text>
+<path d="M606,146 v5 H638 v-5" stroke="#6db3f2" fill="none" stroke-width="1.2"/>
+<text x="622" y="166" font-size="11.5" fill="#e8e6f2" text-anchor="middle">rechts</text>
+<path d="M640,146 v5 H672 v-5" stroke="#6db3f2" fill="none" stroke-width="1.2"/>
+<text x="656" y="166" font-size="11.5" fill="#e8e6f2" text-anchor="middle">links</text>
+<path d="M674,146 v5 H706 v-5" stroke="#6db3f2" fill="none" stroke-width="1.2"/>
+<text x="690" y="166" font-size="11.5" fill="#e8e6f2" text-anchor="middle">unten</text>
+<path d="M708,146 v5 H740 v-5" stroke="#6db3f2" fill="none" stroke-width="1.2"/>
+<text x="724" y="166" font-size="11.5" fill="#e8e6f2" text-anchor="middle">oben</text>
+<text x="470" y="186" font-size="11.5" fill="#a9a5c0">0 = gedrückt: Ein Schalter verbindet seine Leitung mit 0 Volt.</text>
+<text x="470" y="202" font-size="11.5" fill="#a9a5c0">port2() dreht das um: true = gedrückt.</text>
+<text x="470" y="248" font-size="12.5" fill="#e8e6f2" font-weight="600">Feuer, 4 Bilder lang gehalten:</text>
+<text x="568" y="277" font-size="11.5" fill="#e8e6f2" text-anchor="end" class="mono">stick.fire()</text>
+<rect x="578" y="262" width="32" height="22" rx="3" fill="#232230"/>
+<text x="594" y="277" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="614" y="262" width="32" height="22" rx="3" fill="#f0706f"/>
+<text x="630" y="277" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<rect x="650" y="262" width="32" height="22" rx="3" fill="#f0706f"/>
+<text x="666" y="277" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<rect x="686" y="262" width="32" height="22" rx="3" fill="#f0706f"/>
+<text x="702" y="277" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<rect x="722" y="262" width="32" height="22" rx="3" fill="#f0706f"/>
+<text x="738" y="277" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<rect x="758" y="262" width="32" height="22" rx="3" fill="#232230"/>
+<text x="774" y="277" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="794" y="262" width="32" height="22" rx="3" fill="#232230"/>
+<text x="810" y="277" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="830" y="262" width="32" height="22" rx="3" fill="#f0706f"/>
+<text x="846" y="277" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<text x="568" y="307" font-size="11.5" fill="#e8e6f2" text-anchor="end" class="mono">fire_before</text>
+<rect x="578" y="292" width="32" height="22" rx="3" fill="#232230"/>
+<text x="594" y="307" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="614" y="292" width="32" height="22" rx="3" fill="#232230"/>
+<text x="630" y="307" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="650" y="292" width="32" height="22" rx="3" fill="#f0706f"/>
+<text x="666" y="307" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<rect x="686" y="292" width="32" height="22" rx="3" fill="#f0706f"/>
+<text x="702" y="307" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<rect x="722" y="292" width="32" height="22" rx="3" fill="#f0706f"/>
+<text x="738" y="307" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<rect x="758" y="292" width="32" height="22" rx="3" fill="#f0706f"/>
+<text x="774" y="307" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<rect x="794" y="292" width="32" height="22" rx="3" fill="#232230"/>
+<text x="810" y="307" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="830" y="292" width="32" height="22" rx="3" fill="#232230"/>
+<text x="846" y="307" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<text x="568" y="337" font-size="11.5" fill="#4fd063" text-anchor="end" class="mono">next_color</text>
+<rect x="578" y="322" width="32" height="22" rx="3" fill="#232230"/>
+<text x="594" y="337" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="614" y="322" width="32" height="22" rx="3" fill="#4fd063"/>
+<text x="630" y="337" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<rect x="650" y="322" width="32" height="22" rx="3" fill="#232230"/>
+<text x="666" y="337" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="686" y="322" width="32" height="22" rx="3" fill="#232230"/>
+<text x="702" y="337" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="722" y="322" width="32" height="22" rx="3" fill="#232230"/>
+<text x="738" y="337" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="758" y="322" width="32" height="22" rx="3" fill="#232230"/>
+<text x="774" y="337" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="794" y="322" width="32" height="22" rx="3" fill="#232230"/>
+<text x="810" y="337" font-size="9.5" fill="#a9a5c0" text-anchor="middle" class="mono">false</text>
+<rect x="830" y="322" width="32" height="22" rx="3" fill="#4fd063"/>
+<text x="846" y="337" font-size="9.5" fill="#000" text-anchor="middle" class="mono">true</text>
+<text x="578" y="368" font-size="11" fill="#a9a5c0">ein Kästchen = ein Bild →</text>
+</svg>

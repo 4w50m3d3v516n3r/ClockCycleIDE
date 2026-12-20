@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1000 540" width="1000" height="540" role="img" aria-label="Eine Zeile des Bands">
+<title>Eine Zeile des Bands</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="1000" height="540" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Eine Zeile des Bands</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">63 Zyklen einer PAL-Zeile, Zyklus 0, wo $D012 die Zeile zeigt; nach asm/sides.s des SDK.</text>
+
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#232230"/><line x1="0" y1="0" x2="0" y2="6" stroke="#3b3850" stroke-width="3"/></pattern>
+</defs><text x="40" y="129" font-size="12.5" fill="#e8e6f2" font-weight="600">Kein Sprite</text>
+<text x="40" y="145" font-size="11.5" fill="#a9a5c0">in der Zeile</text>
+<rect x="210" y="112" width="724.5" height="26" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="210" y1="138" x2="210" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="210" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<line x1="313.5" y1="138" x2="313.5" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="313.5" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">9</text>
+<line x1="417" y1="138" x2="417" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="417" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">18</text>
+<line x1="520.5" y1="138" x2="520.5" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="520.5" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">27</text>
+<line x1="624" y1="138" x2="624" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="624" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">36</text>
+<line x1="727.5" y1="138" x2="727.5" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="727.5" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">45</text>
+<line x1="831" y1="138" x2="831" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="831" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">54</text>
+<line x1="934.5" y1="138" x2="934.5" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="934.5" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">63</text>
+<rect x="210" y="115" width="184" height="20" rx="2" fill="#9d90ee"/>
+<text x="213" y="129" font-size="10.5" fill="#000" font-weight="600">bne ldy sty lda sbc</text>
+<rect x="394" y="115" width="80.5" height="20" rx="2" fill="#9d90ee"/>
+<text x="397" y="129" font-size="10.5" fill="#000" font-weight="600">sta jmp</text>
+<rect x="474.5" y="115" width="310.5" height="20" rx="2" fill="#e58bd0"/>
+<text x="477.5" y="129" font-size="10.5" fill="#000" font-weight="600">die Rutsche: 26 + 1 Zyklen</text>
+<rect x="785" y="115" width="69" height="20" rx="2" fill="#4fd063"/>
+<text x="788" y="129" font-size="10.5" fill="#000" font-weight="600">dec</text>
+<rect x="854" y="115" width="69" height="20" rx="2" fill="#4fd063"/>
+<text x="857" y="129" font-size="10.5" fill="#000" font-weight="600">inc</text>
+<rect x="923" y="115" width="11.5" height="20" rx="2" fill="#9d90ee"/>
+<line x1="319.25" y1="106" x2="319.25" y2="144" stroke="#6db3f2" stroke-width="2"/>
+<text x="319.25" y="102" font-size="11" fill="#6db3f2" text-anchor="middle">$D011</text>
+<line x1="388.25" y1="106" x2="388.25" y2="144" stroke="#fbb315" stroke-width="2"/>
+<text x="388.25" y="102" font-size="11" fill="#fbb315" text-anchor="middle">Timer: 15</text>
+<line x1="848.25" y1="106" x2="848.25" y2="144" stroke="#4fd063" stroke-width="2"/>
+<text x="848.25" y="102" font-size="11" fill="#4fd063" text-anchor="middle">$D016</text>
+<text x="40" y="237" font-size="12.5" fill="#e8e6f2" font-weight="600">Alle 8 Sprites</text>
+<text x="40" y="253" font-size="11.5" fill="#a9a5c0">in der Zeile</text>
+<rect x="210" y="220" width="724.5" height="26" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="210" y1="246" x2="210" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="210" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<line x1="313.5" y1="246" x2="313.5" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="313.5" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">9</text>
+<line x1="417" y1="246" x2="417" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="417" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">18</text>
+<line x1="520.5" y1="246" x2="520.5" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="520.5" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">27</text>
+<line x1="624" y1="246" x2="624" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="624" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">36</text>
+<line x1="727.5" y1="246" x2="727.5" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="727.5" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">45</text>
+<line x1="831" y1="246" x2="831" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="831" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">54</text>
+<line x1="934.5" y1="246" x2="934.5" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="934.5" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">63</text>
+<rect x="210" y="223" width="379.5" height="20" rx="2" fill="url(#hatch)"/>
+<rect x="589.5" y="223" width="80.5" height="20" rx="2" fill="#9d90ee"/>
+<text x="592.5" y="237" font-size="10.5" fill="#000" font-weight="600">sta jmp</text>
+<rect x="670" y="223" width="115" height="20" rx="2" fill="#e58bd0"/>
+<text x="673" y="237" font-size="10.5" fill="#000" font-weight="600">9 + 1</text>
+<rect x="785" y="223" width="69" height="20" rx="2" fill="#4fd063"/>
+<text x="788" y="237" font-size="10.5" fill="#000" font-weight="600">dec</text>
+<rect x="854" y="223" width="80.5" height="20" rx="2" fill="url(#hatch)"/>
+<text x="221.5" y="237" font-size="10.5" fill="#e8e6f2" font-weight="600">dasselbe, und die Zyklen der Sprites</text>
+<line x1="583.75" y1="214" x2="583.75" y2="252" stroke="#fbb315" stroke-width="2"/>
+<text x="583.75" y="210" font-size="11" fill="#fbb315" text-anchor="middle">Timer: 32</text>
+<line x1="848.25" y1="214" x2="848.25" y2="252" stroke="#4fd063" stroke-width="2"/>
+<text x="848.25" y="210" font-size="11" fill="#4fd063" text-anchor="middle">$D016</text>
+<text x="210" y="284" font-size="12"><tspan fill="#e8e6f2">Das Lesen kommt 17 Zyklen später: Die Sprites haben sie genommen. Die Rutsche ist 17 kürzer, und </tspan><tspan fill="#4fd063">dec $D016</tspan><tspan fill="#e8e6f2"> beginnt wie vorher in Zyklus 50.</tspan></text>
+<text x="40" y="330" font-size="13" fill="#e8e6f2" font-weight="600">Keine Zeile im Band: $D011 in jeder Zeile</text>
+<text x="198" y="360" font-size="11.5" fill="#a9a5c0" text-anchor="end">Zeile M</text>
+<text x="198" y="386" font-size="11.5" fill="#a9a5c0" text-anchor="end">M &amp; 7</text>
+<text x="198" y="412" font-size="11.5" fill="#a9a5c0" text-anchor="end">Scrollen (M + 3) &amp; 7</text>
+<rect x="210" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="239" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">75</text>
+<rect x="210" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="239" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">3</text>
+<rect x="210" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="239" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">6</text>
+<rect x="272" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="301" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">76</text>
+<rect x="272" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="301" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">4</text>
+<rect x="272" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="301" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">7</text>
+<rect x="334" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="363" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">77</text>
+<rect x="334" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="363" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">5</text>
+<rect x="334" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="363" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">0</text>
+<rect x="396" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="425" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">78</text>
+<rect x="396" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="425" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">6</text>
+<rect x="396" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="425" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">1</text>
+<rect x="458" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="487" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">79</text>
+<rect x="458" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="487" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">7</text>
+<rect x="458" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="487" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">2</text>
+<rect x="520" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="549" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">80</text>
+<rect x="520" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="549" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<rect x="520" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="549" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">3</text>
+<rect x="582" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="611" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">81</text>
+<rect x="582" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="611" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">1</text>
+<rect x="582" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="611" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">4</text>
+<rect x="644" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="673" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">82</text>
+<rect x="644" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="673" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">2</text>
+<rect x="644" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="673" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">5</text>
+<text x="716" y="386" font-size="11.5" fill="#a9a5c0">eine Zeile beginnt, wo sie gleich sind: nie</text>
+<rect x="40" y="436" width="920" height="95" rx="6" fill="#232230"/>
+<rect x="40" y="436" width="3" height="95" fill="#6db3f2"/>
+<text x="52" y="453" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Der Trick der Rahmen (40 auf 38 Spalten mit dem Schreiben in Zyklus 55) in jeder Zeile, und der Trick von FLD: ein vertikales Scrollen, das zu</tspan><tspan x="52" dy="15.6">keiner Zeile in der Nähe passt, also nimmt keine Bad Line dem Prozessor Zyklen. Aber jedes Sprite in einer Zeile nimmt 2 davon, und welche</tspan><tspan x="52" dy="15.6">Sprites da sind, ändert sich mit jedem Bild. Also liest das SDK den Timer von CIA 2, der mit dem Strahl läuft, und springt n = 41 − c Bytes vor</tspan><tspan x="52" dy="15.6">das Ende einer Rutsche aus Befehlen von 2 Zyklen: dec $D016 beginnt in Zyklus 50, was die Sprites auch genommen haben. In VICE auf PAL</tspan><tspan x="52" dy="15.6">gemessen; auf NTSC zeigt der Timer 13 und 31.</tspan></text>
+</svg>

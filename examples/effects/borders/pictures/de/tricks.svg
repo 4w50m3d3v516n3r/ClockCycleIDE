@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 920 730" width="920" height="730" role="img" aria-label="Was der VIC vergisst">
+<title>Was der VIC vergisst</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="920" height="730" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Was der VIC vergisst</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Zwei Schalter, die der VIC nur umlegt, wenn eine Einstellung in einem Augenblick passt.</text>
+
+<text x="40" y="86" font-size="13.5" fill="#e8e6f2" font-weight="600">1. Oberer und unterer Rahmen: Zeile für Zeile</text>
+<text x="233" y="110" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">245</text>
+<text x="299" y="110" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">246</text>
+<text x="365" y="110" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">247</text>
+<text x="431" y="110" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">248</text>
+<text x="497" y="110" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">249</text>
+<text x="563" y="110" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">250</text>
+<text x="629" y="110" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">251</text>
+<text x="695" y="110" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">252</text>
+<text x="761" y="110" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">253</text>
+<text x="40" y="133" font-size="12.5" fill="#e8e6f2" font-weight="600">Sonst</text>
+<text x="40" y="156" font-size="11" fill="#a9a5c0">Zeilen ($D011 Bit 3)</text>
+<text x="40" y="182" font-size="11" fill="#a9a5c0">der Rahmen</text>
+<rect x="201" y="142" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="233" y="156" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="201" y="168" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="267" y="142" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="299" y="156" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="267" y="168" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="333" y="142" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="365" y="156" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="333" y="168" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="399" y="142" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="431" y="156" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="399" y="168" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="465" y="142" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="497" y="156" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="465" y="168" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="531" y="142" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="563" y="156" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="531" y="168" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="597" y="142" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="629" y="156" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="597" y="168" width="64" height="20" rx="2" fill="#352879" stroke="#3b3850"/>
+<rect x="663" y="142" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="695" y="156" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="663" y="168" width="64" height="20" rx="2" fill="#352879" stroke="#3b3850"/>
+<rect x="729" y="142" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="761" y="156" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="729" y="168" width="64" height="20" rx="2" fill="#352879" stroke="#3b3850"/>
+<text x="365" y="208" font-size="11" fill="#a9a5c0" text-anchor="middle">24 Zeilen? nein</text>
+<text x="629" y="208" font-size="11" fill="#4fd063" text-anchor="middle">25 Zeilen? ja: an</text>
+<text x="40" y="245" font-size="12.5" fill="#e8e6f2" font-weight="600">Der Trick</text>
+<text x="40" y="268" font-size="11" fill="#a9a5c0">Zeilen ($D011 Bit 3)</text>
+<text x="40" y="294" font-size="11" fill="#a9a5c0">der Rahmen</text>
+<rect x="201" y="254" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="233" y="268" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="201" y="280" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="267" y="254" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="299" y="268" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="267" y="280" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="333" y="254" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="365" y="268" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="333" y="280" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="399" y="254" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="431" y="268" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="399" y="280" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="465" y="254" width="64" height="20" rx="2" fill="#fbb315" opacity="0.3"/>
+<text x="497" y="268" font-size="12" fill="#fbb315" text-anchor="middle" class="mono">24</text>
+<rect x="465" y="280" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="531" y="254" width="64" height="20" rx="2" fill="#fbb315" opacity="0.3"/>
+<text x="563" y="268" font-size="12" fill="#fbb315" text-anchor="middle" class="mono">24</text>
+<rect x="531" y="280" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="597" y="254" width="64" height="20" rx="2" fill="#fbb315" opacity="0.3"/>
+<text x="629" y="268" font-size="12" fill="#fbb315" text-anchor="middle" class="mono">24</text>
+<rect x="597" y="280" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="663" y="254" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="695" y="268" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="663" y="280" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<rect x="729" y="254" width="64" height="20" rx="2" fill="#232230" opacity="1"/>
+<text x="761" y="268" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">25</text>
+<rect x="729" y="280" width="64" height="20" rx="2" fill="#000000" stroke="#3b3850"/>
+<text x="365" y="320" font-size="11" fill="#a9a5c0" text-anchor="middle">24 Zeilen? nein</text>
+<text x="629" y="320" font-size="11" fill="#a9a5c0" text-anchor="middle">25 Zeilen? nein</text>
+<rect x="40" y="338" width="840" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="338" width="3" height="62.6" fill="#6db3f2"/>
+<text x="52" y="355" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Der VIC schaltet den Rahmen dort ein, wo der Text endet: bei Zeile 251 mit 25 Textzeilen, bei Zeile 247 mit 24. Er schaut auf die Einstellung in diesem</tspan><tspan x="52" dy="15.6">Augenblick. Das SDK schaltet am Ende von Zeile 248 auf 24 Textzeilen und bei Zeile 252 zurück auf 25: Bei 247 war es noch 25, bei 251 ist es 24.</tspan><tspan x="52" dy="15.6">Keins passt, und nichts schaltet den Rahmen ein, bis der Text des nächsten Bildes beginnt, bei Zeile 51.</tspan></text>
+<text x="40" y="430" font-size="13.5" fill="#e8e6f2" font-weight="600">2. Die Seiten: Punkt für Punkt, in jeder Zeile ab 251</text>
+<text x="40" y="477" font-size="12.5" fill="#e8e6f2" font-weight="600">40 Spalten</text>
+<rect x="200" y="460" width="396" height="26" fill="#000000" stroke="#3b3850"/>
+<rect x="596" y="460" width="252" height="26" fill="#352879" stroke="#3b3850"/>
+<text x="380" y="477" font-size="11.5" fill="#a9a5c0" text-anchor="middle">Text</text>
+<text x="722" y="477" font-size="11.5" fill="#fff" text-anchor="middle">Rahmen</text>
+<line x1="515" y1="454" x2="515" y2="492" stroke="#fbb315" stroke-width="1" stroke-dasharray="3 2"/>
+<line x1="596" y1="454" x2="596" y2="492" stroke="#fbb315" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="40" y="523" font-size="12.5" fill="#e8e6f2" font-weight="600">38 Spalten</text>
+<rect x="200" y="506" width="315" height="26" fill="#000000" stroke="#3b3850"/>
+<rect x="515" y="506" width="333" height="26" fill="#352879" stroke="#3b3850"/>
+<text x="380" y="523" font-size="11.5" fill="#a9a5c0" text-anchor="middle">Text</text>
+<text x="681.5" y="523" font-size="11.5" fill="#fff" text-anchor="middle">Rahmen</text>
+<line x1="515" y1="500" x2="515" y2="538" stroke="#fbb315" stroke-width="1" stroke-dasharray="3 2"/>
+<line x1="596" y1="500" x2="596" y2="538" stroke="#fbb315" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="40" y="569" font-size="12.5" fill="#e8e6f2" font-weight="600">Der Trick</text>
+<rect x="200" y="552" width="396" height="26" fill="#000000" stroke="#3b3850"/>
+<rect x="596" y="552" width="252" height="26" fill="#000000" stroke="#3b3850"/>
+<text x="380" y="569" font-size="11.5" fill="#a9a5c0" text-anchor="middle">Text</text>
+<text x="722" y="569" font-size="11.5" fill="#4fd063" text-anchor="middle">offen: Sprites, Hintergrund</text>
+<line x1="515" y1="546" x2="515" y2="584" stroke="#fbb315" stroke-width="1" stroke-dasharray="3 2"/>
+<line x1="596" y1="546" x2="596" y2="584" stroke="#fbb315" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="515" y="448" font-size="11" fill="#fbb315" text-anchor="middle" class="mono">X 335</text>
+<text x="596" y="448" font-size="11" fill="#fbb315" text-anchor="middle" class="mono">X 344</text>
+<line x1="555.5" y1="612" x2="555.5" y2="587.6" stroke="#4fd063" stroke-width="1.5"/>
+<polygon points="555.5,582 552.46,588.3 558.54,588.3" fill="#4fd063"/>
+<text x="435.5" y="628" font-size="12"><tspan fill="#4fd063">hier: 38 Spalten, dann wieder 40</tspan></text>
+<text x="200" y="600" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">300</text>
+<text x="290" y="600" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">310</text>
+<text x="380" y="600" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">320</text>
+<text x="470" y="600" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">330</text>
+<text x="560" y="600" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">340</text>
+<text x="650" y="600" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">350</text>
+<text x="740" y="600" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">360</text>
+<text x="830" y="600" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">370</text>
+<rect x="40" y="650" width="840" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="650" width="3" height="62.6" fill="#6db3f2"/>
+<text x="52" y="667" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Der Strahl zeichnet eine Zeile von links nach rechts. Der VIC schaltet den seitlichen Rahmen dort ein, wo der Text endet: bei X 344 mit 40 Spalten, bei X 335</tspan><tspan x="52" dy="15.6">mit 38. Im selben Zyklus jeder Zeile (Zyklus 55, mit dem stabilen Timer) schaltet das SDK auf 38 Spalten, während der Strahl zwischen beiden ist: 335 ist</tspan><tspan x="52" dy="15.6">mit 40 Spalten vorbei, bei 344 sind es 38. Nichts schaltet den Rahmen ein, und die Zeile bleibt bis zu ihrem Ende offen. Dann wieder 40 Spalten, für die nächste.</tspan></text>
+</svg>

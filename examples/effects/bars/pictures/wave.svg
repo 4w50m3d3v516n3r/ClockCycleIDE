@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 800 330" width="800" height="330" role="img" aria-label="The wave">
+<title>The wave</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}.still{display:none}.window{animation:window 2.56s steps(1,end) infinite}@keyframes window{0%{transform:translateX(0px)}6.25%{transform:translateX(13px)}12.5%{transform:translateX(26px)}18.75%{transform:translateX(39px)}25%{transform:translateX(52px)}31.25%{transform:translateX(65px)}37.5%{transform:translateX(78px)}43.75%{transform:translateX(91px)}50%{transform:translateX(104px)}56.25%{transform:translateX(117px)}62.5%{transform:translateX(130px)}68.75%{transform:translateX(143px)}75%{transform:translateX(156px)}81.25%{transform:translateX(169px)}87.5%{transform:translateX(182px)}93.75%{transform:translateX(195px)}100%{transform:translateX(0px)}}@media (prefers-reduced-motion:reduce){.still{display:inline}}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="800" height="330" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">The wave</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Two rows of text, and each of their 16 lines is pushed to the right by its own number of dots.</text>
+
+<line x1="44" y1="196" x2="460" y2="196" stroke="#3b3850" stroke-width="1"/>
+<text x="36" y="200" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<text x="36" y="188" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">1</text>
+<text x="36" y="176" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">2</text>
+<text x="36" y="164" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">3</text>
+<text x="36" y="152" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">4</text>
+<text x="36" y="140" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">5</text>
+<text x="36" y="128" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">6</text>
+<text x="36" y="116" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">7</text>
+<rect x="46" y="160" width="9" height="36" rx="1" fill="#6db3f2"/>
+<rect x="59" y="148" width="9" height="48" rx="1" fill="#6db3f2"/>
+<rect x="72" y="136" width="9" height="60" rx="1" fill="#6db3f2"/>
+<rect x="85" y="124" width="9" height="72" rx="1" fill="#6db3f2"/>
+<rect x="98" y="124" width="9" height="72" rx="1" fill="#6db3f2"/>
+<rect x="111" y="112" width="9" height="84" rx="1" fill="#6db3f2"/>
+<rect x="124" y="112" width="9" height="84" rx="1" fill="#6db3f2"/>
+<rect x="137" y="112" width="9" height="84" rx="1" fill="#6db3f2"/>
+<rect x="150" y="112" width="9" height="84" rx="1" fill="#6db3f2"/>
+<rect x="163" y="112" width="9" height="84" rx="1" fill="#6db3f2"/>
+<rect x="176" y="124" width="9" height="72" rx="1" fill="#6db3f2"/>
+<rect x="189" y="124" width="9" height="72" rx="1" fill="#6db3f2"/>
+<rect x="202" y="136" width="9" height="60" rx="1" fill="#6db3f2"/>
+<rect x="215" y="148" width="9" height="48" rx="1" fill="#6db3f2"/>
+<rect x="228" y="160" width="9" height="36" rx="1" fill="#6db3f2"/>
+<rect x="241" y="160" width="9" height="36" rx="1" fill="#6db3f2"/>
+<rect x="254" y="160" width="9" height="36" rx="1" fill="#3d6f96"/>
+<rect x="267" y="172" width="9" height="24" rx="1" fill="#3d6f96"/>
+<rect x="280" y="184" width="9" height="12" rx="1" fill="#3d6f96"/>
+<rect x="293" y="184" width="9" height="12" rx="1" fill="#3d6f96"/>
+<rect x="306" y="196" width="9" height="1.5" rx="1" fill="#3d6f96"/>
+<rect x="319" y="196" width="9" height="1.5" rx="1" fill="#3d6f96"/>
+<rect x="332" y="196" width="9" height="1.5" rx="1" fill="#3d6f96"/>
+<rect x="345" y="196" width="9" height="1.5" rx="1" fill="#3d6f96"/>
+<rect x="358" y="196" width="9" height="1.5" rx="1" fill="#3d6f96"/>
+<rect x="371" y="196" width="9" height="1.5" rx="1" fill="#3d6f96"/>
+<rect x="384" y="184" width="9" height="12" rx="1" fill="#3d6f96"/>
+<rect x="397" y="184" width="9" height="12" rx="1" fill="#3d6f96"/>
+<rect x="410" y="172" width="9" height="24" rx="1" fill="#3d6f96"/>
+<rect x="423" y="160" width="9" height="36" rx="1" fill="#3d6f96"/>
+<rect x="436" y="160" width="9" height="36" rx="1" fill="#3d6f96"/>
+<rect x="449" y="160" width="9" height="36" rx="1" fill="#3d6f96"/>
+<text x="44" y="86" font-size="12" fill="#a9a5c0">WAVE: 32 numbers from 0 to 7, how far each line is pushed</text>
+<g class="moving window"><rect x="44" y="96" width="208" height="104" rx="4" fill="none" stroke="#fbb315" stroke-width="2.5"/>
+</g>
+<rect x="44" y="96" width="208" height="104" rx="4" fill="none" stroke="#fbb315" stroke-width="2.5" class="still"/>
+<text x="44" y="220" font-size="12" class="mono"><tspan fill="#e8e6f2">&amp;WAVE[time / 2 % 16..][..16]</tspan></text>
+<text x="44" y="238" font-size="12" fill="#a9a5c0">16 numbers, one per line; the start moves every second picture</text>
+<text x="520" y="86" font-size="12" fill="#a9a5c0">rows 11 and 12: lines 139 to 154</text>
+<style>@keyframes l0{0%{transform:translateX(12px)}6.25%{transform:translateX(16px)}12.5%{transform:translateX(20px)}18.75%{transform:translateX(24px)}25%{transform:translateX(24px)}31.25%{transform:translateX(28px)}37.5%{transform:translateX(28px)}43.75%{transform:translateX(28px)}50%{transform:translateX(28px)}56.25%{transform:translateX(28px)}62.5%{transform:translateX(24px)}68.75%{transform:translateX(24px)}75%{transform:translateX(20px)}81.25%{transform:translateX(16px)}87.5%{transform:translateX(12px)}93.75%{transform:translateX(12px)}100%{transform:translateX(12px)}}.l0{animation:l0 2.56s steps(1,end) infinite}</style>
+<g class="l0" transform="translate(12 0)"><line x1="520" y1="99.75" x2="710" y2="99.75" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l1{0%{transform:translateX(16px)}6.25%{transform:translateX(20px)}12.5%{transform:translateX(24px)}18.75%{transform:translateX(24px)}25%{transform:translateX(28px)}31.25%{transform:translateX(28px)}37.5%{transform:translateX(28px)}43.75%{transform:translateX(28px)}50%{transform:translateX(28px)}56.25%{transform:translateX(24px)}62.5%{transform:translateX(24px)}68.75%{transform:translateX(20px)}75%{transform:translateX(16px)}81.25%{transform:translateX(12px)}87.5%{transform:translateX(12px)}93.75%{transform:translateX(12px)}100%{transform:translateX(16px)}}.l1{animation:l1 2.56s steps(1,end) infinite}</style>
+<g class="l1" transform="translate(16 0)"><line x1="520" y1="107.25" x2="710" y2="107.25" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l2{0%{transform:translateX(20px)}6.25%{transform:translateX(24px)}12.5%{transform:translateX(24px)}18.75%{transform:translateX(28px)}25%{transform:translateX(28px)}31.25%{transform:translateX(28px)}37.5%{transform:translateX(28px)}43.75%{transform:translateX(28px)}50%{transform:translateX(24px)}56.25%{transform:translateX(24px)}62.5%{transform:translateX(20px)}68.75%{transform:translateX(16px)}75%{transform:translateX(12px)}81.25%{transform:translateX(12px)}87.5%{transform:translateX(12px)}93.75%{transform:translateX(8px)}100%{transform:translateX(20px)}}.l2{animation:l2 2.56s steps(1,end) infinite}</style>
+<g class="l2" transform="translate(20 0)"><line x1="520" y1="114.75" x2="710" y2="114.75" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l3{0%{transform:translateX(24px)}6.25%{transform:translateX(24px)}12.5%{transform:translateX(28px)}18.75%{transform:translateX(28px)}25%{transform:translateX(28px)}31.25%{transform:translateX(28px)}37.5%{transform:translateX(28px)}43.75%{transform:translateX(24px)}50%{transform:translateX(24px)}56.25%{transform:translateX(20px)}62.5%{transform:translateX(16px)}68.75%{transform:translateX(12px)}75%{transform:translateX(12px)}81.25%{transform:translateX(12px)}87.5%{transform:translateX(8px)}93.75%{transform:translateX(4px)}100%{transform:translateX(24px)}}.l3{animation:l3 2.56s steps(1,end) infinite}</style>
+<g class="l3" transform="translate(24 0)"><line x1="520" y1="122.25" x2="710" y2="122.25" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l4{0%{transform:translateX(24px)}6.25%{transform:translateX(28px)}12.5%{transform:translateX(28px)}18.75%{transform:translateX(28px)}25%{transform:translateX(28px)}31.25%{transform:translateX(28px)}37.5%{transform:translateX(24px)}43.75%{transform:translateX(24px)}50%{transform:translateX(20px)}56.25%{transform:translateX(16px)}62.5%{transform:translateX(12px)}68.75%{transform:translateX(12px)}75%{transform:translateX(12px)}81.25%{transform:translateX(8px)}87.5%{transform:translateX(4px)}93.75%{transform:translateX(4px)}100%{transform:translateX(24px)}}.l4{animation:l4 2.56s steps(1,end) infinite}</style>
+<g class="l4" transform="translate(24 0)"><line x1="520" y1="129.75" x2="710" y2="129.75" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l5{0%{transform:translateX(28px)}6.25%{transform:translateX(28px)}12.5%{transform:translateX(28px)}18.75%{transform:translateX(28px)}25%{transform:translateX(28px)}31.25%{transform:translateX(24px)}37.5%{transform:translateX(24px)}43.75%{transform:translateX(20px)}50%{transform:translateX(16px)}56.25%{transform:translateX(12px)}62.5%{transform:translateX(12px)}68.75%{transform:translateX(12px)}75%{transform:translateX(8px)}81.25%{transform:translateX(4px)}87.5%{transform:translateX(4px)}93.75%{transform:translateX(0px)}100%{transform:translateX(28px)}}.l5{animation:l5 2.56s steps(1,end) infinite}</style>
+<g class="l5" transform="translate(28 0)"><line x1="520" y1="137.25" x2="710" y2="137.25" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l6{0%{transform:translateX(28px)}6.25%{transform:translateX(28px)}12.5%{transform:translateX(28px)}18.75%{transform:translateX(28px)}25%{transform:translateX(24px)}31.25%{transform:translateX(24px)}37.5%{transform:translateX(20px)}43.75%{transform:translateX(16px)}50%{transform:translateX(12px)}56.25%{transform:translateX(12px)}62.5%{transform:translateX(12px)}68.75%{transform:translateX(8px)}75%{transform:translateX(4px)}81.25%{transform:translateX(4px)}87.5%{transform:translateX(0px)}93.75%{transform:translateX(0px)}100%{transform:translateX(28px)}}.l6{animation:l6 2.56s steps(1,end) infinite}</style>
+<g class="l6" transform="translate(28 0)"><line x1="520" y1="144.75" x2="710" y2="144.75" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l7{0%{transform:translateX(28px)}6.25%{transform:translateX(28px)}12.5%{transform:translateX(28px)}18.75%{transform:translateX(24px)}25%{transform:translateX(24px)}31.25%{transform:translateX(20px)}37.5%{transform:translateX(16px)}43.75%{transform:translateX(12px)}50%{transform:translateX(12px)}56.25%{transform:translateX(12px)}62.5%{transform:translateX(8px)}68.75%{transform:translateX(4px)}75%{transform:translateX(4px)}81.25%{transform:translateX(0px)}87.5%{transform:translateX(0px)}93.75%{transform:translateX(0px)}100%{transform:translateX(28px)}}.l7{animation:l7 2.56s steps(1,end) infinite}</style>
+<g class="l7" transform="translate(28 0)"><line x1="520" y1="152.25" x2="710" y2="152.25" stroke="#ffffff" stroke-width="5.5" stroke-dasharray="0 99"/>
+</g>
+<style>@keyframes l8{0%{transform:translateX(28px)}6.25%{transform:translateX(28px)}12.5%{transform:translateX(24px)}18.75%{transform:translateX(24px)}25%{transform:translateX(20px)}31.25%{transform:translateX(16px)}37.5%{transform:translateX(12px)}43.75%{transform:translateX(12px)}50%{transform:translateX(12px)}56.25%{transform:translateX(8px)}62.5%{transform:translateX(4px)}68.75%{transform:translateX(4px)}75%{transform:translateX(0px)}81.25%{transform:translateX(0px)}87.5%{transform:translateX(0px)}93.75%{transform:translateX(0px)}100%{transform:translateX(28px)}}.l8{animation:l8 2.56s steps(1,end) infinite}</style>
+<g class="l8" transform="translate(28 0)"><line x1="520" y1="159.75" x2="710" y2="159.75" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l9{0%{transform:translateX(28px)}6.25%{transform:translateX(24px)}12.5%{transform:translateX(24px)}18.75%{transform:translateX(20px)}25%{transform:translateX(16px)}31.25%{transform:translateX(12px)}37.5%{transform:translateX(12px)}43.75%{transform:translateX(12px)}50%{transform:translateX(8px)}56.25%{transform:translateX(4px)}62.5%{transform:translateX(4px)}68.75%{transform:translateX(0px)}75%{transform:translateX(0px)}81.25%{transform:translateX(0px)}87.5%{transform:translateX(0px)}93.75%{transform:translateX(0px)}100%{transform:translateX(28px)}}.l9{animation:l9 2.56s steps(1,end) infinite}</style>
+<g class="l9" transform="translate(28 0)"><line x1="520" y1="167.25" x2="710" y2="167.25" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l10{0%{transform:translateX(24px)}6.25%{transform:translateX(24px)}12.5%{transform:translateX(20px)}18.75%{transform:translateX(16px)}25%{transform:translateX(12px)}31.25%{transform:translateX(12px)}37.5%{transform:translateX(12px)}43.75%{transform:translateX(8px)}50%{transform:translateX(4px)}56.25%{transform:translateX(4px)}62.5%{transform:translateX(0px)}68.75%{transform:translateX(0px)}75%{transform:translateX(0px)}81.25%{transform:translateX(0px)}87.5%{transform:translateX(0px)}93.75%{transform:translateX(0px)}100%{transform:translateX(24px)}}.l10{animation:l10 2.56s steps(1,end) infinite}</style>
+<g class="l10" transform="translate(24 0)"><line x1="520" y1="174.75" x2="710" y2="174.75" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l11{0%{transform:translateX(24px)}6.25%{transform:translateX(20px)}12.5%{transform:translateX(16px)}18.75%{transform:translateX(12px)}25%{transform:translateX(12px)}31.25%{transform:translateX(12px)}37.5%{transform:translateX(8px)}43.75%{transform:translateX(4px)}50%{transform:translateX(4px)}56.25%{transform:translateX(0px)}62.5%{transform:translateX(0px)}68.75%{transform:translateX(0px)}75%{transform:translateX(0px)}81.25%{transform:translateX(0px)}87.5%{transform:translateX(0px)}93.75%{transform:translateX(4px)}100%{transform:translateX(24px)}}.l11{animation:l11 2.56s steps(1,end) infinite}</style>
+<g class="l11" transform="translate(24 0)"><line x1="520" y1="182.25" x2="710" y2="182.25" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l12{0%{transform:translateX(20px)}6.25%{transform:translateX(16px)}12.5%{transform:translateX(12px)}18.75%{transform:translateX(12px)}25%{transform:translateX(12px)}31.25%{transform:translateX(8px)}37.5%{transform:translateX(4px)}43.75%{transform:translateX(4px)}50%{transform:translateX(0px)}56.25%{transform:translateX(0px)}62.5%{transform:translateX(0px)}68.75%{transform:translateX(0px)}75%{transform:translateX(0px)}81.25%{transform:translateX(0px)}87.5%{transform:translateX(4px)}93.75%{transform:translateX(4px)}100%{transform:translateX(20px)}}.l12{animation:l12 2.56s steps(1,end) infinite}</style>
+<g class="l12" transform="translate(20 0)"><line x1="520" y1="189.75" x2="710" y2="189.75" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l13{0%{transform:translateX(16px)}6.25%{transform:translateX(12px)}12.5%{transform:translateX(12px)}18.75%{transform:translateX(12px)}25%{transform:translateX(8px)}31.25%{transform:translateX(4px)}37.5%{transform:translateX(4px)}43.75%{transform:translateX(0px)}50%{transform:translateX(0px)}56.25%{transform:translateX(0px)}62.5%{transform:translateX(0px)}68.75%{transform:translateX(0px)}75%{transform:translateX(0px)}81.25%{transform:translateX(4px)}87.5%{transform:translateX(4px)}93.75%{transform:translateX(8px)}100%{transform:translateX(16px)}}.l13{animation:l13 2.56s steps(1,end) infinite}</style>
+<g class="l13" transform="translate(16 0)"><line x1="520" y1="197.25" x2="710" y2="197.25" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l14{0%{transform:translateX(12px)}6.25%{transform:translateX(12px)}12.5%{transform:translateX(12px)}18.75%{transform:translateX(8px)}25%{transform:translateX(4px)}31.25%{transform:translateX(4px)}37.5%{transform:translateX(0px)}43.75%{transform:translateX(0px)}50%{transform:translateX(0px)}56.25%{transform:translateX(0px)}62.5%{transform:translateX(0px)}68.75%{transform:translateX(0px)}75%{transform:translateX(4px)}81.25%{transform:translateX(4px)}87.5%{transform:translateX(8px)}93.75%{transform:translateX(12px)}100%{transform:translateX(12px)}}.l14{animation:l14 2.56s steps(1,end) infinite}</style>
+<g class="l14" transform="translate(12 0)"><line x1="520" y1="204.75" x2="710" y2="204.75" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="7 4"/>
+</g>
+<style>@keyframes l15{0%{transform:translateX(12px)}6.25%{transform:translateX(12px)}12.5%{transform:translateX(8px)}18.75%{transform:translateX(4px)}25%{transform:translateX(4px)}31.25%{transform:translateX(0px)}37.5%{transform:translateX(0px)}43.75%{transform:translateX(0px)}50%{transform:translateX(0px)}56.25%{transform:translateX(0px)}62.5%{transform:translateX(0px)}68.75%{transform:translateX(4px)}75%{transform:translateX(4px)}81.25%{transform:translateX(8px)}87.5%{transform:translateX(12px)}93.75%{transform:translateX(12px)}100%{transform:translateX(12px)}}.l15{animation:l15 2.56s steps(1,end) infinite}</style>
+<g class="l15" transform="translate(12 0)"><line x1="520" y1="212.25" x2="710" y2="212.25" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="0 99"/>
+</g>
+<line x1="514" y1="96" x2="514" y2="216" stroke="#a9a5c0" stroke-width="1"/>
+<text x="510" y="104" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">139</text>
+<text x="510" y="216" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">154</text>
+<line x1="264" y1="150" x2="488.4" y2="150" stroke="#9d90ee" stroke-width="1.5"/>
+<polygon points="494,150 487.7,146.96 487.7,153.04" fill="#9d90ee"/>
+<rect x="44" y="270" width="712" height="46.4" rx="6" fill="#232230"/>
+<rect x="44" y="270" width="3" height="46.4" fill="#6db3f2"/>
+<text x="56" y="287" font-size="12" fill="#e8e6f2"><tspan x="56" dy="0">$D016, bits 0 to 2, says how many dots (0 to 7) the VIC pushes the picture to the right. copper::wave writes it anew</tspan><tspan x="56" dy="15.6">in each line, exactly between two lines: so every line has its own place. Bad lines (every 8th) are timed too.</tspan></text>
+</svg>

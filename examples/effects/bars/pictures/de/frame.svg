@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 820 597.04" width="820" height="597.04" role="img" aria-label="Ein Bild, Zeile für Zeile">
+<title>Ein Bild, Zeile für Zeile</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}.beam{animation:beam 4s linear infinite}@keyframes beam{from{transform:translateY(78px)}to{transform:translateY(521.04px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="820" height="597.04" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Ein Bild, Zeile für Zeile</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Der VIC zeichnet 312 Zeilen von oben nach unten. Eine Copper-Liste ändert an bestimmten Zeilen etwas, in jedem Bild.</text>
+
+<rect x="40" y="78" width="300" height="22.72" fill="#0c0b11"/>
+<text x="190" y="93.36" font-size="10.5" fill="#a9a5c0" text-anchor="middle">nicht zu sehen: der Strahl läuft nach oben</text>
+<rect x="40" y="100.72" width="300" height="420.32" fill="#000000"/>
+<rect x="65" y="150.42" width="250" height="284" fill="none" stroke="#a9a5c0" stroke-dasharray="4 3"/>
+<text x="190" y="418.8" font-size="11" fill="#a9a5c0" text-anchor="middle">der Bildschirm: 25 Zeilen zu 8 Rasterzeilen</text>
+<rect x="40" y="177.4" width="300" height="1.72" fill="#6f4f25"/>
+<rect x="40" y="178.82" width="300" height="1.72" fill="#b8c76f"/>
+<rect x="40" y="180.24" width="300" height="1.72" fill="#b8c76f"/>
+<rect x="40" y="181.66" width="300" height="1.72" fill="#ffffff"/>
+<rect x="40" y="183.08" width="300" height="1.72" fill="#b8c76f"/>
+<rect x="40" y="184.5" width="300" height="1.72" fill="#b8c76f"/>
+<rect x="40" y="185.92" width="300" height="1.72" fill="#6f4f25"/>
+<rect x="40" y="187.34" width="300" height="1.72" fill="#6f4f25"/>
+<rect x="40" y="188.76" width="300" height="1.72" fill="#9a6759"/>
+<rect x="40" y="190.18" width="300" height="1.72" fill="#9a6759"/>
+<rect x="40" y="191.6" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="193.02" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="194.44" width="300" height="1.72" fill="#352879"/>
+<rect x="40" y="220" width="300" height="1.72" fill="#ffffff"/>
+<rect x="40" y="221.42" width="300" height="1.72" fill="#b8c76f"/>
+<rect x="40" y="222.84" width="300" height="1.72" fill="#b8c76f"/>
+<rect x="40" y="224.26" width="300" height="1.72" fill="#6f4f25"/>
+<rect x="40" y="225.68" width="300" height="1.72" fill="#6f4f25"/>
+<rect x="40" y="227.1" width="300" height="1.72" fill="#9a6759"/>
+<rect x="40" y="228.52" width="300" height="1.72" fill="#9a6759"/>
+<rect x="40" y="229.94" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="231.36" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="232.78" width="300" height="1.72" fill="#352879"/>
+<rect x="40" y="234.2" width="300" height="1.72" fill="#352879"/>
+<rect x="40" y="235.62" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="237.04" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="362" width="300" height="1.72" fill="#352879"/>
+<rect x="40" y="363.42" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="364.84" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="366.26" width="300" height="1.72" fill="#9a6759"/>
+<rect x="40" y="367.68" width="300" height="1.72" fill="#9a6759"/>
+<rect x="40" y="369.1" width="300" height="1.72" fill="#6f4f25"/>
+<rect x="40" y="370.52" width="300" height="1.72" fill="#6f4f25"/>
+<rect x="40" y="371.94" width="300" height="1.72" fill="#b8c76f"/>
+<rect x="40" y="373.36" width="300" height="1.72" fill="#352879"/>
+<rect x="40" y="374.78" width="300" height="1.72" fill="#352879"/>
+<rect x="40" y="376.2" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="377.62" width="300" height="1.72" fill="#6f3d86"/>
+<rect x="40" y="379.04" width="300" height="1.72" fill="#9a6759"/>
+<line x1="126.05" y1="276.09" x2="276.05" y2="276.09" stroke="#ffffff" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="127.65" y1="277.51" x2="277.65" y2="277.51" stroke="#ffffff" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="129.25" y1="278.93" x2="279.25" y2="278.93" stroke="#ffffff" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="130.85" y1="280.35" x2="280.85" y2="280.35" stroke="#ffffff" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="130.85" y1="281.77" x2="280.85" y2="281.77" stroke="#ffffff" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="132.45" y1="283.19" x2="282.45" y2="283.19" stroke="#ffffff" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="132.45" y1="284.61" x2="282.45" y2="284.61" stroke="#ffffff" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="132.45" y1="286.03" x2="282.45" y2="286.03" stroke="#ffffff" stroke-width="1.14" stroke-dasharray="0 9"/>
+<line x1="132.45" y1="287.45" x2="282.45" y2="287.45" stroke="#6c5eb5" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="132.45" y1="288.87" x2="282.45" y2="288.87" stroke="#6c5eb5" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="130.85" y1="290.29" x2="280.85" y2="290.29" stroke="#6c5eb5" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="130.85" y1="291.71" x2="280.85" y2="291.71" stroke="#6c5eb5" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="129.25" y1="293.13" x2="279.25" y2="293.13" stroke="#6c5eb5" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="127.65" y1="294.55" x2="277.65" y2="294.55" stroke="#6c5eb5" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="126.05" y1="295.97" x2="276.05" y2="295.97" stroke="#6c5eb5" stroke-width="1.14" stroke-dasharray="5 3"/>
+<line x1="126.05" y1="297.39" x2="276.05" y2="297.39" stroke="#6c5eb5" stroke-width="1.14" stroke-dasharray="0 9"/>
+<g class="moving beam"><line x1="34" y1="0" x2="346" y2="0" stroke="#fff" stroke-width="1.5"/>
+<rect x="34" y="-6" width="312" height="6" fill="#ffffff" opacity="0.12"/>
+</g>
+<line x1="386" y1="78" x2="386" y2="521.04" stroke="#3b3850" stroke-width="1"/>
+<line x1="386" y1="78" x2="380" y2="78" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="82.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<line x1="386" y1="100.72" x2="380" y2="100.72" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="104.75" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">16</text>
+<line x1="386" y1="150.42" x2="380" y2="150.42" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="154.45" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">51</text>
+<line x1="386" y1="177.4" x2="380" y2="177.4" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="181.42" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">70</text>
+<line x1="386" y1="220" x2="380" y2="220" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="224.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">100</text>
+<line x1="386" y1="275.38" x2="380" y2="275.38" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="279.4" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">139</text>
+<line x1="386" y1="298.1" x2="380" y2="298.1" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="302.13" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">155</text>
+<line x1="386" y1="362" x2="380" y2="362" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="366.02" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">200</text>
+<line x1="386" y1="383.3" x2="380" y2="383.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="387.32" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">215</text>
+<line x1="386" y1="434.42" x2="380" y2="434.42" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="438.44" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">251</text>
+<line x1="386" y1="519.62" x2="380" y2="519.62" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="523.64" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">311</text>
+<text x="402" y="82" font-size="12.5" fill="#a9a5c0">Zeile 0: der VIC beginnt ein neues Bild</text>
+<path d="M388,100.72 h6 V149 h-6" stroke="#a9a5c0" fill="none" stroke-width="1.2"/>
+<text x="400" y="129.06" font-size="12" fill="#a9a5c0">der Rahmen über dem Bildschirm</text>
+<text x="402" y="154.42" font-size="12.5" fill="#e8e6f2">Zeile 51: die erste des Bildschirms, Zeile 0</text>
+<text x="402" y="181.4" font-size="12.5"><tspan fill="#6db3f2">copper::bar(70, …)</tspan><tspan fill="#e8e6f2"> 13 Zeilen, je eine Farbe</tspan></text>
+<text x="402" y="224" font-size="12.5"><tspan fill="#6db3f2">copper::bar(100, …)</tspan><tspan fill="#e8e6f2"> der zweite Balken</tspan></text>
+<text x="402" y="279.38" font-size="12.5"><tspan fill="#6db3f2">copper::wave(TEXT_LINE, …)</tspan><tspan fill="#e8e6f2"> 16 Zeilen:</tspan></text>
+<text x="402" y="302.1" font-size="12" fill="#a9a5c0">die Zeilen 11 und 12 wellen sich, 139 bis 154</text>
+<text x="402" y="366" font-size="12.5"><tspan fill="#6db3f2">copper::bar(200, …)</tspan><tspan fill="#e8e6f2"> der dritte Balken</tspan></text>
+<text x="402" y="387.3" font-size="12.5"><tspan fill="#4fd063">vic::wait_line(215)</tspan><tspan fill="#e8e6f2">: die Hauptschleife ändert die Liste</tspan></text>
+<path d="M388,434.42 h6 V519.62 h-6" stroke="#a9a5c0" fill="none" stroke-width="1.2"/>
+<text x="400" y="481.22" font-size="12" fill="#a9a5c0"><tspan x="400" dy="0">der Rahmen unter dem Bildschirm. Von 215</tspan><tspan x="400" dy="15.6">bis Zeile 59 des nächsten Bildes lässt</tspan><tspan x="400" dy="15.6">die Liste die Hauptschleife in Ruhe</tspan></text>
+<rect x="40" y="537.04" width="740" height="47.75" rx="6" fill="#232230"/>
+<rect x="40" y="537.04" width="3" height="47.75" fill="#9d90ee"/>
+<text x="52" y="554.54" font-size="12.5" fill="#e8e6f2"><tspan x="52" dy="0">312 Zeilen sind ein Bild, 50 Bilder in der Sekunde (PAL). Eine Zeile dauert 63 Takte des Prozessors, 64 µs: So viel</tspan><tspan x="52" dy="16.25">Zeit hat ein Interrupt für jede Zeile eines Balkens. Der Strahl oben zeigt die Reihenfolge, viel langsamer als der VIC.</tspan></text>
+</svg>

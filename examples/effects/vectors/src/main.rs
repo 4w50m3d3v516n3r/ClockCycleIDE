@@ -13,6 +13,8 @@
 //! draw. Colour RAM gives the rows a shine, from blue at the edges to white in the middle.
 //!
 //! After the example `vectors` of the SDK's `c64-fx` (MIT or Apache-2.0).
+//!
+//! README.md has the drawings: the canvas of characters with a line's dots, and the cube of one picture.
 #![no_std]
 #![no_main]
 
@@ -36,6 +38,7 @@ const CUBE: [[i8; 3]; 8] = [
     [-26, -26, -26], [26, -26, -26], [-26, 26, -26], [26, 26, -26],
     [-26, -26, 26], [26, -26, 26], [-26, 26, 26], [26, 26, 26],
 ];
+/// The 12 edges, as pairs of corners.
 const EDGES: [[u8; 2]; 12] = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
 /// The eye 200 dots in front of the cube; the middle of a canvas of 112 × 112 dots. A corner is 45 from
 /// the middle; on the canvas it falls at most 49 dots from it (47 by perspective, 2 for rounding).
@@ -77,8 +80,11 @@ fn shown(points: &[[u8; 2]]) -> &'static [[u8; 2]] {
 fn start() {
     vic::BORDER.write(Color::Black);
     vic::BACKGROUND0.write(Color::Black);
+    // A canvas in each set: 14 × 14 characters, codes 0 to 195 down the columns.
     let mut canvases = SETS.map(|set| fx::Lines::new(set, SIZE, SIZE));
+    // Code 255 everywhere: blank in both sets.
     mem::fill(SCREEN, 1000, 255);
+    // The canvas's codes into rows 5 to 18, columns 13 to 26. Both canvases use the same codes.
     canvases[0].show(SCREEN, 5, 13);
     // The shine: one colour for each row of the canvas.
     const SHINE: [Color; 14] = [
@@ -91,11 +97,16 @@ fn start() {
     VideoLayout::text(SCREEN, SETS[0]).apply();
     // The cycle: 256 pictures, then the angles repeat. b begins a little turned.
     let (mut a, mut b) = (0u8, 32u8);
+    // The canvas the VIC doesn't show: the next picture goes there.
     let mut hidden = 1;
     loop {
+        // The turn for this picture: a round the x axis, b round the y axis; 256 make a whole turn.
         let turn = fx::Matrix::turn(a, b, 0);
+        // The 8 corners on the canvas, as [x, y] in dots.
         let mut points = [[0u8; 2]; 8];
         VIEW.project(&turn, &CUBE, &mut points);
+        // Clear only the box the last lines in this canvas took, then draw the edges that show. Turn,
+        // corners, faces, clearing and edges take at most 28,702 cycles (PAL): two pictures have 39,312.
         canvases[hidden].clear();
         canvases[hidden].edges(&points, shown(&points));
         // Below the screen: show the new picture (the VIC's addresses count from its bank, $8000).

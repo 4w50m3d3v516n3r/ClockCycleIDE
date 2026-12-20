@@ -24,6 +24,7 @@ Invoke-Step "Window: types" "app" { npm run check }
 Invoke-Step "Window: tests" "app" { npm test }
 Invoke-Step "Window: known holes in packages" "app" { npm audit --audit-level=high }
 Invoke-Step "Window: build" "app" { npm run build }
+Invoke-Step "The gallery's drawings, as scripts/diagrams draws them" "." { node scripts/diagrams.mjs --check }
 Invoke-Step "Rust: format" "." { cargo fmt --all --check }
 Invoke-Step "Rust: lint" "." { cargo clippy --workspace --all-targets -- -D warnings }
 Invoke-Step "Rust: tests" "." { cargo test --workspace }

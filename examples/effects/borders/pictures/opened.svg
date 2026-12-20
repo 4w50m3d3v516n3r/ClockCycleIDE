@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1000 558" width="1000" height="558" role="img" aria-label="Sprites where there is no screen">
+<title>Sprites where there is no screen</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}.across{animation:across 4s linear infinite}@keyframes across{from{transform:translateX(0)}to{transform:translateX(500px)}}.bob{animation:bob 1.28s steps(1,end) infinite}@keyframes bob{0%{transform:translateY(15px)}1.56%{transform:translateY(16.25px)}3.13%{transform:translateY(17.5px)}4.69%{transform:translateY(18.75px)}6.25%{transform:translateY(21.25px)}7.81%{transform:translateY(22.5px)}9.38%{transform:translateY(23.75px)}10.94%{transform:translateY(25px)}12.5%{transform:translateY(25px)}14.06%{transform:translateY(26.25px)}15.63%{transform:translateY(27.5px)}17.19%{transform:translateY(27.5px)}18.75%{transform:translateY(28.75px)}20.31%{transform:translateY(28.75px)}21.88%{transform:translateY(30px)}23.44%{transform:translateY(30px)}25%{transform:translateY(30px)}26.56%{transform:translateY(30px)}28.13%{transform:translateY(28.75px)}29.69%{transform:translateY(28.75px)}31.25%{transform:translateY(27.5px)}32.81%{transform:translateY(27.5px)}34.38%{transform:translateY(26.25px)}35.94%{transform:translateY(25px)}37.5%{transform:translateY(25px)}39.06%{transform:translateY(23.75px)}40.63%{transform:translateY(22.5px)}42.19%{transform:translateY(21.25px)}43.75%{transform:translateY(18.75px)}45.31%{transform:translateY(17.5px)}46.88%{transform:translateY(16.25px)}48.44%{transform:translateY(15px)}50%{transform:translateY(15px)}51.56%{transform:translateY(13.75px)}53.13%{transform:translateY(12.5px)}54.69%{transform:translateY(11.25px)}56.25%{transform:translateY(8.75px)}57.81%{transform:translateY(7.5px)}59.38%{transform:translateY(6.25px)}60.94%{transform:translateY(5px)}62.5%{transform:translateY(5px)}64.06%{transform:translateY(3.75px)}65.63%{transform:translateY(2.5px)}67.19%{transform:translateY(2.5px)}68.75%{transform:translateY(1.25px)}70.31%{transform:translateY(1.25px)}71.88%{transform:translateY(0px)}73.44%{transform:translateY(0px)}75%{transform:translateY(0px)}76.56%{transform:translateY(0px)}78.13%{transform:translateY(1.25px)}79.69%{transform:translateY(1.25px)}81.25%{transform:translateY(2.5px)}82.81%{transform:translateY(2.5px)}84.38%{transform:translateY(3.75px)}85.94%{transform:translateY(5px)}87.5%{transform:translateY(5px)}89.06%{transform:translateY(6.25px)}90.63%{transform:translateY(7.5px)}92.19%{transform:translateY(8.75px)}93.75%{transform:translateY(11.25px)}95.31%{transform:translateY(12.5px)}96.88%{transform:translateY(13.75px)}98.44%{transform:translateY(15px)}100%{transform:translateY(15px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="1000" height="558" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Sprites where there is no screen</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">The whole picture as VICE shows it, lines 16 to 287, and below it to 311.</text>
+
+<rect x="40" y="78" width="480" height="20" fill="#0c0b11"/>
+<rect x="40" y="98" width="480" height="370" fill="#000000"/>
+<rect x="80" y="141.75" width="400" height="250" fill="#000000"/>
+<rect x="80" y="141.75" width="400" height="250" fill="none" stroke="#ffffff55" stroke-dasharray="3 3"/>
+<rect x="40" y="138" width="40" height="253.75" fill="#352879"/>
+<rect x="480" y="138" width="40" height="253.75" fill="#352879"/>
+<line x1="130" y1="246.75" x2="430" y2="246.75" stroke="#6c5eb5" stroke-width="6.25" stroke-dasharray="6 2"/>
+<line x1="130" y1="256.75" x2="440" y2="256.75" stroke="#6c5eb5" stroke-width="6.25" stroke-dasharray="6 2"/>
+<line x1="130" y1="266.75" x2="450" y2="266.75" stroke="#6c5eb5" stroke-width="6.25" stroke-dasharray="6 2"/>
+<line x1="130" y1="276.75" x2="380" y2="276.75" stroke="#6c5eb5" stroke-width="6.25" stroke-dasharray="6 2"/>
+<clipPath id="pic"><rect x="40" y="98" width="480" height="370"/></clipPath><g clip-path="url(#pic)"><g class="moving across" style="animation-delay:0s"><g class="moving bob" style="animation-delay:0s"><circle cx="65" cy="91.75" r="10" fill="#68372b"/><circle cx="65" cy="411.75" r="10" fill="#68372b"/></g></g><g class="moving across" style="animation-delay:-0.5s"><g class="moving bob" style="animation-delay:-0.16s"><circle cx="65" cy="91.75" r="10" fill="#6f4f25"/><circle cx="65" cy="411.75" r="10" fill="#6f4f25"/></g></g><g class="moving across" style="animation-delay:-1s"><g class="moving bob" style="animation-delay:-0.32s"><circle cx="65" cy="91.75" r="10" fill="#b8c76f"/><circle cx="65" cy="411.75" r="10" fill="#b8c76f"/></g></g><g class="moving across" style="animation-delay:-1.5s"><g class="moving bob" style="animation-delay:-0.48s"><circle cx="65" cy="91.75" r="10" fill="#9ad284"/><circle cx="65" cy="411.75" r="10" fill="#9ad284"/></g></g><g class="moving across" style="animation-delay:-2s"><g class="moving bob" style="animation-delay:-0.64s"><circle cx="65" cy="91.75" r="10" fill="#70a4b2"/><circle cx="65" cy="411.75" r="10" fill="#70a4b2"/></g></g><g class="moving across" style="animation-delay:-2.5s"><g class="moving bob" style="animation-delay:-0.8s"><circle cx="65" cy="91.75" r="10" fill="#6c5eb5"/><circle cx="65" cy="411.75" r="10" fill="#6c5eb5"/></g></g><g class="moving across" style="animation-delay:-3s"><g class="moving bob" style="animation-delay:-0.96s"><circle cx="65" cy="91.75" r="10" fill="#6f3d86"/><circle cx="65" cy="411.75" r="10" fill="#6f3d86"/></g></g><g class="moving across" style="animation-delay:-3.5s"><g class="moving bob" style="animation-delay:-1.12s"><circle cx="65" cy="91.75" r="10" fill="#9a6759"/><circle cx="65" cy="411.75" r="10" fill="#9a6759"/></g></g></g>
+<line x1="566" y1="78" x2="566" y2="468" stroke="#3b3850" stroke-width="1"/>
+<line x1="566" y1="78" x2="560" y2="78" stroke="#a9a5c0" stroke-width="1"/>
+<text x="556" y="82.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<line x1="566" y1="466.75" x2="560" y2="466.75" stroke="#a9a5c0" stroke-width="1"/>
+<text x="556" y="470.77" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">311</text>
+<line x1="566" y1="94.25" x2="560" y2="94.25" stroke="#a9a5c0" stroke-width="1"/>
+<text x="556" y="98.28" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">13</text>
+<line x1="566" y1="138" x2="560" y2="138" stroke="#a9a5c0" stroke-width="1"/>
+<text x="556" y="142.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">48</text>
+<line x1="566" y1="203" x2="560" y2="203" stroke="#a9a5c0" stroke-width="1"/>
+<text x="556" y="207.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">100</text>
+<line x1="566" y1="379.25" x2="560" y2="379.25" stroke="#a9a5c0" stroke-width="1"/>
+<text x="556" y="383.27" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">241</text>
+<line x1="566" y1="391.75" x2="560" y2="391.75" stroke="#a9a5c0" stroke-width="1"/>
+<text x="556" y="395.77" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">251</text>
+<line x1="566" y1="414.25" x2="560" y2="414.25" stroke="#a9a5c0" stroke-width="1"/>
+<text x="556" y="418.27" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">269</text>
+<path d="M570,94.25 L578,103" stroke="#3b3850" fill="none" stroke-width="1"/>
+<text x="582" y="107" font-size="12.5"><tspan fill="#e8e6f2">a ball at Y 12: drawn from line 13 ...</tspan></text>
+<path d="M570,138 L578,135.5" stroke="#3b3850" fill="none" stroke-width="1"/>
+<text x="582" y="139.5" font-size="12.5"><tspan fill="#e8e6f2">the side borders close: the VIC's usual work</tspan></text>
+<text x="582" y="207" font-size="12.5"><tspan fill="#4fd063">wait_line(100)</tspan><tspan fill="#e8e6f2">: the balls' places</tspan></text>
+<path d="M570,379.25 L578,373" stroke="#3b3850" fill="none" stroke-width="1"/>
+<text x="582" y="377" font-size="12.5"><tspan fill="#6db3f2">the interrupt: it gets ready</tspan></text>
+<path d="M570,391.75 L578,390.5" stroke="#3b3850" fill="none" stroke-width="1"/>
+<text x="582" y="394.5" font-size="12.5"><tspan fill="#6db3f2">no border, sides open in each line</tspan></text>
+<text x="582" y="418.25" font-size="12.5"><tspan fill="#e8e6f2">... and again from line 269 = 13 + 256</tspan></text>
+<rect x="40" y="484" width="840" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="484" width="3" height="62.6" fill="#6db3f2"/>
+<text x="52" y="501" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Black is open border: the VIC shows the background colour there, and sprites. The blue is what is left of the side borders, from line 48 to 250:</tspan><tspan x="52" dy="15.6">the trick opens them only from line 251 for 109 lines, to line 47 of the next picture. A sprite's Y has 8 bits, 0 to 255, and the picture has 312 lines:</tspan><tspan x="52" dy="15.6">the VIC draws a sprite when the line's lowest 8 bits are its Y, so twice in a picture, at Y + 1 and Y + 257.</tspan></text>
+</svg>

@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 800 354" width="800" height="354" role="img" aria-label="A bar, and colours that run through it">
+<title>A bar, and colours that run through it</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}.still{display:none}.moving{animation-duration:5.12s;animation-timing-function:steps(1,end);animation-iteration-count:infinite}.window{animation-name:window}.stripes{animation-name:stripes}@keyframes window{0%{transform:translateX(0px)}6.25%{transform:translateX(22px)}12.5%{transform:translateX(44px)}18.75%{transform:translateX(66px)}25%{transform:translateX(88px)}31.25%{transform:translateX(110px)}37.5%{transform:translateX(132px)}43.75%{transform:translateX(154px)}50%{transform:translateX(176px)}56.25%{transform:translateX(198px)}62.5%{transform:translateX(220px)}68.75%{transform:translateX(242px)}75%{transform:translateX(264px)}81.25%{transform:translateX(286px)}87.5%{transform:translateX(308px)}93.75%{transform:translateX(330px)}100%{transform:translateX(0px)}}@keyframes stripes{0%{transform:translateY(0px)}6.25%{transform:translateY(-9px)}12.5%{transform:translateY(-18px)}18.75%{transform:translateY(-27px)}25%{transform:translateY(-36px)}31.25%{transform:translateY(-45px)}37.5%{transform:translateY(-54px)}43.75%{transform:translateY(-63px)}50%{transform:translateY(-72px)}56.25%{transform:translateY(-81px)}62.5%{transform:translateY(-90px)}68.75%{transform:translateY(-99px)}75%{transform:translateY(-108px)}81.25%{transform:translateY(-117px)}87.5%{transform:translateY(-126px)}93.75%{transform:translateY(-135px)}100%{transform:translateY(0px)}}@media (prefers-reduced-motion:reduce){.still{display:inline}}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="800" height="354" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">A bar, and colours that run through it</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">13 lines, each with its own colour; in each picture the 13 colours are taken from one place further on.</text>
+
+<rect x="40" y="92" width="20" height="26" rx="2" fill="#352879"/>
+<text x="50" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<rect x="62" y="92" width="20" height="26" rx="2" fill="#352879"/>
+<text x="72" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">1</text>
+<rect x="84" y="92" width="20" height="26" rx="2" fill="#6f3d86"/>
+<text x="94" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">2</text>
+<rect x="106" y="92" width="20" height="26" rx="2" fill="#6f3d86"/>
+<text x="116" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">3</text>
+<rect x="128" y="92" width="20" height="26" rx="2" fill="#9a6759"/>
+<text x="138" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">4</text>
+<rect x="150" y="92" width="20" height="26" rx="2" fill="#9a6759"/>
+<text x="160" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">5</text>
+<rect x="172" y="92" width="20" height="26" rx="2" fill="#6f4f25"/>
+<text x="182" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">6</text>
+<rect x="194" y="92" width="20" height="26" rx="2" fill="#6f4f25"/>
+<text x="204" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">7</text>
+<rect x="216" y="92" width="20" height="26" rx="2" fill="#b8c76f"/>
+<text x="226" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">8</text>
+<rect x="238" y="92" width="20" height="26" rx="2" fill="#b8c76f"/>
+<text x="248" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">9</text>
+<rect x="260" y="92" width="20" height="26" rx="2" fill="#ffffff"/>
+<text x="270" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">10</text>
+<rect x="282" y="92" width="20" height="26" rx="2" fill="#b8c76f"/>
+<text x="292" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">11</text>
+<rect x="304" y="92" width="20" height="26" rx="2" fill="#b8c76f"/>
+<text x="314" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">12</text>
+<rect x="326" y="92" width="20" height="26" rx="2" fill="#6f4f25"/>
+<text x="336" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">13</text>
+<rect x="348" y="92" width="20" height="26" rx="2" fill="#6f4f25"/>
+<text x="358" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">14</text>
+<rect x="370" y="92" width="20" height="26" rx="2" fill="#9a6759"/>
+<text x="380" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">15</text>
+<rect x="392" y="92" width="20" height="26" rx="2" fill="#9a6759"/>
+<text x="402" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">16</text>
+<rect x="414" y="92" width="20" height="26" rx="2" fill="#6f3d86"/>
+<text x="424" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">17</text>
+<rect x="436" y="92" width="20" height="26" rx="2" fill="#6f3d86"/>
+<text x="446" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">18</text>
+<rect x="458" y="92" width="20" height="26" rx="2" fill="#352879"/>
+<text x="468" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">19</text>
+<rect x="480" y="92" width="20" height="26" rx="2" fill="#352879"/>
+<text x="490" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">20</text>
+<rect x="502" y="92" width="20" height="26" rx="2" fill="#6f3d86"/>
+<text x="512" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">21</text>
+<rect x="524" y="92" width="20" height="26" rx="2" fill="#6f3d86"/>
+<text x="534" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">22</text>
+<rect x="546" y="92" width="20" height="26" rx="2" fill="#9a6759"/>
+<text x="556" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">23</text>
+<rect x="568" y="92" width="20" height="26" rx="2" fill="#9a6759"/>
+<text x="578" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">24</text>
+<rect x="590" y="92" width="20" height="26" rx="2" fill="#6f4f25"/>
+<text x="600" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">25</text>
+<rect x="612" y="92" width="20" height="26" rx="2" fill="#6f4f25"/>
+<text x="622" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">26</text>
+<rect x="634" y="92" width="20" height="26" rx="2" fill="#b8c76f"/>
+<text x="644" y="134" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">27</text>
+<text x="40" y="82" font-size="12" fill="#a9a5c0">RAINBOW: 28 colours</text>
+<g class="moving window"><rect x="37" y="88" width="288" height="34" rx="4" fill="none" stroke="#fbb315" stroke-width="2.5"/>
+</g>
+<rect x="37" y="88" width="288" height="34" rx="4" fill="none" stroke="#fbb315" stroke-width="2.5" class="still"/>
+<text x="40" y="158" font-size="12.5" class="mono"><tspan fill="#6db3f2">colors(time)</tspan><tspan fill="#a9a5c0"> = </tspan><tspan fill="#e8e6f2">&amp;RAINBOW[time % 16..][..13]</tspan></text>
+<text x="40" y="176" font-size="12" fill="#a9a5c0">13 colours from place time % 16 on: 0, 1, 2 … 15, then 0 again</text>
+<text x="40" y="204" font-size="12" fill="#a9a5c0">the bar: line 70, 71 … 82</text>
+<clipPath id="bar13"><rect x="40" y="214" width="300" height="117"/></clipPath>
+<g clip-path="url(#bar13)"><g class="moving stripes"><rect x="40" y="214" width="300" height="9" fill="#352879"/>
+<rect x="40" y="223" width="300" height="9" fill="#352879"/>
+<rect x="40" y="232" width="300" height="9" fill="#6f3d86"/>
+<rect x="40" y="241" width="300" height="9" fill="#6f3d86"/>
+<rect x="40" y="250" width="300" height="9" fill="#9a6759"/>
+<rect x="40" y="259" width="300" height="9" fill="#9a6759"/>
+<rect x="40" y="268" width="300" height="9" fill="#6f4f25"/>
+<rect x="40" y="277" width="300" height="9" fill="#6f4f25"/>
+<rect x="40" y="286" width="300" height="9" fill="#b8c76f"/>
+<rect x="40" y="295" width="300" height="9" fill="#b8c76f"/>
+<rect x="40" y="304" width="300" height="9" fill="#ffffff"/>
+<rect x="40" y="313" width="300" height="9" fill="#b8c76f"/>
+<rect x="40" y="322" width="300" height="9" fill="#b8c76f"/>
+<rect x="40" y="331" width="300" height="9" fill="#6f4f25"/>
+<rect x="40" y="340" width="300" height="9" fill="#6f4f25"/>
+<rect x="40" y="349" width="300" height="9" fill="#9a6759"/>
+<rect x="40" y="358" width="300" height="9" fill="#9a6759"/>
+<rect x="40" y="367" width="300" height="9" fill="#6f3d86"/>
+<rect x="40" y="376" width="300" height="9" fill="#6f3d86"/>
+<rect x="40" y="385" width="300" height="9" fill="#352879"/>
+<rect x="40" y="394" width="300" height="9" fill="#352879"/>
+<rect x="40" y="403" width="300" height="9" fill="#6f3d86"/>
+<rect x="40" y="412" width="300" height="9" fill="#6f3d86"/>
+<rect x="40" y="421" width="300" height="9" fill="#9a6759"/>
+<rect x="40" y="430" width="300" height="9" fill="#9a6759"/>
+<rect x="40" y="439" width="300" height="9" fill="#6f4f25"/>
+<rect x="40" y="448" width="300" height="9" fill="#6f4f25"/>
+<rect x="40" y="457" width="300" height="9" fill="#b8c76f"/>
+</g><g class="still"><rect x="40" y="214" width="300" height="9" fill="#352879"/>
+<rect x="40" y="223" width="300" height="9" fill="#352879"/>
+<rect x="40" y="232" width="300" height="9" fill="#6f3d86"/>
+<rect x="40" y="241" width="300" height="9" fill="#6f3d86"/>
+<rect x="40" y="250" width="300" height="9" fill="#9a6759"/>
+<rect x="40" y="259" width="300" height="9" fill="#9a6759"/>
+<rect x="40" y="268" width="300" height="9" fill="#6f4f25"/>
+<rect x="40" y="277" width="300" height="9" fill="#6f4f25"/>
+<rect x="40" y="286" width="300" height="9" fill="#b8c76f"/>
+<rect x="40" y="295" width="300" height="9" fill="#b8c76f"/>
+<rect x="40" y="304" width="300" height="9" fill="#ffffff"/>
+<rect x="40" y="313" width="300" height="9" fill="#b8c76f"/>
+<rect x="40" y="322" width="300" height="9" fill="#b8c76f"/>
+</g></g>
+<line x1="340" y1="214" x2="346" y2="214" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="223" x2="346" y2="223" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="232" x2="346" y2="232" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="241" x2="346" y2="241" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="250" x2="346" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="259" x2="346" y2="259" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="268" x2="346" y2="268" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="277" x2="346" y2="277" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="286" x2="346" y2="286" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="295" x2="346" y2="295" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="304" x2="346" y2="304" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="313" x2="346" y2="313" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="322" x2="346" y2="322" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="340" y1="331" x2="346" y2="331" stroke="#a9a5c0" stroke-width="1"/>
+<rect x="374" y="210" width="400" height="115.25" rx="6" fill="#232230"/>
+<rect x="374" y="210" width="3" height="115.25" fill="#fbb315"/>
+<text x="386" y="227.5" font-size="12.5" fill="#e8e6f2"><tspan x="386" dy="0">In each line the interrupt writes the next colour to</tspan><tspan x="386" dy="16.25">the border ($D020) and the background ($D021),</tspan><tspan x="386" dy="16.25">exactly at the line's start: that is copper::bar.</tspan><tspan x="386" dy="16.25"> </tspan><tspan x="386" dy="16.25">The main loop takes 13 colours one place further in</tspan><tspan x="386" dy="16.25">each picture: they seem to run through the bar.</tspan></text>
+</svg>

@@ -15,6 +15,8 @@
 "there is no {text}" = "es gibt kein {text}"
 "no help called {book}" = "keine Hilfe namens {book}"
 "cannot open {}: {e}" = "{} lässt sich nicht öffnen: {e}"
+"cannot open {url}" = "{url} lässt sich nicht öffnen"
+"cannot open {url}: {e}" = "{url} lässt sich nicht öffnen: {e}"
 "rust-analyzer doesn't run" = "rust-analyzer läuft nicht"
 "there is no lesson \"{id}\"" = "es gibt keine Lektion „{id}“"
 "step {step} of \"{id}\" is no quiz" = "Schritt {step} von „{id}“ ist kein Quiz"

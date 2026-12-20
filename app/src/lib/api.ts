@@ -516,6 +516,10 @@ export const api = {
   installCompiler: (on: (e: BuildEvent) => void) => invoke<void>("install_compiler", { on: channel(on) }),
   /** The manual or the hardware reference, as a page in the browser. */
   helpShow: (book: "manual" | "hardware") => invoke<void>("help_show", { book }),
+  /** A Markdown file as HTML, with its pictures inside; `file` is its place on the disk. */
+  markdownHtml: (file: string, text: string) => invoke<string>("markdown_html", { file, text }),
+  /** A link to the web, in the browser. */
+  linkOpen: (url: string) => invoke<void>("link_open", { url }),
   /** rustdoc's pages of the SDK, built by the tool host, in the browser. */
   sdkReference: (on: (e: BuildEvent) => void) => invoke<void>("sdk_reference", { on: channel(on) }),
   createProject: (parent: string, name: string, template: string) => invoke<string>("project_create", { parent, name, template }),

@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 960 806" width="960" height="806" role="img" aria-label="Wie der VIC überlistet wird">
+<title>Wie der VIC überlistet wird</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="960" height="806" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Wie der VIC überlistet wird</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Zwei Register in jeder Zeile des Bildes, in einem genauen Zyklus.</text>
+
+<text x="40" y="78" font-size="13.5" fill="#e8e6f2" font-weight="600">1. Jede Zeile eine Bad Line</text>
+<text x="40" y="102" font-size="11.5" fill="#a9a5c0">Zeile</text>
+<text x="120" y="102" font-size="11.5" fill="#a9a5c0">$D011: YSCROLL = Zeile &amp; 7</text>
+<text x="300" y="102" font-size="11.5" fill="#a9a5c0">$D018: der Bildschirm</text>
+<text x="480" y="102" font-size="11.5" fill="#a9a5c0">der VIC</text>
+<text x="40" y="126" font-size="12" fill="#e8e6f2" class="mono">51</text>
+<text x="120" y="126" font-size="12" fill="#6db3f2" class="mono">$3B   (3)</text>
+<text x="300" y="126" font-size="12" fill="#6db3f2" class="mono">$08   0: $C000</text>
+<text x="480" y="126" font-size="12" fill="#4fd063">eine Textzeile beginnt, wie immer</text>
+<text x="40" y="148" font-size="12" fill="#e8e6f2" class="mono">52</text>
+<text x="120" y="148" font-size="12" fill="#6db3f2" class="mono">$3C   (4)</text>
+<text x="300" y="148" font-size="12" fill="#6db3f2" class="mono">$18   1: $C400</text>
+<text x="480" y="148" font-size="12" fill="#4fd063">eine Bad Line: 40 neue Farben</text>
+<text x="40" y="170" font-size="12" fill="#e8e6f2" class="mono">53</text>
+<text x="120" y="170" font-size="12" fill="#6db3f2" class="mono">$3D   (5)</text>
+<text x="300" y="170" font-size="12" fill="#6db3f2" class="mono">$28   2: $C800</text>
+<text x="480" y="170" font-size="12" fill="#4fd063">eine Bad Line: 40 neue Farben</text>
+<text x="40" y="192" font-size="12" fill="#e8e6f2" class="mono">54</text>
+<text x="120" y="192" font-size="12" fill="#6db3f2" class="mono">$3E   (6)</text>
+<text x="300" y="192" font-size="12" fill="#6db3f2" class="mono">$38   3: $CC00</text>
+<text x="480" y="192" font-size="12" fill="#4fd063">eine Bad Line: 40 neue Farben</text>
+<text x="40" y="214" font-size="12" fill="#e8e6f2" class="mono">55</text>
+<text x="120" y="214" font-size="12" fill="#6db3f2" class="mono">$3F   (7)</text>
+<text x="300" y="214" font-size="12" fill="#6db3f2" class="mono">$48   4: $D000</text>
+<text x="480" y="214" font-size="12" fill="#4fd063">eine Bad Line: 40 neue Farben</text>
+<text x="40" y="236" font-size="12" fill="#e8e6f2" class="mono">56</text>
+<text x="120" y="236" font-size="12" fill="#6db3f2" class="mono">$38   (0)</text>
+<text x="300" y="236" font-size="12" fill="#6db3f2" class="mono">$58   5: $D400</text>
+<text x="480" y="236" font-size="12" fill="#4fd063">eine Bad Line: 40 neue Farben</text>
+<text x="40" y="258" font-size="12" fill="#e8e6f2" class="mono">57</text>
+<text x="120" y="258" font-size="12" fill="#6db3f2" class="mono">$39   (1)</text>
+<text x="300" y="258" font-size="12" fill="#6db3f2" class="mono">$68   6: $D800</text>
+<text x="480" y="258" font-size="12" fill="#4fd063">eine Bad Line: 40 neue Farben</text>
+<text x="40" y="280" font-size="12" fill="#e8e6f2" class="mono">58</text>
+<text x="120" y="280" font-size="12" fill="#6db3f2" class="mono">$3A   (2)</text>
+<text x="300" y="280" font-size="12" fill="#6db3f2" class="mono">$78   7: $DC00</text>
+<text x="480" y="280" font-size="12" fill="#4fd063">eine Bad Line: 40 neue Farben</text>
+<text x="40" y="302" font-size="12" fill="#e8e6f2" class="mono">59</text>
+<text x="120" y="302" font-size="12" fill="#6db3f2" class="mono">$3B   (3)</text>
+<text x="300" y="302" font-size="12" fill="#6db3f2" class="mono">$08   0: $C000</text>
+<text x="480" y="302" font-size="12" fill="#4fd063">eine Bad Line: 40 neue Farben</text>
+<text x="40" y="324" font-size="12" fill="#a9a5c0">…</text>
+<text x="40" y="346" font-size="12" fill="#e8e6f2" class="mono">247</text>
+<text x="120" y="346" font-size="12" fill="#6db3f2" class="mono">$3F   (7)</text>
+<text x="300" y="346" font-size="12" fill="#6db3f2" class="mono">$48   4: $D000</text>
+<text x="480" y="346" font-size="12" fill="#4fd063">eine Bad Line: 40 neue Farben</text>
+<text x="40" y="368" font-size="12" fill="#e8e6f2" class="mono">248</text>
+<text x="120" y="368" font-size="12" fill="#6db3f2" class="mono">—</text>
+<text x="300" y="368" font-size="12" fill="#6db3f2" class="mono">—</text>
+<text x="480" y="368" font-size="12" fill="#fbb315">keine Bad Line möglich: die Farben von 247</text>
+<text x="40" y="390" font-size="12" fill="#e8e6f2" class="mono">249</text>
+<text x="120" y="390" font-size="12" fill="#6db3f2" class="mono">—</text>
+<text x="300" y="390" font-size="12" fill="#6db3f2" class="mono">—</text>
+<text x="480" y="390" font-size="12" fill="#fbb315">keine Bad Line möglich: die Farben von 247</text>
+<text x="40" y="412" font-size="12" fill="#e8e6f2" class="mono">250</text>
+<text x="120" y="412" font-size="12" fill="#6db3f2" class="mono">—</text>
+<text x="300" y="412" font-size="12" fill="#6db3f2" class="mono">—</text>
+<text x="480" y="412" font-size="12" fill="#fbb315">keine Bad Line möglich: die Farben von 247</text>
+<text x="40" y="444" font-size="13.5" fill="#e8e6f2" font-weight="600">2. Eine dieser Zeilen, 63 Zyklen</text>
+<rect x="40" y="470" width="880" height="30" rx="3" fill="#232230" stroke="#3b3850"/>
+<rect x="193.65" y="470" width="600.63" height="30" fill="#f0706f" opacity="0.25"/>
+<rect x="235.56" y="474" width="558.73" height="22" rx="2" fill="#9d90ee" opacity="0.8"/>
+<rect x="235.56" y="474" width="41.9" height="22" rx="2" fill="#f0706f"/>
+<rect x="221.59" y="464" width="13.97" height="42" fill="#fbb315"/>
+<line x1="40" y1="500" x2="40" y2="504" stroke="#a9a5c0" stroke-width="1"/>
+<text x="40" y="516" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<line x1="165.71" y1="500" x2="165.71" y2="504" stroke="#a9a5c0" stroke-width="1"/>
+<text x="165.71" y="516" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">9</text>
+<line x1="291.43" y1="500" x2="291.43" y2="504" stroke="#a9a5c0" stroke-width="1"/>
+<text x="291.43" y="516" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">18</text>
+<line x1="417.14" y1="500" x2="417.14" y2="504" stroke="#a9a5c0" stroke-width="1"/>
+<text x="417.14" y="516" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">27</text>
+<line x1="542.86" y1="500" x2="542.86" y2="504" stroke="#a9a5c0" stroke-width="1"/>
+<text x="542.86" y="516" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">36</text>
+<line x1="668.57" y1="500" x2="668.57" y2="504" stroke="#a9a5c0" stroke-width="1"/>
+<text x="668.57" y="516" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">45</text>
+<line x1="794.29" y1="500" x2="794.29" y2="504" stroke="#a9a5c0" stroke-width="1"/>
+<text x="794.29" y="516" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">54</text>
+<line x1="920" y1="500" x2="920" y2="504" stroke="#a9a5c0" stroke-width="1"/>
+<text x="920" y="516" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">63</text>
+<text x="221.59" y="458" font-size="11.5" fill="#fbb315" text-anchor="middle">Zyklus 13: das Schreiben nach $D011</text>
+<text x="535.87" y="489" font-size="11.5" fill="#000" text-anchor="middle" font-weight="600">der VIC liest 37 Farben des neuen Bildschirms</text>
+<text x="256.51" y="536" font-size="11.5" fill="#f0706f" text-anchor="middle">3 Lesezugriffe kommen zu früh: $FF</text>
+<line x1="256.51" y1="498" x2="256.51" y2="524" stroke="#f0706f" stroke-width="1"/>
+<text x="584.76" y="536" font-size="11.5" fill="#a9a5c0" text-anchor="middle">Zyklen 11 bis 53: Der VIC hat den Bus, der Prozessor wartet</text>
+<rect x="40" y="552" width="880" height="78.8" rx="6" fill="#232230"/>
+<rect x="40" y="552" width="3" height="78.8" fill="#6db3f2"/>
+<text x="52" y="569" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Der VIC beginnt eine Textzeile, wo die untersten 3 Bits einer Rasterzeile gleich YSCROLL sind. In Zyklus 13 jeder Zeile schreibt der Interrupt</tspan><tspan x="52" dy="15.6">des SDK YSCROLL = Zeile &amp; 7: Der VIC findet eine Bad Line und liest 40 Farben aus dem Bildschirm, auf den $D018 jetzt zeigt. Die ersten 3 kommen,</tspan><tspan x="52" dy="15.6">während der Prozessor noch den Bus hat, und lesen $FF: In den 24 Punkten links in den Zeilen 52 bis 247 kommt nur der Hintergrund der Zeile</tspan><tspan x="52" dy="15.6">richtig heraus, andere Farben werden hellgrau oder etwas anderes. Das ist der FLI-Bug; der Bildeditor gibt diesen Punkten den Hintergrund.</tspan></text>
+<text x="40" y="666" font-size="13.5" fill="#e8e6f2" font-weight="600">3. Die letzten 16 KB: alle</text>
+<rect x="40" y="692" width="880" height="34" rx="3" fill="#232230" stroke="#3b3850"/>
+<rect x="40" y="692" width="54.57" height="34" fill="#9d90ee"/>
+<text x="67.29" y="713" font-size="11" fill="#000" text-anchor="middle" font-weight="600">0</text>
+<rect x="95" y="692" width="54.57" height="34" fill="#6db3f2"/>
+<text x="122.29" y="713" font-size="11" fill="#000" text-anchor="middle" font-weight="600">1</text>
+<rect x="150" y="692" width="54.57" height="34" fill="#9d90ee"/>
+<text x="177.29" y="713" font-size="11" fill="#000" text-anchor="middle" font-weight="600">2</text>
+<rect x="205" y="692" width="54.57" height="34" fill="#6db3f2"/>
+<text x="232.29" y="713" font-size="11" fill="#000" text-anchor="middle" font-weight="600">3</text>
+<rect x="260" y="692" width="54.57" height="34" fill="#9d90ee"/>
+<text x="287.29" y="713" font-size="11" fill="#000" text-anchor="middle" font-weight="600">4</text>
+<rect x="315" y="692" width="54.57" height="34" fill="#6db3f2"/>
+<text x="342.29" y="713" font-size="11" fill="#000" text-anchor="middle" font-weight="600">5</text>
+<rect x="370" y="692" width="54.57" height="34" fill="#9d90ee"/>
+<text x="397.29" y="713" font-size="11" fill="#000" text-anchor="middle" font-weight="600">6</text>
+<rect x="425" y="692" width="54.57" height="34" fill="#6db3f2"/>
+<text x="452.29" y="713" font-size="11" fill="#000" text-anchor="middle" font-weight="600">7</text>
+<rect x="480" y="692" width="429.69" height="34" fill="#e58bd0"/>
+<text x="694.84" y="713" font-size="11" fill="#000" text-anchor="middle" font-weight="600">die Punkte, 8000 Bytes</text>
+<line x1="40" y1="726" x2="40" y2="731" stroke="#a9a5c0" stroke-width="1"/>
+<text x="40" y="743" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$C000</text>
+<line x1="260" y1="726" x2="260" y2="731" stroke="#a9a5c0" stroke-width="1"/>
+<text x="260" y="743" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$D000</text>
+<line x1="480" y1="726" x2="480" y2="731" stroke="#a9a5c0" stroke-width="1"/>
+<text x="480" y="743" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$E000</text>
+<line x1="909.69" y1="726" x2="909.69" y2="731" stroke="#a9a5c0" stroke-width="1"/>
+<text x="909.69" y="743" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$FF40</text>
+<text x="40" y="764" font-size="12"><tspan fill="#e8e6f2">0 bis 7: </tspan><tspan fill="#a9a5c0">die 8 Bildschirme, einer für jede Zeile einer Textzeile; </tspan><tspan fill="#6db3f2">c64::main!(start, stack_top = 0xC000)</tspan><tspan fill="#a9a5c0">: der Stack des Programms darunter</tspan></text>
+<text x="40" y="784" font-size="12"><tspan fill="#a9a5c0">Das Farb-RAM bei $D800 ist kein Speicher der Bank: Der VIC liest es neben den Bildschirmen. Hinter $D000 bis $DFFF ist das RAM für den VIC trotzdem da.</tspan></text>
+</svg>

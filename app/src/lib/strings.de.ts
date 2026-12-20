@@ -104,6 +104,7 @@ export const de: Strings = {
     viewMenu: "&Ansicht",
     viewCode: "&Code",
     viewDesigner: "&Designer",
+    viewPreview: "Vorsc&hau",
     files: "&Projekt-Explorer",
     problems: "&Fehlerliste",
     output: "&Ausgabe",
@@ -962,6 +963,8 @@ export const de: Strings = {
   filter: "Filter",
 
   lessons: "Lektionen",
+  preview: "Vorschau",
+  alerts: { note: "Hinweis", tip: "Tipp", important: "Wichtig", warning: "Warnung", caution: "Vorsicht" },
   courses: "Kurse",
   allCourses: "Alle Kurse",
   coursesIntro: "Lektionen mit Quizfragen und Übungen. Eine Übung ist ein Projekt: Ändere es, dann Erstellen > Übung prüfen.",

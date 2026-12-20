@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 880 456" width="880" height="456" role="img" aria-label="Smooth scrolling">
+<title>Smooth scrolling</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="880" height="456" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Smooth scrolling</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Seven dots with a register, the eighth with a second screen.</text>
+
+<defs><path id="c0" d="M0,0"/><path id="c1" d="M0,0h7v1h-7zM0,1h7v1h-7zM0,2h7v1h-7zM0,4h3v1h-3zM4,4h4v1h-4zM0,5h3v1h-3zM4,5h4v1h-4zM0,6h3v1h-3zM4,6h4v1h-4z"/><path id="c2" d="M1,1h1v1h-1zM5,1h1v1h-1zM0,2h3v1h-3zM4,2h3v1h-3zM0,3h8v1h-8zM0,4h8v1h-8zM0,5h2v1h-2zM3,5h5v1h-5zM0,6h8v1h-8zM0,7h4v1h-4zM5,7h3v1h-3z"/><path id="c3" d="M0,0h8v1h-8zM0,1h2v1h-2zM3,1h5v1h-5zM0,2h8v1h-8zM0,3h5v1h-5zM6,3h2v1h-2zM0,4h8v1h-8zM0,5h1v1h-1zM2,5h6v1h-6zM0,6h8v1h-8zM0,7h4v1h-4zM5,7h3v1h-3z"/><path id="c4" d="M5,2h3v1h-3zM3,3h5v1h-5zM2,4h6v1h-6zM1,5h7v1h-7zM1,6h7v1h-7zM0,7h8v1h-8z"/><path id="c5" d="M0,2h2v1h-2zM0,3h4v1h-4zM0,4h5v1h-5zM0,5h7v1h-7zM0,6h8v1h-8zM0,7h8v1h-8z"/><path id="c6" d="M0,0h8v1h-8zM0,1h8v1h-8zM1,2h7v1h-7zM2,3h6v1h-6z"/><path id="c7" d="M0,0h8v1h-8zM0,1h8v1h-8zM0,2h7v1h-7zM0,3h6v1h-6z"/><path id="c8" d="M1,2h2v1h-2zM5,2h2v1h-2zM0,3h8v1h-8zM0,4h8v1h-8zM0,5h8v1h-8zM0,6h8v1h-8zM0,7h8v1h-8z"/></defs>
+<text x="40" y="94" font-size="12.5" fill="#e8e6f2" font-weight="600">Ten pictures, one dot further each: x = 5 to 14</text>
+<svg x="40" y="112" width="74" height="34" viewBox="5 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="8" y1="158" x2="8" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="40" y="112" width="74" height="34" fill="none" stroke="#3b3850" stroke-width="1"/>
+<text x="77" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 5</text>
+<text x="77" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 2</text>
+<text x="77" y="200" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">column 0</text>
+<svg x="122" y="112" width="74" height="34" viewBox="6 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="8" y1="158" x2="8" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="122" y="112" width="74" height="34" fill="none" stroke="#3b3850" stroke-width="1"/>
+<text x="159" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 6</text>
+<text x="159" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 1</text>
+<text x="159" y="200" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">column 0</text>
+<svg x="204" y="112" width="74" height="34" viewBox="7 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="8" y1="158" x2="8" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="204" y="112" width="74" height="34" fill="none" stroke="#3b3850" stroke-width="1"/>
+<text x="241" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 7</text>
+<text x="241" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 0</text>
+<text x="241" y="200" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">column 0</text>
+<svg x="286" y="112" width="74" height="34" viewBox="8 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="8" y1="158" x2="8" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="286" y="112" width="74" height="34" fill="none" stroke="#fbb315" stroke-width="2"/>
+<text x="323" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 8</text>
+<text x="323" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 7</text>
+<text x="323" y="200" font-size="11" fill="#fbb315" text-anchor="middle" class="mono">column 1</text>
+<svg x="368" y="112" width="74" height="34" viewBox="9 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="32" y1="158" x2="32" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="368" y="112" width="74" height="34" fill="none" stroke="#3b3850" stroke-width="1"/>
+<text x="405" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 9</text>
+<text x="405" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 6</text>
+<text x="405" y="200" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">column 1</text>
+<svg x="450" y="112" width="74" height="34" viewBox="10 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="32" y1="158" x2="32" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="450" y="112" width="74" height="34" fill="none" stroke="#3b3850" stroke-width="1"/>
+<text x="487" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 10</text>
+<text x="487" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 5</text>
+<text x="487" y="200" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">column 1</text>
+<svg x="532" y="112" width="74" height="34" viewBox="11 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="32" y1="158" x2="32" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="532" y="112" width="74" height="34" fill="none" stroke="#3b3850" stroke-width="1"/>
+<text x="569" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 11</text>
+<text x="569" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 4</text>
+<text x="569" y="200" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">column 1</text>
+<svg x="614" y="112" width="74" height="34" viewBox="12 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="32" y1="158" x2="32" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="614" y="112" width="74" height="34" fill="none" stroke="#3b3850" stroke-width="1"/>
+<text x="651" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 12</text>
+<text x="651" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 3</text>
+<text x="651" y="200" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">column 1</text>
+<svg x="696" y="112" width="74" height="34" viewBox="13 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="32" y1="158" x2="32" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="696" y="112" width="74" height="34" fill="none" stroke="#3b3850" stroke-width="1"/>
+<text x="733" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 13</text>
+<text x="733" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 2</text>
+<text x="733" y="200" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">column 1</text>
+<svg x="778" y="112" width="74" height="34" viewBox="14 158 24 11"><rect x="0" y="150" width="64" height="30" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="160" fill="#588d43"/><use href="#c2" x="8" y="160" fill="#588d43"/><use href="#c3" x="0" y="168" fill="#588d43"/><use href="#c3" x="8" y="168" fill="#588d43"/><use href="#c2" x="16" y="160" fill="#588d43"/><use href="#c2" x="24" y="160" fill="#588d43"/><use href="#c3" x="16" y="168" fill="#588d43"/><use href="#c3" x="24" y="168" fill="#588d43"/><use href="#c2" x="32" y="160" fill="#588d43"/><use href="#c2" x="40" y="160" fill="#588d43"/><use href="#c3" x="32" y="168" fill="#588d43"/><use href="#c3" x="40" y="168" fill="#588d43"/><use href="#c2" x="48" y="160" fill="#588d43"/><use href="#c2" x="56" y="160" fill="#588d43"/><use href="#c3" x="48" y="168" fill="#588d43"/><use href="#c3" x="56" y="168" fill="#588d43"/><line x1="16" y1="158" x2="16" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="24" y1="158" x2="24" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+<line x1="32" y1="158" x2="32" y2="169" stroke="#ffffffcc" stroke-width="0.25"/>
+</svg><rect x="778" y="112" width="74" height="34" fill="none" stroke="#3b3850" stroke-width="1"/>
+<text x="815" y="164" font-size="11.5" fill="#e8e6f2" text-anchor="middle" class="mono">x = 14</text>
+<text x="815" y="182" font-size="11" fill="#6db3f2" text-anchor="middle" class="mono">fine 1</text>
+<text x="815" y="200" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">column 1</text>
+<text x="40" y="110" font-size="11" fill="#a9a5c0">the left edge of the screen, at the top of the grass; the lines are where characters begin</text>
+<text x="40" y="230" font-size="12.5"><tspan fill="#6db3f2">fine = 7 - x % 8</tspan><tspan fill="#e8e6f2">: the VIC's register $D016 moves the picture by 0 to 7 dots, for nothing</tspan></text>
+<text x="40" y="252" font-size="12.5"><tspan fill="#fbb315">column = x / 8</tspan><tspan fill="#e8e6f2">: the first column of characters on the screen; when it changes, the other screen</tspan></text>
+<text x="40" y="296" font-size="12.5" fill="#e8e6f2" font-weight="600">Two screens</text>
+<rect x="40" y="310" width="200" height="70" rx="4" fill="#232230" stroke="#4fd063" stroke-width="2"/>
+<text x="140" y="340" font-size="13" fill="#e8e6f2" text-anchor="middle" font-weight="600" class="mono">$C000</text>
+<text x="140" y="362" font-size="11.5" fill="#a9a5c0" text-anchor="middle">seen now</text>
+<rect x="300" y="310" width="200" height="70" rx="4" fill="#232230" stroke="#fbb315" stroke-width="2"/>
+<text x="400" y="340" font-size="13" fill="#e8e6f2" text-anchor="middle" font-weight="600" class="mono">$C400</text>
+<text x="400" y="362" font-size="11.5" fill="#a9a5c0" text-anchor="middle">prepared, one column on</text>
+<line x1="242" y1="345" x2="292.4" y2="345" stroke="#fbb315" stroke-width="1.5"/>
+<polygon points="298,345 291.7,341.96 291.7,348.04" fill="#fbb315"/>
+<text x="270" y="336" font-size="10.5" fill="#fbb315" text-anchor="middle" class="mono">$D018</text>
+<text x="540" y="322" font-size="12" fill="#e8e6f2"><tspan x="540" dy="0">• While one screen is seen, the SDK writes the other one</tspan><tspan x="540" dy="17.4">  already a column further, a part in each picture.</tspan><tspan x="540" dy="17.4">• At the eighth dot the VIC is told to show the other one:</tspan><tspan x="540" dy="17.4">  one register, $D018, between two pictures.</tspan><tspan x="540" dy="17.4">• The colours can't do this: there is only one colour RAM.</tspan><tspan x="540" dy="17.4">  A tile has one colour, so only every second column</tspan><tspan x="540" dy="17.4">  changes, right after the beam has left the map.</tspan></text>
+</svg>

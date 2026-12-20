@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 800 448" width="800" height="448" role="img" aria-label="The copper list's rules">
+<title>The copper list's rules</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="800" height="448" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">The copper list's rules</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Each entry needs its lines and some before them. Moving the text means moving what is in its way.</text>
+
+<text x="70" y="82" font-size="12.5" fill="#e8e6f2">TEXT_ROW = 11, as the example has it</text>
+<text x="727" y="109" font-size="20" fill="#4fd063" font-weight="700">✓</text>
+<rect x="123.25" y="94" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="158.75" y="94" width="46.15" height="20" rx="3" fill="#fbb315" opacity="1"/>
+<text x="162.75" y="108" font-size="10.5" fill="#000" class="mono">bar</text>
+<rect x="229.75" y="94" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="265.25" y="94" width="46.15" height="20" rx="3" fill="#fbb315" opacity="1"/>
+<text x="269.25" y="108" font-size="10.5" fill="#000" class="mono">bar</text>
+<rect x="368.2" y="94" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="403.7" y="94" width="56.8" height="20" rx="3" fill="#6db3f2" opacity="1"/>
+<text x="407.7" y="108" font-size="10.5" fill="#000" class="mono">wave</text>
+<rect x="584.75" y="94" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="620.25" y="94" width="46.15" height="20" rx="3" fill="#fbb315" opacity="1"/>
+<text x="624.25" y="108" font-size="10.5" fill="#000" class="mono">bar</text>
+<line x1="70" y1="116" x2="709" y2="116" stroke="#3b3850" stroke-width="1"/>
+<line x1="87.75" y1="116" x2="87.75" y2="120" stroke="#3b3850" stroke-width="1"/>
+<text x="87.75" y="132" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">50</text>
+<line x1="123.25" y1="116" x2="123.25" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="158.75" y1="116" x2="158.75" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="194.25" y1="116" x2="194.25" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="229.75" y1="116" x2="229.75" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="265.25" y1="116" x2="265.25" y2="120" stroke="#3b3850" stroke-width="1"/>
+<text x="265.25" y="132" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">100</text>
+<line x1="300.75" y1="116" x2="300.75" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="336.25" y1="116" x2="336.25" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="371.75" y1="116" x2="371.75" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="407.25" y1="116" x2="407.25" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="442.75" y1="116" x2="442.75" y2="120" stroke="#3b3850" stroke-width="1"/>
+<text x="442.75" y="132" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">150</text>
+<line x1="478.25" y1="116" x2="478.25" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="513.75" y1="116" x2="513.75" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="549.25" y1="116" x2="549.25" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="584.75" y1="116" x2="584.75" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="620.25" y1="116" x2="620.25" y2="120" stroke="#3b3850" stroke-width="1"/>
+<text x="620.25" y="132" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">200</text>
+<line x1="655.75" y1="116" x2="655.75" y2="120" stroke="#3b3850" stroke-width="1"/>
+<line x1="691.25" y1="116" x2="691.25" y2="120" stroke="#3b3850" stroke-width="1"/>
+<text x="70" y="182" font-size="12.5" fill="#e8e6f2">TEXT_ROW = 1: the wave would be at lines 59 to 74</text>
+<text x="727" y="209" font-size="20" fill="#f0706f" font-weight="700">✗</text>
+<rect x="123.25" y="194" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="158.75" y="194" width="46.15" height="20" rx="3" fill="#fbb315" opacity="1"/>
+<text x="162.75" y="208" font-size="10.5" fill="#000" class="mono">bar</text>
+<rect x="229.75" y="194" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="265.25" y="194" width="46.15" height="20" rx="3" fill="#fbb315" opacity="1"/>
+<text x="269.25" y="208" font-size="10.5" fill="#000" class="mono">bar</text>
+<rect x="84.2" y="194" width="35.5" height="20" fill="#ffffff10" stroke="#f0706f" stroke-dasharray="3 2"/>
+<rect x="119.7" y="194" width="56.8" height="20" rx="3" fill="#f0706f" opacity="0.85"/>
+<text x="123.7" y="208" font-size="10.5" fill="#000" class="mono">wave</text>
+<rect x="584.75" y="194" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="620.25" y="194" width="46.15" height="20" rx="3" fill="#fbb315" opacity="1"/>
+<text x="624.25" y="208" font-size="10.5" fill="#000" class="mono">bar</text>
+<line x1="70" y1="216" x2="709" y2="216" stroke="#3b3850" stroke-width="1"/>
+<line x1="87.75" y1="216" x2="87.75" y2="220" stroke="#3b3850" stroke-width="1"/>
+<text x="87.75" y="232" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">50</text>
+<line x1="123.25" y1="216" x2="123.25" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="158.75" y1="216" x2="158.75" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="194.25" y1="216" x2="194.25" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="229.75" y1="216" x2="229.75" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="265.25" y1="216" x2="265.25" y2="220" stroke="#3b3850" stroke-width="1"/>
+<text x="265.25" y="232" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">100</text>
+<line x1="300.75" y1="216" x2="300.75" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="336.25" y1="216" x2="336.25" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="371.75" y1="216" x2="371.75" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="407.25" y1="216" x2="407.25" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="442.75" y1="216" x2="442.75" y2="220" stroke="#3b3850" stroke-width="1"/>
+<text x="442.75" y="232" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">150</text>
+<line x1="478.25" y1="216" x2="478.25" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="513.75" y1="216" x2="513.75" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="549.25" y1="216" x2="549.25" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="584.75" y1="216" x2="584.75" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="620.25" y1="216" x2="620.25" y2="220" stroke="#3b3850" stroke-width="1"/>
+<text x="620.25" y="232" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">200</text>
+<line x1="655.75" y1="216" x2="655.75" y2="220" stroke="#3b3850" stroke-width="1"/>
+<line x1="691.25" y1="216" x2="691.25" y2="220" stroke="#3b3850" stroke-width="1"/>
+<text x="70" y="282" font-size="12.5" fill="#e8e6f2">TEXT_ROW = 1, the bars moved down: wave(59), bar(100), bar(130), bar(200)</text>
+<text x="727" y="309" font-size="20" fill="#4fd063" font-weight="700">✓</text>
+<rect x="84.2" y="294" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="119.7" y="294" width="56.8" height="20" rx="3" fill="#6db3f2" opacity="1"/>
+<text x="123.7" y="308" font-size="10.5" fill="#000" class="mono">wave</text>
+<rect x="229.75" y="294" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="265.25" y="294" width="46.15" height="20" rx="3" fill="#fbb315" opacity="1"/>
+<text x="269.25" y="308" font-size="10.5" fill="#000" class="mono">bar</text>
+<rect x="336.25" y="294" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="371.75" y="294" width="46.15" height="20" rx="3" fill="#fbb315" opacity="1"/>
+<text x="375.75" y="308" font-size="10.5" fill="#000" class="mono">bar</text>
+<rect x="584.75" y="294" width="35.5" height="20" fill="#ffffff10" stroke-dasharray="3 2"/>
+<rect x="620.25" y="294" width="46.15" height="20" rx="3" fill="#fbb315" opacity="1"/>
+<text x="624.25" y="308" font-size="10.5" fill="#000" class="mono">bar</text>
+<line x1="70" y1="316" x2="709" y2="316" stroke="#3b3850" stroke-width="1"/>
+<line x1="87.75" y1="316" x2="87.75" y2="320" stroke="#3b3850" stroke-width="1"/>
+<text x="87.75" y="332" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">50</text>
+<line x1="123.25" y1="316" x2="123.25" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="158.75" y1="316" x2="158.75" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="194.25" y1="316" x2="194.25" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="229.75" y1="316" x2="229.75" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="265.25" y1="316" x2="265.25" y2="320" stroke="#3b3850" stroke-width="1"/>
+<text x="265.25" y="332" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">100</text>
+<line x1="300.75" y1="316" x2="300.75" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="336.25" y1="316" x2="336.25" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="371.75" y1="316" x2="371.75" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="407.25" y1="316" x2="407.25" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="442.75" y1="316" x2="442.75" y2="320" stroke="#3b3850" stroke-width="1"/>
+<text x="442.75" y="332" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">150</text>
+<line x1="478.25" y1="316" x2="478.25" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="513.75" y1="316" x2="513.75" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="549.25" y1="316" x2="549.25" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="584.75" y1="316" x2="584.75" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="620.25" y1="316" x2="620.25" y2="320" stroke="#3b3850" stroke-width="1"/>
+<text x="620.25" y="332" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">200</text>
+<line x1="655.75" y1="316" x2="655.75" y2="320" stroke="#3b3850" stroke-width="1"/>
+<line x1="691.25" y1="316" x2="691.25" y2="320" stroke="#3b3850" stroke-width="1"/>
+<text x="121.7" y="250" font-size="11.5" fill="#f0706f">✗ 59 comes after 100 in the list, and its lines run into the bar at 70</text>
+<rect x="68" y="352" width="35.5" height="14" fill="#ffffff10" stroke="#a9a5c0" stroke-dasharray="3 2"/>
+<text x="113.5" y="363" font-size="11.5" fill="#a9a5c0">10 lines in which an entry gets ready: nothing else may be there</text>
+<rect x="40" y="378" width="700" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="378" width="3" height="62.6" fill="#9d90ee"/>
+<text x="52" y="395" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">The rules: the entries go down the picture in the order of the list; between two entries there are at least 8 lines,</tspan><tspan x="52" dy="15.6">before a bar or a wave 10, counted from the end of the one before. Copper::new checks them while the program is</tspan><tspan x="52" dy="15.6">compiled: a list that breaks them is an error, with a message that says why.</tspan></text>
+</svg>

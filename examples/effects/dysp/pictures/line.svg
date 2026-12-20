@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1000 540" width="1000" height="540" role="img" aria-label="One line of the band">
+<title>One line of the band</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="1000" height="540" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">One line of the band</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">63 cycles of a PAL line, cycle 0 where $D012 shows the line; after the SDK's asm/sides.s.</text>
+
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#232230"/><line x1="0" y1="0" x2="0" y2="6" stroke="#3b3850" stroke-width="3"/></pattern>
+</defs><text x="40" y="129" font-size="12.5" fill="#e8e6f2" font-weight="600">No sprite</text>
+<text x="40" y="145" font-size="11.5" fill="#a9a5c0">in the line</text>
+<rect x="210" y="112" width="724.5" height="26" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="210" y1="138" x2="210" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="210" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<line x1="313.5" y1="138" x2="313.5" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="313.5" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">9</text>
+<line x1="417" y1="138" x2="417" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="417" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">18</text>
+<line x1="520.5" y1="138" x2="520.5" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="520.5" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">27</text>
+<line x1="624" y1="138" x2="624" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="624" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">36</text>
+<line x1="727.5" y1="138" x2="727.5" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="727.5" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">45</text>
+<line x1="831" y1="138" x2="831" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="831" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">54</text>
+<line x1="934.5" y1="138" x2="934.5" y2="142" stroke="#a9a5c0" stroke-width="1"/>
+<text x="934.5" y="153" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">63</text>
+<rect x="210" y="115" width="184" height="20" rx="2" fill="#9d90ee"/>
+<text x="213" y="129" font-size="10.5" fill="#000" font-weight="600">bne ldy sty lda sbc</text>
+<rect x="394" y="115" width="80.5" height="20" rx="2" fill="#9d90ee"/>
+<text x="397" y="129" font-size="10.5" fill="#000" font-weight="600">sta jmp</text>
+<rect x="474.5" y="115" width="310.5" height="20" rx="2" fill="#e58bd0"/>
+<text x="477.5" y="129" font-size="10.5" fill="#000" font-weight="600">the slide: 26 + 1 cycles</text>
+<rect x="785" y="115" width="69" height="20" rx="2" fill="#4fd063"/>
+<text x="788" y="129" font-size="10.5" fill="#000" font-weight="600">dec</text>
+<rect x="854" y="115" width="69" height="20" rx="2" fill="#4fd063"/>
+<text x="857" y="129" font-size="10.5" fill="#000" font-weight="600">inc</text>
+<rect x="923" y="115" width="11.5" height="20" rx="2" fill="#9d90ee"/>
+<line x1="319.25" y1="106" x2="319.25" y2="144" stroke="#6db3f2" stroke-width="2"/>
+<text x="319.25" y="102" font-size="11" fill="#6db3f2" text-anchor="middle">$D011</text>
+<line x1="388.25" y1="106" x2="388.25" y2="144" stroke="#fbb315" stroke-width="2"/>
+<text x="388.25" y="102" font-size="11" fill="#fbb315" text-anchor="middle">timer: 15</text>
+<line x1="848.25" y1="106" x2="848.25" y2="144" stroke="#4fd063" stroke-width="2"/>
+<text x="848.25" y="102" font-size="11" fill="#4fd063" text-anchor="middle">$D016</text>
+<text x="40" y="237" font-size="12.5" fill="#e8e6f2" font-weight="600">All 8 sprites</text>
+<text x="40" y="253" font-size="11.5" fill="#a9a5c0">in the line</text>
+<rect x="210" y="220" width="724.5" height="26" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="210" y1="246" x2="210" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="210" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<line x1="313.5" y1="246" x2="313.5" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="313.5" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">9</text>
+<line x1="417" y1="246" x2="417" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="417" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">18</text>
+<line x1="520.5" y1="246" x2="520.5" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="520.5" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">27</text>
+<line x1="624" y1="246" x2="624" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="624" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">36</text>
+<line x1="727.5" y1="246" x2="727.5" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="727.5" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">45</text>
+<line x1="831" y1="246" x2="831" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="831" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">54</text>
+<line x1="934.5" y1="246" x2="934.5" y2="250" stroke="#a9a5c0" stroke-width="1"/>
+<text x="934.5" y="261" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">63</text>
+<rect x="210" y="223" width="379.5" height="20" rx="2" fill="url(#hatch)"/>
+<rect x="589.5" y="223" width="80.5" height="20" rx="2" fill="#9d90ee"/>
+<text x="592.5" y="237" font-size="10.5" fill="#000" font-weight="600">sta jmp</text>
+<rect x="670" y="223" width="115" height="20" rx="2" fill="#e58bd0"/>
+<text x="673" y="237" font-size="10.5" fill="#000" font-weight="600">9 + 1</text>
+<rect x="785" y="223" width="69" height="20" rx="2" fill="#4fd063"/>
+<text x="788" y="237" font-size="10.5" fill="#000" font-weight="600">dec</text>
+<rect x="854" y="223" width="80.5" height="20" rx="2" fill="url(#hatch)"/>
+<text x="221.5" y="237" font-size="10.5" fill="#e8e6f2" font-weight="600">the same, and the sprites' cycles</text>
+<line x1="583.75" y1="214" x2="583.75" y2="252" stroke="#fbb315" stroke-width="2"/>
+<text x="583.75" y="210" font-size="11" fill="#fbb315" text-anchor="middle">timer: 32</text>
+<line x1="848.25" y1="214" x2="848.25" y2="252" stroke="#4fd063" stroke-width="2"/>
+<text x="848.25" y="210" font-size="11" fill="#4fd063" text-anchor="middle">$D016</text>
+<text x="210" y="284" font-size="12"><tspan fill="#e8e6f2">The read comes 17 cycles later: the sprites took them. The slide is 17 shorter, and </tspan><tspan fill="#4fd063">dec $D016</tspan><tspan fill="#e8e6f2"> begins in cycle 50 as before.</tspan></text>
+<text x="40" y="330" font-size="13" fill="#e8e6f2" font-weight="600">No row in the band: $D011 in each line</text>
+<text x="198" y="360" font-size="11.5" fill="#a9a5c0" text-anchor="end">line M</text>
+<text x="198" y="386" font-size="11.5" fill="#a9a5c0" text-anchor="end">M &amp; 7</text>
+<text x="198" y="412" font-size="11.5" fill="#a9a5c0" text-anchor="end">scrolling (M + 3) &amp; 7</text>
+<rect x="210" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="239" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">75</text>
+<rect x="210" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="239" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">3</text>
+<rect x="210" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="239" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">6</text>
+<rect x="272" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="301" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">76</text>
+<rect x="272" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="301" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">4</text>
+<rect x="272" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="301" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">7</text>
+<rect x="334" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="363" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">77</text>
+<rect x="334" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="363" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">5</text>
+<rect x="334" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="363" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">0</text>
+<rect x="396" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="425" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">78</text>
+<rect x="396" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="425" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">6</text>
+<rect x="396" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="425" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">1</text>
+<rect x="458" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="487" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">79</text>
+<rect x="458" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="487" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">7</text>
+<rect x="458" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="487" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">2</text>
+<rect x="520" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="549" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">80</text>
+<rect x="520" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="549" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<rect x="520" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="549" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">3</text>
+<rect x="582" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="611" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">81</text>
+<rect x="582" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="611" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">1</text>
+<rect x="582" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="611" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">4</text>
+<rect x="644" y="344" width="58" height="22" rx="2" fill="#232230"/>
+<text x="673" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">82</text>
+<rect x="644" y="370" width="58" height="22" rx="2" fill="#232230"/>
+<text x="673" y="386" font-size="12" fill="#a9a5c0" text-anchor="middle" class="mono">2</text>
+<rect x="644" y="396" width="58" height="22" rx="2" fill="#6db3f2" opacity="0.25"/>
+<text x="673" y="412" font-size="12" fill="#6db3f2" text-anchor="middle" class="mono">5</text>
+<text x="716" y="386" font-size="11.5" fill="#a9a5c0">a row begins where they are equal: never</text>
+<rect x="40" y="436" width="920" height="78.8" rx="6" fill="#232230"/>
+<rect x="40" y="436" width="3" height="78.8" fill="#6db3f2"/>
+<text x="52" y="453" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">The trick of the borders (40 to 38 columns with the write in cycle 55) in every line, and the trick of FLD: a vertical scrolling that fits</tspan><tspan x="52" dy="15.6">no line near it, so no bad line takes the processor's cycles. But each sprite in a line takes 2 of them, and which sprites are there changes</tspan><tspan x="52" dy="15.6">with every picture. So the SDK reads CIA 2's timer, which runs with the beam, and jumps n = 41 − c bytes before the end of a slide of 2-cycle</tspan><tspan x="52" dy="15.6">instructions: dec $D016 begins in cycle 50 whatever the sprites took. Measured in VICE on PAL; on NTSC the timer shows 13 and 31.</tspan></text>
+</svg>

@@ -6,6 +6,8 @@
 //! for the 1,000 cells, 11 cycles each: about 11,500 cycles of the 19,656 of a PAL picture.
 //!
 //! After the example `plasma` of the SDK's `c64-fx` (MIT or Apache-2.0).
+//!
+//! README.md has the drawings: the sum of waves on one picture, and the routine racing the beam.
 #![no_std]
 #![no_main]
 
@@ -16,15 +18,18 @@ c64::main!(start);
 // The BASIC ROM off: the routine and the tables in $9000-$B2AD.
 mem::prepare!(mem::Config::Io);
 
+/// The VIC's bank $8000 to $BFFF: the screen, and the 256 shades as a character set (2 KB).
 const SCREEN: u16 = 0x8400;
 const CHARSET: u16 = 0x8800;
+/// The routine and its tables, at a multiple of 256: 9 KB, of which they take 8,877 bytes ($9000 to $B2AD).
 const AREA: mem::Region = mem::Region { start: 0x9000, len: 0x2400 };
 
 /// A wave of 0 to 127 for lines and rows, and the bend: rows slide 0 to 16 cells along the line.
 static WAVE: [u8; 256] = fx::sine(64, 63);
 static BEND: [u8; 256] = fx::sine(8, 8);
 
-/// A 4 × 4 dither: in how many of 16 steps a dot already shows the next colour.
+/// A 4 × 4 dither: in how many of 16 steps a dot already shows the next colour. Each number 0 to 15 once,
+/// spread so that the dots of the next colour come evenly over the square.
 const BAYER: [[u8; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
 /// One row of dots of the shade `level` (0 to 48): 4 dots of 2 bits, colours 0 to 3 of multicolour
@@ -59,21 +64,28 @@ fn make_charset() {
 fn start() {
     vic::BORDER.write(Color::Black);
     vic::BACKGROUND0.write(Color::Black);
+    // The colours of multicolour mode: 00 black ($D021), 01 red ($D022), 10 orange ($D023).
     vic::BACKGROUND1.write(Color::Red);
     vic::BACKGROUND2.write(Color::Orange);
     // Colour 3 comes from the colour RAM: yellow, with bit 3 for multicolour.
     mem::fill(0xD800, 1000, 8 | Color::Yellow as u8);
     make_charset();
+    // The routine for 40 × 25 cells of the screen, without a palette: the values are the screen codes.
+    // Writing it takes about 150,000 cycles, once.
     let mut plasma = fx::Plasma::new(SCREEN, 40, 25, None, AREA);
     const LAYOUT: VideoLayout = VideoLayout::text(SCREEN, CHARSET);
     LAYOUT.apply();
     vic::CONTROL2.modify(|c| c | Control2::MULTICOLOR);
+    // Where the three waves begin, and the cycle added to every cell. Each u8 goes round at 256, as the
+    // tables do; their different steps keep the picture from repeating soon.
     let (mut a, mut b, mut c, mut d) = (0u8, 0u8, 0u8, 0u8);
     loop {
         // Below the screen: each row is written after the VIC has shown it, before it shows it again.
         vic::wait_line(251);
+        // 1,000 cells, about 11,900 cycles: each row is done before the beam comes back to it.
         plasma.draw(d);
-        // The next picture's waves: along the line, down the rows, the bend.
+        // The next picture's waves: along the line, down the rows, the bend. xs needs 40 values and 16
+        // more for the largest shift.
         fx::sample(&WAVE, a, 5, &mut plasma.xs()[..56]);
         fx::sample(&WAVE, b, 7, plasma.ys());
         fx::sample(&BEND, c, 9, plasma.shifts());

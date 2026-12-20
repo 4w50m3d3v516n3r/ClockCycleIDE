@@ -105,6 +105,7 @@ const en = {
     viewMenu: "&View",
     viewCode: "&Code",
     viewDesigner: "&Designer",
+    viewPreview: "Pre&view",
     files: "&Project Explorer",
     problems: "&Error List",
     output: "&Output",
@@ -928,6 +929,10 @@ const en = {
   filter: "Filter",
 
   lessons: "Lessons",
+  /** A Markdown file as a page. */
+  preview: "Preview",
+  /** The titles of the boxes in Markdown: > [!NOTE] and the like. */
+  alerts: { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" },
   courses: "Courses",
   allCourses: "All courses",
   coursesIntro: "Lessons with quizzes and exercises. An exercise is a project: change it, then Build > Check Exercise.",

@@ -37,7 +37,9 @@ const songs = () => {
   const d = designer();
   return d instanceof MusicDesigner ? d : null;
 };
-const text = () => file() && !ide.active!.designing;
+const text = () => file() && !ide.active!.designing && !ide.active!.reading;
+/** A Markdown file, as a page or as text. */
+const markdown = () => file() && !!ide.active!.page;
 const own = () => text() && ide.active!.path !== null;
 const idle = () => open() && !ide.busy;
 const still = () => idle() && !debug.on;
@@ -380,7 +382,8 @@ const c = {
   complete: inEditor(m.complete, "editor.action.triggerSuggest", { keys: ["ctrl+space"], ownKeys: true, enabled: own }),
   quickActions: inEditor(m.quickActions, "editor.action.quickFix", { keys: ["ctrl+."], enabled: own }),
 
-  viewCode: { label: m.viewCode, keys: ["f7"], enabled: () => !!designer(), run: () => (ide.active!.asCode = true) },
+  viewCode: { label: m.viewCode, keys: ["f7"], enabled: () => !!designer() || (markdown() && ide.active!.reading), run: () => (ide.active!.asCode = true) },
+  viewPreview: { label: m.viewPreview, keys: ["shift+f7"], enabled: () => markdown() && !ide.active!.reading, run: () => (ide.active!.asCode = false) },
   viewDesigner: { label: m.viewDesigner, keys: ["shift+f7"], enabled: () => text() && !!ide.active!.designer, run: () => (ide.active!.asCode = false) },
   files: { label: m.files, keys: ["ctrl+alt+l"], enabled: open, run: () => ide.showFiles() },
   problems: { label: m.problems, enabled: open, run: () => ide.showPanel("problems") },
@@ -520,7 +523,8 @@ const always: Submenu[] = [
       ...[c.goToDefinition, c.findReferences, c.rename, "-", c.format, c.comment, c.uncomment, "-", c.complete, c.quickActions] as const,
     ],
   },
-  { label: m.viewMenu, items: () => [c.viewCode, c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, c.lessons, "-", c.nextProblem, c.previousProblem, "-", c.toolbar, c.cycles] },
+  // Designer or Preview, as the file is: both are Shift+F7, as in Visual Studio, and a shortcut is in the menus once.
+  { label: m.viewMenu, items: () => [c.viewCode, markdown() ? c.viewPreview : c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, c.lessons, "-", c.nextProblem, c.previousProblem, "-", c.toolbar, c.cycles] },
   { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newPicture, c.newSong, c.newFile, c.newFolder, "-", c.settings, c.cargo, c.useSdk] },
   { label: m.buildMenu, items: () => [c.build, c.checkExercise, c.stop] },
   {

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 376" width="900" height="376" role="img" aria-label="Ein Spiel aus jedem Editor">
+<title>Ein Spiel aus jedem Editor</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="376" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Ein Spiel aus jedem Editor</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Vier Dateien aus den Editoren der IDE, und ein Programm aus vier Funktionen.</text>
+
+<rect x="40" y="104" width="220" height="44" rx="4" fill="#232230" stroke="#6c5eb5"/>
+<text x="52" y="123" font-size="12.5" fill="#e8e6f2" font-weight="600" class="mono">title.picture.ron</text>
+<text x="52" y="140" font-size="11" fill="#a9a5c0">Bildeditor</text>
+<line x1="264" y1="126" x2="294.4" y2="126" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="300,126 293.7,122.96 293.7,129.04" fill="#a9a5c0"/>
+<text x="308" y="130" font-size="12.5" fill="#6c5eb5" class="mono">assets::title::PICTURE</text>
+<rect x="40" y="162" width="220" height="44" rx="4" fill="#232230" stroke="#9a6759"/>
+<text x="52" y="181" font-size="12.5" fill="#e8e6f2" font-weight="600" class="mono">cave.tiles.ron</text>
+<text x="52" y="198" font-size="11" fill="#a9a5c0">Karteneditor</text>
+<line x1="264" y1="184" x2="294.4" y2="184" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="300,184 293.7,180.96 293.7,187.04" fill="#a9a5c0"/>
+<text x="308" y="188" font-size="12.5" fill="#9a6759" class="mono">CAVE, CAVE_COIN, flags::SOLID</text>
+<rect x="40" y="220" width="220" height="44" rx="4" fill="#232230" stroke="#4fd063"/>
+<text x="52" y="239" font-size="12.5" fill="#e8e6f2" font-weight="600" class="mono">game.sprites.ron</text>
+<text x="52" y="256" font-size="11" fill="#a9a5c0">Sprite-Editor</text>
+<line x1="264" y1="242" x2="294.4" y2="242" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="300,242 293.7,238.96 293.7,245.04" fill="#a9a5c0"/>
+<text x="308" y="246" font-size="12.5" fill="#4fd063" class="mono">SHIP, COIN, BANG</text>
+<rect x="40" y="278" width="220" height="44" rx="4" fill="#232230" stroke="#fbb315"/>
+<text x="52" y="297" font-size="12.5" fill="#e8e6f2" font-weight="600" class="mono">music.song.ron</text>
+<text x="52" y="314" font-size="11" fill="#a9a5c0">Tracker</text>
+<line x1="264" y1="300" x2="294.4" y2="300" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="300,300 293.7,296.96 293.7,303.04" fill="#a9a5c0"/>
+<text x="308" y="304" font-size="12.5" fill="#fbb315" class="mono">music::TITLE, BOOM, COIN</text>
+<text x="40" y="348" font-size="11.5" fill="#a9a5c0">Die IDE schreibt bei jedem Build src/assets.rs daraus: ein Modul je Datei, eine Konstante je Ding.</text>
+<text x="600" y="108" font-size="12.5" fill="#e8e6f2" font-weight="600">start(): die Melodie einmal, dann für immer</text>
+<rect x="600" y="126" width="240" height="44" rx="4" fill="#232230" stroke="#6db3f2"/>
+<text x="612" y="145" font-size="13" fill="#6db3f2" font-weight="700" class="mono">title()</text>
+<text x="612" y="162" font-size="11.5" fill="#e8e6f2">das Bild, 3 Sekunden oder Feuer</text>
+<line x1="720" y1="172" x2="720" y2="182.4" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="720,188 723.04,181.7 716.96,181.7" fill="#a9a5c0"/>
+<rect x="600" y="190" width="240" height="44" rx="4" fill="#232230" stroke="#6db3f2"/>
+<text x="612" y="209" font-size="13" fill="#6db3f2" font-weight="700" class="mono">play()</text>
+<text x="612" y="226" font-size="11.5" fill="#e8e6f2">ein Flug: Punkte, durch oder nicht</text>
+<line x1="720" y1="236" x2="720" y2="246.4" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="720,252 723.04,245.7 716.96,245.7" fill="#a9a5c0"/>
+<rect x="600" y="254" width="240" height="44" rx="4" fill="#232230" stroke="#6db3f2"/>
+<text x="612" y="273" font-size="13" fill="#6db3f2" font-weight="700" class="mono">result()</text>
+<text x="612" y="290" font-size="11.5" fill="#e8e6f2">die Punkte, 3 Sekunden</text>
+<path d="M842,276 h24 V148 h-22" stroke="#a9a5c0" fill="none" stroke-width="1.5"/>
+<path d="M844,148 l7,-4 v8z" fill="#a9a5c0"/></svg>

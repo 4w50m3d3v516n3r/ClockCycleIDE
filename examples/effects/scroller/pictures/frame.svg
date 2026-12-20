@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 511.20000000000005" width="900" height="511.20000000000005" role="img" aria-label="One row with its own fine scrolling">
+<title>One row with its own fine scrolling</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}.beam{animation:beam 4s linear infinite}@keyframes beam{from{transform:translateY(78px)}to{transform:translateY(421.20000000000005px)}}.slide{animation:slide .16s steps(8,end) infinite}@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-5px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="511.20000000000005" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">One row with its own fine scrolling</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">The whole picture, and the lines around row 20 larger: the scroller is lines 211 to 218.</text>
+
+<rect x="40" y="78" width="240" height="17.6" fill="#0c0b11"/>
+<rect x="40" y="95.6" width="240" height="325.6" fill="#352879"/>
+<rect x="60" y="134.1" width="200" height="220" fill="#000000"/>
+<rect x="60" y="134.1" width="200" height="220" fill="none" stroke="#ffffff55" stroke-dasharray="3 3"/>
+<line x1="80" y1="173.7" x2="195" y2="173.7" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="6 2"/>
+<line x1="80" y1="191.3" x2="180" y2="191.3" stroke="#6c5eb5" stroke-width="5.5" stroke-dasharray="6 2"/>
+<g class="moving slide"><line x1="60" y1="314.5" x2="260" y2="314.5" stroke="#ffffff" stroke-width="6.6" stroke-dasharray="6.6000000000000005 2.2"/>
+</g><g class="moving beam"><line x1="34" y1="0" x2="286" y2="0" stroke="#fff" stroke-width="1.5"/>
+<rect x="34" y="-6" width="252" height="6" fill="#ffffff" opacity="0.14"/>
+</g>
+<line x1="326" y1="78" x2="326" y2="421.2" stroke="#3b3850" stroke-width="1"/>
+<line x1="326" y1="78" x2="320" y2="78" stroke="#a9a5c0" stroke-width="1"/>
+<text x="316" y="82.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<line x1="326" y1="134.1" x2="320" y2="134.1" stroke="#a9a5c0" stroke-width="1"/>
+<text x="316" y="138.13" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">51</text>
+<line x1="326" y1="354.1" x2="320" y2="354.1" stroke="#a9a5c0" stroke-width="1"/>
+<text x="316" y="358.13" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">251</text>
+<line x1="326" y1="420.1" x2="320" y2="420.1" stroke="#a9a5c0" stroke-width="1"/>
+<text x="316" y="424.13" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">311</text>
+<line x1="326" y1="296.9" x2="320" y2="296.9" stroke="#a9a5c0" stroke-width="1"/>
+<text x="316" y="300.92" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">199</text>
+<line x1="326" y1="336.5" x2="320" y2="336.5" stroke="#a9a5c0" stroke-width="1"/>
+<text x="316" y="340.52" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">235</text>
+<path d="M328,296.9 h6 V336.5 h-6" stroke="#a9a5c0" fill="none" stroke-width="1.2"/>
+<text x="340" y="320.9" font-size="12" fill="#a9a5c0"></text>
+<rect x="400" y="78" width="220" height="264" fill="#352879"/>
+<rect x="418.33" y="78" width="183.33" height="264" fill="#000000"/>
+<rect x="418.33" y="78" width="183.33" height="264" fill="none" stroke="#ffffff55" stroke-dasharray="3 3"/>
+<line x1="436.67" y1="-648" x2="542.08" y2="-648" stroke="#6c5eb5" stroke-width="33" stroke-dasharray="6 2"/>
+<line x1="436.67" y1="-542.4" x2="528.33" y2="-542.4" stroke="#6c5eb5" stroke-width="33" stroke-dasharray="6 2"/>
+<g class="moving slide"><line x1="418.33" y1="196.8" x2="601.67" y2="196.8" stroke="#ffffff" stroke-width="39.6" stroke-dasharray="39.599999999999994 13.2"/>
+</g><line x1="666" y1="78" x2="666" y2="342" stroke="#3b3850" stroke-width="1"/>
+<line x1="666" y1="216.6" x2="660" y2="216.6" stroke="#a9a5c0" stroke-width="1"/>
+<text x="656" y="220.63" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">218</text>
+<line x1="666" y1="157.2" x2="660" y2="157.2" stroke="#a9a5c0" stroke-width="1"/>
+<text x="656" y="161.22" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">209</text>
+<line x1="666" y1="170.4" x2="660" y2="170.4" stroke="#a9a5c0" stroke-width="1"/>
+<text x="656" y="174.42" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">211</text>
+<line x1="666" y1="236.4" x2="660" y2="236.4" stroke="#a9a5c0" stroke-width="1"/>
+<text x="656" y="240.42" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">221</text>
+<line x1="666" y1="276" x2="660" y2="276" stroke="#a9a5c0" stroke-width="1"/>
+<text x="656" y="280.02" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">227</text>
+<text x="682" y="161.2" font-size="12.5"><tspan fill="#6db3f2">scroll_x(FIRST_LINE - 2, fine)</tspan></text>
+<path d="M670,170.39999999999998 L678,190.2" stroke="#3b3850" fill="none" stroke-width="1"/>
+<text x="682" y="194.2" font-size="12.5"><tspan fill="#e8e6f2">row 20: the scroller</tspan></text>
+<text x="682" y="240.4" font-size="12.5"><tspan fill="#6db3f2">scroll_x(FIRST_LINE + 10, 0)</tspan></text>
+<text x="682" y="280" font-size="12.5"><tspan fill="#4fd063">wait_line(FIRST_LINE + 16)</tspan></text>
+<line x1="330" y1="296.9" x2="396" y2="78" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="330" y1="336.5" x2="396" y2="342" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="40" y="437.2" width="800" height="46.4" rx="6" fill="#232230"/>
+<rect x="40" y="437.2" width="3" height="46.4" fill="#6db3f2"/>
+<text x="52" y="454.2" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">The VIC moves the whole screen 0 to 7 dots to the right with $D016. The copper list sets the scroller's value 2 lines above its row</tspan><tspan x="52" dy="15.6">and 0 again 2 lines below it: only the row moves, the rest stands still. The main loop waits until the beam is below the row (line 227).</tspan></text>
+</svg>

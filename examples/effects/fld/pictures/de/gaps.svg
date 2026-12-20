@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 880 573.6" width="880" height="573.6" role="img" aria-label="Zwei Lücken">
+<title>Zwei Lücken</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}.beam{animation:beam 4s linear infinite}@keyframes beam{from{transform:translateY(78px)}to{transform:translateY(483.6px)}}.logo{animation:bounce .64s steps(1,end) infinite}@keyframes bounce{0%{transform:translateY(0px)}3.13%{transform:translateY(0px)}6.25%{transform:translateY(1.3px)}9.38%{transform:translateY(3.9000000000000004px)}12.5%{transform:translateY(6.5px)}15.63%{transform:translateY(10.4px)}18.75%{transform:translateY(14.3px)}21.88%{transform:translateY(19.5px)}25%{transform:translateY(24.7px)}28.13%{transform:translateY(29.900000000000002px)}31.25%{transform:translateY(36.4px)}34.38%{transform:translateY(42.9px)}37.5%{transform:translateY(49.4px)}40.63%{transform:translateY(52px)}43.75%{transform:translateY(49.4px)}46.88%{transform:translateY(42.9px)}50%{transform:translateY(36.4px)}53.13%{transform:translateY(29.900000000000002px)}56.25%{transform:translateY(24.7px)}59.38%{transform:translateY(19.5px)}62.5%{transform:translateY(14.3px)}65.63%{transform:translateY(10.4px)}68.75%{transform:translateY(6.5px)}71.88%{transform:translateY(3.9000000000000004px)}75%{transform:translateY(1.3px)}78.13%{transform:translateY(0px)}81.25%{transform:translateY(0px)}84.38%{transform:translateY(0px)}87.5%{transform:translateY(0px)}90.63%{transform:translateY(0px)}93.75%{transform:translateY(0px)}96.88%{transform:translateY(0px)}100%{transform:translateY(0px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="880" height="573.6" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Zwei Lücken</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Zeilen des Bildes: Das Logo wandert, kein Byte davon.</text>
+
+<rect x="40" y="78" width="300" height="20.8" fill="#0c0b11"/>
+<rect x="40" y="98.8" width="300" height="384.8" fill="#000000"/>
+<rect x="65" y="144.3" width="250" height="260" fill="#000000"/>
+<rect x="65" y="144.3" width="250" height="260" fill="none" stroke="#ffffff55" stroke-dasharray="3 3"/>
+<g class="moving logo"><rect x="121.25" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="127.5" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="133.75" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="140" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="152.5" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="177.5" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="196.25" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="202.5" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="208.75" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="215" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="227.5" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="233.75" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="240" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="246.25" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="252.5" y="144.3" width="5.65" height="9.8" fill="#68372b"/>
+<rect x="121.25" y="154.7" width="5.65" height="9.8" fill="#6f4f25"/>
+<rect x="140" y="154.7" width="5.65" height="9.8" fill="#6f4f25"/>
+<rect x="152.5" y="154.7" width="5.65" height="9.8" fill="#6f4f25"/>
+<rect x="177.5" y="154.7" width="5.65" height="9.8" fill="#6f4f25"/>
+<rect x="190" y="154.7" width="5.65" height="9.8" fill="#6f4f25"/>
+<rect x="240" y="154.7" width="5.65" height="9.8" fill="#6f4f25"/>
+<rect x="121.25" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="127.5" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="133.75" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="140" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="152.5" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="177.5" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="196.25" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="202.5" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="208.75" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="240" y="165.1" width="5.65" height="9.8" fill="#b8c76f"/>
+<rect x="121.25" y="175.5" width="5.65" height="9.8" fill="#9ad284"/>
+<rect x="133.75" y="175.5" width="5.65" height="9.8" fill="#9ad284"/>
+<rect x="152.5" y="175.5" width="5.65" height="9.8" fill="#9ad284"/>
+<rect x="177.5" y="175.5" width="5.65" height="9.8" fill="#9ad284"/>
+<rect x="215" y="175.5" width="5.65" height="9.8" fill="#9ad284"/>
+<rect x="240" y="175.5" width="5.65" height="9.8" fill="#9ad284"/>
+<rect x="121.25" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+<rect x="140" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+<rect x="158.75" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+<rect x="165" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+<rect x="171.25" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+<rect x="190" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+<rect x="196.25" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+<rect x="202.5" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+<rect x="208.75" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+<rect x="240" y="185.9" width="5.65" height="9.8" fill="#70a4b2"/>
+</g>
+<line x1="77.5" y1="274.3" x2="302.5" y2="274.3" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="77.5" y1="284.7" x2="308.75" y2="284.7" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="77.5" y1="295.1" x2="283.75" y2="295.1" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="77.5" y1="305.5" x2="290" y2="305.5" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="77.5" y1="315.9" x2="290" y2="315.9" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="77.5" y1="336.7" x2="296.25" y2="336.7" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="77.5" y1="347.1" x2="258.75" y2="347.1" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<g class="moving beam"><line x1="34" y1="0" x2="346" y2="0" stroke="#fff" stroke-width="1.5"/>
+<rect x="34" y="-6" width="312" height="6" fill="#ffffff" opacity="0.14"/>
+</g>
+<line x1="386" y1="78" x2="386" y2="483.6" stroke="#3b3850" stroke-width="1"/>
+<line x1="386" y1="78" x2="380" y2="78" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="82.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<line x1="386" y1="482.3" x2="380" y2="482.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="486.32" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">311</text>
+<line x1="386" y1="144.3" x2="380" y2="144.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="148.33" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">51</text>
+<line x1="386" y1="196.3" x2="380" y2="196.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="200.33" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">91</text>
+<line x1="386" y1="248.3" x2="380" y2="248.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="252.33" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">131</text>
+<line x1="386" y1="404.3" x2="380" y2="404.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="408.32" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">251</text>
+<line x1="386" y1="413.4" x2="380" y2="413.4" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="417.43" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">258</text>
+<text x="402" y="148.3" font-size="12.5"><tspan fill="#6db3f2">fx::fld(ROW_0, gap)</tspan><tspan fill="#e8e6f2">: Lücke 1, 0 bis 40 Zeilen</tspan></text>
+<text x="402" y="200.3" font-size="12.5"><tspan fill="#6db3f2">fx::fld(ROW_0 + gap + 40, 40 - gap)</tspan><tspan fill="#e8e6f2">: Lücke 2</tspan></text>
+<text x="402" y="252.3" font-size="12.5"><tspan fill="#4fd063">Zeile 5 und darunter: immer hier, 40 Zeilen tiefer als ohne die Lücken</tspan></text>
+<text x="402" y="408.3" font-size="12.5"><tspan fill="#4fd063">wait_line(251)</tspan><tspan fill="#e8e6f2">: die nächsten Lücken</tspan></text>
+<path d="M390,413.40000000000003 L398,429" stroke="#3b3850" fill="none" stroke-width="1"/>
+<text x="402" y="433" font-size="12.5"><tspan fill="#6db3f2">scroll_y(258, 3)</tspan><tspan fill="#e8e6f2">: das Scrollen zurückgestellt</tspan></text>
+<path d="M388,144.3 h6 V248.3 h-6" stroke="#a9a5c0" fill="none" stroke-width="1.2"/>
+<text x="400" y="200.5" font-size="12" fill="#a9a5c0"></text>
+<text x="406" y="222.3" font-size="11.5" fill="#a9a5c0">Lücke 1 + Logo (40 Zeilen) + Lücke 2 = 80 Zeilen</text>
+<rect x="40" y="499.6" width="800" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="499.6" width="3" height="62.6" fill="#6db3f2"/>
+<text x="52" y="516.6" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Das Logo steht in den Zeilen 0 bis 4 des Bildschirmspeichers und bleibt dort. Lücke 1 lässt den VIC seine Zeilen später beginnen,</tspan><tspan x="52" dy="15.6">also wird das Logo tiefer gezeichnet; Lücke 2 ist so groß wie der Rest von 40 Zeilen, also beginnen die Zeilen unter dem Logo wie</tspan><tspan x="52" dy="15.6">immer bei Zeile 131. Hier hüpft das Logo wie im Programm: Die Lücke darüber folgt HEIGHT, 32 Zahlen, eine in jedem Bild.</tspan></text>
+</svg>

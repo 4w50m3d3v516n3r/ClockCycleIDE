@@ -31,6 +31,13 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 /// The README in German, beside `README.md`.
 const README_DE: &str = "README.de.md";
+/// The README's drawings. German ones, where a drawing has words, are in `pictures/de/` under the same name.
+pub const PICTURES: &str = "pictures/";
+
+/// The files of `pictures/` that a README shows: `![...](pictures/...)`.
+pub fn pictures_of(readme: &str) -> Vec<&str> {
+    readme.split("](").skip(1).filter_map(|l| l.split([')', ' ']).next()).filter(|l| l.starts_with(PICTURES)).collect()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -211,10 +218,20 @@ impl Example {
         self.readme_in(cc_lang::german())
     }
 
-    /// The paths of its files, without the gallery's own. The project gets one `README.md`, in the IDE's language.
+    /// The paths of its files, without the gallery's own. The project gets one `README.md`, in the IDE's language,
+    /// and of `pictures/` what it shows.
     pub fn files(&self) -> impl Iterator<Item = (&str, &'static [u8])> {
-        let readme = self.readme().as_bytes();
-        self.files.iter().filter(|(p, _)| p != "example.toml" && p != README_DE).map(move |(p, b)| (p.as_str(), if p == "README.md" { readme } else { *b }))
+        let text = self.readme();
+        let shown = pictures_of(text);
+        self.files
+            .iter()
+            .filter(move |(p, _)| p != "example.toml" && p != README_DE && (!p.starts_with(PICTURES) || shown.contains(&p.as_str())))
+            .map(move |(p, b)| (p.as_str(), if p == "README.md" { text.as_bytes() } else { *b }))
+    }
+
+    /// Every file in `pictures/`.
+    pub fn diagrams(&self) -> impl Iterator<Item = (&str, &'static [u8])> {
+        self.files.iter().filter(|(p, _)| p.starts_with(PICTURES)).map(|(p, b)| (p.as_str(), *b))
     }
 
     /// Puts the example into a project that `cargo c64 new` has just made.
@@ -365,7 +382,91 @@ mod tests {
         for e in all().unwrap() {
             let readmes: Vec<_> = e.files().filter(|(p, _)| p.starts_with("README")).collect();
             assert_eq!(readmes, [("README.md", e.readme().as_bytes())], "{}", e.name);
+            let mut shown = pictures_of(e.readme());
+            shown.sort_unstable();
+            shown.dedup();
+            let given: Vec<&str> = e.files().map(|(p, _)| p).filter(|p| p.starts_with(PICTURES)).collect();
+            assert_eq!(given, shown, "{}: the project gets the drawings its README shows", e.name);
         }
+    }
+
+    /// Each drawing is shown by a README, each one shown is there, and the German README shows the same ones,
+    /// from `pictures/de/` where they have words. Each is an SVG that a browser and GitHub show: whole, and
+    /// without scripts or anything from elsewhere.
+    #[test]
+    fn every_drawing_is_shown_and_whole() {
+        for e in all().unwrap() {
+            let (mut en, de) = (pictures_of(e.readme_in(false)), pictures_of(e.readme_in(true)));
+            let mut de_as_en: Vec<String> = de.iter().map(|p| p.replacen("pictures/de/", PICTURES, 1)).collect();
+            en.sort_unstable();
+            de_as_en.sort_unstable();
+            assert_eq!(en, de_as_en, "{}: README.de.md shows README.md's drawings", e.name);
+            let files: Vec<(&str, &[u8])> = e.diagrams().collect();
+            for p in en.iter().chain(&de) {
+                assert!(files.iter().any(|(f, _)| f == p), "{}: {p} isn't there", e.name);
+            }
+            for (path, bytes) in files {
+                assert!(en.contains(&path) || de.contains(&path), "{}: no README shows {path}", e.name);
+                assert!(path.ends_with(".svg"), "{}: {path}: drawings are SVG", e.name);
+                let text = std::str::from_utf8(bytes).unwrap_or_else(|_| panic!("{}: {path} isn't UTF-8", e.name));
+                if let Err(why) = svg_problem(text) {
+                    panic!("{}: {path}: {why}", e.name);
+                }
+            }
+        }
+    }
+
+    /// What is wrong with an SVG, if anything: its tags must close in order.
+    fn svg_problem(text: &str) -> std::result::Result<(), String> {
+        let start = text.trim_start();
+        let start = if start.starts_with("<?xml") { start[start.find("?>").ok_or("<?xml without ?>")? + 2..].trim_start() } else { start };
+        if !start.starts_with("<svg") || !start.contains("xmlns=\"http://www.w3.org/2000/svg\"") || !start[..start.find('>').unwrap_or(0)].contains("viewBox") {
+            return Err("it must begin with <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=...>".into());
+        }
+        for bad in ["<script", "<foreignObject", "href=\"http", "href='http", "url(http", "@import", "javascript:"] {
+            if text.contains(bad) {
+                return Err(format!("{bad} isn't allowed"));
+            }
+        }
+        let mut open: Vec<&str> = Vec::new();
+        let mut rest = start;
+        while let Some(at) = rest.find('<') {
+            rest = &rest[at..];
+            for (begin, end) in [("<!--", "-->"), ("<![CDATA[", "]]>")] {
+                if rest.starts_with(begin) {
+                    rest = &rest[rest.find(end).ok_or(format!("{begin} without {end}"))? + end.len()..];
+                }
+            }
+            if !rest.starts_with('<') {
+                continue;
+            }
+            let end = rest.find('>').ok_or("a tag without >")?;
+            let tag = &rest[1..end];
+            rest = &rest[end + 1..];
+            if let Some(name) = tag.strip_prefix('/') {
+                let name = name.trim();
+                match open.pop() {
+                    Some(o) if o == name => {}
+                    o => return Err(format!("</{name}> closes {o:?}")),
+                }
+            } else if !tag.ends_with('/') {
+                open.push(tag.split(|c: char| c.is_whitespace()).next().unwrap_or(""));
+            }
+            if tag.matches('"').count() % 2 == 1 {
+                return Err(format!("<{tag}>: a quotation mark too few"));
+            }
+        }
+        if open.is_empty() { Ok(()) } else { Err(format!("{open:?} aren't closed")) }
+    }
+
+    #[test]
+    fn a_broken_drawing_is_found() {
+        let ok = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><!-- <a> --><g><rect x="1"/><text>a &lt; b</text></g></svg>"#;
+        assert_eq!(svg_problem(ok), Ok(()));
+        assert!(svg_problem(&ok.replace("</g>", "")).is_err());
+        assert!(svg_problem(&ok.replace("x=\"1\"", "x=\"1")).is_err());
+        assert!(svg_problem(&ok.replace("<g>", "<g><script>x()</script>")).is_err());
+        assert!(svg_problem(&ok.replace(" viewBox=\"0 0 10 10\"", "")).is_err());
     }
 
     #[test]

@@ -10,6 +10,8 @@
 //! data protects them.
 //!
 //! After the example `wander` of the SDK's `c64-fx` (MIT or Apache-2.0).
+//!
+//! README.md has the drawings: the black band above the first row, and the world with the screen moving over it.
 #![no_std]
 #![no_main]
 
@@ -17,22 +19,27 @@ use c64::prelude::*;
 
 c64::main!(start);
 
+/// The world is 64 × 64 characters: a power of two, so a place wraps with `& 63`.
 const SIZE: usize = 64;
 /// Rows on the screen: the first at line 75 to 82, the border begins at 247; row 21 begins at 243 to
 /// 250 and is seen with `fine` 0 to 3.
 const ROWS: u16 = 22;
+/// Columns written per row: all 40, though 38 columns show.
 const COLS: u16 = 40;
 
+/// The raster table: the AGSP entry, from line 34 to the first row at 75 + fine. `LIST.set` changes it.
 static LIST: Copper<1> = Copper::new([fx::agsp(0, 0)]);
 
 /// The world: a character and its colour per place, rooms of 16 x 8 with walls and balls.
 static mut WORLD: [u8; SIZE * SIZE] = [0; SIZE * SIZE];
 static mut PAINT: [u8; SIZE * SIZE] = [0; SIZE * SIZE];
 
+/// A colour for each room; neighbouring rooms differ (`x / 16 + y / 8 * 3`).
 const ROOMS: [Color; 8] = [
     Color::Red, Color::Cyan, Color::Purple, Color::Green, Color::Blue, Color::Yellow, Color::Orange, Color::LightBlue,
 ];
 
+/// Fills the world: walls on every 16th column and 8th row, a ball every 4 places, dots between.
 fn build() {
     for y in 0..SIZE {
         for x in 0..SIZE {
@@ -131,13 +138,18 @@ fn start() {
     vic::BORDER.write(Color::Black);
     vic::BACKGROUND0.write(Color::Black);
     VideoLayout::text(0x0400, 0x1000).apply(); // the characters with graphics: the ball is among them
+    // 38 columns and 24 rows hide the edges where new characters come in.
     vic::CONTROL2.modify(|c| c - vic::Control2::COLS40);
     irq::modify_control1(|c| c - vic::Control1::ROWS25);
     build();
+    // The picture: it goes round at 65,536, a multiple of the camera's 1,024.
     let mut t = 0u16;
     let (cx, cy) = camera(t);
+    // The world's place in the screen's top left corner, in characters.
     let (mut x, mut y) = (cx / 8, cy / 8);
+    // Where the screen begins in its 1,024 characters: fx::agsp's start.
     let mut at = 0u16;
+    // The whole screen once, at the start.
     for r in 0..ROWS {
         put_row(at + 40 * r, x, y + r, COLS);
     }

@@ -659,6 +659,52 @@ try {
   assert(readFileSync(main, "utf8").includes("level::pears()"), "main.rs doesn't have the new name");
   assert.equal(level(), "pub fn pears() -> u8 {\n    3\n}\n");
 
+  step("a Markdown file is a page: its picture, its links, its text with F7");
+  const notes = join(projects, "hello-c64/NOTES.md");
+  writeFileSync(join(projects, "hello-c64/dot.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#7f6fd8"/></svg>\n');
+  writeFileSync(
+    notes,
+    "# Notes\n\nThe [program](src/main.rs) and [the keys](#keys).\n\n![a dot](dot.svg)\n\n```rust\nfn start() {}\n```\n\n> [!TIP]\n> Try it.\n\n<script>document.title = 'obeyed'</script>\n\n" +
+      "## Keys\n\n" + "Text.\n\n".repeat(60),
+  );
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.getByRole("treeitem", { name: "NOTES.md" }).click();
+  const markdown = page.getByRole("document", { name: tr("Preview") });
+  await markdown.getByRole("heading", { name: "Notes", level: 1 }).waitFor();
+  assert.match(await markdown.getByRole("img", { name: "a dot" }).getAttribute("src"), /^data:image\/svg\+xml;base64,/);
+  await markdown.getByText(tr("Tip"), { exact: true }).waitFor();
+  await markdown.getByText("<script>", { exact: false }).waitFor();
+  assert.notEqual(await page.title(), "obeyed", "HTML in Markdown is text");
+  await markdown.locator("pre code[data-lang=rust] span").first().waitFor();
+  await markdown.getByRole("link", { name: "the keys" }).click();
+  await page.waitForFunction(() => {
+    const [d, k] = [document.querySelector("[role=document]"), document.querySelector("[role=document] #keys")];
+    return !!d && !!k && Math.abs(k.getBoundingClientRect().top - d.getBoundingClientRect().top) < 4;
+  });
+  await shot(page, "8c-markdown"); await accessible(page, "8c-markdown");
+  await menu(page, tr("View"), tr("Code"));
+  await page.locator(".view-line", { hasText: "# Notes" }).waitFor();
+  await editor().focus();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.press("End");
+  await page.keyboard.type(" and more");
+  await page.keyboard.press("Shift+F7");
+  await markdown.getByRole("heading", { name: "Notes and more", level: 1 }).waitFor();
+  await markdown.getByRole("link", { name: "program" }).click();
+  await page.locator(".tab.active", { hasText: "main.rs" }).waitFor();
+  await page.locator(".tab", { hasText: "NOTES.md" }).locator("button").first().click();
+  await page.keyboard.press("F7");
+  await page.locator(".view-line", { hasText: "# Notes and more" }).waitFor();
+  await editor().focus();
+  // Monaco takes typing back word by word: until the line is as it was, and the file has no changes.
+  for (let i = 0; i < 10 && (await page.locator(".view-line", { hasText: "# Notes and" }).count()) > 0; i++) await page.keyboard.press("Control+z");
+  await page.locator(".view-line", { hasText: "# Notes and" }).waitFor({ state: "detached" });
+  await page.locator(".tab", { hasText: "NOTES.md" }).locator(".close").click();
+  rmSync(notes);
+  rmSync(join(projects, "hello-c64/dot.svg"));
+  await page.evaluate(() => window.__TAURI_INTERNALS__.invoke("plugin:event|emit", { event: "tauri://focus", payload: null }));
+  await page.getByRole("treeitem", { name: "NOTES.md" }).waitFor({ state: "detached" });
+
   step("a jump into the SDK: to look at only");
   await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
   await page.locator(".view-line", { hasText: "set_text_color" }).locator("span", { hasText: "set_text_color" }).last().click();

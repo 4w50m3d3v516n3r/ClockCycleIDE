@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 800 360" width="800" height="360" role="img" aria-label="Wo die Sprites im Speicher sind">
+<title>Wo die Sprites im Speicher sind</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="800" height="360" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Wo die Sprites im Speicher sind</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Eine Form sind 63 Bytes (3 je Zeile, 21 Zeilen) und eins frei: 64. 32 Formen passen in $D000 bis $D7FF.</text>
+
+<text x="50" y="92" font-size="12.5" fill="#e8e6f2" font-weight="600">Alle 64 KB Speicher</text>
+<rect x="50" y="100" width="700" height="34" rx="3" fill="#232230" stroke="#3b3850"/>
+<rect x="50" y="100" width="21.88" height="34" fill="#3b3850"/>
+<rect x="71.88" y="100" width="503.13" height="34" fill="#3d5f99"/>
+<text x="323.44" y="121" font-size="11" fill="#e8e6f2" text-anchor="middle" font-weight="600">für das Programm</text>
+<rect x="575" y="100" width="175" height="34" fill="#fbb315"/>
+<text x="662.5" y="121" font-size="11" fill="#000" text-anchor="middle" font-weight="600">das sieht der VIC</text>
+<line x1="50" y1="134" x2="50" y2="139" stroke="#a9a5c0" stroke-width="1"/>
+<text x="50" y="151" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$0000</text>
+<line x1="225" y1="134" x2="225" y2="139" stroke="#a9a5c0" stroke-width="1"/>
+<text x="225" y="151" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$4000</text>
+<line x1="400" y1="134" x2="400" y2="139" stroke="#a9a5c0" stroke-width="1"/>
+<text x="400" y="151" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$8000</text>
+<line x1="575" y1="134" x2="575" y2="139" stroke="#a9a5c0" stroke-width="1"/>
+<text x="575" y="151" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$C000</text>
+<line x1="749.99" y1="134" x2="749.99" y2="139" stroke="#a9a5c0" stroke-width="1"/>
+<text x="749.99" y="151" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$FFFF</text>
+<path d="M575,134 L50,196 M750,134 L750,196" stroke="#fbb315" fill="none" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="50" y="196" width="700" height="40" rx="3" fill="#232230" stroke="#3b3850"/>
+<rect x="50" y="196" width="42.72" height="40" fill="#6c5eb5"/>
+<text x="71.36" y="220" font-size="11" fill="#000" text-anchor="middle" font-weight="600">Schirm</text>
+<rect x="225" y="196" width="87.5" height="40" fill="#4fd063"/>
+<text x="268.75" y="220" font-size="11" fill="#000" text-anchor="middle" font-weight="600">Formen</text>
+<rect x="312.5" y="196" width="87.5" height="40" fill="#959595"/>
+<text x="356.25" y="220" font-size="11" fill="#000" text-anchor="middle" font-weight="600">Zeichen</text>
+<line x1="50" y1="236" x2="50" y2="241" stroke="#a9a5c0" stroke-width="1"/>
+<text x="50" y="253" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$C000</text>
+<line x1="93.75" y1="236" x2="93.75" y2="241" stroke="#a9a5c0" stroke-width="1"/>
+<text x="93.75" y="253" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$C400</text>
+<line x1="225" y1="236" x2="225" y2="241" stroke="#a9a5c0" stroke-width="1"/>
+<text x="225" y="253" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$D000</text>
+<line x1="312.5" y1="236" x2="312.5" y2="241" stroke="#a9a5c0" stroke-width="1"/>
+<text x="312.5" y="253" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$D800</text>
+<line x1="400" y1="236" x2="400" y2="241" stroke="#a9a5c0" stroke-width="1"/>
+<text x="400" y="253" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$E000</text>
+<line x1="749.96" y1="236" x2="749.96" y2="241" stroke="#a9a5c0" stroke-width="1"/>
+<text x="749.96" y="253" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$FFFF</text>
+<rect x="50" y="270" width="700" height="78.8" rx="6" fill="#232230"/>
+<rect x="50" y="270" width="3" height="78.8" fill="#fbb315"/>
+<text x="62" y="287" font-size="12" fill="#e8e6f2"><tspan x="62" dy="0">Der VIC sieht 16 KB auf einmal, eine Bank. Für Sprites nimmt das SDK die letzte, $C000 bis $FFFF, damit das Programm</tspan><tspan x="62" dy="15.6">den Speicher darunter behält. Es verlegt den Bildschirm nach $C000 und legt die Formen nach $D000, unter die Chips:</tspan><tspan x="62" dy="15.6">Dort sieht der Prozessor die Register der Chips, der VIC aber das RAM. Eine Kopie der Zeichen kommt daneben: Auch</tspan><tspan x="62" dy="15.6">sie braucht der VIC in seiner Bank.</tspan></text>
+</svg>

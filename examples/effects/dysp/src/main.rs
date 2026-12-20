@@ -4,6 +4,8 @@
 //! follows two waves to the side and one up and down, a little behind the one before it: a snake.
 //!
 //! After the example `dysp` of the SDK's `c64-fx` (MIT or Apache-2.0).
+//!
+//! README.md has the drawings: the whole picture with the balls moving, and one line of the band in cycles.
 #![no_std]
 #![no_main]
 
@@ -45,11 +47,13 @@ static BALL: [[u8; 63]; 1] = [{
 static LIST: Copper<2> = Copper::new([fx::open_sides(75, 160), copper::scroll_y(258, 3)]);
 
 /// The waves: two to the side, their sum 8 to 340 (the screen is X 24 to 343), and one up and down, Y 75
-/// to 213: a ball is drawn in the 21 lines below its Y, in the band.
+/// to 213: a ball is drawn in the 21 lines below its Y, in the band. `fx::sine(middle, amplitude)` is
+/// middle ± amplitude in 256 steps: SIDE1 4 to 216, SIDE2 4 to 124.
 static SIDE1: [u8; 256] = fx::sine(110, 106);
 static SIDE2: [u8; 256] = fx::sine(64, 60);
 static UP_DOWN: [u8; 256] = fx::sine(144, 69);
 
+/// The balls' colours, sprite 0 to 7.
 const COLORS: [Color; 8] =
     [Color::Red, Color::Orange, Color::Yellow, Color::LightGreen, Color::Cyan, Color::LightBlue, Color::Purple, Color::LightRed];
 
@@ -66,21 +70,27 @@ fn start() {
     print!("    a band of 160 lines without text");
     // The last byte of the VIC's memory, which it shows in the band: nothing.
     unsafe { core::ptr::write_volatile(0x3FFF as *mut u8, 0) };
+    // The ball's shape where the VIC can see it; every sprite shows it, in its own colour.
     let shapes = Shapes::load(&BALL);
     for (s, color) in Sprite::ALL.into_iter().zip(COLORS) {
         let mut ball = Actor::new(s, shapes, color);
         ball.set_multicolor(true);
         vic::show_sprite(s);
     }
+    // The two colours all multicolour sprites share: the light and the shadow.
     vic::SPRITE_MULTICOLOR0.write(Color::White);
     vic::SPRITE_MULTICOLOR1.write(Color::DarkGray);
+    // The balls in front of the text.
     vic::SPRITE_PRIORITY.write(Sprites::empty());
+    // The raster table, and the timer the band reads in every line.
     LIST.start();
+    // The picture: a u8 goes round at 256, as the tables do. 256 pictures are one round of all three waves.
     let mut t = 0u8;
     loop {
         // Below the band: the new places for the next picture.
         vic::wait_line(240);
         for (k, s) in Sprite::ALL.into_iter().enumerate() {
+            // Ball k runs 20, 28 and 24 steps behind the one before it in the three waves: the snake.
             let k = k as u8;
             let x = SIDE1[t.wrapping_mul(2).wrapping_add(k * 20) as usize] as u16
                 + SIDE2[t.wrapping_mul(3).wrapping_add(k * 28) as usize] as u16;

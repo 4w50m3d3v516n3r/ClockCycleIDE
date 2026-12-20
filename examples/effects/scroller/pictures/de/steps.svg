@@ -1,0 +1,327 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 860 518" width="860" height="518" role="img" aria-label="Punkt für Punkt">
+<title>Punkt für Punkt</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="860" height="518" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Punkt für Punkt</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">scroller.advance(1) in zehn Bildern: 7 Punkte mit dem Register, der achte durch Verschieben der Zeichen.</text>
+
+<text x="138" y="94" font-size="11.5" fill="#6db3f2" text-anchor="end" class="mono">fine</text>
+<text x="266" y="94" font-size="11.5" fill="#a9a5c0">die ersten Zeichen der Zeile im Speicher</text>
+<text x="90" y="121" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 1</text>
+<text x="138" y="121" font-size="13" fill="#6db3f2" text-anchor="end" font-weight="700" class="mono">6</text>
+<svg x="150" y="104" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="10" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">H</text>
+<text x="18" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="26" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="34" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="42" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="50" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="58" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+</svg><rect x="150" y="104" width="96" height="24" fill="none" stroke="#3b3850" stroke-width="1"/>
+<rect x="266" y="106" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="120" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">H</text>
+<rect x="288" y="106" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="120" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="310" y="106" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="120" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="106" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="120" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="354" y="106" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="120" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="376" y="106" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="120" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="398" y="106" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="120" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="420" y="106" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="120" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<text x="90" y="151" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 2</text>
+<text x="138" y="151" font-size="13" fill="#6db3f2" text-anchor="end" font-weight="700" class="mono">5</text>
+<svg x="150" y="134" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="9" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">H</text>
+<text x="17" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="25" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="33" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="41" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="49" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="57" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+</svg><rect x="150" y="134" width="96" height="24" fill="none" stroke="#3b3850" stroke-width="1"/>
+<rect x="266" y="136" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="150" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">H</text>
+<rect x="288" y="136" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="150" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="310" y="136" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="150" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="136" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="150" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="354" y="136" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="150" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="376" y="136" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="150" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="398" y="136" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="150" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="420" y="136" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="150" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<text x="90" y="181" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 3</text>
+<text x="138" y="181" font-size="13" fill="#6db3f2" text-anchor="end" font-weight="700" class="mono">4</text>
+<svg x="150" y="164" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="8" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">H</text>
+<text x="16" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="24" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="32" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="40" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="48" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="56" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+</svg><rect x="150" y="164" width="96" height="24" fill="none" stroke="#3b3850" stroke-width="1"/>
+<rect x="266" y="166" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="180" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">H</text>
+<rect x="288" y="166" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="180" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="310" y="166" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="180" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="166" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="180" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="354" y="166" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="180" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="376" y="166" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="180" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="398" y="166" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="180" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="420" y="166" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="180" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<text x="90" y="211" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 4</text>
+<text x="138" y="211" font-size="13" fill="#6db3f2" text-anchor="end" font-weight="700" class="mono">3</text>
+<svg x="150" y="194" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="7" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">H</text>
+<text x="15" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="23" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="31" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="39" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="47" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="55" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+</svg><rect x="150" y="194" width="96" height="24" fill="none" stroke="#3b3850" stroke-width="1"/>
+<rect x="266" y="196" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="210" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">H</text>
+<rect x="288" y="196" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="210" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="310" y="196" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="210" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="196" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="210" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="354" y="196" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="210" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="376" y="196" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="210" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="398" y="196" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="210" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="420" y="196" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="210" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<text x="90" y="241" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 5</text>
+<text x="138" y="241" font-size="13" fill="#6db3f2" text-anchor="end" font-weight="700" class="mono">2</text>
+<svg x="150" y="224" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="6" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">H</text>
+<text x="14" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="22" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="30" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="38" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="46" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="54" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+</svg><rect x="150" y="224" width="96" height="24" fill="none" stroke="#3b3850" stroke-width="1"/>
+<rect x="266" y="226" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="240" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">H</text>
+<rect x="288" y="226" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="240" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="310" y="226" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="240" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="226" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="240" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="354" y="226" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="240" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="376" y="226" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="240" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="398" y="226" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="240" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="420" y="226" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="240" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<text x="90" y="271" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 6</text>
+<text x="138" y="271" font-size="13" fill="#6db3f2" text-anchor="end" font-weight="700" class="mono">1</text>
+<svg x="150" y="254" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="5" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">H</text>
+<text x="13" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="21" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="29" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="37" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="45" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="53" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+</svg><rect x="150" y="254" width="96" height="24" fill="none" stroke="#3b3850" stroke-width="1"/>
+<rect x="266" y="256" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="270" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">H</text>
+<rect x="288" y="256" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="270" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="310" y="256" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="270" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="256" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="270" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="354" y="256" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="270" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="376" y="256" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="270" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="398" y="256" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="270" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="420" y="256" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="270" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<text x="90" y="301" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 7</text>
+<text x="138" y="301" font-size="13" fill="#6db3f2" text-anchor="end" font-weight="700" class="mono">0</text>
+<svg x="150" y="284" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="4" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">H</text>
+<text x="12" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="20" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="28" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="36" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="44" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="52" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+</svg><rect x="150" y="284" width="96" height="24" fill="none" stroke="#3b3850" stroke-width="1"/>
+<rect x="266" y="286" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="300" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">H</text>
+<rect x="288" y="286" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="300" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="310" y="286" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="300" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="286" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="300" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="354" y="286" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="300" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="376" y="286" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="300" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="398" y="286" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="300" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="420" y="286" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="300" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<text x="90" y="331" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 8</text>
+<text x="138" y="331" font-size="13" fill="#fbb315" text-anchor="end" font-weight="700" class="mono">7</text>
+<svg x="150" y="314" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="11" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="19" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="27" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="35" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="43" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="51" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+<text x="59" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">r</text>
+</svg><rect x="150" y="314" width="96" height="24" fill="none" stroke="#fbb315" stroke-width="2"/>
+<rect x="266" y="316" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="330" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="288" y="316" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="330" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="310" y="316" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="330" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="316" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="330" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="354" y="316" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="330" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="376" y="316" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="330" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="398" y="316" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="330" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<rect x="420" y="316" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="330" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<text x="456" y="330" font-size="11.5" fill="#fbb315">← step(): eine Stelle nach links, eine neue bei Spalte 39</text>
+<text x="90" y="361" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 9</text>
+<text x="138" y="361" font-size="13" fill="#6db3f2" text-anchor="end" font-weight="700" class="mono">6</text>
+<svg x="150" y="344" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="10" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="18" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="26" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="34" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="42" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="50" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+<text x="58" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">r</text>
+</svg><rect x="150" y="344" width="96" height="24" fill="none" stroke="#3b3850" stroke-width="1"/>
+<rect x="266" y="346" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="288" y="346" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="310" y="346" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="346" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="354" y="346" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="376" y="346" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="398" y="346" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<rect x="420" y="346" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="360" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<text x="90" y="391" font-size="11" fill="#a9a5c0" text-anchor="end">Bild 10</text>
+<text x="138" y="391" font-size="13" fill="#6db3f2" text-anchor="end" font-weight="700" class="mono">5</text>
+<svg x="150" y="374" width="96" height="24" viewBox="0 0 48 12"><rect x="0" y="0" width="48" height="12" fill="#000000"/>
+<text x="9" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">e</text>
+<text x="17" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="25" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">l</text>
+<text x="33" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">o</text>
+<text x="41" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono"> </text>
+<text x="49" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">f</text>
+<text x="57" y="9.5" font-size="10" fill="#fff" text-anchor="middle" class="mono">r</text>
+</svg><rect x="150" y="374" width="96" height="24" fill="none" stroke="#3b3850" stroke-width="1"/>
+<rect x="266" y="376" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="276" y="390" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">e</text>
+<rect x="288" y="376" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="298" y="390" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="310" y="376" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="320" y="390" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">l</text>
+<rect x="332" y="376" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="342" y="390" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<rect x="354" y="376" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="364" y="390" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono"> </text>
+<rect x="376" y="376" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="386" y="390" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">f</text>
+<rect x="398" y="376" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="408" y="390" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">r</text>
+<rect x="420" y="376" width="20" height="20" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="430" y="390" font-size="12" fill="#e8e6f2" text-anchor="middle" class="mono">o</text>
+<text x="40" y="428" font-size="12.5" fill="#e8e6f2" font-weight="600">Die Farben der Zeile: Sie gehören zu den Plätzen, nicht zu den Zeichen</text>
+<rect x="40" y="438" width="19" height="22" rx="2" fill="#444444"/>
+<rect x="60" y="438" width="19" height="22" rx="2" fill="#6c6c6c"/>
+<rect x="80" y="438" width="19" height="22" rx="2" fill="#959595"/>
+<rect x="100" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="120" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="140" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="160" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="180" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="200" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="220" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="240" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="260" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="280" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="300" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="320" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="340" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="360" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="380" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="400" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="420" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="440" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="460" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="480" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="500" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="520" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="540" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="560" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="580" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="600" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="620" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="640" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="660" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="680" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="700" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="720" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="740" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="760" y="438" width="19" height="22" rx="2" fill="#ffffff"/>
+<rect x="780" y="438" width="19" height="22" rx="2" fill="#959595"/>
+<rect x="800" y="438" width="19" height="22" rx="2" fill="#6c6c6c"/>
+<rect x="820" y="438" width="19" height="22" rx="2" fill="#444444"/>
+<text x="50" y="476" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<text x="190" y="476" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">7</text>
+<text x="690" y="476" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">32</text>
+<text x="830" y="476" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">39</text>
+<text x="40" y="496" font-size="12"><tspan fill="#6db3f2">SHADES[min(column, 39 - column).min(7)]</tspan><tspan fill="#e8e6f2">: dunkel an den Rändern, weiß in der Mitte</tspan></text>
+</svg>

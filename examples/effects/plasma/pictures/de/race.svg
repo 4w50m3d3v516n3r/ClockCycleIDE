@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1000 576" width="1000" height="576" role="img" aria-label="Keine Schleife und kein Reißen">
+<title>Keine Schleife und kein Reißen</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="1000" height="576" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Keine Schleife und kein Reißen</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Die Routine, die das SDK für die 1.000 Zellen schreibt; ein PAL-Bild ab Zeile 251, mit den gemessenen Zeiten des SDK.</text>
+
+<text x="40" y="92" font-size="13" fill="#e8e6f2" font-weight="600">Der Code, den Plasma::new schreibt</text>
+<rect x="40" y="104" width="308" height="205.4" rx="6" fill="#14131b" stroke="#3b3850"/>
+<text x="50" y="124" font-size="12" class="mono"><tspan fill="#6a9955">; jede Zeile: 18 Zyklen</tspan></text>
+<text x="50" y="141.4" font-size="12" class="mono"><tspan fill="#569cd6">ldy</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">S</tspan><tspan fill="#d4d4d4">+r       </tspan><tspan fill="#6a9955">; 4  der Versatz der Zeile</tspan></text>
+<text x="50" y="158.8" font-size="12" class="mono"><tspan fill="#569cd6">lda</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">Y</tspan><tspan fill="#d4d4d4">+r       </tspan><tspan fill="#6a9955">; 4</tspan></text>
+<text x="50" y="176.2" font-size="12" class="mono"><tspan fill="#569cd6">clc</tspan><tspan fill="#d4d4d4">           </tspan><tspan fill="#6a9955">; 2</tspan></text>
+<text x="50" y="193.6" font-size="12" class="mono"><tspan fill="#569cd6">adc</tspan><tspan fill="#d4d4d4"> cycle     </tspan><tspan fill="#6a9955">; 3</tspan></text>
+<text x="50" y="211" font-size="12" class="mono"><tspan fill="#569cd6">sta</tspan><tspan fill="#d4d4d4"> yv        </tspan><tspan fill="#6a9955">; 3</tspan></text>
+<text x="50" y="228.4" font-size="12" class="mono"><tspan fill="#569cd6">clc</tspan><tspan fill="#d4d4d4">           </tspan><tspan fill="#6a9955">; 2</tspan></text>
+<text x="50" y="245.8" font-size="12" class="mono"><tspan fill="#6a9955">; jede Zelle: 11 Zyklen, 8 Bytes</tspan></text>
+<text x="50" y="263.2" font-size="12" class="mono"><tspan fill="#569cd6">lda</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">X</tspan><tspan fill="#d4d4d4">+c,y     </tspan><tspan fill="#6a9955">; 4  xs[c + Versatz]</tspan></text>
+<text x="50" y="280.6" font-size="12" class="mono"><tspan fill="#569cd6">adc</tspan><tspan fill="#d4d4d4"> yv        </tspan><tspan fill="#6a9955">; 3</tspan></text>
+<text x="50" y="298" font-size="12" class="mono"><tspan fill="#569cd6">sta</tspan><tspan fill="#d4d4d4"> screen+c  </tspan><tspan fill="#6a9955">; 4  die Zelle</tspan></text>
+<rect x="40" y="328" width="400" height="111.2" rx="6" fill="#232230"/>
+<rect x="40" y="328" width="3" height="111.2" fill="#6db3f2"/>
+<text x="52" y="345" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Eine Schleife bräuchte 7 Zyklen jeder Zelle zum Zählen.</tspan><tspan x="52" dy="15.6">Hier steht jede Adresse in den Befehlen: 40 Zellen</tspan><tspan x="52" dy="15.6">Code für jede der 25 Zeilen, mit den Tabellen 8.877</tspan><tspan x="52" dy="15.6">Bytes, unter dem BASIC-ROM. Kein CLC in einer Zelle: Ein</tspan><tspan x="52" dy="15.6">Übertrag geht in die nächste Zelle, eins mehr, und</tspan><tspan x="52" dy="15.6">niemand sieht es.</tspan></text>
+<text x="520" y="92" font-size="13" fill="#e8e6f2" font-weight="600">Wer kommt zuerst?</text>
+<rect x="520" y="116" width="440" height="300" rx="3" fill="#232230"/>
+<line x1="520" y1="116" x2="514" y2="116" stroke="#a9a5c0" stroke-width="1"/>
+<text x="510" y="120.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<line x1="520" y1="116" x2="960" y2="116" stroke="#ffffff10" stroke-width="1"/>
+<line x1="520" y1="176" x2="514" y2="176" stroke="#a9a5c0" stroke-width="1"/>
+<text x="510" y="180.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">5</text>
+<line x1="520" y1="176" x2="960" y2="176" stroke="#ffffff10" stroke-width="1"/>
+<line x1="520" y1="236" x2="514" y2="236" stroke="#a9a5c0" stroke-width="1"/>
+<text x="510" y="240.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">10</text>
+<line x1="520" y1="236" x2="960" y2="236" stroke="#ffffff10" stroke-width="1"/>
+<line x1="520" y1="296" x2="514" y2="296" stroke="#a9a5c0" stroke-width="1"/>
+<text x="510" y="300.02" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">15</text>
+<line x1="520" y1="296" x2="960" y2="296" stroke="#ffffff10" stroke-width="1"/>
+<line x1="520" y1="356" x2="514" y2="356" stroke="#a9a5c0" stroke-width="1"/>
+<text x="510" y="360.02" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">20</text>
+<line x1="520" y1="356" x2="960" y2="356" stroke="#ffffff10" stroke-width="1"/>
+<line x1="520" y1="416" x2="514" y2="416" stroke="#a9a5c0" stroke-width="1"/>
+<text x="510" y="420.02" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">25</text>
+<line x1="520" y1="416" x2="960" y2="416" stroke="#ffffff10" stroke-width="1"/>
+<text x="486" y="108" font-size="11" fill="#a9a5c0">Zeile</text>
+<line x1="520" y1="416" x2="520" y2="421" stroke="#a9a5c0" stroke-width="1"/>
+<text x="520" y="434" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">251</text>
+<line x1="606.03" y1="416" x2="606.03" y2="421" stroke="#a9a5c0" stroke-width="1"/>
+<text x="606.03" y="434" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<line x1="677.95" y1="416" x2="677.95" y2="421" stroke="#a9a5c0" stroke-width="1"/>
+<text x="677.95" y="434" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">51</text>
+<line x1="818.97" y1="416" x2="818.97" y2="421" stroke="#a9a5c0" stroke-width="1"/>
+<text x="818.97" y="434" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">151</text>
+<line x1="960" y1="416" x2="960" y2="421" stroke="#a9a5c0" stroke-width="1"/>
+<text x="960" y="434" font-size="10.5" fill="#a9a5c0" text-anchor="middle" class="mono">251</text>
+<text x="740" y="452" font-size="11" fill="#a9a5c0" text-anchor="middle">die Zeile des Strahls, von Zeile 251 bis zur nächsten 251</text>
+<polygon points="677.948717948718,116 689.2307692307693,116 960,416 948.7179487179487,416" fill="#4fd063" opacity="0.35"/><text x="747.95" y="176" font-size="11.5" fill="#4fd063" transform="0">der VIC zeigt die Zeile</text>
+<line x1="520" y1="116" x2="786.72" y2="416" stroke="#fbb315" stroke-width="2.5"/>
+<text x="661.36" y="262" font-size="11.5" fill="#fbb315">die Routine schreibt sie</text>
+<rect x="786.72" y="406" width="73.42" height="8" rx="2" fill="#9d90ee"/>
+<text x="786.72" y="400" font-size="11" fill="#9d90ee">Wellen: fx::sample</text>
+<rect x="520" y="468" width="440" height="95" rx="6" fill="#232230"/>
+<rect x="520" y="468" width="3" height="95" fill="#6db3f2"/>
+<text x="532" y="485" font-size="12" fill="#e8e6f2"><tspan x="532" dy="0">Die Routine beginnt bei Zeile 251, unter dem Bildschirm. Eine Zeile</tspan><tspan x="532" dy="15.6">braucht etwa 476 Zyklen; der VIC zeigt Zeile 0 des nächsten Bildes</tspan><tspan x="532" dy="15.6">erst 7.000 Zyklen später. Also wird jede Zeile geschrieben, nachdem</tspan><tspan x="532" dy="15.6">der VIC sie gezeigt hat und bevor er sie wieder zeigt: Kein Bild zeigt</tspan><tspan x="532" dy="15.6">die Hälfte von zweien.</tspan></text>
+</svg>

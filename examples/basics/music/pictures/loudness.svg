@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 432" width="900" height="432" role="img" aria-label="How loud voice 3 is">
+<title>How loud voice 3 is</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="432" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">How loud voice 3 is</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">The three effects' envelopes, picture by picture, and the bar the program draws.</text>
+
+<text x="60" y="84" font-size="13" fill="#e8e6f2" font-weight="700" class="mono">COIN</text>
+<text x="112" y="84" font-size="11.5" fill="#a9a5c0" class="mono">AD 00  SR A0</text>
+<text x="60" y="100" font-size="11" fill="#a9a5c0">attack 0, decay 0, sustain 10, release 0</text>
+<rect x="60" y="110" width="250" height="150" fill="#232230"/>
+<rect x="60" y="110" width="250" height="18.24" fill="#f0706f" opacity="0.12"/>
+<rect x="60" y="128.24" width="250" height="37.65" fill="#fbb315" opacity="0.12"/>
+<rect x="60" y="110" width="93.75" height="4" fill="#4fd063" opacity="0.8"/>
+<text x="64" y="126" font-size="10" fill="#4fd063">gate on</text>
+<path d="M66.25,160L72.5,160L78.75,160L85,160L91.25,160L97.5,160L103.75,160L110,160L116.25,160L122.5,160L128.75,160L135,160L141.25,160L147.5,160L153.75,260L160,260L166.25,260L172.5,260L178.75,260L185,260L191.25,260L197.5,260L203.75,260L210,260L216.25,260L222.5,260L228.75,260L235,260L241.25,260L247.5,260L253.75,260L260,260L266.25,260L272.5,260L278.75,260L285,260L291.25,260L297.5,260L303.75,260L310,260" stroke="#fbb315" fill="none" stroke-width="2"/>
+<circle cx="66.25" cy="160" r="2" fill="#fbb315"/><circle cx="72.5" cy="160" r="2" fill="#fbb315"/><circle cx="78.75" cy="160" r="2" fill="#fbb315"/><circle cx="85" cy="160" r="2" fill="#fbb315"/><circle cx="91.25" cy="160" r="2" fill="#fbb315"/><circle cx="97.5" cy="160" r="2" fill="#fbb315"/><circle cx="103.75" cy="160" r="2" fill="#fbb315"/><circle cx="110" cy="160" r="2" fill="#fbb315"/><circle cx="116.25" cy="160" r="2" fill="#fbb315"/><circle cx="122.5" cy="160" r="2" fill="#fbb315"/><circle cx="128.75" cy="160" r="2" fill="#fbb315"/><circle cx="135" cy="160" r="2" fill="#fbb315"/><circle cx="141.25" cy="160" r="2" fill="#fbb315"/><circle cx="147.5" cy="160" r="2" fill="#fbb315"/><circle cx="153.75" cy="260" r="2" fill="#fbb315"/><circle cx="160" cy="260" r="2" fill="#fbb315"/><circle cx="166.25" cy="260" r="2" fill="#fbb315"/><circle cx="172.5" cy="260" r="2" fill="#fbb315"/><circle cx="178.75" cy="260" r="2" fill="#fbb315"/><circle cx="185" cy="260" r="2" fill="#fbb315"/><circle cx="191.25" cy="260" r="2" fill="#fbb315"/><circle cx="197.5" cy="260" r="2" fill="#fbb315"/><circle cx="203.75" cy="260" r="2" fill="#fbb315"/><circle cx="210" cy="260" r="2" fill="#fbb315"/><circle cx="216.25" cy="260" r="2" fill="#fbb315"/><circle cx="222.5" cy="260" r="2" fill="#fbb315"/><circle cx="228.75" cy="260" r="2" fill="#fbb315"/><circle cx="235" cy="260" r="2" fill="#fbb315"/><circle cx="241.25" cy="260" r="2" fill="#fbb315"/><circle cx="247.5" cy="260" r="2" fill="#fbb315"/><circle cx="253.75" cy="260" r="2" fill="#fbb315"/><circle cx="260" cy="260" r="2" fill="#fbb315"/><circle cx="266.25" cy="260" r="2" fill="#fbb315"/><circle cx="272.5" cy="260" r="2" fill="#fbb315"/><circle cx="278.75" cy="260" r="2" fill="#fbb315"/><circle cx="285" cy="260" r="2" fill="#fbb315"/><circle cx="291.25" cy="260" r="2" fill="#fbb315"/><circle cx="297.5" cy="260" r="2" fill="#fbb315"/><circle cx="303.75" cy="260" r="2" fill="#fbb315"/><circle cx="310" cy="260" r="2" fill="#fbb315"/>
+<text x="54" y="264" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<text x="54" y="188.71" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">128</text>
+<text x="54" y="114" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">255</text>
+<text x="60" y="274" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<text x="185" y="274" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">20</text>
+<text x="310" y="274" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">40</text>
+<text x="60" y="290" font-size="11" fill="#e8e6f2">picture 1: ENV3 = 170, 170 / 8 = 21 squares</text>
+<rect x="60" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="67.81" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="75.63" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="83.44" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="91.25" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="99.06" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="106.88" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="114.69" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="122.5" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="130.31" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="138.13" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="145.94" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="153.75" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="161.56" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="169.38" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="177.19" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="185" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="192.81" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="200.63" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="208.44" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="216.25" y="296" width="6.31" height="10" fill="#b8c76f"/>
+<rect x="224.06" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="231.88" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="239.69" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="247.5" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="255.31" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="263.13" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="270.94" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="278.75" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="286.56" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="294.38" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="302.19" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<text x="340" y="84" font-size="13" fill="#e8e6f2" font-weight="700" class="mono">JUMP</text>
+<text x="392" y="84" font-size="11.5" fill="#a9a5c0" class="mono">AD 00  SR 90</text>
+<text x="340" y="100" font-size="11" fill="#a9a5c0">attack 0, decay 0, sustain 9, release 0</text>
+<rect x="340" y="110" width="250" height="150" fill="#232230"/>
+<rect x="340" y="110" width="250" height="18.24" fill="#f0706f" opacity="0.12"/>
+<rect x="340" y="128.24" width="250" height="37.65" fill="#fbb315" opacity="0.12"/>
+<rect x="340" y="110" width="81.25" height="4" fill="#4fd063" opacity="0.8"/>
+<text x="344" y="126" font-size="10" fill="#4fd063">gate on</text>
+<path d="M346.25,170L352.5,170L358.75,170L365,170L371.25,170L377.5,170L383.75,170L390,170L396.25,170L402.5,170L408.75,170L415,170L421.25,260L427.5,260L433.75,260L440,260L446.25,260L452.5,260L458.75,260L465,260L471.25,260L477.5,260L483.75,260L490,260L496.25,260L502.5,260L508.75,260L515,260L521.25,260L527.5,260L533.75,260L540,260L546.25,260L552.5,260L558.75,260L565,260L571.25,260L577.5,260L583.75,260L590,260" stroke="#fbb315" fill="none" stroke-width="2"/>
+<circle cx="346.25" cy="170" r="2" fill="#fbb315"/><circle cx="352.5" cy="170" r="2" fill="#fbb315"/><circle cx="358.75" cy="170" r="2" fill="#fbb315"/><circle cx="365" cy="170" r="2" fill="#fbb315"/><circle cx="371.25" cy="170" r="2" fill="#fbb315"/><circle cx="377.5" cy="170" r="2" fill="#fbb315"/><circle cx="383.75" cy="170" r="2" fill="#fbb315"/><circle cx="390" cy="170" r="2" fill="#fbb315"/><circle cx="396.25" cy="170" r="2" fill="#fbb315"/><circle cx="402.5" cy="170" r="2" fill="#fbb315"/><circle cx="408.75" cy="170" r="2" fill="#fbb315"/><circle cx="415" cy="170" r="2" fill="#fbb315"/><circle cx="421.25" cy="260" r="2" fill="#fbb315"/><circle cx="427.5" cy="260" r="2" fill="#fbb315"/><circle cx="433.75" cy="260" r="2" fill="#fbb315"/><circle cx="440" cy="260" r="2" fill="#fbb315"/><circle cx="446.25" cy="260" r="2" fill="#fbb315"/><circle cx="452.5" cy="260" r="2" fill="#fbb315"/><circle cx="458.75" cy="260" r="2" fill="#fbb315"/><circle cx="465" cy="260" r="2" fill="#fbb315"/><circle cx="471.25" cy="260" r="2" fill="#fbb315"/><circle cx="477.5" cy="260" r="2" fill="#fbb315"/><circle cx="483.75" cy="260" r="2" fill="#fbb315"/><circle cx="490" cy="260" r="2" fill="#fbb315"/><circle cx="496.25" cy="260" r="2" fill="#fbb315"/><circle cx="502.5" cy="260" r="2" fill="#fbb315"/><circle cx="508.75" cy="260" r="2" fill="#fbb315"/><circle cx="515" cy="260" r="2" fill="#fbb315"/><circle cx="521.25" cy="260" r="2" fill="#fbb315"/><circle cx="527.5" cy="260" r="2" fill="#fbb315"/><circle cx="533.75" cy="260" r="2" fill="#fbb315"/><circle cx="540" cy="260" r="2" fill="#fbb315"/><circle cx="546.25" cy="260" r="2" fill="#fbb315"/><circle cx="552.5" cy="260" r="2" fill="#fbb315"/><circle cx="558.75" cy="260" r="2" fill="#fbb315"/><circle cx="565" cy="260" r="2" fill="#fbb315"/><circle cx="571.25" cy="260" r="2" fill="#fbb315"/><circle cx="577.5" cy="260" r="2" fill="#fbb315"/><circle cx="583.75" cy="260" r="2" fill="#fbb315"/><circle cx="590" cy="260" r="2" fill="#fbb315"/>
+<text x="334" y="264" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<text x="334" y="188.71" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">128</text>
+<text x="334" y="114" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">255</text>
+<text x="340" y="274" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<text x="465" y="274" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">20</text>
+<text x="590" y="274" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">40</text>
+<text x="340" y="290" font-size="11" fill="#e8e6f2">picture 1: ENV3 = 153, 153 / 8 = 19 squares</text>
+<rect x="340" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="347.81" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="355.63" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="363.44" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="371.25" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="379.06" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="386.88" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="394.69" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="402.5" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="410.31" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="418.13" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="425.94" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="433.75" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="441.56" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="449.38" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="457.19" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="465" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="472.81" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="480.63" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="488.44" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="496.25" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="504.06" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="511.88" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="519.69" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="527.5" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="535.31" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="543.13" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="550.94" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="558.75" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="566.56" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="574.38" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="582.19" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<text x="620" y="84" font-size="13" fill="#e8e6f2" font-weight="700" class="mono">BOOM</text>
+<text x="672" y="84" font-size="11.5" fill="#a9a5c0" class="mono">AD 0A  SR 00</text>
+<text x="620" y="100" font-size="11" fill="#a9a5c0">attack 0, decay 10, sustain 0, release 0</text>
+<rect x="620" y="110" width="250" height="150" fill="#232230"/>
+<rect x="620" y="110" width="250" height="18.24" fill="#f0706f" opacity="0.12"/>
+<rect x="620" y="128.24" width="250" height="37.65" fill="#fbb315" opacity="0.12"/>
+<rect x="620" y="110" width="193.75" height="4" fill="#4fd063" opacity="0.8"/>
+<text x="624" y="126" font-size="10" fill="#4fd063">gate on</text>
+<path d="M626.25,114.70588235294119L632.5,120.58823529411765L638.75,127.05882352941177L645,132.94117647058823L651.25,138.8235294117647L657.5,144.70588235294116L663.75,150.58823529411765L670,156.47058823529412L676.25,162.35294117647058L682.5,168.23529411764707L688.75,174.11764705882354L695,180L701.25,185.88235294117646L707.5,191.76470588235293L713.75,197.6470588235294L720,203.52941176470588L726.25,207.05882352941177L732.5,210L738.75,212.94117647058823L745,216.47058823529412L751.25,219.41176470588235L757.5,222.35294117647058L763.75,225.2941176470588L770,228.23529411764707L776.25,229.41176470588235L782.5,231.1764705882353L788.75,232.35294117647058L795,234.11764705882354L801.25,235.2941176470588L807.5,237.05882352941177L813.75,260L820,260L826.25,260L832.5,260L838.75,260L845,260L851.25,260L857.5,260L863.75,260L870,260" stroke="#fbb315" fill="none" stroke-width="2"/>
+<circle cx="626.25" cy="114.70588235294119" r="2" fill="#fbb315"/><circle cx="632.5" cy="120.58823529411765" r="2" fill="#fbb315"/><circle cx="638.75" cy="127.05882352941177" r="2" fill="#fbb315"/><circle cx="645" cy="132.94117647058823" r="2" fill="#fbb315"/><circle cx="651.25" cy="138.8235294117647" r="2" fill="#fbb315"/><circle cx="657.5" cy="144.70588235294116" r="2" fill="#fbb315"/><circle cx="663.75" cy="150.58823529411765" r="2" fill="#fbb315"/><circle cx="670" cy="156.47058823529412" r="2" fill="#fbb315"/><circle cx="676.25" cy="162.35294117647058" r="2" fill="#fbb315"/><circle cx="682.5" cy="168.23529411764707" r="2" fill="#fbb315"/><circle cx="688.75" cy="174.11764705882354" r="2" fill="#fbb315"/><circle cx="695" cy="180" r="2" fill="#fbb315"/><circle cx="701.25" cy="185.88235294117646" r="2" fill="#fbb315"/><circle cx="707.5" cy="191.76470588235293" r="2" fill="#fbb315"/><circle cx="713.75" cy="197.6470588235294" r="2" fill="#fbb315"/><circle cx="720" cy="203.52941176470588" r="2" fill="#fbb315"/><circle cx="726.25" cy="207.05882352941177" r="2" fill="#fbb315"/><circle cx="732.5" cy="210" r="2" fill="#fbb315"/><circle cx="738.75" cy="212.94117647058823" r="2" fill="#fbb315"/><circle cx="745" cy="216.47058823529412" r="2" fill="#fbb315"/><circle cx="751.25" cy="219.41176470588235" r="2" fill="#fbb315"/><circle cx="757.5" cy="222.35294117647058" r="2" fill="#fbb315"/><circle cx="763.75" cy="225.2941176470588" r="2" fill="#fbb315"/><circle cx="770" cy="228.23529411764707" r="2" fill="#fbb315"/><circle cx="776.25" cy="229.41176470588235" r="2" fill="#fbb315"/><circle cx="782.5" cy="231.1764705882353" r="2" fill="#fbb315"/><circle cx="788.75" cy="232.35294117647058" r="2" fill="#fbb315"/><circle cx="795" cy="234.11764705882354" r="2" fill="#fbb315"/><circle cx="801.25" cy="235.2941176470588" r="2" fill="#fbb315"/><circle cx="807.5" cy="237.05882352941177" r="2" fill="#fbb315"/><circle cx="813.75" cy="260" r="2" fill="#fbb315"/><circle cx="820" cy="260" r="2" fill="#fbb315"/><circle cx="826.25" cy="260" r="2" fill="#fbb315"/><circle cx="832.5" cy="260" r="2" fill="#fbb315"/><circle cx="838.75" cy="260" r="2" fill="#fbb315"/><circle cx="845" cy="260" r="2" fill="#fbb315"/><circle cx="851.25" cy="260" r="2" fill="#fbb315"/><circle cx="857.5" cy="260" r="2" fill="#fbb315"/><circle cx="863.75" cy="260" r="2" fill="#fbb315"/><circle cx="870" cy="260" r="2" fill="#fbb315"/>
+<text x="614" y="264" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<text x="614" y="188.71" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">128</text>
+<text x="614" y="114" font-size="10" fill="#a9a5c0" text-anchor="end" class="mono">255</text>
+<text x="620" y="274" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<text x="745" y="274" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">20</text>
+<text x="870" y="274" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">40</text>
+<text x="620" y="290" font-size="11" fill="#e8e6f2">picture 1: ENV3 = 247, 247 / 8 = 30 squares</text>
+<rect x="620" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="627.81" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="635.63" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="643.44" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="651.25" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="659.06" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="666.88" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="674.69" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="682.5" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="690.31" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="698.13" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="705.94" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="713.75" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="721.56" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="729.38" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="737.19" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="745" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="752.81" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="760.63" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="768.44" y="296" width="6.31" height="10" fill="#588d43"/>
+<rect x="776.25" y="296" width="6.31" height="10" fill="#b8c76f"/>
+<rect x="784.06" y="296" width="6.31" height="10" fill="#b8c76f"/>
+<rect x="791.88" y="296" width="6.31" height="10" fill="#b8c76f"/>
+<rect x="799.69" y="296" width="6.31" height="10" fill="#b8c76f"/>
+<rect x="807.5" y="296" width="6.31" height="10" fill="#b8c76f"/>
+<rect x="815.31" y="296" width="6.31" height="10" fill="#b8c76f"/>
+<rect x="823.13" y="296" width="6.31" height="10" fill="#b8c76f"/>
+<rect x="830.94" y="296" width="6.31" height="10" fill="#b8c76f"/>
+<rect x="838.75" y="296" width="6.31" height="10" fill="#68372b"/>
+<rect x="846.56" y="296" width="6.31" height="10" fill="#68372b"/>
+<rect x="854.38" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<rect x="862.19" y="296" width="6.31" height="10" fill="#ffffff10"/>
+<text x="465" y="336" font-size="11" fill="#a9a5c0" text-anchor="middle">pictures since the key, 50 a second</text>
+<rect x="60" y="352" width="810" height="62.6" rx="6" fill="#232230"/>
+<rect x="60" y="352" width="3" height="62.6" fill="#fbb315"/>
+<text x="72" y="369" font-size="12" fill="#e8e6f2"><tspan x="72" dy="0">The SID's envelope: when the gate goes on, the voice gets loud (attack), falls to the sustain level (decay) and stays there; when the</tspan><tspan x="72" dy="15.6">gate goes off, it fades (release). sid::ENV3 reads voice 3's level, 0 to 255: the only one the processor can read. The program</tspan><tspan x="72" dy="15.6">divides it by 8 for 0 to 31 squares, green, then yellow from 20, red from 28. Computed here as the SID does it, one point per picture.</tspan></text>
+</svg>

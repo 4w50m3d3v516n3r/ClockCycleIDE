@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 860 416" width="860" height="416" role="img" aria-label="Characters, tiles and a map">
+<title>Characters, tiles and a map</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="860" height="416" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Characters, tiles and a map</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Each level is made of the one before: small pieces, used many times.</text>
+
+<defs><path id="c0" d="M0,0"/><path id="c1" d="M0,0h7v1h-7zM0,1h7v1h-7zM0,2h7v1h-7zM0,4h3v1h-3zM4,4h4v1h-4zM0,5h3v1h-3zM4,5h4v1h-4zM0,6h3v1h-3zM4,6h4v1h-4z"/><path id="c2" d="M1,1h1v1h-1zM5,1h1v1h-1zM0,2h3v1h-3zM4,2h3v1h-3zM0,3h8v1h-8zM0,4h8v1h-8zM0,5h2v1h-2zM3,5h5v1h-5zM0,6h8v1h-8zM0,7h4v1h-4zM5,7h3v1h-3z"/><path id="c3" d="M0,0h8v1h-8zM0,1h2v1h-2zM3,1h5v1h-5zM0,2h8v1h-8zM0,3h5v1h-5zM6,3h2v1h-2zM0,4h8v1h-8zM0,5h1v1h-1zM2,5h6v1h-6zM0,6h8v1h-8zM0,7h4v1h-4zM5,7h3v1h-3z"/><path id="c4" d="M5,2h3v1h-3zM3,3h5v1h-5zM2,4h6v1h-6zM1,5h7v1h-7zM1,6h7v1h-7zM0,7h8v1h-8z"/><path id="c5" d="M0,2h2v1h-2zM0,3h4v1h-4zM0,4h5v1h-5zM0,5h7v1h-7zM0,6h8v1h-8zM0,7h8v1h-8z"/><path id="c6" d="M0,0h8v1h-8zM0,1h8v1h-8zM1,2h7v1h-7zM2,3h6v1h-6z"/><path id="c7" d="M0,0h8v1h-8zM0,1h8v1h-8zM0,2h7v1h-7zM0,3h6v1h-6z"/><path id="c8" d="M1,2h2v1h-2zM5,2h2v1h-2zM0,3h8v1h-8zM0,4h8v1h-8zM0,5h8v1h-8zM0,6h8v1h-8zM0,7h8v1h-8z"/></defs>
+<text x="40" y="90" font-size="12.5" fill="#e8e6f2" font-weight="600">9 characters: 8 × 8 dots, 8 bytes</text>
+<rect x="40" y="102" width="40" height="40" fill="#6c5eb5" stroke="#3b3850"/>
+<g transform="translate(40,102) scale(5)"><use href="#c0" fill="#fff"/></g><text x="60" y="156" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<rect x="92" y="102" width="40" height="40" fill="#6c5eb5" stroke="#3b3850"/>
+<g transform="translate(92,102) scale(5)"><use href="#c1" fill="#fff"/></g><text x="112" y="156" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">1</text>
+<rect x="144" y="102" width="40" height="40" fill="#6c5eb5" stroke="#3b3850"/>
+<g transform="translate(144,102) scale(5)"><use href="#c2" fill="#fff"/></g><text x="164" y="156" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">2</text>
+<rect x="40" y="164" width="40" height="40" fill="#6c5eb5" stroke="#3b3850"/>
+<g transform="translate(40,164) scale(5)"><use href="#c3" fill="#fff"/></g><text x="60" y="218" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">3</text>
+<rect x="92" y="164" width="40" height="40" fill="#6c5eb5" stroke="#3b3850"/>
+<g transform="translate(92,164) scale(5)"><use href="#c4" fill="#fff"/></g><text x="112" y="218" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">4</text>
+<rect x="144" y="164" width="40" height="40" fill="#6c5eb5" stroke="#3b3850"/>
+<g transform="translate(144,164) scale(5)"><use href="#c5" fill="#fff"/></g><text x="164" y="218" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">5</text>
+<rect x="40" y="226" width="40" height="40" fill="#6c5eb5" stroke="#3b3850"/>
+<g transform="translate(40,226) scale(5)"><use href="#c6" fill="#fff"/></g><text x="60" y="280" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">6</text>
+<rect x="92" y="226" width="40" height="40" fill="#6c5eb5" stroke="#3b3850"/>
+<g transform="translate(92,226) scale(5)"><use href="#c7" fill="#fff"/></g><text x="112" y="280" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">7</text>
+<rect x="144" y="226" width="40" height="40" fill="#6c5eb5" stroke="#3b3850"/>
+<g transform="translate(144,226) scale(5)"><use href="#c8" fill="#fff"/></g><text x="164" y="280" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">8</text>
+<text x="260" y="90" font-size="12.5" fill="#e8e6f2" font-weight="600">6 tiles: 2 × 2 characters, one colour</text>
+<g transform="translate(260,102) scale(2.5)"><rect x="0" y="0" width="16" height="16" fill="#6c5eb5"/>
+</g><text x="310" y="116" font-size="11.5" fill="#e8e6f2" font-weight="600" class="mono">0 SKY</text>
+<text x="310" y="132" font-size="11" fill="#a9a5c0" class="mono">[0, 0, 0, 0]</text>
+<g transform="translate(400,102) scale(2.5)"><rect x="0" y="0" width="16" height="16" fill="#6c5eb5"/>
+<use href="#c4" x="0" y="0" fill="#ffffff"/><use href="#c5" x="8" y="0" fill="#ffffff"/><use href="#c6" x="0" y="8" fill="#ffffff"/><use href="#c7" x="8" y="8" fill="#ffffff"/></g><text x="450" y="116" font-size="11.5" fill="#e8e6f2" font-weight="600" class="mono">1 CLOUD</text>
+<text x="450" y="132" font-size="11" fill="#a9a5c0" class="mono">[4, 5, 6, 7]</text>
+<g transform="translate(260,164) scale(2.5)"><rect x="0" y="0" width="16" height="16" fill="#6c5eb5"/>
+<use href="#c2" x="0" y="0" fill="#588d43"/><use href="#c2" x="8" y="0" fill="#588d43"/><use href="#c3" x="0" y="8" fill="#588d43"/><use href="#c3" x="8" y="8" fill="#588d43"/></g><text x="310" y="178" font-size="11.5" fill="#e8e6f2" font-weight="600" class="mono">2 GRASS</text>
+<text x="310" y="194" font-size="11" fill="#a9a5c0" class="mono">[2, 2, 3, 3]</text>
+<g transform="translate(400,164) scale(2.5)"><rect x="0" y="0" width="16" height="16" fill="#6c5eb5"/>
+<use href="#c3" x="0" y="0" fill="#433900"/><use href="#c3" x="8" y="0" fill="#433900"/><use href="#c3" x="0" y="8" fill="#433900"/><use href="#c3" x="8" y="8" fill="#433900"/></g><text x="450" y="178" font-size="11.5" fill="#e8e6f2" font-weight="600" class="mono">3 EARTH</text>
+<text x="450" y="194" font-size="11" fill="#a9a5c0" class="mono">[3, 3, 3, 3]</text>
+<g transform="translate(260,226) scale(2.5)"><rect x="0" y="0" width="16" height="16" fill="#6c5eb5"/>
+<use href="#c1" x="0" y="0" fill="#6f4f25"/><use href="#c1" x="8" y="0" fill="#6f4f25"/><use href="#c1" x="0" y="8" fill="#6f4f25"/><use href="#c1" x="8" y="8" fill="#6f4f25"/></g><text x="310" y="240" font-size="11.5" fill="#e8e6f2" font-weight="600" class="mono">4 BRICKS</text>
+<text x="310" y="256" font-size="11" fill="#a9a5c0" class="mono">[1, 1, 1, 1]</text>
+<g transform="translate(400,226) scale(2.5)"><rect x="0" y="0" width="16" height="16" fill="#6c5eb5"/>
+<use href="#c8" x="0" y="0" fill="#352879"/><use href="#c8" x="8" y="0" fill="#352879"/><use href="#c8" x="0" y="8" fill="#352879"/><use href="#c8" x="8" y="8" fill="#352879"/></g><text x="450" y="240" font-size="11.5" fill="#e8e6f2" font-weight="600" class="mono">5 WATER</text>
+<text x="450" y="256" font-size="11" fill="#a9a5c0" class="mono">[8, 8, 8, 8]</text>
+<line x1="214" y1="182" x2="242.4" y2="182" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="248,182 241.7,178.96 241.7,185.04" fill="#a9a5c0"/>
+<text x="560" y="90" font-size="12.5" fill="#e8e6f2" font-weight="600">The map: 100 × 12 tiles, one byte each</text>
+<text x="560" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="582" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="604" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="626" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="648" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="670" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="692" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="714" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="736" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="758" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="780" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="802" y="116" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="560" y="134" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="582" y="134" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="604" y="134" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="626" y="134" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="648" y="134" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="670" y="134" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="692" y="134" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="714" y="134" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="736" y="134" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="758" y="134" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="780" y="134" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="802" y="134" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="560" y="152" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="582" y="152" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="604" y="152" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="626" y="152" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="648" y="152" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="670" y="152" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="692" y="152" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="714" y="152" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="736" y="152" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="758" y="152" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="780" y="152" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="802" y="152" font-size="11.5" fill="#a9a5c0" class="mono">0</text>
+<text x="560" y="170" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="582" y="170" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="604" y="170" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="626" y="170" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="648" y="170" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="670" y="170" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="692" y="170" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="714" y="170" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="736" y="170" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="758" y="170" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="780" y="170" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="802" y="170" font-size="11.5" fill="#fbb315" class="mono">2</text>
+<text x="560" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="582" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="604" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="626" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="648" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="670" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="692" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="714" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="736" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="758" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="780" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="802" y="188" font-size="11.5" fill="#fbb315" class="mono">3</text>
+<text x="560" y="212" font-size="11" fill="#a9a5c0">columns 12 to 23, rows 7 to 11</text>
+<line x1="680" y1="230" x2="680" y2="242.4" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="680,248 683.04,241.7 676.96,241.7" fill="#a9a5c0"/>
+<g transform="translate(560,254) scale(1.375)"><rect x="0" y="0" width="192" height="80" fill="#6c5eb5"/>
+<use href="#c2" x="32" y="16" fill="#588d43"/><use href="#c2" x="40" y="16" fill="#588d43"/><use href="#c3" x="32" y="24" fill="#588d43"/><use href="#c3" x="40" y="24" fill="#588d43"/><use href="#c2" x="48" y="16" fill="#588d43"/><use href="#c2" x="56" y="16" fill="#588d43"/><use href="#c3" x="48" y="24" fill="#588d43"/><use href="#c3" x="56" y="24" fill="#588d43"/><use href="#c2" x="64" y="16" fill="#588d43"/><use href="#c2" x="72" y="16" fill="#588d43"/><use href="#c3" x="64" y="24" fill="#588d43"/><use href="#c3" x="72" y="24" fill="#588d43"/><use href="#c2" x="80" y="16" fill="#588d43"/><use href="#c2" x="88" y="16" fill="#588d43"/><use href="#c3" x="80" y="24" fill="#588d43"/><use href="#c3" x="88" y="24" fill="#588d43"/><use href="#c2" x="96" y="16" fill="#588d43"/><use href="#c2" x="104" y="16" fill="#588d43"/><use href="#c3" x="96" y="24" fill="#588d43"/><use href="#c3" x="104" y="24" fill="#588d43"/><use href="#c2" x="112" y="16" fill="#588d43"/><use href="#c2" x="120" y="16" fill="#588d43"/><use href="#c3" x="112" y="24" fill="#588d43"/><use href="#c3" x="120" y="24" fill="#588d43"/><use href="#c2" x="128" y="16" fill="#588d43"/><use href="#c2" x="136" y="16" fill="#588d43"/><use href="#c3" x="128" y="24" fill="#588d43"/><use href="#c3" x="136" y="24" fill="#588d43"/><use href="#c3" x="32" y="32" fill="#433900"/><use href="#c3" x="40" y="32" fill="#433900"/><use href="#c3" x="32" y="40" fill="#433900"/><use href="#c3" x="40" y="40" fill="#433900"/><use href="#c3" x="48" y="32" fill="#433900"/><use href="#c3" x="56" y="32" fill="#433900"/><use href="#c3" x="48" y="40" fill="#433900"/><use href="#c3" x="56" y="40" fill="#433900"/><use href="#c3" x="64" y="32" fill="#433900"/><use href="#c3" x="72" y="32" fill="#433900"/><use href="#c3" x="64" y="40" fill="#433900"/><use href="#c3" x="72" y="40" fill="#433900"/><use href="#c3" x="80" y="32" fill="#433900"/><use href="#c3" x="88" y="32" fill="#433900"/><use href="#c3" x="80" y="40" fill="#433900"/><use href="#c3" x="88" y="40" fill="#433900"/><use href="#c3" x="96" y="32" fill="#433900"/><use href="#c3" x="104" y="32" fill="#433900"/><use href="#c3" x="96" y="40" fill="#433900"/><use href="#c3" x="104" y="40" fill="#433900"/><use href="#c3" x="112" y="32" fill="#433900"/><use href="#c3" x="120" y="32" fill="#433900"/><use href="#c3" x="112" y="40" fill="#433900"/><use href="#c3" x="120" y="40" fill="#433900"/><use href="#c3" x="128" y="32" fill="#433900"/><use href="#c3" x="136" y="32" fill="#433900"/><use href="#c3" x="128" y="40" fill="#433900"/><use href="#c3" x="136" y="40" fill="#433900"/><use href="#c2" x="0" y="48" fill="#588d43"/><use href="#c2" x="8" y="48" fill="#588d43"/><use href="#c3" x="0" y="56" fill="#588d43"/><use href="#c3" x="8" y="56" fill="#588d43"/><use href="#c2" x="16" y="48" fill="#588d43"/><use href="#c2" x="24" y="48" fill="#588d43"/><use href="#c3" x="16" y="56" fill="#588d43"/><use href="#c3" x="24" y="56" fill="#588d43"/><use href="#c3" x="32" y="48" fill="#433900"/><use href="#c3" x="40" y="48" fill="#433900"/><use href="#c3" x="32" y="56" fill="#433900"/><use href="#c3" x="40" y="56" fill="#433900"/><use href="#c3" x="48" y="48" fill="#433900"/><use href="#c3" x="56" y="48" fill="#433900"/><use href="#c3" x="48" y="56" fill="#433900"/><use href="#c3" x="56" y="56" fill="#433900"/><use href="#c3" x="64" y="48" fill="#433900"/><use href="#c3" x="72" y="48" fill="#433900"/><use href="#c3" x="64" y="56" fill="#433900"/><use href="#c3" x="72" y="56" fill="#433900"/><use href="#c3" x="80" y="48" fill="#433900"/><use href="#c3" x="88" y="48" fill="#433900"/><use href="#c3" x="80" y="56" fill="#433900"/><use href="#c3" x="88" y="56" fill="#433900"/><use href="#c3" x="96" y="48" fill="#433900"/><use href="#c3" x="104" y="48" fill="#433900"/><use href="#c3" x="96" y="56" fill="#433900"/><use href="#c3" x="104" y="56" fill="#433900"/><use href="#c3" x="112" y="48" fill="#433900"/><use href="#c3" x="120" y="48" fill="#433900"/><use href="#c3" x="112" y="56" fill="#433900"/><use href="#c3" x="120" y="56" fill="#433900"/><use href="#c3" x="128" y="48" fill="#433900"/><use href="#c3" x="136" y="48" fill="#433900"/><use href="#c3" x="128" y="56" fill="#433900"/><use href="#c3" x="136" y="56" fill="#433900"/><use href="#c2" x="144" y="48" fill="#588d43"/><use href="#c2" x="152" y="48" fill="#588d43"/><use href="#c3" x="144" y="56" fill="#588d43"/><use href="#c3" x="152" y="56" fill="#588d43"/><use href="#c2" x="160" y="48" fill="#588d43"/><use href="#c2" x="168" y="48" fill="#588d43"/><use href="#c3" x="160" y="56" fill="#588d43"/><use href="#c3" x="168" y="56" fill="#588d43"/><use href="#c2" x="176" y="48" fill="#588d43"/><use href="#c2" x="184" y="48" fill="#588d43"/><use href="#c3" x="176" y="56" fill="#588d43"/><use href="#c3" x="184" y="56" fill="#588d43"/><use href="#c3" x="0" y="64" fill="#433900"/><use href="#c3" x="8" y="64" fill="#433900"/><use href="#c3" x="0" y="72" fill="#433900"/><use href="#c3" x="8" y="72" fill="#433900"/><use href="#c3" x="16" y="64" fill="#433900"/><use href="#c3" x="24" y="64" fill="#433900"/><use href="#c3" x="16" y="72" fill="#433900"/><use href="#c3" x="24" y="72" fill="#433900"/><use href="#c3" x="32" y="64" fill="#433900"/><use href="#c3" x="40" y="64" fill="#433900"/><use href="#c3" x="32" y="72" fill="#433900"/><use href="#c3" x="40" y="72" fill="#433900"/><use href="#c3" x="48" y="64" fill="#433900"/><use href="#c3" x="56" y="64" fill="#433900"/><use href="#c3" x="48" y="72" fill="#433900"/><use href="#c3" x="56" y="72" fill="#433900"/><use href="#c3" x="64" y="64" fill="#433900"/><use href="#c3" x="72" y="64" fill="#433900"/><use href="#c3" x="64" y="72" fill="#433900"/><use href="#c3" x="72" y="72" fill="#433900"/><use href="#c3" x="80" y="64" fill="#433900"/><use href="#c3" x="88" y="64" fill="#433900"/><use href="#c3" x="80" y="72" fill="#433900"/><use href="#c3" x="88" y="72" fill="#433900"/><use href="#c3" x="96" y="64" fill="#433900"/><use href="#c3" x="104" y="64" fill="#433900"/><use href="#c3" x="96" y="72" fill="#433900"/><use href="#c3" x="104" y="72" fill="#433900"/><use href="#c3" x="112" y="64" fill="#433900"/><use href="#c3" x="120" y="64" fill="#433900"/><use href="#c3" x="112" y="72" fill="#433900"/><use href="#c3" x="120" y="72" fill="#433900"/><use href="#c3" x="128" y="64" fill="#433900"/><use href="#c3" x="136" y="64" fill="#433900"/><use href="#c3" x="128" y="72" fill="#433900"/><use href="#c3" x="136" y="72" fill="#433900"/><use href="#c3" x="144" y="64" fill="#433900"/><use href="#c3" x="152" y="64" fill="#433900"/><use href="#c3" x="144" y="72" fill="#433900"/><use href="#c3" x="152" y="72" fill="#433900"/><use href="#c3" x="160" y="64" fill="#433900"/><use href="#c3" x="168" y="64" fill="#433900"/><use href="#c3" x="160" y="72" fill="#433900"/><use href="#c3" x="168" y="72" fill="#433900"/><use href="#c3" x="176" y="64" fill="#433900"/><use href="#c3" x="184" y="64" fill="#433900"/><use href="#c3" x="176" y="72" fill="#433900"/><use href="#c3" x="184" y="72" fill="#433900"/></g>
+<rect x="40" y="330" width="480" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="330" width="3" height="62.6" fill="#4fd063"/>
+<text x="52" y="347" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">The landscape is 1600 × 192 dots. As a picture it would be 38400 bytes,</tspan><tspan x="52" dy="15.6">as characters on screens 4800 bytes and as many colours.</tspan><tspan x="52" dy="15.6">As tiles it is 72 + 30 + 1200 = 1302 bytes.</tspan></text>
+</svg>

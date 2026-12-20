@@ -31,7 +31,7 @@ selben Takt.
 Der Textbereich hat 25 Reihen zu 8 Zeilen: die Zeilen 51 bis 250. Mit 24 Reihen (`$D011` Bit 3 aus) sind es
 die Zeilen 55 bis 246. Darüber und darunter liegt der Rahmen, und die Zeilen, die der VIC gar nicht zeigt.
 
-**Badlines.** In der ersten Zeile jeder Textreihe liest der VIC die 40 Zeichen und Farben der Reihe und hält
+**Bad Lines.** In der ersten Zeile jeder Textreihe liest der VIC die 40 Zeichen und Farben der Reihe und hält
 den Prozessor für 40 bis 43 der 63 Takte der Zeile an. Code, der in jeder Zeile etwas tun muss, hat dort nur
 etwa 20 Takte. Auch **Sprites** kosten: etwa 2 Takte für jedes Sprite in einer Zeile, und einige mehr um sie
 herum.

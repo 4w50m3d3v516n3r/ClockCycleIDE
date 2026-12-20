@@ -10,6 +10,8 @@
 //!
 //! VSP can corrupt memory on some C64s (`docs/effects/vsp.md` in the SDK): here only the screen would
 //! suffer. After the SDK's picture test `fx_vsp` (MIT or Apache-2.0).
+//!
+//! README.md has the drawings: the VSP line in cycles with the bytes each row shows, and the screen moving.
 #![no_std]
 #![no_main]
 
@@ -24,8 +26,10 @@ const CHARS: u16 = 0x9800;
 
 /// What every row shows: 40 characters, and a colour for each.
 const FRIEZE: [u8; 40] = screen::codes(" Not a byte moves * VSP * DMA delay *   ", 0);
+/// The colours, 5 columns each: they move with the characters, since the colour RAM is read the same way.
 const RAINBOW: [Color; 8] = [Color::Red, Color::Orange, Color::Yellow, Color::LightGreen, Color::Cyan, Color::LightBlue, Color::Purple, Color::LightRed];
 
+/// The raster table: the VSP entry. It comes at line 40 and writes $D011 in line 50, in cycle 53 − chars.
 static LIST: Copper<1> = Copper::new([fx::vsp(0)]);
 
 fn start() {
@@ -39,6 +43,7 @@ fn start() {
         // SAFETY: the colour RAM's 1,024 places.
         unsafe { ((0xD800 + j) as *mut u8).write_volatile(RAINBOW[(j % 40 / 5) as usize] as u8) };
     }
+    // The VIC's bank 2, the screen, and the character ROM's second half as the VIC sees it at $9800.
     VideoLayout::text(SCREEN, CHARS).apply();
     // 38 columns hide the edges while the fine scrolling moves them.
     vic::CONTROL2.modify(|c| c - vic::Control2::COLS40);
@@ -48,6 +53,7 @@ fn start() {
     loop {
         // Below the screen: both change for the next picture together, or one picture would show them torn.
         vic::wait_line(251);
+        // The entry with the new place: chars 0 to 39.
         LIST.set(0, fx::vsp(chars));
         vic::set_scroll_x(fine);
         // One dot a picture to the left: 7, 6, ... 0, then a character further on and 7 again.

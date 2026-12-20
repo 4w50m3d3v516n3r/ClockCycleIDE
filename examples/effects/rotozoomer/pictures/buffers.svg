@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1000 556" width="1000" height="556" role="img" aria-label="Two screens, two routines">
+<title>Two screens, two routines</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="1000" height="556" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Two screens, two routines</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">The code of a cell after docs/effects/rotozoomer.md; four PAL pictures, from the SDK's measurements.</text>
+
+<text x="40" y="92" font-size="13" fill="#e8e6f2" font-weight="600">A cell: 33 cycles, 23 bytes</text>
+<rect x="40" y="104" width="257.6" height="188" rx="6" fill="#14131b" stroke="#3b3850"/>
+<text x="50" y="124" font-size="12" class="mono"><tspan fill="#569cd6">lda</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">XU</tspan><tspan fill="#d4d4d4">+c       </tspan><tspan fill="#6a9955">; 4  c × du</tspan></text>
+<text x="50" y="141.4" font-size="12" class="mono"><tspan fill="#569cd6">adc</tspan><tspan fill="#d4d4d4"> ustart     </tspan><tspan fill="#6a9955">; 3</tspan></text>
+<text x="50" y="158.8" font-size="12" class="mono"><tspan fill="#569cd6">tax</tspan><tspan fill="#d4d4d4">            </tspan><tspan fill="#6a9955">; 2</tspan></text>
+<text x="50" y="176.2" font-size="12" class="mono"><tspan fill="#569cd6">lda</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">XV</tspan><tspan fill="#d4d4d4">+c       </tspan><tspan fill="#6a9955">; 4  c × dv</tspan></text>
+<text x="50" y="193.6" font-size="12" class="mono"><tspan fill="#569cd6">adc</tspan><tspan fill="#d4d4d4"> vstart     </tspan><tspan fill="#6a9955">; 3</tspan></text>
+<text x="50" y="211" font-size="12" class="mono"><tspan fill="#569cd6">and</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#b5cea8">#$f0</tspan><tspan fill="#d4d4d4">       </tspan><tspan fill="#6a9955">; 2  v's texel row</tspan></text>
+<text x="50" y="228.4" font-size="12" class="mono"><tspan fill="#569cd6">ora</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">NIB</tspan><tspan fill="#d4d4d4">,x      </tspan><tspan fill="#6a9955">; 4  u &gt;&gt; 4</tspan></text>
+<text x="50" y="245.8" font-size="12" class="mono"><tspan fill="#569cd6">tax</tspan><tspan fill="#d4d4d4">            </tspan><tspan fill="#6a9955">; 2</tspan></text>
+<text x="50" y="263.2" font-size="12" class="mono"><tspan fill="#569cd6">lda</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">TEX</tspan><tspan fill="#d4d4d4">,x      </tspan><tspan fill="#6a9955">; 4  the texel</tspan></text>
+<text x="50" y="280.6" font-size="12" class="mono"><tspan fill="#569cd6">sta</tspan><tspan fill="#d4d4d4"> base+c,y   </tspan><tspan fill="#6a9955">; 5  the cell</tspan></text>
+<rect x="40" y="308" width="380" height="78.8" rx="6" fill="#232230"/>
+<rect x="40" y="308" width="3" height="78.8" fill="#6db3f2"/>
+<text x="52" y="325" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Y = 40 × (row mod 6): one routine writes 6 rows,</tspan><tspan x="52" dy="15.6">and a driver adds the row step, 60 cycles a row.</tspan><tspan x="52" dy="15.6">The two routines, one for each screen, live under</tspan><tspan x="52" dy="15.6">the BASIC ROM, at $A000 and $B000.</tspan></text>
+<text x="480" y="92" font-size="13" fill="#e8e6f2" font-weight="600">Two screens in turn</text>
+<line x1="480" y1="120" x2="480" y2="130" stroke="#a9a5c0" stroke-width="1"/>
+<text x="484" y="128" font-size="11" fill="#a9a5c0">picture 1</text>
+<line x1="600" y1="120" x2="600" y2="130" stroke="#a9a5c0" stroke-width="1"/>
+<text x="604" y="128" font-size="11" fill="#a9a5c0">picture 2</text>
+<line x1="720" y1="120" x2="720" y2="130" stroke="#a9a5c0" stroke-width="1"/>
+<text x="724" y="128" font-size="11" fill="#a9a5c0">picture 3</text>
+<line x1="840" y1="120" x2="840" y2="130" stroke="#a9a5c0" stroke-width="1"/>
+<text x="844" y="128" font-size="11" fill="#a9a5c0">picture 4</text>
+<rect x="480" y="132" width="214.54" height="26" rx="2" fill="#352879"/>
+<text x="588.27" y="149" font-size="11.5" fill="#fff" text-anchor="middle">A $8000</text>
+<rect x="696.54" y="132" width="238" height="26" rx="2" fill="#6f3d86"/>
+<text x="816.54" y="149" font-size="11.5" fill="#fff" text-anchor="middle">B $8400</text>
+<rect x="936.54" y="132" width="21.46" height="26" rx="2" fill="#352879"/>
+<text x="948.27" y="149" font-size="11.5" fill="#fff" text-anchor="middle">A</text>
+<text x="472" y="149" font-size="11.5" fill="#a9a5c0" text-anchor="end">VIC</text>
+<rect x="480" y="168" width="157.81" height="26" rx="2" fill="#9d90ee"/>
+<text x="558.9" y="185" font-size="11" fill="#000" text-anchor="middle" font-weight="600">draw B</text>
+<rect x="637.81" y="168" width="58.73" height="26" rx="2" fill="#232230" stroke="#3b3850"/>
+<rect x="696.54" y="168" width="181.27" height="26" rx="2" fill="#9d90ee"/>
+<text x="787.17" y="185" font-size="11" fill="#000" text-anchor="middle" font-weight="600">draw A</text>
+<rect x="877.81" y="168" width="58.73" height="26" rx="2" fill="#232230" stroke="#3b3850"/>
+<line x1="696.54" y1="128" x2="696.54" y2="202" stroke="#fbb315" stroke-width="2"/>
+<text x="696.54" y="216" font-size="11" fill="#fbb315" text-anchor="middle" class="mono">251</text>
+<line x1="936.54" y1="128" x2="936.54" y2="202" stroke="#fbb315" stroke-width="2"/>
+<text x="936.54" y="216" font-size="11" fill="#fbb315" text-anchor="middle" class="mono">251</text>
+<text x="480" y="242" font-size="12"><tspan fill="#e8e6f2">draw: 29,692 cycles at most (PAL); </tspan><tspan fill="#a9a5c0">a picture: 19,656</tspan></text>
+<rect x="480" y="256" width="480" height="78.8" rx="6" fill="#232230"/>
+<rect x="480" y="256" width="3" height="78.8" fill="#6db3f2"/>
+<text x="492" y="273" font-size="12" fill="#e8e6f2"><tspan x="492" dy="0">18 × 40 cells at 33 cycles, the rows and columns, the steps: about one</tspan><tspan x="492" dy="15.6">picture and a half. So the routine draws into the screen the VIC doesn't</tspan><tspan x="492" dy="15.6">show; at line 251 the program shows it with $D018 and draws into the</tspan><tspan x="492" dy="15.6">other. Two pictures each, 25 a second; 30 on NTSC.</tspan></text>
+<text x="40" y="432" font-size="13" fill="#e8e6f2" font-weight="600">Memory: the VIC's bank 2 and the routines</text>
+<rect x="40" y="458" width="920" height="34" rx="3" fill="#232230" stroke="#3b3850"/>
+<rect x="40" y="458" width="57.5" height="34" fill="#352879"/>
+<text x="68.75" y="479" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">A</text>
+<rect x="97.5" y="458" width="57.5" height="34" fill="#6f3d86"/>
+<text x="126.25" y="479" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">B</text>
+<rect x="155" y="458" width="1.8" height="34" fill="#4fd063"/>
+<rect x="500" y="458" width="230" height="34" fill="#9d90ee"/>
+<text x="615" y="479" font-size="11" fill="#000" text-anchor="middle" font-weight="600">routine A</text>
+<rect x="730" y="458" width="230" height="34" fill="#e58bd0"/>
+<text x="845" y="479" font-size="11" fill="#000" text-anchor="middle" font-weight="600">routine B</text>
+<line x1="40" y1="492" x2="40" y2="497" stroke="#a9a5c0" stroke-width="1"/>
+<text x="40" y="509" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$8000</text>
+<line x1="155" y1="492" x2="155" y2="497" stroke="#a9a5c0" stroke-width="1"/>
+<text x="155" y="509" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$8800</text>
+<line x1="500" y1="492" x2="500" y2="497" stroke="#a9a5c0" stroke-width="1"/>
+<text x="500" y="509" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$A000</text>
+<line x1="730" y1="492" x2="730" y2="497" stroke="#a9a5c0" stroke-width="1"/>
+<text x="730" y="509" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$B000</text>
+<line x1="959.94" y1="492" x2="959.94" y2="497" stroke="#a9a5c0" stroke-width="1"/>
+<text x="959.94" y="509" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$BFFF</text>
+<text x="40" y="532" font-size="12" fill="#a9a5c0">$8000 and $8400: screens A and B; $8800: the 4 characters, 32 bytes: $00, $55, $AA, $FF, solid blocks of colour 0 to 3</text>
+</svg>

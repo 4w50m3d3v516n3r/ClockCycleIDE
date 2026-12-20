@@ -182,6 +182,21 @@ pub fn help_show(app: AppHandle, book: String) -> R<()> {
     crate::help::show(&crate::help::write_book(&book, &resources, &cache, cc_lang::german())?)
 }
 
+/// A Markdown file in the editor as a page: `file` is where it is, for its pictures; `text` what the editor has.
+#[tauri::command(async)]
+pub fn markdown_html(file: PathBuf, text: String) -> String {
+    crate::help::document(&text, &file)
+}
+
+/// A link to the web from a page in the editor, in the browser that Windows uses for it.
+#[tauri::command(async)]
+pub fn link_open(url: String) -> R<()> {
+    if !(url.starts_with("https://") || url.starts_with("http://")) || url.chars().any(|c| c.is_whitespace() || c == '"') {
+        return Err(cc_lang::t!("cannot open {url}"));
+    }
+    std::process::Command::new("explorer.exe").arg(&url).spawn().map(drop).map_err(|e| cc_lang::t!("cannot open {url}: {e}"))
+}
+
 /// Help > SDK Reference: rustdoc's pages, built by the tool host, in the browser. Its words go to Output.
 #[tauri::command(async)]
 pub fn sdk_reference(s: S, on: Channel<Event>) -> R<()> {

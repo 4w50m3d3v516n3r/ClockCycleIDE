@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 410" width="900" height="410" role="img" aria-label="Sixteen frames of a flight">
+<title>Sixteen frames of a flight</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="410" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Sixteen frames of a flight</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">What the program's loop does in each, by x, the map's place.</text>
+
+<text x="152" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">1</text>
+<text x="196" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">2</text>
+<text x="240" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">3</text>
+<text x="284" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">4</text>
+<text x="328" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">5</text>
+<text x="372" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">6</text>
+<text x="416" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">7</text>
+<text x="460" y="112" font-size="11" fill="#f0706f" text-anchor="middle" class="mono">8</text>
+<text x="504" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">9</text>
+<text x="548" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">10</text>
+<text x="592" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">11</text>
+<text x="636" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">12</text>
+<text x="680" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">13</text>
+<text x="724" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">14</text>
+<text x="768" y="112" font-size="11" fill="#a9a5c0" text-anchor="middle" class="mono">15</text>
+<text x="812" y="112" font-size="11" fill="#f0706f" text-anchor="middle" class="mono">16</text>
+<text x="118" y="112" font-size="11" fill="#a9a5c0" text-anchor="end" class="mono">x</text>
+<text x="118" y="139" font-size="12" fill="#e8e6f2" text-anchor="end">scroll_to</text>
+<rect x="130" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="150.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="174" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="194.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="218" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="238.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="262" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="282.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="306" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="326.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="350" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="370.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="394" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="414.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="438" y="120" width="41" height="28" rx="3" fill="#f0706f" opacity="0.85"/>
+<text x="458.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">step</text>
+<rect x="482" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="502.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="526" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="546.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="570" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="590.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="614" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="634.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="658" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="678.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="702" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="722.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="746" y="120" width="41" height="28" rx="3" fill="#3b3850" opacity="0.85"/>
+<text x="766.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">1 dot</text>
+<rect x="790" y="120" width="41" height="28" rx="3" fill="#f0706f" opacity="0.85"/>
+<text x="810.5" y="138" font-size="9.5" fill="#000" text-anchor="middle" font-weight="600">step</text>
+<text x="118" y="173" font-size="12" fill="#e8e6f2" text-anchor="end">ship</text>
+<rect x="130" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="174" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="218" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="262" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="306" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="350" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="394" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="438" y="154" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="482" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="526" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="570" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="614" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="658" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="702" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="746" y="154" width="41" height="28" rx="3" fill="#6db3f2" opacity="0.85"/>
+<rect x="790" y="154" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<text x="118" y="207" font-size="12" fill="#e8e6f2" text-anchor="end">coins</text>
+<rect x="130" y="188" width="41" height="28" rx="3" fill="#fbb315" opacity="0.85"/>
+<rect x="174" y="188" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="218" y="188" width="41" height="28" rx="3" fill="#fbb315" opacity="0.85"/>
+<rect x="262" y="188" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="306" y="188" width="41" height="28" rx="3" fill="#fbb315" opacity="0.85"/>
+<rect x="350" y="188" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="394" y="188" width="41" height="28" rx="3" fill="#fbb315" opacity="0.85"/>
+<rect x="438" y="188" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="482" y="188" width="41" height="28" rx="3" fill="#fbb315" opacity="0.85"/>
+<rect x="526" y="188" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="570" y="188" width="41" height="28" rx="3" fill="#fbb315" opacity="0.85"/>
+<rect x="614" y="188" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="658" y="188" width="41" height="28" rx="3" fill="#fbb315" opacity="0.85"/>
+<rect x="702" y="188" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="746" y="188" width="41" height="28" rx="3" fill="#fbb315" opacity="0.85"/>
+<rect x="790" y="188" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<text x="118" y="241" font-size="12" fill="#e8e6f2" text-anchor="end">rock</text>
+<rect x="130" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="174" y="222" width="41" height="28" rx="3" fill="#9a6759" opacity="0.85"/>
+<rect x="218" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="262" y="222" width="41" height="28" rx="3" fill="#9a6759" opacity="0.85"/>
+<rect x="306" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="350" y="222" width="41" height="28" rx="3" fill="#9a6759" opacity="0.85"/>
+<rect x="394" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="438" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="482" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="526" y="222" width="41" height="28" rx="3" fill="#9a6759" opacity="0.85"/>
+<rect x="570" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="614" y="222" width="41" height="28" rx="3" fill="#9a6759" opacity="0.85"/>
+<rect x="658" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="702" y="222" width="41" height="28" rx="3" fill="#9a6759" opacity="0.85"/>
+<rect x="746" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="790" y="222" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<text x="118" y="275" font-size="12" fill="#e8e6f2" text-anchor="end">autopilot</text>
+<rect x="130" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="174" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="218" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="262" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="306" y="256" width="41" height="28" rx="3" fill="#4fd063" opacity="0.85"/>
+<rect x="350" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="394" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="438" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="482" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="526" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="570" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="614" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="658" y="256" width="41" height="28" rx="3" fill="#4fd063" opacity="0.85"/>
+<rect x="702" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="746" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="790" y="256" width="41" height="28" rx="3" fill="#ffffff08" opacity="1"/>
+<rect x="40" y="306" width="820" height="78.8" rx="6" fill="#232230"/>
+<rect x="40" y="306" width="3" height="78.8" fill="#6db3f2"/>
+<text x="52" y="323" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">A frame has 19,656 cycles, and scroll_to needs many of them: it prepares the next character step while it waits. When x reaches</tspan><tspan x="52" dy="15.6">a multiple of 8, the map moves by a whole character, and that takes most of the frame: the program does nothing else then (continue).</tspan><tspan x="52" dy="15.6">In the other frames it places the ship, and then looks at the coins in the odd ones and at the rock in the even ones. The autopilot asks</tspan><tspan x="52" dy="15.6">once in 8 frames. A coin or the rock is a frame late now and then: nobody sees that.</tspan></text>
+</svg>

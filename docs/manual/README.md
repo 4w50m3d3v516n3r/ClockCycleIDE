@@ -59,8 +59,9 @@ built, too. Run it again, and it starts in the same VICE window. The finished pr
 ## Examples
 
 **File > New Project** also offers 27 examples: complete projects that build and run as they are. Each comes with a `README.md`
-that opens with it, in the IDE's language: why it works, where things are in memory, which functions of the SDK it uses, and
-what to try next.
+that opens with it as a page, in the IDE's language: what you learn from it, how it works with drawings of the screen, the lines
+and the memory, the program piece by piece, which functions of the SDK it uses, and what to try next. The demo effects' drawings
+move as the C64 does; with Windows' animations switched off they stand still.
 **Build it and start it in VICE** below the list does that at once, as Ctrl+F5 would.
 
 ![The examples in the New Project page](pictures/gallery.png)
@@ -171,6 +172,11 @@ and the status bar adds them up: the fewest and the most. **View > Cycle Counts*
 The count of a line comes from the line alone. An address is in the zero page if it is a number below 256, one of llvm-mos'
 registers, declared with `.zeropage`, a label in a `.zp` section, or a constant that is one of those. An address from a macro's
 argument could be either: such a line shows nothing.
+
+**Markdown.** A `.md` file opens as a page: headings, tables, pictures, code in the editor's colours, and boxes for notes and
+warnings (`> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`). A link to another `.md` file opens it, a link to a heading jumps there, a
+link to the web opens the browser. **View > Code** (F7) shows the file's text to change it, **View > Preview** (Shift+F7) the
+page again; it stands where the editors have **View > Designer**. A place in the text, from a search or a mistake, shows the text.
 
 ## When something is wrong
 
@@ -973,7 +979,7 @@ Those of the debugger are in [its chapter](#the-debugger), those of the sprite e
 | Ctrl+. | Suggestions for a mistake (light bulb) |
 | Ctrl+K, Ctrl+D | Format the file (with rustfmt, which comes with Rust from rustup.rs; the compiler for the C64 has none) |
 | Ctrl+K, Ctrl+C and Ctrl+K, Ctrl+U | Make comments of the chosen lines, and take that back |
-| F7, Shift+F7 | Sprites, maps, pictures, music: show the text, show the editor |
+| F7, Shift+F7 | Sprites, maps, pictures, music: show the text, show the editor. Markdown: show the text, show the page |
 | F8, Shift+F8 | Next error, previous error |
 | F2, Delete | In the project explorer: rename, move to the recycle bin |
 | Ctrl+F1 | This manual |

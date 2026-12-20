@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 744 560" width="744" height="560" role="img" aria-label="Stillstehen auf den Punkt">
+<title>Stillstehen auf den Punkt</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="744" height="560" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Stillstehen auf den Punkt</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Wo in einer Zeile die Farbe wechselt: Blau davor, Orange danach.</text>
+
+<text x="40" y="88" font-size="12.5" fill="#f0706f" font-weight="600">Ein Interrupt allein: bis zu 7 Takte zu spät, jedes Mal anders</text>
+<text x="188" y="117" font-size="11.5" fill="#a9a5c0" text-anchor="end">Bild 1</text>
+<rect x="200" y="100" width="504" height="24" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="200" y1="124" x2="200" y2="128" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="272" y1="124" x2="272" y2="128" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="344" y1="124" x2="344" y2="128" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="416" y1="124" x2="416" y2="128" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="488" y1="124" x2="488" y2="128" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="560" y1="124" x2="560" y2="128" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="632" y1="124" x2="632" y2="128" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="704" y1="124" x2="704" y2="128" stroke="#a9a5c0" stroke-width="1"/>
+<rect x="200" y="103" width="80" height="18" rx="2" fill="#352879"/>
+<rect x="280" y="103" width="424" height="18" rx="2" fill="#6f4f25"/>
+<text x="188" y="153" font-size="11.5" fill="#a9a5c0" text-anchor="end">Bild 2</text>
+<rect x="200" y="136" width="504" height="24" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="200" y1="160" x2="200" y2="164" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="272" y1="160" x2="272" y2="164" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="344" y1="160" x2="344" y2="164" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="416" y1="160" x2="416" y2="164" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="488" y1="160" x2="488" y2="164" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="560" y1="160" x2="560" y2="164" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="632" y1="160" x2="632" y2="164" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="704" y1="160" x2="704" y2="164" stroke="#a9a5c0" stroke-width="1"/>
+<rect x="200" y="139" width="112" height="18" rx="2" fill="#352879"/>
+<rect x="312" y="139" width="392" height="18" rx="2" fill="#6f4f25"/>
+<text x="188" y="189" font-size="11.5" fill="#a9a5c0" text-anchor="end">Bild 3</text>
+<rect x="200" y="172" width="504" height="24" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="200" y1="196" x2="200" y2="200" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="272" y1="196" x2="272" y2="200" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="344" y1="196" x2="344" y2="200" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="416" y1="196" x2="416" y2="200" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="488" y1="196" x2="488" y2="200" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="560" y1="196" x2="560" y2="200" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="632" y1="196" x2="632" y2="200" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="704" y1="196" x2="704" y2="200" stroke="#a9a5c0" stroke-width="1"/>
+<rect x="200" y="175" width="64" height="18" rx="2" fill="#352879"/>
+<rect x="264" y="175" width="440" height="18" rx="2" fill="#6f4f25"/>
+<text x="188" y="225" font-size="11.5" fill="#a9a5c0" text-anchor="end">Bild 4</text>
+<rect x="200" y="208" width="504" height="24" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="200" y1="232" x2="200" y2="236" stroke="#a9a5c0" stroke-width="1"/>
+<text x="200" y="247" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<line x1="272" y1="232" x2="272" y2="236" stroke="#a9a5c0" stroke-width="1"/>
+<text x="272" y="247" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">9</text>
+<line x1="344" y1="232" x2="344" y2="236" stroke="#a9a5c0" stroke-width="1"/>
+<text x="344" y="247" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">18</text>
+<line x1="416" y1="232" x2="416" y2="236" stroke="#a9a5c0" stroke-width="1"/>
+<text x="416" y="247" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">27</text>
+<line x1="488" y1="232" x2="488" y2="236" stroke="#a9a5c0" stroke-width="1"/>
+<text x="488" y="247" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">36</text>
+<line x1="560" y1="232" x2="560" y2="236" stroke="#a9a5c0" stroke-width="1"/>
+<text x="560" y="247" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">45</text>
+<line x1="632" y1="232" x2="632" y2="236" stroke="#a9a5c0" stroke-width="1"/>
+<text x="632" y="247" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">54</text>
+<line x1="704" y1="232" x2="704" y2="236" stroke="#a9a5c0" stroke-width="1"/>
+<text x="704" y="247" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">63</text>
+<rect x="200" y="211" width="120" height="18" rx="2" fill="#352879"/>
+<rect x="320" y="211" width="384" height="18" rx="2" fill="#6f4f25"/>
+<text x="40" y="278" font-size="12.5" fill="#4fd063" font-weight="600">Mit dem stabilen Start des SDK: in jedem Bild derselbe Takt</text>
+<text x="188" y="307" font-size="11.5" fill="#a9a5c0" text-anchor="end">Bild 1</text>
+<rect x="200" y="290" width="504" height="24" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="200" y1="314" x2="200" y2="318" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="272" y1="314" x2="272" y2="318" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="344" y1="314" x2="344" y2="318" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="416" y1="314" x2="416" y2="318" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="488" y1="314" x2="488" y2="318" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="560" y1="314" x2="560" y2="318" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="632" y1="314" x2="632" y2="318" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="704" y1="314" x2="704" y2="318" stroke="#a9a5c0" stroke-width="1"/>
+<rect x="200" y="293" width="16" height="18" rx="2" fill="#352879"/>
+<rect x="216" y="293" width="488" height="18" rx="2" fill="#6f4f25"/>
+<text x="188" y="343" font-size="11.5" fill="#a9a5c0" text-anchor="end">Bild 2</text>
+<rect x="200" y="326" width="504" height="24" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="200" y1="350" x2="200" y2="354" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="272" y1="350" x2="272" y2="354" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="344" y1="350" x2="344" y2="354" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="416" y1="350" x2="416" y2="354" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="488" y1="350" x2="488" y2="354" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="560" y1="350" x2="560" y2="354" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="632" y1="350" x2="632" y2="354" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="704" y1="350" x2="704" y2="354" stroke="#a9a5c0" stroke-width="1"/>
+<rect x="200" y="329" width="16" height="18" rx="2" fill="#352879"/>
+<rect x="216" y="329" width="488" height="18" rx="2" fill="#6f4f25"/>
+<text x="188" y="379" font-size="11.5" fill="#a9a5c0" text-anchor="end">Bild 3</text>
+<rect x="200" y="362" width="504" height="24" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="200" y1="386" x2="200" y2="390" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="272" y1="386" x2="272" y2="390" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="344" y1="386" x2="344" y2="390" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="416" y1="386" x2="416" y2="390" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="488" y1="386" x2="488" y2="390" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="560" y1="386" x2="560" y2="390" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="632" y1="386" x2="632" y2="390" stroke="#a9a5c0" stroke-width="1"/>
+<line x1="704" y1="386" x2="704" y2="390" stroke="#a9a5c0" stroke-width="1"/>
+<rect x="200" y="365" width="16" height="18" rx="2" fill="#352879"/>
+<rect x="216" y="365" width="488" height="18" rx="2" fill="#6f4f25"/>
+<text x="188" y="415" font-size="11.5" fill="#a9a5c0" text-anchor="end">Bild 4</text>
+<rect x="200" y="398" width="504" height="24" rx="3" fill="#232230" stroke="#3b3850"/>
+<line x1="200" y1="422" x2="200" y2="426" stroke="#a9a5c0" stroke-width="1"/>
+<text x="200" y="437" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">0</text>
+<line x1="272" y1="422" x2="272" y2="426" stroke="#a9a5c0" stroke-width="1"/>
+<text x="272" y="437" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">9</text>
+<line x1="344" y1="422" x2="344" y2="426" stroke="#a9a5c0" stroke-width="1"/>
+<text x="344" y="437" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">18</text>
+<line x1="416" y1="422" x2="416" y2="426" stroke="#a9a5c0" stroke-width="1"/>
+<text x="416" y="437" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">27</text>
+<line x1="488" y1="422" x2="488" y2="426" stroke="#a9a5c0" stroke-width="1"/>
+<text x="488" y="437" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">36</text>
+<line x1="560" y1="422" x2="560" y2="426" stroke="#a9a5c0" stroke-width="1"/>
+<text x="560" y="437" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">45</text>
+<line x1="632" y1="422" x2="632" y2="426" stroke="#a9a5c0" stroke-width="1"/>
+<text x="632" y="437" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">54</text>
+<line x1="704" y1="422" x2="704" y2="426" stroke="#a9a5c0" stroke-width="1"/>
+<text x="704" y="437" font-size="10" fill="#a9a5c0" text-anchor="middle" class="mono">63</text>
+<rect x="200" y="401" width="16" height="18" rx="2" fill="#352879"/>
+<rect x="216" y="401" width="488" height="18" rx="2" fill="#6f4f25"/>
+<text x="452" y="458" font-size="11.5" fill="#a9a5c0" text-anchor="middle">Takte einer Zeile: 63, jeder 8 Punkte des Bildes breit</text>
+<rect x="40" y="474" width="664" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="474" width="3" height="62.6" fill="#fbb315"/>
+<text x="52" y="491" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Der Prozessor beendet den Befehl, in dem er ist, bevor er einen Interrupt annimmt: 2 bis 7 Takte. Ein Takt sind 8 Punkte,</tspan><tspan x="52" dy="15.6">also spränge die Kante einer Farbe um bis zu 56 Punkte, in jedem Bild etwas anders. c64-irq des SDK misst mit einem</tspan><tspan x="52" dy="15.6">Timer der CIA, wie spät es ist, und wartet den Rest ab: Die Farbe wechselt in Takt 2 ihrer Zeile, jedes Mal, auf jedem C64.</tspan></text>
+</svg>

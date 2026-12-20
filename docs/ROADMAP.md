@@ -38,9 +38,20 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M16 | German everywhere: the Rust side's messages, the manual, Help ([manual](manual/README.md#setup)) | done, approved 2026-12-17 | – | amount of text |
 | M17 | German gallery and pictures: the examples' READMEs, the whole end-to-end test in German, the German manual's pictures | done, approved 2026-12-17 | – | texts that look the same in English and differ in German |
 | M18 | Building without WSL: the tool host for Windows, the SDK's rust-mos-sync, rust-analyzer of its own ([manual](manual/README.md#setup)) | done, approved 2026-12-18, released with M13 to M17 as v0.4.0 (unsigned) | G-01, G-02, G-14 | |
+| M19 | Markdown as pages, the gallery explained: every example's README with drawings, the programs commented ([manual](manual/README.md#examples)) | done, approved 2026-12-20 | – | drawings that say more than the SDK measured |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
+
+**M19 Markdown as pages, the gallery explained.** Asked for 2026-12-19: Markdown was shown as its text, and the examples' READMEs
+said too little about how things work. A `.md` file opens as a page (View > Code and View > Preview switch, F7 and Shift+F7),
+with code in the editor's colours, the boxes of `> [!NOTE]` and the like, and links that open files, headings or the browser.
+All 27 examples get READMEs in English and German of the same shape: what you learn, how it works, timing, the program piece by
+piece, Rust or assembly, the SDK's functions they use, memory, things to try. Their drawings (SVG, moving where the C64 moves)
+come from `scripts/diagrams.mjs`, which `check.ps1` compares; every number in them comes from the program, the SDK's sources or
+its measurements. Every function, constant and number in the programs has its comment. The SDK's own documentation is the
+SDK's session's (decided 2026-12-19). *Done when* every example has both READMEs with drawings, the gallery passes in VICE,
+and the end-to-end test opens a README as a page in both languages.
 
 **M18 Building without WSL.** Asked for 2026-12-17, after `rust-mos-sync` passed every test on Windows ([toolchain test](TOOLCHAIN-TEST.md)).
 The SDK makes the same step (its ADR 0076: `cargo c64` installs rust-mos-sync for Linux and Windows). The tool host becomes a Windows program

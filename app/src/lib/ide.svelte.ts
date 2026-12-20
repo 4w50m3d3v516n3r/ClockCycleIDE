@@ -12,6 +12,7 @@ import { startEngine } from "./engine";
 import { baseName, decimal, folderOf, hostPath, isAbsolute, join, thousands } from "./format";
 import { language, pathOf } from "./language.svelte";
 import { learn } from "./learn.svelte";
+import { MARKDOWN, MarkdownPage } from "./markdown.svelte";
 import { monaco } from "./monaco";
 import { fromBuild, fromPlan, merge, treeChanges, type Problem } from "./problems";
 import { SpriteDesigner } from "./sprites.svelte";
@@ -39,6 +40,8 @@ export class Doc {
   timer: ReturnType<typeof setTimeout> | undefined;
   /** Some files are drawn, not typed. */
   readonly designer: SpriteDesigner | TileDesigner | PictureDesigner | MusicDesigner | null;
+  /** Markdown is shown as a page. */
+  readonly page: MarkdownPage | null;
   /** The person wants to see the text behind it. */
   asCode = $state(false);
 
@@ -56,10 +59,16 @@ export class Doc {
           : path?.endsWith(SONG)
             ? new MusicDesigner(model)
             : null;
+    this.page = MARKDOWN.test(path ?? model.uri.path) ? new MarkdownPage(model) : null;
   }
 
   get designing(): boolean {
     return !!this.designer && !this.asCode;
+  }
+
+  /** Its page is shown, not its text. */
+  get reading(): boolean {
+    return !!this.page && !this.asCode;
   }
 
   get name(): string {

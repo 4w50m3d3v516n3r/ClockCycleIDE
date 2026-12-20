@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 960 452" width="960" height="452" role="img" aria-label="Two character sets">
+<title>Two character sets</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="960" height="452" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Two character sets</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Six pictures: what the VIC shows, what the program draws, and what the interrupt at line 252 does.</text>
+
+<rect x="120" y="104" width="131.33" height="26" rx="2" fill="#352879"/>
+<text x="186.67" y="121" font-size="11.5" fill="#fff" text-anchor="middle">set A $A000</text>
+<text x="124" y="96" font-size="11" fill="#a9a5c0">picture 1</text>
+<rect x="253.33" y="104" width="131.33" height="26" rx="2" fill="#352879"/>
+<text x="320" y="121" font-size="11.5" fill="#fff" text-anchor="middle">set A $A000</text>
+<text x="257.33" y="96" font-size="11" fill="#a9a5c0">picture 2</text>
+<rect x="386.67" y="104" width="131.33" height="26" rx="2" fill="#6f3d86"/>
+<text x="453.33" y="121" font-size="11.5" fill="#fff" text-anchor="middle">set B $A800</text>
+<text x="390.67" y="96" font-size="11" fill="#a9a5c0">picture 3</text>
+<rect x="520" y="104" width="131.33" height="26" rx="2" fill="#6f3d86"/>
+<text x="586.67" y="121" font-size="11.5" fill="#fff" text-anchor="middle">set B $A800</text>
+<text x="524" y="96" font-size="11" fill="#a9a5c0">picture 4</text>
+<rect x="653.33" y="104" width="131.33" height="26" rx="2" fill="#352879"/>
+<text x="720" y="121" font-size="11.5" fill="#fff" text-anchor="middle">set A $A000</text>
+<text x="657.33" y="96" font-size="11" fill="#a9a5c0">picture 5</text>
+<rect x="786.67" y="104" width="131.33" height="26" rx="2" fill="#352879"/>
+<text x="853.33" y="121" font-size="11.5" fill="#fff" text-anchor="middle">set A $A000</text>
+<text x="790.67" y="96" font-size="11" fill="#a9a5c0">picture 6</text>
+<text x="110" y="121" font-size="11.5" fill="#a9a5c0" text-anchor="end">the VIC shows</text>
+<text x="110" y="157" font-size="11.5" fill="#a9a5c0" text-anchor="end">the program</text>
+<text x="110" y="193" font-size="11.5" fill="#a9a5c0" text-anchor="end">line 252</text>
+<rect x="120" y="140" width="137.16" height="26" rx="2" fill="#9d90ee"/>
+<text x="188.58" y="157" font-size="11" fill="#000" text-anchor="middle" font-weight="600">draw into B: 24,000</text>
+<rect x="257.16" y="140" width="103.87" height="26" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="309.09" y="157" font-size="11" fill="#a9a5c0" text-anchor="middle">waits</text>
+<rect x="361.03" y="140" width="122.1" height="26" rx="2" fill="#9d90ee"/>
+<text x="422.08" y="157" font-size="11" fill="#000" text-anchor="middle" font-weight="600">draw into A: 18,000</text>
+<rect x="483.13" y="140" width="144.57" height="26" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="555.41" y="157" font-size="11" fill="#a9a5c0" text-anchor="middle">waits</text>
+<rect x="627.69" y="140" width="176.37" height="26" rx="2" fill="#9d90ee"/>
+<text x="715.88" y="157" font-size="11" fill="#000" text-anchor="middle" font-weight="600">draw into B: 26,000</text>
+<rect x="804.06" y="140" width="90.3" height="26" rx="2" fill="#232230" stroke="#3b3850"/>
+<text x="849.21" y="157" font-size="11" fill="#a9a5c0" text-anchor="middle">waits</text>
+<line x1="227.69" y1="102" x2="227.69" y2="204" stroke="#3b3850" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="227.69" y="198" font-size="11" fill="#a9a5c0" text-anchor="middle">count</text>
+<line x1="361.03" y1="102" x2="361.03" y2="204" stroke="#fbb315" stroke-width="2"/>
+<text x="361.03" y="198" font-size="11" fill="#fbb315" text-anchor="middle">swap</text>
+<line x1="494.36" y1="102" x2="494.36" y2="204" stroke="#3b3850" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="494.36" y="198" font-size="11" fill="#a9a5c0" text-anchor="middle">count</text>
+<line x1="627.69" y1="102" x2="627.69" y2="204" stroke="#fbb315" stroke-width="2"/>
+<text x="627.69" y="198" font-size="11" fill="#fbb315" text-anchor="middle">swap</text>
+<line x1="761.03" y1="102" x2="761.03" y2="204" stroke="#3b3850" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="761.03" y="198" font-size="11" fill="#a9a5c0" text-anchor="middle">count</text>
+<line x1="894.36" y1="102" x2="894.36" y2="204" stroke="#fbb315" stroke-width="2"/>
+<text x="894.36" y="198" font-size="11" fill="#fbb315" text-anchor="middle">swap</text>
+<rect x="40" y="216" width="880" height="62.6" rx="6" fill="#232230"/>
+<rect x="40" y="216" width="3" height="62.6" fill="#6db3f2"/>
+<text x="52" y="233" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">A picture takes 16,000 to 27,000 cycles to draw; a PAL picture has 19,656. So the program draws into the set the VIC doesn't show, and the interrupt at</tspan><tspan x="52" dy="15.6">line 252, below the band, swaps them: $D018 for the set and $D016 for the fine scrolling, when a picture is ready and two pictures have passed. 25 pictures</tspan><tspan x="52" dy="15.6">a second, evenly, however long each one took. The program waits in while READY.get() != 0 {} until the swap has happened.</tspan></text>
+<text x="40" y="308" font-size="13" fill="#e8e6f2" font-weight="600">The work area: the 8 KB under the KERNAL</text>
+<rect x="40" y="334" width="880" height="34" rx="3" fill="#232230" stroke="#3b3850"/>
+<rect x="40" y="334" width="55" height="34" fill="#6db3f2"/>
+<text x="67.5" y="355" font-size="11" fill="#000" text-anchor="middle" font-weight="600">heights</text>
+<rect x="95" y="334" width="55" height="34" fill="#9d90ee"/>
+<text x="122.5" y="355" font-size="11" fill="#000" text-anchor="middle" font-weight="600">routines</text>
+<rect x="150" y="334" width="28.36" height="34" fill="#e58bd0"/>
+<text x="164.18" y="355" font-size="11" fill="#000" text-anchor="middle" font-weight="600">wave</text>
+<rect x="178.36" y="334" width="537.11" height="34" fill="#4fd063"/>
+<text x="446.91" y="355" font-size="11" fill="#000" text-anchor="middle" font-weight="600">the letters' code: 25 letters, about 200 bytes each</text>
+<line x1="40" y1="368" x2="40" y2="373" stroke="#a9a5c0" stroke-width="1"/>
+<text x="40" y="385" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$E000</text>
+<line x1="177.5" y1="368" x2="177.5" y2="373" stroke="#a9a5c0" stroke-width="1"/>
+<text x="177.5" y="385" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$E500</text>
+<line x1="919.89" y1="368" x2="919.89" y2="373" stroke="#a9a5c0" stroke-width="1"/>
+<text x="919.89" y="385" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$FFFF</text>
+<text x="40" y="408" font-size="12"><tspan fill="#e8e6f2">25 different signs in the message, the space too. 512 + 512 + 264 bytes of tables, and about 200 for each letter: about 34 fit.</tspan></text>
+<text x="40" y="428" font-size="12"><tspan fill="#6db3f2">mem::prepare!(mem::Config::Io)</tspan><tspan fill="#a9a5c0">: the KERNAL off, so the RAM under it is free; </tspan><tspan fill="#6db3f2">mem::claim_under_kernal()</tspan><tspan fill="#a9a5c0">: the area</tspan></text>
+</svg>

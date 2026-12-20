@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 840 559.6" width="840" height="559.6" role="img" aria-label="Ein Bildschirm, drei Teile">
+<title>Ein Bildschirm, drei Teile</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}.beam{animation:beam 4s linear infinite}@keyframes beam{from{transform:translateY(78px)}to{transform:translateY(483.6px)}}.gold,.ice{animation:swing 1.28s steps(1,end) infinite}@keyframes swing{0%{transform:translateY(0px)}3.13%{transform:translateY(0px)}6.25%{transform:translateY(1.3px)}9.38%{transform:translateY(2.6px)}12.5%{transform:translateY(3.9000000000000004px)}15.63%{transform:translateY(6.5px)}18.75%{transform:translateY(9.1px)}21.88%{transform:translateY(11.700000000000001px)}25%{transform:translateY(14.3px)}28.13%{transform:translateY(16.900000000000002px)}31.25%{transform:translateY(19.5px)}34.38%{transform:translateY(22.1px)}37.5%{transform:translateY(24.7px)}40.63%{transform:translateY(27.3px)}43.75%{transform:translateY(28.6px)}46.88%{transform:translateY(29.900000000000002px)}50%{transform:translateY(31.200000000000003px)}53.13%{transform:translateY(29.900000000000002px)}56.25%{transform:translateY(28.6px)}59.38%{transform:translateY(27.3px)}62.5%{transform:translateY(24.7px)}65.63%{transform:translateY(22.1px)}68.75%{transform:translateY(19.5px)}71.88%{transform:translateY(16.900000000000002px)}75%{transform:translateY(14.3px)}78.13%{transform:translateY(11.700000000000001px)}81.25%{transform:translateY(9.1px)}84.38%{transform:translateY(6.5px)}87.5%{transform:translateY(3.9000000000000004px)}90.63%{transform:translateY(2.6px)}93.75%{transform:translateY(1.3px)}96.88%{transform:translateY(0px)}100%{transform:translateY(0px)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="840" height="559.6" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Ein Bildschirm, drei Teile</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Zeilen des Bildes von oben nach unten: wo jeder Teil beginnt und wo die Balken schwingen.</text>
+
+<rect x="40" y="78" width="300" height="20.8" fill="#0c0b11"/>
+<rect x="40" y="98.8" width="300" height="118.3" fill="#6c5eb5"/>
+<rect x="65" y="144.3" width="250" height="72.8" fill="#352879"/>
+<rect x="40" y="217.1" width="300" height="114.4" fill="#000000"/>
+<rect x="65" y="217.1" width="250" height="114.4" fill="#000000"/>
+<rect x="40" y="331.5" width="300" height="130" fill="#444444"/>
+<rect x="65" y="331.5" width="250" height="72.8" fill="#000000"/>
+<rect x="40" y="461.5" width="300" height="22.1" fill="#6c5eb5"/>
+<rect x="65" y="144.3" width="250" height="260" fill="none" stroke="#ffffff55" stroke-dasharray="3 3"/>
+<line x1="71.25" y1="159.9" x2="227.5" y2="159.9" stroke="#ffffff" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="71.25" y1="180.7" x2="290" y2="180.7" stroke="#ffffff" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="71.25" y1="191.1" x2="290" y2="191.1" stroke="#ffffff" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="71.25" y1="201.5" x2="290" y2="201.5" stroke="#ffffff" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="71.25" y1="211.9" x2="290" y2="211.9" stroke="#ffffff" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="71.25" y1="336.7" x2="290" y2="336.7" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="71.25" y1="347.1" x2="290" y2="347.1" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="71.25" y1="357.5" x2="290" y2="357.5" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="71.25" y1="367.9" x2="290" y2="367.9" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<line x1="71.25" y1="378.3" x2="290" y2="378.3" stroke="#959595" stroke-width="6.5" stroke-dasharray="6 2"/>
+<g class="moving gold"><rect x="40" y="235.3" width="300" height="1.6" fill="#433900"/>
+<rect x="40" y="236.6" width="300" height="1.6" fill="#433900"/>
+<rect x="40" y="237.9" width="300" height="1.6" fill="#6f4f25"/>
+<rect x="40" y="239.2" width="300" height="1.6" fill="#6f4f25"/>
+<rect x="40" y="240.5" width="300" height="1.6" fill="#b8c76f"/>
+<rect x="40" y="241.8" width="300" height="1.6" fill="#b8c76f"/>
+<rect x="40" y="243.1" width="300" height="1.6" fill="#ffffff"/>
+<rect x="40" y="244.4" width="300" height="1.6" fill="#b8c76f"/>
+<rect x="40" y="245.7" width="300" height="1.6" fill="#b8c76f"/>
+<rect x="40" y="247" width="300" height="1.6" fill="#6f4f25"/>
+<rect x="40" y="248.3" width="300" height="1.6" fill="#6f4f25"/>
+<rect x="40" y="249.6" width="300" height="1.6" fill="#433900"/>
+<rect x="40" y="250.9" width="300" height="1.6" fill="#433900"/>
+</g>
+<g class="moving ice"><rect x="40" y="270.4" width="300" height="1.6" fill="#352879"/>
+<rect x="40" y="271.7" width="300" height="1.6" fill="#352879"/>
+<rect x="40" y="273" width="300" height="1.6" fill="#6c5eb5"/>
+<rect x="40" y="274.3" width="300" height="1.6" fill="#6c5eb5"/>
+<rect x="40" y="275.6" width="300" height="1.6" fill="#70a4b2"/>
+<rect x="40" y="276.9" width="300" height="1.6" fill="#70a4b2"/>
+<rect x="40" y="278.2" width="300" height="1.6" fill="#ffffff"/>
+<rect x="40" y="279.5" width="300" height="1.6" fill="#70a4b2"/>
+<rect x="40" y="280.8" width="300" height="1.6" fill="#70a4b2"/>
+<rect x="40" y="282.1" width="300" height="1.6" fill="#6c5eb5"/>
+<rect x="40" y="283.4" width="300" height="1.6" fill="#6c5eb5"/>
+<rect x="40" y="284.7" width="300" height="1.6" fill="#352879"/>
+<rect x="40" y="286" width="300" height="1.6" fill="#352879"/>
+</g>
+<g class="moving beam"><line x1="34" y1="0" x2="346" y2="0" stroke="#fff" stroke-width="1.5"/>
+<rect x="34" y="-6" width="312" height="6" fill="#ffffff" opacity="0.14"/>
+</g>
+<line x1="386" y1="78" x2="386" y2="483.6" stroke="#3b3850" stroke-width="1"/>
+<line x1="386" y1="78" x2="380" y2="78" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="82.03" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">0</text>
+<line x1="386" y1="144.3" x2="380" y2="144.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="148.33" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">51</text>
+<line x1="386" y1="404.3" x2="380" y2="404.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="408.32" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">251</text>
+<line x1="386" y1="482.3" x2="380" y2="482.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="486.32" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">311</text>
+<line x1="386" y1="217.1" x2="380" y2="217.1" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="221.13" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">107</text>
+<line x1="386" y1="235.3" x2="380" y2="235.3" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="239.33" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">121</text>
+<line x1="386" y1="270.4" x2="380" y2="270.4" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="274.42" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">148</text>
+<line x1="386" y1="331.5" x2="380" y2="331.5" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="335.52" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">195</text>
+<line x1="386" y1="341.9" x2="380" y2="341.9" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="345.93" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">203</text>
+<line x1="386" y1="461.5" x2="380" y2="461.5" stroke="#a9a5c0" stroke-width="1"/>
+<text x="376" y="465.52" font-size="11.5" fill="#a9a5c0" text-anchor="end" class="mono">295</text>
+<text x="402" y="221.1" font-size="12.5"><tspan fill="#6db3f2">border_and_background(MIDDLE, Black, Black)</tspan></text>
+<text x="402" y="239.3" font-size="12.5"><tspan fill="#6db3f2">bar(GOLD_AT + swing, &amp;GOLD)</tspan></text>
+<text x="402" y="274.4" font-size="12.5"><tspan fill="#6db3f2">bar(ICE_AT + swing, &amp;ICE)</tspan></text>
+<text x="402" y="335.5" font-size="12.5"><tspan fill="#6db3f2">border_and_background(BOTTOM, DarkGray, Black)</tspan></text>
+<path d="M390,341.90000000000003 L398,352.3" stroke="#3b3850" fill="none" stroke-width="1"/>
+<text x="402" y="356.3" font-size="12.5"><tspan fill="#4fd063">wait_line(BOTTOM + 8)</tspan><tspan fill="#e8e6f2">: die Schleife bewegt die Balken</tspan></text>
+<text x="402" y="465.5" font-size="12.5"><tspan fill="#6db3f2">border_and_background(LAST, LightBlue, Blue)</tspan></text>
+<path d="M388,78 h6 V144.3 h-6" stroke="#a9a5c0" fill="none" stroke-width="1.2"/>
+<text x="400" y="115.35" font-size="12" fill="#a9a5c0"></text>
+<text x="402" y="117" font-size="12" fill="#a9a5c0">der obere Teil: start() hat diese Farben gesetzt</text>
+<text x="402" y="256.1" font-size="11.5" fill="#a9a5c0">(oben in seinem Schwung; er geht 24 Zeilen tiefer)</text>
+<text x="402" y="478.5" font-size="11.5" fill="#a9a5c0">das nächste Bild beginnt wie der obere Teil</text>
+<rect x="40" y="499.6" width="760" height="46.4" rx="6" fill="#232230"/>
+<rect x="40" y="499.6" width="3" height="46.4" fill="#6db3f2"/>
+<text x="52" y="516.6" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Jeder Farbwechsel ist ein Eintrag der Copper-Liste ZONES, bei seiner Zeile, in jedem Bild. Die Hauptschleife bewegt nur die</tspan><tspan x="52" dy="15.6">zwei Balken: einmal je Bild, unter ihnen, nach vic::wait_line(BOTTOM + 8).</tspan></text>
+</svg>

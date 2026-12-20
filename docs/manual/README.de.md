@@ -59,8 +59,9 @@ weil auch das SDK erstellt wird. Starte es noch einmal, und es läuft im selben 
 ## Beispiele
 
 **Datei > Neues Projekt** bietet auch 27 Beispiele: ganze Projekte, die so, wie sie sind, erstellt werden und laufen. Zu jedem gehört
-eine `README.md`, die sich mit ihm öffnet, in der Sprache der IDE: warum es funktioniert, wo was im Speicher liegt, welche Funktionen des SDK es nutzt und
-was du als Nächstes probieren kannst. **Erstellen und in VICE starten** unter der Liste tut das sofort, wie Strg+F5.
+eine `README.md`, die sich mit ihm als Seite öffnet, in der Sprache der IDE: was du daraus lernst, wie es funktioniert, mit Zeichnungen
+des Bildschirms, der Zeilen und des Speichers, das Programm Stück für Stück, welche Funktionen des SDK es nutzt und was du als Nächstes
+probieren kannst. Die Zeichnungen der Demo-Effekte bewegen sich wie der C64; mit ausgeschalteten Animationen von Windows stehen sie still. **Erstellen und in VICE starten** unter der Liste tut das sofort, wie Strg+F5.
 
 ![Die Beispiele auf der Seite Neues Projekt](pictures/de/gallery.png)
 
@@ -172,6 +173,11 @@ schaltet den Rand aus und ein.
 Die Zahl einer Zeile kommt nur aus der Zeile. Eine Adresse liegt in der Zeropage, wenn sie eine Zahl unter 256 ist, eines der
 Register von llvm-mos, mit `.zeropage` deklariert, ein Label in einem Abschnitt `.zp` oder eine Konstante, die eines davon ist. Eine
 Adresse aus dem Argument eines Makros könnte beides sein: Eine solche Zeile zeigt nichts.
+
+**Markdown.** Eine `.md`-Datei öffnet sich als Seite: Überschriften, Tabellen, Bilder, Code in den Farben des Editors und Kästen
+für Hinweise und Warnungen (`> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`). Ein Link auf eine andere `.md`-Datei öffnet sie, ein Link auf
+eine Überschrift springt dorthin, ein Link ins Web öffnet den Browser. **Ansicht > Code** (F7) zeigt den Text der Datei, um ihn zu
+ändern, **Ansicht > Vorschau** (Umschalt+F7) wieder die Seite; sie steht, wo die Editoren **Ansicht > Designer** haben. Eine Stelle im Text, aus einer Suche oder einem Fehler, zeigt den Text.
 
 ## Wenn etwas nicht stimmt
 
@@ -1015,7 +1021,7 @@ der Musik](#tasten-im-tracker). Es sind die von Visual Studio. Strg+K, Strg+D he
 | Strg+. | Vorschläge für einen Fehler (Glühbirne) |
 | Strg+K, Strg+D | Die Datei formatieren (mit rustfmt, das mit Rust von rustup.rs kommt; der Compiler für den C64 hat keins) |
 | Strg+K, Strg+C und Strg+K, Strg+U | Die gewählten Zeilen zu Kommentaren machen, und das zurücknehmen |
-| F7, Umschalt+F7 | Sprites, Karten, Bilder, Musik: den Text zeigen, den Editor zeigen |
+| F7, Umschalt+F7 | Sprites, Karten, Bilder, Musik: den Text zeigen, den Editor zeigen. Markdown: den Text zeigen, die Seite zeigen |
 | F8, Umschalt+F8 | Nächster Fehler, vorheriger Fehler |
 | F2, Entf | Im Projekt-Explorer: umbenennen, in den Papierkorb verschieben |
 | Strg+F1 | Dieses Handbuch |

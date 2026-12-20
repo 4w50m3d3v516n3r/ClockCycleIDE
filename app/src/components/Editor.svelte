@@ -84,7 +84,7 @@
     if (!doc) return;
     editor.updateOptions({ readOnly: doc.path === null });
     if (doc.view) editor.restoreViewState(doc.view);
-    if (!doc.designing) editor.focus();
+    if (!doc.designing && !doc.reading) editor.focus();
   }
 
   /** The commands are for what was clicked, or for the selection if the click was in it. */
@@ -211,7 +211,7 @@
 </script>
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div bind:this={box} class="editor" style:visibility={ide.active && !ide.active.designing && ide.code !== "front" && !ide.player?.front ? "visible" : "hidden"} oncontextmenu={context} onkeydowncapture={key}></div>
+<div bind:this={box} class="editor" style:visibility={ide.active && !ide.active.designing && !ide.active.reading && ide.code !== "front" && !ide.player?.front ? "visible" : "hidden"} oncontextmenu={context} onkeydowncapture={key}></div>
 {#if menu}<ContextMenu items={menu.margin ? marginMenu : editorMenu} label={t.editor} at={menu} first={menu.first} onclose={close} />{/if}
 
 <style>

@@ -40,7 +40,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-paint` | drawing tools: only dots, no colours. Curves, polygons, gradients and their dithers |
 | `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage. `world.rs` and `world_edit.rs`: the same for `*.tiles.ron` (characters, tiles, maps, objects). `picture.rs`: `*.picture.ron`. `song.rs` and `song_edit.rs`: `*.song.ron`, and the player with the song's tables. `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
 | `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1; `tiles.rs`: character sets and pictures of maps; `bitmap.rs`: Koala, Art Studio, Doodle, Amica, FLI Graph, AFLI, photos; `viewer.rs`: a picture as a program of its own; `goattracker.rs`, `sidfactory.rs`, `cheesecutter.rs`: other trackers' songs. `tests/`: their songs with their player and with ours, with `CC_GOATTRACKER`, `CC_SIDFACTORY`, `CC_CHEESECUTTER` (`*_SHOW=name:voice` shows the frames that differ) |
-| `crates/cc-examples` | the gallery: `examples/basics` and `examples/effects`, each a project with `example.toml`, `README.md` and `picture.png`. `tests/vice.rs` builds each and compares its picture in VICE (`CC_EXAMPLES=a,b`, `CC_EXAMPLES_BLESS=1` writes the pictures, `CC_EXAMPLES_KEEP` keeps the projects) |
+| `crates/cc-examples` | the gallery: `examples/basics` and `examples/effects`, each a project with `example.toml`, `README.md`, `README.de.md`, `picture.png` and `pictures/`, the READMEs' drawings. `tests/vice.rs` builds each and compares its picture in VICE (`CC_EXAMPLES=a,b`, `CC_EXAMPLES_BLESS=1` writes the pictures, `CC_EXAMPLES_KEEP` keeps the projects) |
 | `docs/hardware` | the C64's hardware for Help; the manual is the other book there. `app/src-tauri/src/help.rs` makes pages of them |
 | `crates/cc-plan` | the memory map and its conflicts. The SDK's places at run time are only here |
 | `crates/cc-web` | `cc-assets` and `cc-paint` as WebAssembly for the window |
@@ -52,8 +52,9 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `toolhost/` | `cc-toolhost.exe`: the tool host, around the SDK's `cargo-c64`, beside the IDE. Installs the compiler the SDK pins (`build.rs` reads its release from the SDK) and rust-analyzer (`analyzer.rs`); `os.rs` is what Windows and Linux do differently, `small.rs` links a small program on Windows. Its own workspace; it still builds for Linux, which CI tests |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
 | `app/src-tauri/tauri.release.json` | what only the installer has: `cc-mcp` and `cc-toolhost` as sidecars beside the IDE. `scripts/release.ps1` uses it |
-| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it. `lib/strings.ts` has the English texts,
+| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/markdown.svelte.ts` and `components/Markdown.svelte` a `.md` file as a page, `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it. `lib/strings.ts` has the English texts,
 `lib/strings.de.ts` the German ones in the same shape; `main.ts` chooses the language before anything else is loaded |
+| `scripts/diagrams.mjs` | the gallery's drawings as SVG: each example's in `scripts/diagrams/<example>.mjs`, once for both languages; `scripts/diagram-kit.mjs` has the parts. `--check` compares, and `check.ps1` runs it: never change an `.svg` in `pictures/` by hand |
 | `app/e2e/run.mjs` | drives the real window, compiler and VICE. `CC_LANGUAGE=de` runs all of it in German: `words.mjs` gives each `tr("English")` its German from the window's and the Rust side's tables (`node e2e/words.mjs` checks them without a run) |
 
 ## Commands
@@ -64,6 +65,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `cd app; npx tauri dev` | the IDE, with changes shown at once |
 | `cd app; npx tauri build` | the installer, in `target/release/bundle/nsis` |
 | `scripts/check.ps1` | all checks that CI does on Windows |
+| `node scripts/diagrams.mjs [example…]` | writes the gallery's drawings, `pictures/*.svg` and `pictures/de/*.svg` |
 | `scripts/manual-pictures.ps1 -Shots <folder> [-German]` | after `check.ps1 -All` with `CC_SHOTS=<folder>`: the manual's pictures from the test's. With `-German`, after the test with `CC_LANGUAGE=de`: the German manual's, in `pictures/de` |
 | `scripts/release.ps1 [-Thumbprint <sha1>]` | the installer with `cc-mcp`, signed with the token's certificate; then `docs/RELEASE.md` |
 | `scripts/prepare-signing-pc.ps1` | prepares and updates a PC without the SDK to sign: every tool through winget, the repository, CI's tool host |
@@ -192,6 +194,11 @@ started, and nothing else.
   its README from `README.de.md`: a new project gets one `README.md`, in the IDE's language.
 - The window writes keys with `keyText` (Strg, Umschalt in German) and numbers with `thousands` and `decimal` (32.764, 2,5):
   never `toFixed` or a `,` of its own in what people read.
+- An example's main loop must be done before its `wait_line` comes again, or it misses a picture and stutters. The gallery's
+  test can't tell: it shows another moment of the same program, so a change of speed changes the picture. Count rounds of
+  the loop against `irq::frames()` in a copy that writes the numbers into an empty row (demo-part missed one picture in four).
+- Python on Windows writes `\r\n` in text mode; the repository is LF (`.gitattributes`), and Git Bash's grep doesn't show the
+  `\r`. Write files with `newline="\n"` or in binary mode.
 
 ## Building C64 programs
 
@@ -224,3 +231,4 @@ the compiler and the tool host's cache into the scratchpad (`VICEBOOT_CACHE`, `C
 - M16 German everywhere: done, approved 2026-12-17. The gallery's READMEs and the manual's pictures came in M17
 - M17 German gallery and pictures: done, approved 2026-12-17
 - M18 building without WSL: done, approved 2026-12-18. Released with M13 to M17 as v0.4.0 (unsigned), 2026-12-19. The SDK pins `v1.100.1-mos.5` since 2026-12-19 (its `d696e5c`); it passes all checks
+- M19 Markdown as pages, the gallery explained: done, approved 2026-12-20. The SDK's own documentation is its session's
