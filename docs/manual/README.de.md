@@ -56,6 +56,31 @@ weil auch das SDK erstellt wird. Starte es noch einmal, und es läuft im selben 
 
 **Abbrechen** in der Symbolleiste oder Strg+Pause beendet ein Erstellen, das zu lange dauert.
 
+**Erstellen > Neu erstellen** (Strg+Alt+F7) übersetzt das Programm von Neuem. **Erstellen > Bereinigen** nimmt weg, was ein Erstellen
+gemacht hat: den Ordner `build` und den übersetzten Code des Projekts. Das SDK bleibt übersetzt, also dauert das nächste Erstellen
+Sekunden, nicht Minuten.
+
+## Der Projekt-Explorer
+
+Links stehen die Dateien des Projekts. Der Ordner `build` ist grau: Ein Erstellen hat ihn gemacht, mit dem Programm als `.prg`-Datei
+(und einer `.d64`, wenn `project.toml` eine Diskette will). Ein Doppelklick oder die Eingabetaste startet eine solche Datei in VICE, wie
+sie ist, ohne sie vorher zu erstellen.
+
+Ein Klick mit der rechten Taste auf eine Datei oder einen Ordner öffnet dieses Menü:
+
+| Eintrag | Was er tut |
+|---|---|
+| **In VICE starten** | Nur bei `.prg`, `.d64`, `.t64` und `.crt`: startet die Datei |
+| **Neue Datei hinzufügen…**, **Neuen Ordner hinzufügen…** | In diesem Ordner |
+| **Ordner in Datei-Explorer öffnen** | Der Datei-Explorer von Windows öffnet sich mit dieser Datei gewählt, oder in diesem Ordner |
+| **Vollständigen Pfad kopieren** | Der Ort der Datei auf der Platte, für andere Programme |
+| **Umbenennen…**, **Löschen** | Wie F2 und Entf |
+
+![Das Menü des Projekt-Explorers auf dem Programm, das ein Erstellen gemacht hat](pictures/de/explorer.png)
+
+Ein Klick mit der rechten Taste auf eine Registerkarte über dem Editor: **Schließen** (Strg+F4), **Alle außer diesem schließen**,
+**Alle schließen**, **Vollständigen Pfad kopieren** und **Enthaltenden Ordner öffnen**.
+
 ## Beispiele
 
 **Datei > Neues Projekt** bietet auch 27 Beispiele: ganze Projekte, die so, wie sie sind, erstellt werden und laufen. Zu jedem gehört
@@ -315,11 +340,44 @@ kann viele Sprites haben, zum Beispiel alle eines Levels.
   Paletten deines VICE (seine `.vpl`-Dateien, aus dem VICE, das die IDE nutzt). Ein Foto wird mit der Palette umgewandelt, die du
   siehst.
 
+### Zeichnen
+
+**Rechteckauswahl** (A) wählt einen Teil des Einzelbilds. Zieh darin, um ihn zu verschieben: Er zählt dort, wo du loslässt, ein Schritt
+für Strg+Z. Strg+C kopiert ihn, Strg+X schneidet ihn aus, Strg+V setzt ihn in dieses Einzelbild, ein anderes oder ein anderes Sprite:
+Er liegt lose an der Stelle der Auswahl; zieh ihn dorthin, wo er hingehört, und die Eingabetaste oder ein Klick außerhalb setzt ihn ab.
+Entf leert die Auswahl, oder das Einzelbild, wenn es keine gibt; Esc gibt auf. Ohne Auswahl kopieren Strg+C und Strg+V das ganze
+Einzelbild.
+
+**Sprite > Beim Zeichnen spiegeln** zeichnet ein zweites Mal auf der anderen Seite: links und rechts (M), oben und unten (Umschalt+M)
+oder beides, für Formen, die auf beiden Seiten gleich sind. Gestrichelte Linien zeigen die Mitte.
+
+**Umkehren** (I) setzt die leeren Punkte und leert die gesetzten; in Multicolor tauschen die Farben paarweise ihre Plätze. **Farben
+tauschen** gibt den Punkten einer Multicolor-Farbe eine andere und umgekehrt. Mit **Für alle Einzelbilder** (Umschalt+A) ändern
+Spiegeln, Verschieben, Umkehren, Farben tauschen und Leeren jedes Einzelbild des Sprites, ein Schritt für Strg+Z. **Sprite leeren**
+(Strg+Entf) leert jedes Einzelbild und behält sie.
+
+Die Zeile unter den Punkten zeigt den Punkt unter der Maus, seine Farbe und sein Byte: seine Nummer unter den 63, hexadezimal und in
+Bits, wie der C64 es hat. **Bytes anzeigen** (Y) zeigt alle 63 neben den Punkten, drei in einer Zeile; das unter der Maus ist markiert.
+
+**Kombinierte Sprites** zeichnet mehrere Sprites als ein Bild: zwei nebeneinander, zwei übereinander oder vier. Es sind das gewählte
+Sprite und die nach ihm in der Liste, im selben Einzelbild; Linien zeigen, wo eines endet. Was du zeichnest, kommt in jedes von ihnen,
+ein Schritt für Strg+Z. Sie müssen alle Multicolor sein oder keines. In deinem Programm setzt du sie selbst zusammen: 24 Punkte
+auseinander und 21 Zeilen (doppelt so viel, wenn sie **Doppelt so breit** oder **Doppelt so hoch** sind).
+
+![Zwei Sprites nebeneinander, als eines gezeichnet, mit den Bytes dessen unter der Maus](pictures/de/joined.png)
+
 ### Animationen
 
 **Einfg** macht ein neues Einzelbild als Kopie von diesem, so zeichnest du nur, was sich bewegt. **Einzelbild davor zeigen** lässt
-das Einzelbild davor durchscheinen. **Jedes Einzelbild** sagt, wie viele Bilder des Bildschirms lang ein Einzelbild gezeigt wird. Die
-Eingabetaste spielt die Animation.
+das Einzelbild davor durchscheinen. **Jedes Einzelbild** sagt, wie viele Bilder des Bildschirms lang ein Einzelbild gezeigt wird.
+Darunter gibt **Einzelbild 3** (die Nummer des gewählten) diesem Einzelbild eine eigene Zeit, länger oder kürzer; leer nimmt es **Jedes
+Einzelbild**. In der Reihe der Einzelbilder zeigt ein solches seine Zeit nach seiner Nummer. `animate` in deinem Programm spielt sie
+genauso lang. Die Eingabetaste spielt die Animation.
+
+**Sprite > Animation > In Einzelbilder drehen** macht 4, 8 oder 16 Einzelbilder nach diesem, jedes einen Schritt weiter gedreht: für ein
+Schiff oder ein Auto, das sich dreht. Es dreht das Sprite so, wie der C64 es zeigt, mit seinen breiten Punkten; eine kleine Form verliert
+in manchen Winkeln Punkte, also sieh dir jedes Einzelbild an. **Gespiegelte Kopie aller Einzelbilder** fügt ein Sprite hinzu, dessen
+Einzelbilder alle gespiegelt sind: Eines, das nach rechts läuft, bekommt eines, das nach links läuft.
 
 ### In deinem Programm
 
@@ -377,18 +435,23 @@ gemacht: Du kannst ihn lesen, ändern und in Git sehen, was sich geändert hat. 
 |---|---|
 | P, L, F | Stift, Linie, Füllen |
 | R, B, E, D | Rechteck, gefülltes Rechteck, Ellipse, gefüllte Ellipse |
+| A | Rechteckauswahl |
+| M, Umschalt+M | Beim Zeichnen spiegeln: links und rechts, oben und unten |
 | 1 bis 4 | Farbe zum Zeichnen |
 | Pfeiltasten, Leertaste | Über die Punkte gehen, einen setzen. Für Linien und Formen: Leertaste an beiden Enden |
 | H, V, T | Horizontal spiegeln, vertikal spiegeln, um eine Vierteldrehung drehen |
+| I, Umschalt+A | Umkehren; für alle Einzelbilder an oder aus |
 | Strg+Pfeiltasten | Alle Punkte verschieben. Was auf einer Seite hinausgeht, kommt auf der anderen zurück |
-| Entf | Das Einzelbild leeren. In der Liste links: das Sprite löschen |
+| Entf | Die Auswahl leeren, oder das Einzelbild. In der Liste links: das Sprite löschen |
+| Strg+Entf | Das Sprite leeren: jedes Einzelbild |
 | , und . | Einzelbild davor, nächstes Einzelbild |
 | < und > | Das Einzelbild nach links, nach rechts verschieben |
 | Einfg, Umschalt+Einfg | Neues Einzelbild als Kopie, neues leeres Einzelbild |
 | Umschalt+Entf | Das Einzelbild löschen |
-| Strg+C, Strg+V | Das Einzelbild kopieren, in ein anderes einfügen |
-| Eingabe | Abspielen, anhalten |
-| O, G, S | Einzelbild davor zeigen, Gitter zeigen, Bühne |
+| Strg+X, Strg+C, Strg+V, Strg+A | Die Auswahl oder das ganze Einzelbild ausschneiden, kopieren, einfügen; alles auswählen |
+| Eingabe | Einen losen Teil absetzen; sonst abspielen, anhalten |
+| Esc | Die Auswahl aufgeben, oder einen losen Teil |
+| O, G, S, Y | Einzelbild davor zeigen, Gitter zeigen, Bühne, Bytes anzeigen |
 
 ## Karten
 
@@ -586,6 +649,31 @@ ganze Bild.
 
 **Bild > Lupe** (Z) zeigt die Punkte um die Maus herum fünfmal so groß, neben dem Bild.
 
+**Bild > Stiftspitze** stellt ein, wie dick die Werkzeuge zeichnen, 1 bis 5 Punkte, rund oder eckig, und ein **Muster**: Von den
+Punkten, die ein Werkzeug erreicht, bekommen nur jeder zweite, einer von vier, drei von vier, jede zweite Zeile oder jede zweite Spalte
+die Farbe, und die anderen bleiben, wie sie sind. Füllen nimmt das Muster, nicht die Größe. Dieselben Einstellungen stehen rechts, solange
+ein solches Werkzeug gewählt ist.
+
+**Bild > Pinsel > Aus Text…** (Umschalt+T) schreibt Text in den Zeichen des C64 als Pinsel in der Farbe der linken Taste; ein Klick setzt
+ihn ab. Die Zeichen kommen aus deinem VICE; mit kleinen Buchstaben im Text nimmt es den Zeichensatz des C64 mit kleinen Buchstaben. In
+PETSCII ist der Pinsel die Zeichen selbst.
+
+**Bild > Farbe ersetzen** gibt jedem Punkt in der Farbe der rechten Taste die der linken: in der Auswahl oder überall. Die Regeln des C64
+behalten die neue Farbe, wo sie können. **Bild > Bild verschieben** verschiebt das Bild um einen Punkt (Strg+Pfeiltasten) oder um ein
+Feld (Strg+Umschalt+Pfeiltasten); was auf einer Seite hinausgeht, kommt auf der anderen herein. Um ein Feld bleiben die Farben richtig;
+um einen Punkt mischen sich zwei Felder, und die Regeln entscheiden.
+
+Entf leert die Auswahl in der Farbe der rechten Taste, oder das ganze Bild, wenn es keine gibt (auf einer Ebene: die Ebene). **Bild >
+Auswahl exportieren…** speichert die Auswahl allein: als PNG oder als die Bytes des C64 der Felder, die sie berührt (Hires, Multicolor
+und PETSCII).
+
+**Bild > Vorlage > Öffnen…** legt ein Foto oder ein Bild des C64 über die Zeichnung, durchscheinend, um es abzuzeichnen. **Vorlage**
+rechts stellt ein, wie viel du davon siehst; **Anzeigen** schaltet sie aus und an. Sie bleibt im Fenster: Nichts davon kommt in die
+Datei.
+
+Die Zeile unter dem Bild zeigt den Punkt unter der Maus, sein Feld und die Farben, die dieses Feld hat; rot, wenn es mehr sind, als der
+C64 dort zeigen kann. In PETSCII: das Zeichen und seine Farbe.
+
 ### Ebenen
 
 Ein Bild kann **Ebenen** über seiner eigenen haben: eine Sonne über einem Himmel, eine Figur, die du herumschiebst, ohne zu verderben,
@@ -693,9 +781,11 @@ mit PAL und NTSC, auch auf den ersten mit NTSC (6567R56A): Das Programm findet h
 | Umschalt+S | Die zweite Farbe schützen (Schablone) |
 | H, V, T | Horizontal spiegeln, vertikal spiegeln, den Pinsel um 90° drehen |
 | ], [ | Den Pinsel doppelt so groß, halb so groß |
+| Umschalt+T | Text als Pinsel |
+| Strg+Pfeiltasten, Strg+Umschalt+Pfeiltasten | Das Bild um einen Punkt, um ein Feld verschieben |
 | Z | Lupe |
 | Eingabe, Doppelklick | Ein Polygon beenden |
-| Entf | Das Bild leeren |
+| Entf | Die Auswahl leeren, oder das Bild |
 | Strg+Umschalt+F | Farben korrigieren |
 | C, G | Farbkonflikte anzeigen, Gitter anzeigen |
 | Strg+=, Strg+- | Größer, kleiner. Auch Strg und das Mausrad |
@@ -787,7 +877,9 @@ aus dem Rauschen und einer fallenden Tonhöhe (Kick, Snare), eine Flöte mit ein
 Teil **Bibliothek** des Instruments sagt, was jedes tut und wer die Technik bekannt gemacht hat; **Anhören** spielt sein Pattern. Keines
 davon kopiert einen Song.
 
-Das Klavier unter dem Instrument spielt es auf der Stimme des Cursors. Ein MIDI-Keyboard funktioniert wie die Tasten des PCs:
+Das Klavier unter den Patterns spielt das Instrument auf der Stimme des Cursors: vier Oktaven um die der PC-Tasten, auf jeder Taste die
+Taste des PCs, die sie spielt, im Layout deiner Tastatur. Während ein Stück spielt, leuchten die Noten, die die Stimmen spielen, in
+ihren Farben: Stimme 1 blau, 2 orange, 3 grün, und 4 bis 6 wie 1 bis 3. Ein MIDI-Keyboard funktioniert wie die Tasten des PCs:
 **Musik > MIDI-Eingang**.
 
 ### Soundeffekte
@@ -977,9 +1069,9 @@ lass die Maus auf einer Schaltfläche, um ihren Namen zu sehen.
 | **Projekt** | Neue Sprites, Karten, Bilder, Musik, Dateien und Ordner, die Einstellungen des Projekts, das SDK der Einrichtung für das Projekt |
 | **Sprite** | Nur, während der Sprite-Editor vorne ist: alles für Sprites und ihre Einzelbilder |
 | **Karte** | Nur, während der Karteneditor vorne ist: Zeichen, Kacheln, Karten, Objekte, Werkzeuge, Vorschau |
-| **Bild** | Nur, während der Bildeditor vorne ist: Import, Export, Modi, Werkzeuge, Spiegeln, Drehen, Farbkonflikte |
+| **Bild** | Nur, während der Bildeditor vorne ist: Import, Export, Modi, Werkzeuge, Stiftspitzen, Spiegeln, Drehen, Verschieben, Text, Farben, eine Vorlage, Farbkonflikte |
 | **Musik** | Nur, während der Tracker vorne ist: Abspielen, Patterns, Stücke, Instrumente, Soundeffekte, Stimmen, MIDI, Export |
-| **Erstellen** | Erstellen ohne Starten, die Übung einer Lektion prüfen, ein Erstellen abbrechen |
+| **Erstellen** | Erstellen ohne Starten, neu erstellen, bereinigen, die Übung einer Lektion prüfen, ein Erstellen abbrechen |
 | **Debuggen** | Ein Programm mit und ohne Debugger starten, Schritte, Haltepunkte und die Fenster des Debuggers |
 | **Extras** | Einrichtung mit der Sprache, die Rust-Hilfe neu starten, Claude verbinden |
 | **Fenster** | Die offenen Dateien |
@@ -1006,6 +1098,7 @@ der Musik](#tasten-im-tracker). Es sind die von Visual Studio. Strg+K, Strg+D he
 | Strg+Alt+P | Den Debugger an ein Programm anhängen, das schon läuft |
 | Strg+Alt+U | Was den Debug-Informationen fehlt (Module) |
 | Strg+Umschalt+B | Alle speichern und erstellen |
+| Strg+Alt+F7 | Alle speichern und neu erstellen: Der übersetzte Code des Projekts geht vorher weg |
 | Strg+Pause | Das Erstellen abbrechen |
 | Strg+Umschalt+N, Strg+Umschalt+O | Neues Projekt, Projekt öffnen |
 | Strg+Umschalt+A | Eine neue Datei hinzufügen |

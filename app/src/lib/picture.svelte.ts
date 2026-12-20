@@ -70,6 +70,9 @@ export const CORNERS: PictureTool[] = ["polygon", "filledPolygon"];
 export const TWO_POINTS: PictureTool[] = ["line", "rectangle", "box", "ellipse", "disc", "select", "gradient", "lines"];
 export type GradientShape = "linear" | "radial" | "contour";
 export type GradientDither = "none" | "bayer" | "checker" | "floydSteinberg" | "atkinson";
+/** Of the dots a tool reaches, those that get its colour; the same as `Pattern` in Rust. */
+export type Pattern = "solid" | "half" | "quarter" | "threeQuarters" | "rows" | "columns";
+export const PATTERNS: Pattern[] = ["solid", "half", "quarter", "threeQuarters", "rows", "columns"];
 /** What is drawn on a PETSCII picture. */
 export type Put = "both" | "character" | "color";
 /** A part of a picture to draw with. null: nothing there. PETSCII: `dots` are codes, `colors` theirs. */
@@ -113,8 +116,46 @@ class Options {
   shape = $state<GradientShape>("linear");
   dither = $state<GradientDither>("bayer");
   magnifier = $state(false);
+  /** How thick the tools draw, 1 to 5 dots, and whether round. */
+  pen = $state(1);
+  round = $state(true);
+  pattern = $state<Pattern>("solid");
+  /** How much of the reference picture is seen over the drawing, 0 to 1. */
+  seeThrough = $state(0.5);
 }
 export const options = new Options();
+
+/** Characters as the C64's screen codes: `@` is 0, `A` 1. With small letters: the set that has them. */
+export function screenCodes(text: string): { codes: number[]; lower: boolean } {
+  const lower = /[a-z]/.test(text);
+  const codes = Array.from(text, (c) => {
+    const n = c.charCodeAt(0);
+    if (c >= "a" && c <= "z") return n - 96;
+    if (c >= "A" && c <= "Z") return lower ? n : n - 64;
+    if (c === "@") return 0;
+    if (c === "£") return 28;
+    if (n >= 32 && n < 64) return n;
+    if (n >= 91 && n <= 95) return n - 64;
+    return 32;
+  });
+  return { codes, lower };
+}
+
+/** Text in the C64's characters as a brush: dots of the colour, empty around them. PETSCII: the codes. */
+export function textBrush(text: string, rom: Uint8Array, mode: PictureMode, color: number): Brush {
+  const { codes, lower } = screenCodes(text);
+  if (mode === "Petscii") return { mode, width: codes.length, dots: codes, colors: codes.map(() => color) };
+  const half = lower ? 2048 : 0;
+  const width = codes.length * 8;
+  const dots: (number | null)[] = [];
+  for (let y = 0; y < 8; y++) {
+    for (const c of codes) {
+      const row = rom[half + c * 8 + y] ?? 0;
+      for (let x = 0; x < 8; x++) dots.push((row >> (7 - x)) & 1 ? color : null);
+    }
+  }
+  return { mode, width, dots, colors: [] };
+}
 
 export const palette = (): PaletteName => shared.paletteName;
 
@@ -306,7 +347,7 @@ export class PictureDesigner {
       const code = put === "color" ? null : right ? 32 : this.code;
       return { op: "draw", tool, points, code, color: put === "character" ? null : color, mirror };
     }
-    return { op: "draw", tool, points, color, mirror, stencil };
+    return { op: "draw", tool, points, color, mirror, stencil, pen: { size: options.pen, round: options.round, pattern: options.pattern } };
   }
 
   /** Shows what the tool does. The clear color as the background: what is below isn't known here. */
@@ -449,8 +490,39 @@ export class PictureDesigner {
   toggleStencil(color = this.paper): void {
     options.stencil = options.stencil.includes(color) ? options.stencil.filter((c) => c !== color) : [...options.stencil, color].sort((a, b) => a - b);
   }
+  /** The selection in the right button's colour, or without one the whole picture (or layer). */
   clear(): void {
-    this.edit({ op: "turn", turn: "clear" });
+    if (this.brush && this.selection) {
+      this.#clearSelection();
+      this.brush = null;
+    } else this.edit({ op: "turn", turn: "clear" });
+  }
+  #clearSelection(): void {
+    const s = this.selection!;
+    const color = this.paper;
+    if (this.petscii) this.edit({ op: "draw", tool: "box", points: [s.slice(0, 2), s.slice(2)], code: 32, color, mirror: {} });
+    else this.edit({ op: "draw", tool: "box", points: [s.slice(0, 2), s.slice(2)], color, mirror: {} });
+  }
+  /** Every dot of the right button's colour gets the left one's: in the selection, or everywhere. */
+  replaceColor(): void {
+    if (this.petscii || this.ink === CLEAR_INK || this.paper === CLEAR_INK) return;
+    this.edit({ op: "replace", from: this.paper, to: this.ink, area: this.brush && this.selection ? this.selection : null });
+  }
+  /** The picture moves, what goes out comes in on the other side: by a dot, or by a field (`fields`). */
+  shift(x: number, y: number, fields = false): void {
+    const [fx, fy] = this.petscii ? [1, 1] : [8 / wideOf(this.mode), 8];
+    this.edit({ op: "shift", x: fields ? x * fx : x, y: fields ? y * fy : y });
+  }
+  /** Text in the C64's own characters becomes the brush, in the left button's colour. */
+  async text(): Promise<void> {
+    if (!this.picture) return;
+    // PETSCII needs only the codes; dots need the shapes from VICE.
+    await rom.load();
+    if (!rom.bytes && !this.petscii) return void (await dialogs.tell(t.imageEditor, t.noRom));
+    const text = await dialogs.prompt(t.textPrompt, "");
+    if (!text) return;
+    this.brush = textBrush(text, rom.bytes ?? new Uint8Array(4096), this.mode, this.ink === CLEAR_INK ? 1 : this.ink);
+    options.tool = "select";
   }
 
   copy(): void {
@@ -578,6 +650,50 @@ export class PictureDesigner {
     const ext = file.split(".").pop()?.toLowerCase() ?? "";
     const f = formats.find((f) => f.extensions.includes(ext)) ?? formats[0]!;
     await api.exportPicture(this.#text, f.format, palette(), file).catch((e) => dialogs.tell(t.imageEditor, String(e)));
+  }
+
+  /** The selection alone: as PNG, or as the C64's bytes of the fields it touches. */
+  async exportSelection(): Promise<void> {
+    const s = this.selection;
+    if (!s || !this.brush) return;
+    const bytes: PictureFormat | null = this.petscii ? "petscii" : this.mode === "Hires" || this.mode === "Multicolor" ? "raw" : null;
+    const formats = [{ format: "png" as PictureFormat, name: t.formats.png, extensions: ["png"] }, ...(bytes ? [{ format: bytes, name: t.formats[bytes], extensions: ["bin"] }] : [])];
+    const file = await save({
+      title: t.exportSelection,
+      defaultPath: `${this.model.uri?.path.split("/").pop()?.replace(/\.picture\.ron$/, "") ?? "picture"}-part.png`,
+      filters: formats.map((f) => ({ name: f.name, extensions: f.extensions })),
+    });
+    if (!file) return;
+    const ext = file.split(".").pop()?.toLowerCase() ?? "";
+    const f = formats.find((f) => f.extensions.includes(ext)) ?? formats[0]!;
+    await api.exportPicturePart(this.#text, f.format, palette(), file, s).catch((e) => dialogs.tell(t.imageEditor, String(e)));
+  }
+
+  /** A picture to trace: over the drawing, see-through, only in this window. */
+  reference = $state.raw<{ url: string; name: string } | null>(null);
+  showReference = $state(true);
+  async openReference(): Promise<void> {
+    const file = await open({
+      title: t.openReference,
+      filters: [{ name: t.pictureFiles, extensions: ["png", "jpg", "jpeg", "gif", "bmp", "webp", "tga", "koa", "kla", "art", "ocp", "dd", "ddl", "ami", "bml", "fli", "afl"] }],
+    });
+    if (file) await this.takeReference(file);
+  }
+  async takeReference(file: string): Promise<void> {
+    try {
+      const b = new Uint8Array(await api.pictureReference(file, palette()));
+      const [w, h] = [b[0]! | (b[1]! << 8), b[2]! | (b[3]! << 8)];
+      const c = document.createElement("canvas");
+      [c.width, c.height] = [w, h];
+      c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(b.buffer, b.byteOffset + 4, w * h * 4), w, h), 0, 0);
+      this.reference = { url: c.toDataURL(), name: file.split(/[\\/]/).pop() ?? file };
+      this.showReference = true;
+    } catch (e) {
+      await dialogs.tell(t.openReference, `${file}: ${e}`);
+    }
+  }
+  removeReference(): void {
+    this.reference = null;
   }
 }
 

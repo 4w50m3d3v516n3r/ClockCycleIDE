@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { noteName, options, sound, INSTRUMENTS, type InstrumentShown, type MusicDesigner, type LibrarySound } from "../lib/music.svelte";
+  import { sound, INSTRUMENTS, type InstrumentShown, type MusicDesigner, type LibrarySound } from "../lib/music.svelte";
   import { t } from "../lib/strings";
 
   let { d }: { d: MusicDesigner } = $props();
@@ -34,19 +34,6 @@
 
   const table = (field: "wave" | "pulse" | "filter", text: string) => set(field, { [field]: text.split("\n").map((l) => l.trim()).filter(Boolean) });
 
-  // The on-screen piano: two octaves from the tracker's.
-  const KEYS = Array.from({ length: 25 }, (_, i) => i);
-  const black = (i: number) => [1, 3, 6, 8, 10].includes(i % 12);
-  let down = $state<number | null>(null);
-  function press(n: number) {
-    down = n;
-    d.jam(n);
-  }
-  function lift() {
-    if (down === null) return;
-    down = null;
-    d.release();
-  }
 </script>
 
 {#if d.song && ins}
@@ -98,21 +85,6 @@
       </label>
       {#if wrong[field]}<p class="bad">{wrong[field]}</p>{/if}
     {/each}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="piano" aria-label={t.piano} onpointerup={lift} onpointerleave={lift}>
-      {#each KEYS as i (i)}
-        {@const n = Math.min(95, options.octave * 12 + i)}
-        <button
-          class={[black(i) ? "black" : "white", down === n && "down"]}
-          title={noteName(n)}
-          aria-label={noteName(n)}
-          tabindex="-1"
-          onpointerdown={(e) => (e.preventDefault(), press(n))}
-          onpointerenter={(e) => e.buttons === 1 && down !== null && down !== n && press(n)}
-        ></button>
-      {/each}
-    </div>
-    <p class="quiet small">{t.pianoHelp}</p>
     <div class="library" title={t.libraryTip}>
       <label>{t.library}
         <select bind:value={preset}>
@@ -149,13 +121,6 @@
   .mono { font-family: var(--mono, monospace); }
   .bad { color: var(--bad); margin: 0; font-size: 12px; }
   .small { font-size: 12px; margin: 0; }
-  .piano { position: relative; display: flex; height: 64px; margin-top: 4px; user-select: none; touch-action: none; }
-  .piano button { padding: 0; border-radius: 0 0 3px 3px; }
-  .white { flex: 1; background: #e8e8e8; border: 1px solid #555; height: 100%; }
-  .black { width: 0; z-index: 1; position: relative; background: none; border: 0; }
-  .black::after { content: ""; position: absolute; left: -6px; top: 0; width: 12px; height: 38px; background: #222; border: 1px solid #000; border-radius: 0 0 2px 2px; }
   .library { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 8px; }
   .buttons { display: flex; gap: 4px; flex-wrap: wrap; }
-  .white.down { background: var(--accent); }
-  .black.down::after { background: var(--accent); }
 </style>

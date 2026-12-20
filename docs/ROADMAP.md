@@ -39,9 +39,23 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M17 | German gallery and pictures: the examples' READMEs, the whole end-to-end test in German, the German manual's pictures | done, approved 2026-12-17 | – | texts that look the same in English and differ in German |
 | M18 | Building without WSL: the tool host for Windows, the SDK's rust-mos-sync, rust-analyzer of its own ([manual](manual/README.md#setup)) | done, approved 2026-12-18, released with M13 to M17 as v0.4.0 (unsigned) | G-01, G-02, G-14 | |
 | M19 | Markdown as pages, the gallery explained: every example's README with drawings, the programs commented ([manual](manual/README.md#examples)) | done, approved 2026-12-20 | – | drawings that say more than the SDK measured |
+| M20 | Professional editors: Project Explorer with the build, Rebuild and Clean, the piano under the patterns, selections, mirrors, joined sprites, frame times, pens, patterns, text, a picture to trace ([manual](manual/README.md#the-project-explorer)) | done, approved 2026-12-20 | – | a sprite turned in small steps loses dots |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
+
+**M20 Professional editors.** Asked for 2026-12-20: the build's output in Project Explorer, File Explorer from it, Rebuild and
+Clean, the tracker's keyboard bigger and under the patterns, Clear in the sprite and image editors, and what else makes the
+editors professional. Project Explorer shows the `build` folder greyed, starts a `.prg` or `.d64` with a double click, and has a
+context menu (Start in VICE, Open Folder in File Explorer, Copy Full Path); a tab has one, too. Build > Rebuild (Ctrl+Alt+F7)
+and Clean: the tool host's new job `clean` removes the project's build and leaves the SDK compiled. The piano has four octaves
+under the patterns, the PC's keys on its keys in the keyboard's layout, and lights the notes each voice plays. The sprite editor
+gets a rectangle selection that moves, copies and pastes, drawing mirrored, Invert, Swap Inks, every frame at once, Clear Sprite,
+the 63 bytes and a status line, a time for each frame (the sheet's format 2, written only when a frame has one), Turn into 4, 8
+or 16 frames, a mirrored copy, and two or four sprites drawn as one. The image editor gets pens of 1 to 5 dots, round or square,
+six patterns, text in the C64's characters as a brush, Replace Color, moving by a dot or a field around the edges, Export
+Selection (PNG or the C64's bytes of its fields), a picture to trace that isn't saved, and a status line with the field's
+colours. *Done when* the manual has all of it in both languages and the end-to-end test does it in both.
 
 **M19 Markdown as pages, the gallery explained.** Asked for 2026-12-19: Markdown was shown as its text, and the examples' READMEs
 said too little about how things work. A `.md` file opens as a page (View > Code and View > Preview switch, F7 and Shift+F7),

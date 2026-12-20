@@ -7,7 +7,9 @@ use serde::Serialize;
 use crate::{Error, Result, io};
 
 /// Made by tools, not by the person.
-const HIDDEN: [&str; 5] = [".git", ".clockcycle", "target", "build", "node_modules"];
+const HIDDEN: [&str; 4] = [".git", ".clockcycle", "target", "node_modules"];
+/// What a build makes: the program and its disk. Shown, but as made by the IDE.
+pub const OUTPUT: &str = "build";
 /// Enough for every sensible project; a wrong folder (`C:\`) must not freeze the IDE.
 const MOST: usize = 5000;
 
@@ -20,6 +22,8 @@ pub struct Entry {
     pub modified: u64,
     /// None: a file.
     pub children: Option<Vec<Entry>>,
+    /// In [`OUTPUT`]: made by a build, gone after Build > Clean.
+    pub output: bool,
 }
 
 /// Folders first, then by name. Links are left out: they can lead anywhere, also in circles.
@@ -42,6 +46,7 @@ fn list(dir: &Path, prefix: &str, left: &mut usize) -> Result<Vec<Entry>> {
         }
         *left -= 1;
         let path = format!("{prefix}{name}");
+        let output = path == OUTPUT || path.starts_with(&format!("{OUTPUT}/"));
         // A folder we may not read is shown empty.
         let children = kind.is_dir().then(|| match list(&e.path(), &format!("{path}/"), left) {
             Err(Error::Io { .. }) => Ok(Vec::new()),
@@ -52,7 +57,7 @@ fn list(dir: &Path, prefix: &str, left: &mut usize) -> Result<Vec<Entry>> {
         } else {
             e.metadata().ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_millis() as u64)
         };
-        v.push(Entry { name, path, modified, children: children.transpose()? });
+        v.push(Entry { name, path, modified, children: children.transpose()?, output });
     }
     v.sort_by_cached_key(|e| (e.children.is_none(), e.name.to_lowercase(), e.name.clone()));
     Ok(v)
@@ -127,9 +132,13 @@ mod tests {
             crate::write_safely(&d.path().join(f), b"").unwrap();
         }
         let t = tree(d.path()).unwrap();
-        assert_eq!(t.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["assets", "src", "Cargo.toml"]);
-        let src = t[1].children.as_ref().unwrap();
+        assert_eq!(t.iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), ["assets", "build", "src", "Cargo.toml"]);
+        // The build's program is there, as made by the IDE; a folder of the same name elsewhere is the person's.
+        assert!(t[1].output && t[1].children.as_ref().unwrap()[0].output);
+        assert_eq!(t[1].children.as_ref().unwrap()[0].path, "build/a.prg");
+        let src = t[2].children.as_ref().unwrap();
         assert_eq!(src.iter().map(|e| e.path.as_str()).collect::<Vec<_>>(), ["src/b", "src/build", "src/main.rs"]);
+        assert!(!t[0].output && !src[1].output);
     }
 
     #[test]

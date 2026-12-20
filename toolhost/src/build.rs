@@ -86,6 +86,36 @@ fn channel_of(text: &str) -> Option<String> {
     Some(value.trim_matches('"').to_string()).filter(|v| !v.is_empty() && !v.contains(['"', ' ']))
 }
 
+/// Build > Clean: the project's own compiled code, the SDK's copies of its program, and the project's `build` folder.
+/// The SDK stays compiled: the next build takes seconds, not minutes. With the build's settings, or cargo looks in
+/// another folder.
+pub fn clean(t: &Toolchain, dir: &Path, sdk: &Path) -> R<()> {
+    let project = Project::open(t, dir, None)?;
+    let config = config_for(&project, sdk)?;
+    let mut c = t.cargo();
+    c.current_dir(&project.dir).args(["clean", "--release", "-p", &project.name, "--config"]).arg(&config);
+    if !env!("CC_COMPILER_RELEASE").is_empty() {
+        c.arg("--config").arg(format!("target.mos-unknown-none.linker={:?}", t.linker().display().to_string()));
+    }
+    // Its words go to standard error, which the IDE shows; standard output is for our messages.
+    let done = c.stdout(Stdio::null()).status().map_err(|e| cc_lang::t!("cannot start the C64's cargo: {e}"))?;
+    if !done.success() {
+        return Err(cc_lang::t!("cargo clean failed: the Output window says why"));
+    }
+    // What cargo-c64 copied there: the program, its disk and its report. Its settings file stays, or cargo builds the SDK anew.
+    for e in std::fs::read_dir(project.out()).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if name.starts_with(&project.name) && e.file_type().is_ok_and(|t| t.is_file()) {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    let out = project.dir.join("build");
+    match std::fs::remove_dir_all(&out) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(cc_lang::t!("cannot delete {}: {e}", out.display())),
+        _ => Ok(()),
+    }
+}
+
 /// `small`: as `cargo c64 build --small`, with this program before the compiler and the linker.
 pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool, small: bool) -> R<Built> {
     let began = Instant::now();

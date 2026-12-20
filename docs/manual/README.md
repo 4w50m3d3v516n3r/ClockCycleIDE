@@ -56,6 +56,29 @@ built, too. Run it again, and it starts in the same VICE window. The finished pr
 
 **Stop** in the toolbar or Ctrl+Break ends a build that takes too long.
 
+**Build > Rebuild** (Ctrl+Alt+F7) compiles the program anew. **Build > Clean** takes away what a build made: the folder `build` and
+the project's compiled code. The SDK stays compiled, so the next build takes seconds, not minutes.
+
+## The project explorer
+
+On the left are the project's files. The folder `build` is grey: a build made it, with the program as a `.prg` file (and a `.d64`
+when `project.toml` asks for a disk). A double click or Enter starts such a file in VICE as it is, without building it first.
+
+A click with the right button on a file or a folder opens this menu:
+
+| Entry | What it does |
+|---|---|
+| **Start in VICE** | Only for `.prg`, `.d64`, `.t64` and `.crt`: starts the file |
+| **Add New File…**, **Add New Folder…** | In this folder |
+| **Open Folder in File Explorer** | Windows' File Explorer opens with this file chosen, or in this folder |
+| **Copy Full Path** | The file's place on the disk, for other programs |
+| **Rename…**, **Delete** | As F2 and Delete do |
+
+![Project Explorer's menu on the program that a build made](pictures/explorer.png)
+
+A click with the right button on a tab above the editor: **Close** (Ctrl+F4), **Close All But This**, **Close All**, **Copy Full
+Path** and **Open Containing Folder**.
+
 ## Examples
 
 **File > New Project** also offers 27 examples: complete projects that build and run as they are. Each comes with a `README.md`
@@ -308,10 +331,41 @@ sprites, for example all of one level.
 - **Palette** chooses how the 16 colors look in the editors, here and in the image editor: Colodore (the default), Pepto, or one of the
   palettes of your VICE (its `.vpl` files, from the VICE the IDE uses). A photo is converted with the palette you see.
 
+### Drawing
+
+**Rectangle Selection** (A) chooses a part of the frame. Drag inside it to move it: it counts where you let it go, one step for
+Ctrl+Z. Ctrl+C copies it, Ctrl+X cuts it out, Ctrl+V puts it into this frame, another frame or another sprite: it comes loose at the
+selection's place; drag it where it belongs, and Enter or a click outside it puts it down. Delete clears the selection, or the frame
+when there is none; Escape gives up. Without a selection Ctrl+C and Ctrl+V copy the whole frame.
+
+**Sprite > Mirror While Drawing** draws a second time on the other side: left and right (M), top and bottom (Shift+M), or both, for
+shapes that are the same on both sides. Dashed lines show the middle.
+
+**Invert** (I) sets the empty dots and empties the set ones; in multicolor the colors change places in pairs. **Swap Inks** gives
+the dots of one multicolor color another one, and the other way round. With **Change All Frames** (Shift+A) on, flips, shifts, Invert,
+Swap Inks and Clear change every frame of the sprite, one step for Ctrl+Z. **Clear Sprite** (Ctrl+Delete) empties every frame and keeps
+them.
+
+The line below the dots shows the dot under the mouse, its color, and its byte: its number among the 63, in hexadecimal and in bits,
+as the C64 has it. **Show Bytes** (Y) shows all 63 beside the dots, three in a row; the one under the mouse is marked.
+
+**Joined Sprites** draws several sprites as one picture: two side by side, two above each other, or four. They are the chosen sprite
+and the ones after it in the list, in the same frame; lines show where one ends. What you draw goes into each of them, one step for
+Ctrl+Z. They must all be multicolor, or none. In your program put them together yourself: 24 dots apart, and 21 lines (twice that when
+they are **Wide** or **Tall**).
+
+![Two sprites side by side, drawn as one, with the bytes of the one under the mouse](pictures/joined.png)
+
 ### Animations
 
 **Insert** makes a new frame as a copy of this one, so you only draw what moves. **Show Frame Before** lets the frame before shine through.
-**Each frame** says for how many pictures of the screen a frame is shown. Enter plays the animation.
+**Each frame** says for how many pictures of the screen a frame is shown. Below it, **Frame 3** (the chosen one's number) gives this frame
+a time of its own, longer or shorter; empty, it takes **Each frame**. In the row of frames such a frame shows its time after its number.
+`animate` in your program plays them as long. Enter plays the animation.
+
+**Sprite > Animation > Turn into Frames** makes 4, 8 or 16 frames after this one, each turned a step further: for a ship or a car that
+turns. It turns the sprite as the C64 shows it, with its wide dots; a small shape loses dots at some angles, so look at each frame.
+**Mirrored Copy of All Frames** adds a sprite with every frame mirrored: one that walks to the right gets one that walks to the left.
 
 ### In your program
 
@@ -367,18 +421,23 @@ and see in Git what has changed. Undo works across both.
 |---|---|
 | P, L, F | Pencil, line, fill |
 | R, B, E, D | Rectangle, filled rectangle, ellipse, filled ellipse |
+| A | Rectangle selection |
+| M, Shift+M | Mirror while drawing: left and right, top and bottom |
 | 1 to 4 | Color to draw with |
 | Arrows, Space | Move over the dots, set one. For lines and shapes: Space at both ends |
 | H, V, T | Flip horizontally, flip vertically, turn by a quarter |
+| I, Shift+A | Invert; change all frames on or off |
 | Ctrl+arrows | Shift all dots. What leaves on one side comes back on the other |
-| Delete | Clear the frame. In the list on the left: delete the sprite |
+| Delete | Clear the selection, or the frame. In the list on the left: delete the sprite |
+| Ctrl+Delete | Clear the sprite: every frame |
 | , and . | Frame before, next frame |
 | < and > | Move the frame to the left, to the right |
 | Insert, Shift+Insert | New frame as a copy, new empty frame |
 | Shift+Delete | Delete the frame |
-| Ctrl+C, Ctrl+V | Copy the frame, put it into another one |
-| Enter | Play, stop |
-| O, G, S | Show the frame before, show the grid, stage |
+| Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A | Cut, copy, paste the selection or the whole frame; select everything |
+| Enter | Put down a part that moves; else play, stop |
+| Escape | Give up the selection, or a part that moves |
+| O, G, S, Y | Show the frame before, show the grid, stage, show the bytes |
 
 ## Maps
 
@@ -564,6 +623,28 @@ that. Ctrl+X, Ctrl+C, Ctrl+V and Ctrl+A work with the brush; Ctrl+A takes the wh
 
 **Image > Magnifier** (Z) shows the dots around the mouse five times as big, beside the picture.
 
+**Image > Pen** sets how thick the tools draw, 1 to 5 dots, round or square, and a **pattern**: of the dots that a tool reaches only
+every other one, one in four, three in four, every other row or every other column get the color, and the others stay as they are. Fill
+takes the pattern, not the size. The same settings are on the right while such a tool is chosen.
+
+**Image > Brush > From Text…** (Shift+T) writes text in the C64's own characters as a brush in the left button's color; a click puts it
+down. The characters come from your VICE; with small letters in the text it takes the C64's set with small letters. In PETSCII the brush
+is the characters themselves.
+
+**Image > Replace Color** gives every dot of the right button's color the left button's: in the selection, or everywhere. The C64's
+rules keep the new color where they can. **Image > Move Picture** moves the picture by a dot (Ctrl+arrows) or by a field
+(Ctrl+Shift+arrows); what goes out on one side comes in on the other. By a field the colors stay right; by a dot two fields mix, and the
+rules decide.
+
+Delete clears the selection in the right button's color, or the whole picture when there is none (on a layer: the layer). **Image >
+Export Selection…** saves the selection alone: as PNG, or as the C64's bytes of the fields it touches (hires, multicolor and PETSCII).
+
+**Image > Reference Picture > Open…** lays a photo or a C64 picture over the drawing, see-through, to trace it. **Reference** on the right
+sets how much of it you see; **Show** switches it off and on. It stays in the window: nothing of it gets into the file.
+
+The line below the picture shows the dot under the mouse, its field, and the colors that field has; red when there are more than the
+C64 can show there. In PETSCII: the character and its color.
+
 ### Layers
 
 A picture can have **layers** over its own one: a sun over a sky, a figure that you move around without spoiling what is behind it.
@@ -667,9 +748,11 @@ first NTSC ones (6567R56A) too: the program finds out which one it runs on.
 | Shift+S | Keep the second color (stencil) |
 | H, V, T | Flip horizontally, flip vertically, rotate the brush 90° |
 | ], [ | The brush twice as big, half as big |
+| Shift+T | Text as a brush |
+| Ctrl+arrows, Ctrl+Shift+arrows | Move the picture by a dot, by a field |
 | Z | Magnifier |
 | Enter, double click | End a polygon |
-| Delete | Clear the picture |
+| Delete | Clear the selection, or the picture |
 | Ctrl+Shift+F | Fix colors |
 | C, G | Show clashes, show the grid |
 | Ctrl+=, Ctrl+- | Bigger, smaller. Also Ctrl and the mouse wheel |
@@ -757,7 +840,9 @@ bass, chords as fast arpeggios (major, minor), the pulse-width lead, the filter 
 snare), a flute with a vibrato that waits, and a lead that glides. The **Library** part of the instrument tells what each one does and who
 made the technique known; **Listen** plays its pattern. None of them copies a song.
 
-The piano below the instrument plays it on the voice of the cursor. A MIDI keyboard works like the keys of the PC: **Music > MIDI Input**.
+The piano below the patterns plays the instrument on the voice of the cursor: four octaves around the one of the PC's keys, each key
+with the PC key that plays it, in your keyboard's layout. While a tune plays, the notes that the voices play light up in their colors:
+voice 1 blue, 2 orange, 3 green, and 4 to 6 as 1 to 3. A MIDI keyboard works like the keys of the PC: **Music > MIDI Input**.
 
 ### Sound effects
 
@@ -937,9 +1022,9 @@ button to see its name.
 | **Project** | New sprites, maps, pictures, music, files and folders, the project's settings, Setup's SDK for the project |
 | **Sprite** | Only while the sprite editor is in front: everything for sprites and their frames |
 | **Map** | Only while the map editor is in front: characters, tiles, maps, objects, tools, preview |
-| **Image** | Only while the image editor is in front: import, export, modes, tools, mirror, flips, clashes |
+| **Image** | Only while the image editor is in front: import, export, modes, tools, pens, mirror, flips, moving, text, colors, a picture to trace, clashes |
 | **Music** | Only while the tracker is in front: playing, patterns, tunes, instruments, sound effects, voices, MIDI, export |
-| **Build** | Build without running, check a lesson's exercise, stop a build |
+| **Build** | Build without running, rebuild, clean, check a lesson's exercise, stop a build |
 | **Debug** | Starting a program with and without the debugger, steps, breakpoints, and the debugger's windows |
 | **Tools** | Setup with the language, starting the Rust help anew, connecting Claude |
 | **Window** | The open files |
@@ -964,6 +1049,7 @@ Those of the debugger are in [its chapter](#the-debugger), those of the sprite e
 | Ctrl+Alt+P | Attach the debugger to a program that runs already |
 | Ctrl+Alt+U | What the debug information lacks (Modules) |
 | Ctrl+Shift+B | Save all and build |
+| Ctrl+Alt+F7 | Save all and build anew: the project's compiled code first goes away |
 | Ctrl+Break | Stop the build |
 | Ctrl+Shift+N, Ctrl+Shift+O | New project, open project |
 | Ctrl+Shift+A | Add a new file |

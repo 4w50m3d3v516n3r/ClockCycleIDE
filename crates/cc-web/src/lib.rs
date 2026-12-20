@@ -317,6 +317,8 @@ struct Shown {
     play: cc_assets::sheet::Play,
     overlay: Option<u8>,
     frames: Vec<[String; 2]>,
+    /// Each frame's own hold; null: the sprite's.
+    holds: Vec<Option<u8>>,
 }
 
 fn shown(s: &Sprite) -> Shown {
@@ -332,6 +334,7 @@ fn shown(s: &Sprite) -> Shown {
         play: s.play,
         overlay: s.overlay.map(|c| c as u8),
         frames,
+        holds: s.frames.iter().map(|f| f.hold).collect(),
     }
 }
 

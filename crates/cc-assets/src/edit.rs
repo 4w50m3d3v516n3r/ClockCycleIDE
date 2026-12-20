@@ -22,11 +22,28 @@ pub enum Edit {
         sprite: usize,
         look: Look,
     },
-    /// Before `at`. With `copy` it begins as that one.
+    /// Before `at`. With `copy` it begins as that one; with `frames` it has these.
     AddSprite {
         at: usize,
         copy: Option<usize>,
         name: String,
+        #[serde(default)]
+        frames: Option<Vec<FrameDots>>,
+    },
+    /// All its frames anew: Clear Sprite, a change of every frame, frames turned by an angle.
+    Frames {
+        sprite: usize,
+        frames: Vec<FrameDots>,
+    },
+    /// How long a frame stays. None: as long as the sprite's `hold`.
+    FrameHold {
+        sprite: usize,
+        frame: usize,
+        hold: Option<u8>,
+    },
+    /// Edits that are one step: dots of several sprites drawn as one picture. All of them, or none.
+    Several {
+        edits: Vec<Edit>,
     },
     RemoveSprite {
         sprite: usize,
@@ -60,6 +77,28 @@ pub enum Edit {
     Stage {
         actors: Vec<Actor>,
     },
+}
+
+/// A frame as the window has it: a digit for each dot, row by row, as in [`Edit::Dots`].
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FrameDots {
+    pub dots: Vec<u8>,
+    /// Empty: none.
+    #[serde(default)]
+    pub overlay: Vec<u8>,
+    #[serde(default)]
+    pub hold: Option<u8>,
+}
+
+impl FrameDots {
+    fn frame(&self, multicolor: bool) -> Result<Frame, String> {
+        let wanted = if multicolor { 12 * 21 } else { 24 * 21 };
+        if self.dots.len() != wanted || !(self.overlay.is_empty() || self.overlay.len() == 24 * 21) || self.hold == Some(0) {
+            return Err(cc_lang::t!("a frame has {wanted} dots and a hold of at least 1"));
+        }
+        let overlay = if self.overlay.is_empty() { [0; 63] } else { cc_vic::sprite::shape(&self.overlay, false) };
+        Ok(Frame { shape: cc_vic::sprite::shape(&self.dots, multicolor), overlay, hold: self.hold })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -105,16 +144,38 @@ impl Sheet {
                 self.stage.iter_mut().filter(|a| a.sprite == s.name).for_each(|a| a.sprite.clone_from(&name));
                 *s = Sprite { name, color, multicolor, wide, tall, hold: hold.max(1), play, overlay, frames: std::mem::take(&mut s.frames) };
             }
-            Edit::AddSprite { at, copy, name } => {
+            Edit::AddSprite { at, copy, name, frames } => {
                 let name = free_name(&name, self.sprites.iter().map(|s| s.name.as_str()));
                 if !is_name(&name) {
                     return Err(cc_lang::t!("A name has capital letters, digits and _, and begins with a letter."));
                 }
-                let new = match copy {
+                let mut new = match copy {
                     Some(i) => Sprite { name, ..self.sprites.get(i).ok_or_else(gone)?.clone() },
                     None => Sprite::new(name),
                 };
+                if let Some(f) = frames {
+                    new.frames = f.iter().map(|f| f.frame(new.multicolor)).collect::<Result<_, _>>()?;
+                    if new.frames.is_empty() {
+                        new.frames.push(Frame::default());
+                    }
+                }
                 self.sprites.insert(at.min(count), new);
+            }
+            Edit::Frames { sprite, frames } => {
+                let s = self.sprites.get_mut(sprite).ok_or_else(gone)?;
+                let new: Vec<Frame> = frames.iter().map(|f| f.frame(s.multicolor)).collect::<Result<_, _>>()?;
+                s.frames = if new.is_empty() { vec![Frame::default()] } else { new };
+            }
+            Edit::FrameHold { sprite, frame, hold } => {
+                let f = self.sprites.get_mut(sprite).and_then(|s| s.frames.get_mut(frame)).ok_or_else(gone)?;
+                f.hold = hold.map(|h| h.max(1));
+            }
+            Edit::Several { edits } => {
+                let mut new = self.clone();
+                for e in edits {
+                    new.edit(e)?;
+                }
+                *self = new;
             }
             Edit::RemoveSprite { sprite } if sprite < count => {
                 let old = self.sprites.remove(sprite);
@@ -218,7 +279,7 @@ mod tests {
     #[test]
     fn sprites_and_frames_come_and_go() {
         let mut s = sample();
-        s.edit(Edit::AddSprite { at: 9, copy: Some(0), name: "RUN".into() }).unwrap();
+        s.edit(Edit::AddSprite { at: 9, copy: Some(0), name: "RUN".into(), frames: None }).unwrap();
         assert_eq!((s.sprites[2].name.as_str(), &s.sprites[2].frames), ("RUN_2", &s.sprites[0].frames));
         s.edit(Edit::MoveSprite { from: 2, to: 0 }).unwrap();
         assert_eq!(s.sprites.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["RUN_2", "RUN", "BALL"]);
@@ -228,6 +289,24 @@ mod tests {
         assert_eq!(s.sprites[0].frames[2], sample().sprites[0].frames[0]);
         s.edit(Edit::RemoveFrame { sprite: 1, frame: 0 }).unwrap();
         assert_eq!(s.sprites[1].frames, [Frame::default()]);
+    }
+
+    #[test]
+    fn all_frames_at_once() {
+        let mut s = sample();
+        let blank = |hold| FrameDots { dots: vec![0; 12 * 21], overlay: vec![1; 24 * 21], hold };
+        s.edit(Edit::Frames { sprite: 0, frames: vec![blank(None), blank(Some(9))] }).unwrap();
+        assert_eq!(s.sprites[0].frames.len(), 2);
+        assert_eq!((s.sprites[0].frames[0].shape, s.sprites[0].frames[0].overlay), ([0; 63], [0xFF; 63]));
+        assert_eq!(s.sprites[0].frames[1].hold, Some(9));
+        s.edit(Edit::FrameHold { sprite: 0, frame: 0, hold: Some(4) }).unwrap();
+        assert_eq!(s.sprites[0].frames[0].hold, Some(4));
+        // A mirrored copy: a new sprite with frames of its own, in one step.
+        s.edit(Edit::AddSprite { at: 1, copy: Some(0), name: "RUN_LEFT".into(), frames: Some(vec![blank(None)]) }).unwrap();
+        assert_eq!((s.sprites[1].name.as_str(), s.sprites[1].frames.len(), s.sprites[1].multicolor), ("RUN_LEFT", 1, true));
+        s.edit(Edit::Several { edits: vec![Edit::RemoveSprite { sprite: 1 }, Edit::Dots { sprite: 1, frame: 0, overlay: false, dots: vec![1; 24 * 21] }] })
+            .unwrap();
+        assert_eq!((s.sprites.len(), s.sprites[1].frames[0].shape), (2, [0xFF; 63]));
     }
 
     #[test]
@@ -247,8 +326,12 @@ mod tests {
             Edit::Sprite { sprite: 0, look: name("BALL") },
             Edit::Sprite { sprite: 0, look: name("a b") },
             Edit::Sprite { sprite: 7, look: name("X") },
-            Edit::AddSprite { at: 0, copy: Some(7), name: "X".into() },
-            Edit::AddSprite { at: 0, copy: None, name: "x".into() },
+            Edit::AddSprite { at: 0, copy: Some(7), name: "X".into(), frames: None },
+            Edit::AddSprite { at: 0, copy: None, name: "x".into(), frames: None },
+            Edit::Frames { sprite: 0, frames: vec![FrameDots { dots: vec![0; 10], overlay: vec![], hold: None }] },
+            Edit::FrameHold { sprite: 1, frame: 3, hold: None },
+            // The second fails: the first must not stay.
+            Edit::Several { edits: vec![Edit::RemoveSprite { sprite: 0 }, Edit::RemoveSprite { sprite: 5 }] },
             Edit::RemoveSprite { sprite: 2 },
             Edit::MoveSprite { from: 0, to: 2 },
             Edit::RemoveFrame { sprite: 1, frame: 1 },

@@ -200,8 +200,17 @@ fn sprite(w: &mut String, s: &Sprite, sheet: &Sheet) {
     let multi = if s.multicolor { format!("Some((Color::{:?}, Color::{:?}))", sheet.multicolor0, sheet.multicolor1) } else { "None".into() };
     let _ = writeln!(
         w,
-        "        multicolor: {multi},\n        wide: {},\n        tall: {},\n        hold: {},\n        play: Play::{:?},\n    }};",
-        s.wide, s.tall, s.hold, s.play
+        "        multicolor: {multi},\n        wide: {},\n        tall: {},\n        hold: {},\n        holds: &[{}],\n        play: Play::{:?},\n    }};",
+        s.wide,
+        s.tall,
+        s.hold,
+        // Only when a frame has its own.
+        if s.frames.iter().any(|f| f.hold.is_some()) {
+            s.frames.iter().map(|f| f.hold.unwrap_or(s.hold).to_string()).collect::<Vec<_>>().join(", ")
+        } else {
+            String::new()
+        },
+        s.play
     );
     table(w, &format!("{}_SHAPES", s.name), s.frames.iter().map(|f| &f.shape));
     if s.overlay.is_some() {

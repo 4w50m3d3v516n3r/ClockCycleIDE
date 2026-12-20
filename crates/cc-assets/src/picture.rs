@@ -294,6 +294,65 @@ pub enum Turn {
     Clear,
 }
 
+/// How a bitmap's tools draw: how thick, and which of the dots they reach get the colour.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Pen {
+    /// 1 to 5 dots across.
+    pub size: u8,
+    /// Else square.
+    pub round: bool,
+    pub pattern: Pattern,
+}
+
+impl Default for Pen {
+    fn default() -> Pen {
+        Pen { size: 1, round: true, pattern: Pattern::Solid }
+    }
+}
+
+/// Of the dots that a tool reaches, those that get its colour; the others stay as they were.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Pattern {
+    #[default]
+    Solid,
+    /// Every other dot, as on a chessboard.
+    Half,
+    /// One of four.
+    Quarter,
+    /// Three of four.
+    ThreeQuarters,
+    /// Every other row.
+    Rows,
+    /// Every other column.
+    Columns,
+}
+
+impl Pattern {
+    pub fn has(self, x: usize, y: usize) -> bool {
+        match self {
+            Pattern::Solid => true,
+            Pattern::Half => (x + y).is_multiple_of(2),
+            Pattern::Quarter => x.is_multiple_of(2) && y.is_multiple_of(2),
+            Pattern::ThreeQuarters => x.is_multiple_of(2) || y.is_multiple_of(2),
+            Pattern::Rows => y.is_multiple_of(2),
+            Pattern::Columns => x.is_multiple_of(2),
+        }
+    }
+}
+
+/// A dot that no colour has: what a tool reached, before the pen decides what it gets.
+const REACHED: u8 = 0xFE;
+
+/// Each picture of `v` (IFLI has two) with each dot from the place `from` gives for it: flipped, or shifted around
+/// its edges.
+fn rearranged(v: &[u8], w: usize, frames: usize, from: impl Fn(usize, usize, usize) -> (usize, usize)) -> Vec<u8> {
+    let size = v.len() / frames.max(1);
+    let h = size / w.max(1);
+    v.chunks(size.max(1)).flat_map(|p| (0..size).map(move |i| (i % w, i / w)).map(|(x, y)| from(x, y, h)).map(|(x, y)| p[y * w + x])).collect()
+}
+
 /// Places count in dots; for PETSCII in characters.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
@@ -310,6 +369,22 @@ pub enum PictureEdit {
         /// Colours that stay as they are: the stencil.
         #[serde(default)]
         stencil: Vec<u8>,
+        /// Bitmaps: how thick, and with which pattern.
+        #[serde(default)]
+        pen: Pen,
+    },
+    /// Every dot of the colour `from` gets `to`, within `area` (left, top, right, bottom) or everywhere. Then the
+    /// C64's rules, which keep `to` where they can.
+    Replace {
+        from: u8,
+        to: u8,
+        #[serde(default)]
+        area: Option<[usize; 4]>,
+    },
+    /// The picture moves by so many dots, right and down; what goes out on one side comes in on the other.
+    Shift {
+        x: i32,
+        y: i32,
     },
     /// Dots by chance, `radius` small dots around each point.
     Spray {
@@ -410,6 +485,20 @@ type Later = (Vec<u8>, Option<u8>, Palette);
 
 impl Picture {
     /// The points of a stroke, and their mirror images.
+    /// Where a dot of a flip or a shift comes from, in a picture `w` by `h`.
+    fn moved(e: &PictureEdit) -> impl Fn(usize, usize, usize, usize) -> (usize, usize) + use<> {
+        let (across, down, dx, dy) = match e {
+            PictureEdit::Turn { turn: Turn::FlipHorizontally } => (true, false, 0, 0),
+            PictureEdit::Turn { turn: Turn::FlipVertically } => (false, true, 0, 0),
+            PictureEdit::Shift { x, y } => (false, false, *x, *y),
+            _ => (false, false, 0, 0),
+        };
+        move |x, y, w, h| {
+            let (x, y) = (if across { w - 1 - x } else { x }, if down { h - 1 - y } else { y });
+            ((x as i32 - dx).rem_euclid(w as i32) as usize, (y as i32 - dy).rem_euclid(h as i32) as usize)
+        }
+    }
+
     fn mirrored(&self, points: &[Point], m: Mirror) -> Vec<Vec<Point>> {
         let (w, h) = (self.mode.width() as i32, self.mode.height() as i32);
         let mut all = vec![points.to_vec()];
@@ -455,7 +544,10 @@ impl Picture {
             return done;
         }
         if self.layers.is_empty() {
-            let painting = matches!(e, PictureEdit::Draw { .. } | PictureEdit::Spray { .. } | PictureEdit::Gradient { .. } | PictureEdit::Stamp { .. });
+            let painting = matches!(
+                e,
+                PictureEdit::Draw { .. } | PictureEdit::Spray { .. } | PictureEdit::Gradient { .. } | PictureEdit::Stamp { .. } | PictureEdit::Replace { .. }
+            );
             let later = if self.mode == Mode::Ifli && painting { self.paint_frames(e, layer)? } else { self.paint(e, false)? };
             if let Some((old, ink, palette)) = later {
                 self.follow_rules(&old, ink, &palette);
@@ -466,7 +558,7 @@ impl Picture {
         let before = self.dots.clone();
         let (background, backgrounds, shared) = (self.background as u8, self.backgrounds.clone(), self.shared.clone());
         match e {
-            PictureEdit::Draw { .. } | PictureEdit::Spray { .. } | PictureEdit::Gradient { .. } | PictureEdit::Stamp { .. } => {
+            PictureEdit::Draw { .. } | PictureEdit::Spray { .. } | PictureEdit::Gradient { .. } | PictureEdit::Stamp { .. } | PictureEdit::Replace { .. } => {
                 let Some((_, ink, palette)) = self.paint(e, layer > 0)? else { return Ok(()) };
                 // What the tool changed goes into the layer, then the rules see all layers.
                 let dots = &mut self.layers[layer].dots;
@@ -491,15 +583,12 @@ impl Picture {
                 }
                 self.compose();
             }
-            PictureEdit::Turn { turn } => {
+            PictureEdit::Turn { .. } | PictureEdit::Shift { .. } => {
                 self.paint(e, false)?;
-                let w = self.mode.width();
+                let (w, frames) = (self.mode.width(), self.mode.frames());
+                let from = Picture::moved(e);
                 for l in &mut self.layers {
-                    let rows: Vec<&[u8]> = l.dots.chunks(w).collect();
-                    l.dots = match turn {
-                        Turn::FlipHorizontally => rows.iter().flat_map(|r| r.iter().rev().copied()).collect(),
-                        _ => rows.iter().rev().flat_map(|r| r.iter().copied()).collect(),
-                    };
+                    l.dots = rearranged(&l.dots, w, frames, |x, y, h| from(x, y, w, h));
                 }
                 self.compose();
                 let seen = self.dots.clone();
@@ -645,14 +734,36 @@ impl Picture {
         let check = |c: u8| if c < 16 { Ok(c) } else { Err(cc_lang::t!("there is no colour {c}")) };
         let ink_check = |c: u8| if c < 16 || (clear && c == CLEAR_INK) { Ok(c) } else { Err(cc_lang::t!("there is no colour {c}")) };
         match e {
-            PictureEdit::Draw { tool, points, color, code, mirror, stencil } => {
+            PictureEdit::Draw { tool, points, color, code, mirror, stencil, pen } => {
                 let strokes = self.mirrored(points, *mirror);
                 match bits {
                     true => {
                         let Some(ink) = color.map(ink_check).transpose()? else { return Err(cc_lang::t!("drawing needs a colour")) };
                         let old = self.dots.clone();
                         let mut p = cc_paint::Picture::new(w, std::mem::take(&mut self.dots)).wrapping(mirror.wrap);
-                        strokes.iter().for_each(|s| p.draw(*tool, s, ink));
+                        // What the tool reaches first, then what the pen makes of it.
+                        strokes.iter().for_each(|s| p.draw(*tool, s, REACHED));
+                        let reached: Vec<usize> = (0..p.dots.len()).filter(|i| p.dots[*i] == REACHED).collect();
+                        p.dots.clone_from(&old);
+                        // A fill reaches an area: a thicker pen would spill over its edge.
+                        let size = if *tool == Tool::Fill { 1 } else { pen.size.clamp(1, 5) as i32 };
+                        let r = (size - 1) as f32 / 2.0;
+                        for i in reached {
+                            let (x, y) = ((i % w) as i32, (i / w) as i32);
+                            for (dx, dy) in (0..size).flat_map(|a| (0..size).map(move |b| (a, b))) {
+                                let (ox, oy) = (dx - (size - 1) / 2, dy - (size - 1) / 2);
+                                // Round as the dots are counted: the corners stay out.
+                                let (fx, fy) = (dx as f32 - r, dy as f32 - r);
+                                if pen.round && size > 2 && fx * fx + fy * fy > (r + 0.5) * (r + 0.5) {
+                                    continue;
+                                }
+                                let at = (x + ox, y + oy);
+                                let (sx, sy) = if mirror.wrap { (at.0.rem_euclid(w as i32), at.1.rem_euclid(h as i32)) } else { at };
+                                if (0..w as i32).contains(&sx) && (0..h as i32).contains(&sy) && pen.pattern.has(sx as usize, sy as usize) {
+                                    p.set((sx, sy), ink);
+                                }
+                            }
+                        }
                         self.dots = p.dots;
                         self.keep_stencil(&old, stencil);
                         return Ok(Some((old, Some(ink), COLODORE)));
@@ -748,22 +859,44 @@ impl Picture {
                 self.follow_rules(&old, None, &COLODORE);
             }
             PictureEdit::Lower { on } => self.lower = *on,
+            PictureEdit::Shift { y: dy, .. } => {
+                // IFLI: each picture by itself.
+                let (frames, from) = (self.mode.frames(), Picture::moved(e));
+                let old = self.dots.clone();
+                self.dots = rearranged(&self.dots, w, frames, |x, y, h| from(x, y, w, h));
+                if !self.colors.is_empty() {
+                    self.colors = rearranged(&self.colors, w, 1, |x, y, h| from(x, y, w, h));
+                }
+                if !self.backgrounds.is_empty() {
+                    let n = self.backgrounds.len();
+                    self.backgrounds.rotate_right(dy.rem_euclid(n as i32) as usize);
+                }
+                self.mend();
+                if bits {
+                    // Shifted by a dot, a field gets the colours of two: the rules decide.
+                    return Ok(Some((old, None, COLODORE)));
+                }
+            }
+            PictureEdit::Replace { from, to, area } => {
+                let (from, to) = (check(*from)?, check(*to)?);
+                if !bits {
+                    return Err(cc_lang::t!("PETSCII pictures have colours for characters, not for dots"));
+                }
+                let old = self.dots.clone();
+                let [x0, y0, x1, y1] = area.unwrap_or([0, 0, w - 1, h - 1]);
+                for (i, d) in self.dots.iter_mut().enumerate() {
+                    let (x, y) = (i % w, i / w % h);
+                    if *d == from && (x0..=x1).contains(&x) && (y0..=y1).contains(&y) {
+                        *d = to;
+                    }
+                }
+                return Ok(Some((old, Some(to), COLODORE)));
+            }
             PictureEdit::Turn { turn } => {
                 // IFLI: each picture by itself.
                 let frames = self.mode.frames();
-                let flip = |v: &mut Vec<u8>, t: Turn| {
-                    let size = v.len() / frames;
-                    *v = v
-                        .chunks(size)
-                        .flat_map(|picture| {
-                            let rows: Vec<&[u8]> = picture.chunks(w).collect();
-                            match t {
-                                Turn::FlipHorizontally => rows.iter().flat_map(|r| r.iter().rev().copied()).collect::<Vec<u8>>(),
-                                _ => rows.iter().rev().flat_map(|r| r.iter().copied()).collect(),
-                            }
-                        })
-                        .collect();
-                };
+                let from = Picture::moved(e);
+                let flip = |v: &mut Vec<u8>| *v = rearranged(v, w, frames, |x, y, h| from(x, y, w, h));
                 match turn {
                     Turn::Clear if self.mode.line_backgrounds() => {
                         for (y, row) in self.dots.chunks_mut(w).enumerate() {
@@ -774,9 +907,9 @@ impl Picture {
                     Turn::Clear => self.dots.fill(SPACE),
                     t => {
                         let old = self.dots.clone();
-                        flip(&mut self.dots, *t);
+                        flip(&mut self.dots);
                         if !self.colors.is_empty() {
-                            flip(&mut self.colors, *t);
+                            flip(&mut self.colors);
                         }
                         if *t == Turn::FlipVertically {
                             self.backgrounds.reverse();
@@ -1182,7 +1315,8 @@ pub(crate) mod tests {
         let mut p = sample(Mode::Multicolor);
         let flat = p.clone();
         let draw = |p: &mut Picture, layer: usize, color: u8, points: Vec<Point>| {
-            let e = PictureEdit::Draw { tool: Tool::Line, points, color: Some(color), code: None, mirror: Mirror::default(), stencil: vec![] };
+            let e =
+                PictureEdit::Draw { tool: Tool::Line, points, color: Some(color), code: None, mirror: Mirror::default(), stencil: vec![], pen: Pen::default() };
             p.edit_in(&e, layer).unwrap();
         };
         p.edit(&PictureEdit::AddLayer { above: 0, name: "Sun".into() }).unwrap();
@@ -1211,7 +1345,15 @@ pub(crate) mod tests {
         assert_eq!((p.dots[5 * 160 + 15], p.layers[1].dots[5 * 160 + 15]), (1, CLEAR));
         assert!(
             p.edit_in(
-                &PictureEdit::Draw { tool: Tool::Pencil, points: vec![(0, 0)], color: Some(CLEAR_INK), code: None, mirror: Mirror::default(), stencil: vec![] },
+                &PictureEdit::Draw {
+                    tool: Tool::Pencil,
+                    points: vec![(0, 0)],
+                    color: Some(CLEAR_INK),
+                    code: None,
+                    mirror: Mirror::default(),
+                    stencil: vec![],
+                    pen: Pen::default()
+                },
                 0
             )
             .is_err()
@@ -1249,7 +1391,8 @@ pub(crate) mod tests {
         let mut p = Picture::new(Mode::Ifli);
         assert_eq!((p.dots.len(), p.backgrounds.len(), p.mode.width(), p.mode.wide()), (2 * 160 * 200, 200, 160, 2));
         let draw = |p: &mut Picture, which: usize, color: u8, points: Vec<Point>| {
-            let e = PictureEdit::Draw { tool: Tool::Line, points, color: Some(color), code: None, mirror: Mirror::default(), stencil: vec![] };
+            let e =
+                PictureEdit::Draw { tool: Tool::Line, points, color: Some(color), code: None, mirror: Mirror::default(), stencil: vec![], pen: Pen::default() };
             p.edit_in(&e, which).unwrap();
         };
         let at = |frame: usize, x: usize, y: usize| frame * 32000 + y * 160 + x;
@@ -1259,7 +1402,15 @@ pub(crate) mod tests {
         draw(&mut p, 2, 5, vec![(40, 20), (60, 20)]);
         assert_eq!((p.dots[at(0, 50, 20)], p.dots[at(1, 50, 20)]), (0, 5));
         // A fill stays in its picture.
-        let fill = PictureEdit::Draw { tool: Tool::Fill, points: vec![(100, 100)], color: Some(6), code: None, mirror: Mirror::default(), stencil: vec![] };
+        let fill = PictureEdit::Draw {
+            tool: Tool::Fill,
+            points: vec![(100, 100)],
+            color: Some(6),
+            code: None,
+            mirror: Mirror::default(),
+            stencil: vec![],
+            pen: Pen::default(),
+        };
         p.edit_in(&fill, 1).unwrap();
         assert_eq!((p.dots[at(0, 100, 150)], p.dots[at(1, 100, 150)]), (6, 0));
         // The colour RAM is the same for both: three colours in a line of the first picture and three others in the
@@ -1293,7 +1444,15 @@ pub(crate) mod tests {
     #[test]
     fn pictures_of_characters() {
         let draw = |p: &mut Picture, color: u8, points: Vec<Point>| {
-            let e = PictureEdit::Draw { tool: Tool::Pencil, points, color: Some(color), code: None, mirror: Mirror::default(), stencil: vec![] };
+            let e = PictureEdit::Draw {
+                tool: Tool::Pencil,
+                points,
+                color: Some(color),
+                code: None,
+                mirror: Mirror::default(),
+                stencil: vec![],
+                pen: Pen::default(),
+            };
             p.edit(&e).unwrap();
         };
         // Hires characters: a second colour in a field takes the place of the first.
@@ -1387,14 +1546,23 @@ pub(crate) mod tests {
                     code: None,
                     mirror: Mirror::default(),
                     stencil: vec![],
+                    pen: Pen::default(),
                 })
                 .unwrap();
             }
             assert!(p.clashes().is_empty(), "{mode:?}");
             assert_eq!(p.dots[7 * w + 40], 4);
             // Drawing in the bug changes nothing there.
-            p.edit(&PictureEdit::Draw { tool: Tool::Pencil, points: vec![(0, 10)], color: Some(9), code: None, mirror: Mirror::default(), stencil: vec![] })
-                .unwrap();
+            p.edit(&PictureEdit::Draw {
+                tool: Tool::Pencil,
+                points: vec![(0, 10)],
+                color: Some(9),
+                code: None,
+                mirror: Mirror::default(),
+                stencil: vec![],
+                pen: Pen::default(),
+            })
+            .unwrap();
             assert_eq!(p.dots[10 * w], k.bug_color(&p.backgrounds, 10));
             // Flipped, what comes into the bug follows it; the file has the length the SDK wants.
             p.edit(&PictureEdit::Turn { turn: Turn::FlipHorizontally }).unwrap();
@@ -1421,8 +1589,16 @@ pub(crate) mod tests {
     fn drawing_follows_the_rules() {
         let mut p = Picture::new(Mode::Hires);
         // White on black, then red in the same field: white becomes red, the field stays legal.
-        p.edit(&PictureEdit::Draw { tool: Tool::Line, points: vec![(0, 0), (3, 0)], color: Some(1), code: None, mirror: Mirror::default(), stencil: vec![] })
-            .unwrap();
+        p.edit(&PictureEdit::Draw {
+            tool: Tool::Line,
+            points: vec![(0, 0), (3, 0)],
+            color: Some(1),
+            code: None,
+            mirror: Mirror::default(),
+            stencil: vec![],
+            pen: Pen::default(),
+        })
+        .unwrap();
         p.edit(&PictureEdit::Draw {
             tool: Tool::Pencil,
             points: vec![(5, 0)],
@@ -1430,6 +1606,7 @@ pub(crate) mod tests {
             code: None,
             mirror: Mirror { across: true, down: true, wrap: false },
             stencil: vec![],
+            pen: Pen::default(),
         })
         .unwrap();
         assert_eq!(p.dots[..6], [2, 2, 2, 2, 0, 2]);
@@ -1437,8 +1614,16 @@ pub(crate) mod tests {
         assert_eq!((p.dots[314], p.dots[199 * 320 + 5], p.dots[199 * 320 + 314]), (2, 2, 2));
         assert!(p.clashes().is_empty());
         assert!(
-            p.edit(&PictureEdit::Draw { tool: Tool::Pencil, points: vec![(0, 0)], color: None, code: None, mirror: Mirror::default(), stencil: vec![] })
-                .is_err()
+            p.edit(&PictureEdit::Draw {
+                tool: Tool::Pencil,
+                points: vec![(0, 0)],
+                color: None,
+                code: None,
+                mirror: Mirror::default(),
+                stencil: vec![],
+                pen: Pen::default()
+            })
+            .is_err()
         );
         // A brush with three colours in one field is made legal.
         p.edit(&PictureEdit::Stamp {
@@ -1520,9 +1705,18 @@ pub(crate) mod tests {
             code: None,
             mirror,
             stencil,
+            pen: Pen::default(),
         };
-        p.edit(&PictureEdit::Draw { tool: Tool::Pencil, points: vec![(3, 0)], color: Some(2), code: None, mirror: Mirror::default(), stencil: vec![] })
-            .unwrap();
+        p.edit(&PictureEdit::Draw {
+            tool: Tool::Pencil,
+            points: vec![(3, 0)],
+            color: Some(2),
+            code: None,
+            mirror: Mirror::default(),
+            stencil: vec![],
+            pen: Pen::default(),
+        })
+        .unwrap();
         p.edit(&line(vec![2], Mirror::default())).unwrap();
         assert_eq!(&p.dots[..8], &[1, 1, 1, 2, 1, 1, 1, 1]);
         // Without seams: what goes over the right edge comes in on the left.
@@ -1534,6 +1728,7 @@ pub(crate) mod tests {
             code: None,
             mirror: Mirror { wrap: true, ..Mirror::default() },
             stencil: vec![],
+            pen: Pen::default(),
         };
         p.edit(&wrap).unwrap();
         assert_eq!((p.dots[100 * 320], p.dots[100 * 320 + 1], p.dots[100 * 320 + 319], p.dots[100 * 320 + 2]), (1, 1, 1, 0));
@@ -1549,11 +1744,21 @@ pub(crate) mod tests {
             code: Some(0x51),
             mirror: Mirror::default(),
             stencil: vec![],
+            pen: Pen::default(),
         })
         .unwrap();
         assert_eq!((p.dots[41], p.colors[41], p.dots[2]), (0x51, 2, SPACE));
         // Only the colour; filling what has the same colour.
-        p.edit(&PictureEdit::Draw { tool: Tool::Fill, points: vec![(5, 5)], color: Some(7), code: None, mirror: Mirror::default(), stencil: vec![] }).unwrap();
+        p.edit(&PictureEdit::Draw {
+            tool: Tool::Fill,
+            points: vec![(5, 5)],
+            color: Some(7),
+            code: None,
+            mirror: Mirror::default(),
+            stencil: vec![],
+            pen: Pen::default(),
+        })
+        .unwrap();
         assert_eq!((p.colors[0], p.colors[2], p.dots[2]), (2, 7, SPACE));
         p.edit(&PictureEdit::Stamp {
             places: vec![(39, 0), (0, 24)],
@@ -1568,5 +1773,71 @@ pub(crate) mod tests {
         p.edit(&PictureEdit::Lower { on: true }).unwrap();
         p.edit(&PictureEdit::Turn { turn: Turn::FlipVertically }).unwrap();
         assert_eq!((p.lower, p.dots[24 * 40 + 39], p.colors[24 * 40 + 39]), (true, 1, 3));
+    }
+
+    #[test]
+    fn pens_patterns_colours_and_shifts() {
+        let draw = |tool, points: Vec<Point>, color, pen| PictureEdit::Draw {
+            tool,
+            points,
+            color: Some(color),
+            code: None,
+            mirror: Mirror::default(),
+            stencil: vec![],
+            pen,
+        };
+        let mut p = Picture::new(Mode::Multicolor);
+        let bg = p.background as u8;
+        let at = |p: &Picture, x: usize, y: usize| p.dots[y * 160 + x];
+        // Three dots thick.
+        p.edit(&draw(Tool::Line, vec![(10, 10), (20, 10)], 2, Pen { size: 3, round: false, pattern: Pattern::Solid })).unwrap();
+        assert_eq!([at(&p, 15, 9), at(&p, 15, 10), at(&p, 15, 11), at(&p, 15, 12)], [2, 2, 2, bg]);
+        // Round: the corners stay.
+        p.edit(&draw(Tool::Pencil, vec![(50, 50)], 3, Pen { size: 5, round: true, pattern: Pattern::Solid })).unwrap();
+        assert_eq!([at(&p, 48, 48), at(&p, 50, 48), at(&p, 48, 50), at(&p, 52, 52)], [bg, 3, 3, bg]);
+        // Every other dot of a filled box.
+        p.edit(&draw(Tool::Box, vec![(0, 0), (3, 3)], 5, Pen { size: 1, round: true, pattern: Pattern::Half })).unwrap();
+        assert_eq!([at(&p, 0, 0), at(&p, 1, 0), at(&p, 1, 1), at(&p, 3, 3)], [5, bg, 5, 5]);
+        // A fill ignores the pen's size: it would spill over the edge.
+        p.edit(&draw(Tool::Fill, vec![(1, 0)], 6, Pen { size: 5, round: false, pattern: Pattern::Solid })).unwrap();
+        assert_eq!([at(&p, 1, 0), at(&p, 0, 0)], [6, 5]);
+
+        // Only inside the area, then everywhere.
+        p.edit(&PictureEdit::Replace { from: 2, to: 7, area: Some([0, 0, 15, 15]) }).unwrap();
+        assert_eq!([at(&p, 12, 10), at(&p, 18, 10)], [7, 2]);
+        p.edit(&PictureEdit::Replace { from: 2, to: 7, area: None }).unwrap();
+        assert_eq!(at(&p, 18, 10), 7);
+        assert!(p.edit(&PictureEdit::Replace { from: 2, to: 16, area: None }).is_err());
+
+        // A field to the right and back; a dot to the left comes in on the right.
+        let before = p.dots.clone();
+        p.edit(&PictureEdit::Shift { x: 4, y: 8 }).unwrap();
+        assert_eq!((at(&p, 4, 8), at(&p, 19, 18)), (5, 7));
+        p.edit(&PictureEdit::Shift { x: -4, y: -8 }).unwrap();
+        assert_eq!(p.dots, before);
+        p.edit(&PictureEdit::Shift { x: -1, y: 0 }).unwrap();
+        assert_eq!(at(&p, 159, 0), 5);
+        assert!(p.clashes().is_empty(), "the rules decide what a field that got two halves shows");
+
+        // Layers move with it.
+        p.edit(&PictureEdit::AddLayer { above: 0, name: "Top".into() }).unwrap();
+        p.edit_in(&draw(Tool::Pencil, vec![(80, 100)], 1, Pen::default()), 1).unwrap();
+        p.edit(&PictureEdit::Shift { x: 0, y: 8 }).unwrap();
+        assert_eq!((p.layers[1].dots[108 * 160 + 80], at(&p, 80, 108)), (1, 1));
+
+        // PETSCII: the characters and their colours.
+        let mut t = Picture::new(Mode::Petscii);
+        t.edit(&PictureEdit::Draw {
+            tool: Tool::Pencil,
+            points: vec![(0, 0)],
+            color: Some(7),
+            code: Some(0x41),
+            mirror: Mirror::default(),
+            stencil: vec![],
+            pen: Pen::default(),
+        })
+        .unwrap();
+        t.edit(&PictureEdit::Shift { x: 1, y: 1 }).unwrap();
+        assert_eq!((t.dots[41], t.colors[41], t.dots[0]), (0x41, 7, SPACE));
     }
 }

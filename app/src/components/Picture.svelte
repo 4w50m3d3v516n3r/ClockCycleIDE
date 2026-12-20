@@ -3,7 +3,26 @@
   import { onMount } from "svelte";
   import { imageKeys, imageToolbar } from "../lib/commands";
   import { keyText, plain, strokeOf } from "../lib/menu";
-  import { CLEAR_INK, CORNERS, hasBug, lineBackgrounds, mostShapes, options, render, rom, tallOf, TWO_POINTS, wideOf, type GradientDither, type GradientShape, type PictureDesigner, type Put } from "../lib/picture.svelte";
+  import {
+    CLEAR_INK,
+    CORNERS,
+    hasBug,
+    lineBackgrounds,
+    mostShapes,
+    options,
+    PATTERNS,
+    render,
+    rom,
+    tallOf,
+    TWO_POINTS,
+    wideOf,
+    type GradientDither,
+    type GradientShape,
+    type Pattern,
+    type PictureDesigner,
+    type PictureTool,
+    type Put,
+  } from "../lib/picture.svelte";
   import { shared, type Point } from "../lib/sprites.svelte";
   import { t } from "../lib/strings";
   import Convert from "./Convert.svelte";
@@ -304,6 +323,20 @@
     e.stopPropagation();
   }
 
+  /** Tools that draw with the pen: its size and its pattern. A fill takes only the pattern. */
+  const PEN: PictureTool[] = ["pencil", "line", "curve", "rectangle", "box", "ellipse", "disc", "polygon", "filledPolygon", "fill"];
+
+  /** The field under the mouse: its column and row, and the colours its dots have now. */
+  const field = $derived.by(() => {
+    if (!cursor || !p || cursor[0] < 0 || cursor[1] < 0 || cursor[0] >= d.width || cursor[1] >= d.height) return null;
+    const [column, row] = [Math.floor((cursor[0] * wide) / 8), Math.floor((cursor[1] * tall) / 8)];
+    if (d.petscii) return { column, row, colors: [parseInt(p.colors[row * 40 + column] ?? "0", 16)], code: parseInt(p.dots.substr((row * 40 + column) * 2, 2), 16) };
+    const seen = new Set<number>();
+    for (let y = row * 8; y < row * 8 + 8; y++) for (let x = (column * 8) / wide; x < ((column + 1) * 8) / wide; x++) seen.add(parseInt(p.dots[y * d.width + x] ?? "0", 16));
+    return { column, row, colors: [...seen].sort((a, b) => a - b), code: null };
+  });
+  const clashing = $derived(!!field && !!p && p.clashHeight !== 1 && p.clashes.some((c) => c % 8000 === field.row * 40 + field.column));
+
   const colorName = (i: number) => (i === CLEAR_INK ? t.clearInk : (t.colorNames[i] ?? ""));
   /** The swatch of a color; the clear one is a checkerboard. */
   const swatch = (i: number) => (i === CLEAR_INK ? "repeating-conic-gradient(#888 0 25%, #ccc 0 50%) 0 0 / 8px 8px" : shared.colors[i]);
@@ -337,6 +370,7 @@
     </div>
 
     <div class="paper scroll" onwheel={wheel}>
+      <div class="sheet">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_no_interactive_element_to_noninteractive_role -->
       <canvas
         class="main"
@@ -352,7 +386,32 @@
         onpointerleave={leave}
         oncontextmenu={(e) => e.preventDefault()}
       ></canvas>
+      {#if d.reference && d.showReference}
+        <img class="reference" src={d.reference.url} alt={d.reference.name} style:opacity={options.seeThrough} style:width="{320 * z}px" style:height="{200 * z}px" />
+      {/if}
+      </div>
     </div>
+
+    <p class="status" aria-live="polite">
+      {#if cursor && field}
+        <span>{t.dotAt(cursor[0], cursor[1])}</span>
+        <span>{t.fieldAt(field.column, field.row)}</span>
+        {#if field.code !== null}
+          <span>{t.characterOf(field.code)}</span>
+          <span><i style:background={swatch(field.colors[0]!)}></i>{colorName(field.colors[0]!)}</span>
+        {:else}
+          <span title={field.colors.map(colorName).join(", ")}>
+            {t.colorsInField(field.colors.length)}
+            {#each field.colors as c (c)}<i style:background={swatch(c)}></i>{/each}
+          </span>
+          {#if clashing}<span class="bad">{t.fieldClashes}</span>{/if}
+        {/if}
+      {/if}
+      {#if d.brush && d.selection}
+        {@const [x0, y0, x1, y1] = d.selection}
+        <span>{t.selectionSize(x1 - x0 + 1, y1 - y0 + 1)}</span>
+      {/if}
+    </p>
 
     <div class="side scroll">
       <p class="mode" title={t.modes[p.mode]}>
@@ -458,6 +517,28 @@
         {#if !rom.bytes}<p class="quiet small">{t.noRom}</p>{/if}
       {/if}
 
+      {#if PEN.includes(options.tool) && !d.petscii && !d.brush}
+        <div class="pen" role="group" aria-label={t.penGroup}>
+          {#if options.tool !== "fill"}
+            <label>{t.penSize}
+              <select value={options.pen} onchange={(e) => (options.pen = Number(e.currentTarget.value))}>
+                {#each [1, 2, 3, 4, 5] as n (n)}<option value={n}>{plain(t.menu.penSize[n - 1]!)}</option>{/each}
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" checked={options.round} onchange={(e) => (options.round = e.currentTarget.checked)} />{plain(t.menu.roundPen)}</label>
+          {/if}
+          <label title={t.patternTip}>{t.pattern}
+            <select value={options.pattern} onchange={(e) => (options.pattern = e.currentTarget.value as Pattern)}>
+              {#each PATTERNS as id (id)}<option value={id}>{plain(t.menu.patterns[id])}</option>{/each}
+            </select>
+          </label>
+        </div>
+      {/if}
+      {#if d.reference}
+        <label title={t.referenceTip}>{t.referenceLabel}
+          <input type="range" min="0.1" max="0.9" step="0.05" value={options.seeThrough} oninput={(e) => (options.seeThrough = Number(e.currentTarget.value))} />
+        </label>
+      {/if}
       {#if options.tool === "spray" && !d.petscii}
         <label>{t.sprayRadius}<input type="range" min="2" max="24" value={options.radius} oninput={(e) => (options.radius = Number(e.currentTarget.value))} /></label>
       {/if}
@@ -508,16 +589,26 @@
 </div>
 
 <style>
-  .designer { position: absolute; inset: 0; background: var(--ground); display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 240px; }
+  .designer { position: absolute; inset: 0; background: var(--ground); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 240px; }
+  .sheet { position: relative; }
+  .reference { position: absolute; inset: 0; object-fit: contain; pointer-events: none; }
+  /* Always as high: else the picture above it moves when the mouse comes. */
+  .status { grid-area: 3 / 1; margin: 0; height: 24px; padding: 3px 10px; border-top: 1px solid var(--line); display: flex; gap: 18px; font-size: 12px; color: var(--quiet); white-space: nowrap; overflow: hidden; align-items: center; }
+  .status span { display: flex; align-items: center; gap: 4px; }
+  .status i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; border: 1px solid var(--line); }
+  .status .bad { color: var(--bad); }
+  .pen { display: grid; gap: 6px; }
+  .pen > label:not(.check) { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 6px; }
+  .pen .check { display: flex; align-items: center; gap: 6px; }
   .bar { grid-column: 1 / -1; display: flex; gap: 1px; padding: 2px 8px; border-bottom: 1px solid var(--line); align-items: center; }
   .bar button { padding: 5px 6px; border-radius: 3px; }
   .bar button[aria-pressed="true"] { background: var(--hover); border-color: var(--accent); }
   .gap { width: 1px; height: 18px; background: var(--line); margin: 0 5px; }
   .zoom { margin-left: auto; font-size: 12px; }
-  .paper { min-width: 0; min-height: 0; overflow: auto; background: var(--field); display: grid; place-items: center; padding: 12px; }
+  .paper { grid-area: 2 / 1; min-width: 0; min-height: 0; overflow: auto; background: var(--field); display: grid; place-items: center; padding: 12px; }
   .main { cursor: crosshair; touch-action: none; image-rendering: pixelated; }
   .main.brush { cursor: none; }
-  .side { border-left: 1px solid var(--line); padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .side { grid-area: 2 / 2 / 4; border-left: 1px solid var(--line); padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
   .side > label { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 6px; }
   .side select, .side input[type="range"] { width: 100%; min-width: 0; }
   .side .check { display: flex; align-items: center; gap: 6px; }

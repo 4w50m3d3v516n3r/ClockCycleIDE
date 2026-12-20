@@ -238,20 +238,37 @@ pub fn picture_take(s: S, contents: String, settings: cc_vic::convert::Settings,
 #[tauri::command(async)]
 pub fn picture_photo(s: S, width: usize, height: usize) -> R<tauri::ipc::Response> {
     let photo = s.photo.lock().unwrap().clone().ok_or_else(|| cc_lang::t!("there is no photo to convert"))?;
-    let k = (width as f32 / photo.width as f32).min(height as f32 / photo.height as f32).min(1.0);
-    let (w, h) = (((photo.width as f32 * k) as usize).max(1), ((photo.height as f32 * k) as usize).max(1));
+    Ok(tauri::ipc::Response::new(rgba(photo.width, photo.height, &photo.rgb, width, height)))
+}
+
+/// RGB at most `most_w` x `most_h`, smaller if needed: its width and height (2 bytes each), then RGBA.
+fn rgba(width: usize, height: usize, rgb: &[u8], most_w: usize, most_h: usize) -> Vec<u8> {
+    let k = (most_w as f32 / width as f32).min(most_h as f32 / height as f32).min(1.0);
+    let (w, h) = (((width as f32 * k) as usize).max(1), ((height as f32 * k) as usize).max(1));
     let mut out = Vec::with_capacity(4 + w * h * 4);
     out.extend((w as u16).to_le_bytes());
     out.extend((h as u16).to_le_bytes());
     for y in 0..h {
         for x in 0..w {
-            let (px, py) = ((x * photo.width / w).min(photo.width - 1), (y * photo.height / h).min(photo.height - 1));
-            let at = (py * photo.width + px) * 3;
-            out.extend(&photo.rgb[at..at + 3]);
+            let (px, py) = ((x * width / w).min(width - 1), (y * height / h).min(height - 1));
+            let at = (py * width + px) * 3;
+            out.extend(&rgb[at..at + 3]);
             out.push(255);
         }
     }
-    Ok(tauri::ipc::Response::new(out))
+    out
+}
+
+/// A picture to trace, under the drawing: a photo, or a picture of a C64 program. As `picture_photo` gives it,
+/// at most 640 x 400. It stays in the window: nothing of it gets into the file.
+#[tauri::command(async)]
+pub fn picture_reference(s: S, file: PathBuf, palette: PaletteName) -> R<tauri::ipc::Response> {
+    let data = std::fs::read(&file).map_err(text)?;
+    let (w, h, rgb) = match cc_formats::bitmap::read(&file.to_string_lossy(), &data)? {
+        cc_formats::bitmap::Found::Picture(p) => cc_formats::bitmap::as_photo(&p, palette.colors(), characters(&s).as_deref())?,
+        cc_formats::bitmap::Found::Photo { width, height, rgb } => (width, height, rgb),
+    };
+    Ok(tauri::ipc::Response::new(rgba(w, h, &rgb, 640, 400)))
 }
 
 /// Stops a conversion that runs, and forgets the photo.
@@ -265,10 +282,21 @@ pub fn picture_forget(s: S) {
 #[tauri::command(async)]
 pub fn picture_export(s: S, contents: String, format: cc_formats::bitmap::Format, palette: PaletteName, file: PathBuf) -> R<()> {
     let p = Picture::read(&contents).map_err(text)?;
-    let files = cc_formats::bitmap::write(&p, format, palette.colors(), characters(&s).as_deref())?;
+    write_files(&file, cc_formats::bitmap::write(&p, format, palette.colors(), characters(&s).as_deref())?)
+}
+
+/// A part of the picture: `area` is its left, top, right and bottom dot. PNG, or the C64's bytes of its fields.
+#[tauri::command(async)]
+pub fn picture_export_part(s: S, contents: String, format: cc_formats::bitmap::Format, palette: PaletteName, file: PathBuf, area: [usize; 4]) -> R<()> {
+    let p = Picture::read(&contents).map_err(text)?;
+    write_files(&file, cc_formats::bitmap::write_part(&p, format, palette.colors(), characters(&s).as_deref(), area)?)
+}
+
+/// Each file beside the chosen one, with its ending before the extension; "" is the chosen one.
+fn write_files(file: &std::path::Path, files: Vec<(&str, Vec<u8>)>) -> R<()> {
     for (ending, bytes) in files {
         let path = if ending.is_empty() {
-            file.clone()
+            file.to_path_buf()
         } else {
             let stem = file.file_stem().unwrap_or_default().to_string_lossy();
             file.with_file_name(format!("{stem}{ending}.{}", file.extension().unwrap_or_default().to_string_lossy()))

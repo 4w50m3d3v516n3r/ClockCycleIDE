@@ -69,6 +69,20 @@
     newLayer: { line: "M1.5 9.5l6.5 3.5l6.5-3.5 M1.5 6.5l6.5-3.5l6.5 3.5l-6.5 3.5z M12 0.5v4 M10 2.5h4" },
     mergeDown: { line: "M1.5 10.5l6.5 3.5l6.5-3.5 M8 1.5v7 M5 5.5l3 3l3-3" },
     magnifier: { line: "M10.5 10.5L14 14 M11 6.5a4.5 4.5 0 1 1-9 0a4.5 4.5 0 1 1 9 0z", fill: "M5 5h3v3h-3z" },
+    // An eraser.
+    clear: { line: "M5.5 13.5l-3-3l7-7l5 5l-5 5z M6 6.5l5 5 M5.5 13.5h9" },
+    // Half filled, half empty: dots change places.
+    invert: { line: "M2.5 2.5h11v11h-11z", fill: "M2.5 2.5h5.5v11H2.5z" },
+    // Frames behind each other: the change is for all of them.
+    allFrames: { line: "M5.5 1.5h9v9 M3.5 3.5h9v9 M1.5 5.5h9v9h-9z" },
+    // Two sprites side by side, as one picture.
+    join: { line: "M1.5 3.5h13v9h-13z M8 3.5v9", fill: "M4 6h2v4h-2z M10 6h2v4h-2z" },
+    // A letter: text as a brush.
+    text: { line: "M3.5 13.5l4.5-11l4.5 11 M5.2 9.5h5.6" },
+    // The picture moves: four arrows.
+    move: { line: "M8 1.5v13 M1.5 8h13 M6 3.5l2-2l2 2 M6 12.5l2 2l2-2 M3.5 6l-2 2l2 2 M12.5 6l2 2l-2 2" },
+    // The bytes beside the dots.
+    bytes: { line: "M1.5 3.5h5v9h-5z M9 4.5h5.5 M9 8h5.5 M9 11.5h5.5" },
   };
   let { name }: { name: string } = $props();
   const icon = $derived(ICONS[name]);

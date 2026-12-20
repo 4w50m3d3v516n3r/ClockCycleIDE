@@ -102,10 +102,12 @@ fn hello_sprites_from_the_editor() {
     use cc_vic::Color;
     let (host, job, dir) = (host(), Job::default(), tempfile::tempdir().unwrap());
     let project = host.create(dir.path(), "sprite-test", "hello", &job).unwrap();
-    let frame = |n: u8| Frame { shape: [n; 63], overlay: [n + 100; 63] };
+    let frame = |n: u8| Frame { shape: [n; 63], overlay: [n + 100; 63], hold: None };
     let mut run = Sprite::new("RUN".into());
     (run.multicolor, run.overlay, run.hold, run.play, run.color) = (true, Some(Color::Yellow), 1, Play::PingPong, Color::Green);
     run.frames = vec![frame(1), frame(2), frame(3)];
+    // The middle one stays three pictures.
+    run.frames[1].hold = Some(3);
     let mut ball = Sprite::new("BALL".into());
     (ball.wide, ball.color, ball.frames) = (true, Color::LightRed, vec![frame(9)]);
     let mut bang = Sprite::new("BANG".into());
@@ -162,8 +164,8 @@ fn start() {
         let mut m = v.0.monitor().unwrap();
         let text: String = m.read_ram(0xC000, 0xC3E7).unwrap().iter().map(|c| if (1..=26).contains(c) { (c + 96) as char } else { *c as char }).collect();
         m.resume().unwrap();
-        // Three frames to and fro; two frames once, each for two pictures.
-        if text.contains("012101210 bang 2 1") {
+        // Three frames to and fro, the middle one three times as long; two frames once, each for two pictures.
+        if text.contains("011121110 bang 2 1") {
             break;
         }
         assert!(Instant::now() < until, "this is on the screen:\n{text}");
@@ -411,6 +413,7 @@ fn a_photo_from_the_editor_is_shown() {
         code: None,
         mirror: Mirror::default(),
         stencil: vec![],
+        pen: Default::default(),
     };
     title.edit(&line).unwrap();
     assert!(title.clashes().is_empty());
@@ -424,6 +427,7 @@ fn a_photo_from_the_editor_is_shown() {
         code: Some(0xA0),
         mirror: Mirror::default(),
         stencil: vec![],
+        pen: Default::default(),
     })
     .unwrap();
     // The same photo in characters of its own, on four backgrounds.

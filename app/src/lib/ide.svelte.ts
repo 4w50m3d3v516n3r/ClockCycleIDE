@@ -92,7 +92,7 @@ interface View {
   /** The lessons, on the right. */
   lessons: boolean;
 }
-type Busy = null | "building" | "starting" | "installing" | "documenting" | "checking";
+type Busy = null | "building" | "cleaning" | "starting" | "installing" | "documenting" | "checking";
 const LINES = 5000;
 /** What the Rust side answers when a job was stopped. */
 const STOPPED = "cancelled";
@@ -486,6 +486,51 @@ class Ide {
     this.#forget(doc);
   }
 
+  /** A tab's Close All But This. */
+  async closeOthers(doc: Doc): Promise<void> {
+    const others = this.tabs.filter((d) => d !== doc);
+    if (!(await this.#settle(others))) return;
+    this.tabs = [doc];
+    this.active = doc;
+    for (const d of others) this.#forget(d);
+  }
+
+  /** Where the file is on the disk, as Windows writes it. */
+  fullPath(doc: Doc): string {
+    return doc.path === null || !this.project ? doc.model.uri.fsPath : this.fullPathOf(doc.path);
+  }
+  /** The same for a path of the project; "" is its folder. */
+  fullPathOf(path: string): string {
+    const dir = this.project?.dir ?? "";
+    const slash = dir.includes("\\") ? "\\" : "/";
+    return path ? `${dir.replace(/[\\/]$/, "")}${slash}${path.replaceAll("/", slash)}` : dir;
+  }
+  /** On the clipboard. */
+  async copyPath(path: string): Promise<void> {
+    await navigator.clipboard.writeText(path).catch((e) => dialogs.tell(t.files, e));
+  }
+
+  /** The file chosen in Windows Explorer, or the folder opened. */
+  async reveal(path: string): Promise<void> {
+    await api.reveal(path).catch((e) => dialogs.tell(t.files, e));
+  }
+
+  /** A program or disk of the project in VICE, as Project Explorer starts it. */
+  async runProgram(path: string): Promise<void> {
+    if (this.busy) return;
+    this.busy = "starting";
+    this.status = t.starting;
+    try {
+      await api.programRun(path);
+      this.status = t.runningFile(path.split("/").pop() ?? path);
+    } catch (e) {
+      this.status = "";
+      await dialogs.tell(t.vice, e);
+    } finally {
+      this.busy = null;
+    }
+  }
+
   async closeAll(): Promise<void> {
     if (!(await this.#settle(this.tabs))) return;
     const all = this.tabs;
@@ -793,7 +838,43 @@ class Ide {
       if (!building) await dialogs.tell(t.vice, e);
     } finally {
       this.busy = null;
+      // The program in the folder `build`, for Project Explorer.
+      await this.refreshTree().catch(() => {});
     }
+  }
+
+  /** Build > Clean: what builds made for the project goes; the SDK stays compiled. false: it didn't work. */
+  async clean(): Promise<boolean> {
+    if (!this.project || this.busy || debug.on) return false;
+    this.busy = "cleaning";
+    this.status = t.cleaning;
+    this.#stop = false;
+    this.output = [];
+    this.#progress = false;
+    this.#fromBuild = [];
+    try {
+      await api.clean((e) => this.#hear(e));
+      this.built = null;
+      this.plan = null;
+      this.status = t.cleaned;
+      return true;
+    } catch (e) {
+      const stopped = e === STOPPED || this.#stop;
+      this.status = stopped ? t.stopped : t.notCleaned;
+      if (!stopped) {
+        this.output = [...this.output, "", String(e)];
+        this.showPanel("output");
+      }
+      return false;
+    } finally {
+      this.busy = null;
+      await this.refreshTree().catch(() => {});
+    }
+  }
+
+  /** Build > Rebuild: Clean, then Build. */
+  async rebuild(): Promise<void> {
+    if (await this.clean()) await this.build("nothing");
   }
 
   /** Help > SDK Reference: the tool host builds rustdoc's pages of the SDK, the browser shows them. */
@@ -856,7 +937,7 @@ class Ide {
   /** Also in the first moment, when the files are still being saved and nothing runs yet. */
   async cancel(): Promise<void> {
     this.#stop = true;
-    while (this.busy === "building" || this.busy === "installing" || this.busy === "documenting") {
+    while (this.busy === "building" || this.busy === "cleaning" || this.busy === "installing" || this.busy === "documenting") {
       await api.cancel();
       await new Promise((r) => setTimeout(r, 100));
     }

@@ -147,6 +147,15 @@ impl Host {
         }
     }
 
+    /// Build > Clean: what builds made for the project. The SDK stays compiled.
+    pub fn clean(&self, dir: &Path, job: &Job, on: &(dyn Fn(Event) + Sync)) -> Result<()> {
+        let args = [("sdk", &*self.to_host(&self.sdk)?), ("dir", &self.project_to_host(dir)?)];
+        match self.run("clean", &args, job, on)? {
+            Outcome::Cleaned => Ok(()),
+            o => Err(unexpected(&o)),
+        }
+    }
+
     /// The SDK's reference, from rustdoc: the page of the crate `c64`, as Windows names it.
     pub fn doc(&self, job: &Job, on: &(dyn Fn(Event) + Sync)) -> Result<PathBuf> {
         let args = [("sdk", &*self.to_host(&self.sdk)?)];

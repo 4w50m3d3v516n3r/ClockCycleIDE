@@ -74,8 +74,8 @@ describe("problems", () => {
     expect(fromBuild({ ...d("error", "x"), place: null }).file).toBeNull();
   });
   it("sees what other programs did", () => {
-    const f = (path: string, modified: number): Entry => ({ name: path, path, modified, children: null });
-    const dir = (children: Entry[]): Entry => ({ name: "src", path: "src", modified: 0, children });
+    const f = (path: string, modified: number): Entry => ({ name: path, path, modified, children: null, output: false });
+    const dir = (children: Entry[]): Entry => ({ name: "src", path: "src", modified: 0, children, output: false });
     expect(treeChanges([dir([f("src/a", 1), f("src/b", 1)])], [dir([f("src/b", 2), f("src/c", 1)])])).toEqual([
       { path: "src/b", kind: "changed" },
       { path: "src/c", kind: "created" },

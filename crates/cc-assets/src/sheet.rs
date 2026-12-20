@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{Problem, is_name};
 
-/// A file with a higher number comes from a newer IDE.
-pub const FORMAT: u32 = 1;
+/// A file with a higher number comes from a newer IDE. 2: a frame can have its own `hold`; files without one stay 1.
+pub const FORMAT: u32 = 2;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Sheet {
@@ -72,11 +72,13 @@ pub struct Frame {
     pub shape: Shape,
     /// Empty if the sprite has no overlay. It stays when the overlay is switched off.
     pub overlay: Shape,
+    /// How many pictures of the screen this frame stays. None: the sprite's `hold`.
+    pub hold: Option<u8>,
 }
 
 impl Default for Frame {
     fn default() -> Frame {
-        Frame { shape: [0; 63], overlay: [0; 63] }
+        Frame { shape: [0; 63], overlay: [0; 63], hold: None }
     }
 }
 
@@ -136,6 +138,8 @@ struct FileSprite {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FileFrame {
+    #[serde(default)]
+    hold: Option<u8>,
     dots: Vec<String>,
     #[serde(default)]
     overlay: Vec<String>,
@@ -191,7 +195,10 @@ impl Sheet {
             for (i, r) in x.frames.iter().enumerate() {
                 let shape = |rows: &[String], multi| rows_to_shape(rows, multi).map_err(|e| at(&x.name, cc_lang::t!("frame {}: {e}", i + 1)));
                 let overlay = if r.overlay.is_empty() { [0; 63] } else { shape(&r.overlay, false)? };
-                frames.push(Frame { shape: shape(&r.dots, x.multicolor)?, overlay });
+                if r.hold == Some(0) {
+                    return Err(at(&x.name, cc_lang::t!("frame {}: hold must be at least 1", i + 1)));
+                }
+                frames.push(Frame { shape: shape(&r.dots, x.multicolor)?, overlay, hold: r.hold });
             }
             let Some(problem) = (if !is_name(&x.name) {
                 Some(cc_lang::t!("a name has capital letters, digits and _, and begins with a letter"))
@@ -222,7 +229,9 @@ impl Sheet {
         let mut t = String::from("// Sprites for the C64. ClockCycleIDE's sprite editor writes this file.\n(\n");
         let w = &mut t;
         // Writing to a String can't fail.
-        let _ = writeln!(w, "    format: {FORMAT},");
+        // Older IDEs read the file as long as no frame has its own hold.
+        let own = self.sprites.iter().any(|s| s.frames.iter().any(|f| f.hold.is_some()));
+        let _ = writeln!(w, "    format: {},", if own { FORMAT } else { 1 });
         let _ = writeln!(w, "    background: {:?},", self.background);
         let _ = writeln!(w, "    multicolor0: {:?},", self.multicolor0);
         let _ = writeln!(w, "    multicolor1: {:?},", self.multicolor1);
@@ -242,6 +251,9 @@ impl Sheet {
             w.push_str("            frames: [\n");
             for f in &s.frames {
                 w.push_str("                (\n");
+                if let Some(h) = f.hold {
+                    let _ = writeln!(w, "                    hold: {h},");
+                }
                 rows(w, "dots", &f.shape, s.multicolor);
                 if s.overlay.is_some() || f.overlay != [0; 63] {
                     rows(w, "overlay", &f.overlay, false);
@@ -282,7 +294,7 @@ pub(crate) mod tests {
         run.multicolor = true;
         run.overlay = Some(Color::Black);
         run.play = Play::PingPong;
-        run.frames = (1..4).map(|n| Frame { shape: shape(n), overlay: shape(n + 9) }).collect();
+        run.frames = (1..4).map(|n| Frame { shape: shape(n), overlay: shape(n + 9), hold: None }).collect();
         let mut ball = Sprite::new("BALL".into());
         (ball.wide, ball.hold, ball.color) = (true, 200, Color::LightRed);
         ball.frames[0].shape = shape(5);
@@ -302,6 +314,18 @@ pub(crate) mod tests {
             assert_eq!(Sheet::read(&t), Ok(s));
             assert_eq!(Sheet::read(&t).unwrap().write(), t);
         }
+    }
+
+    #[test]
+    fn a_frame_can_stay_longer() {
+        let mut s = sample();
+        assert!(s.write().contains("    format: 1,"), "files without it stay readable for older IDEs");
+        s.sprites[0].frames[1].hold = Some(30);
+        let t = s.write();
+        assert!(t.contains("    format: 2,") && t.contains("                    hold: 30,"), "{t}");
+        assert_eq!(Sheet::read(&t), Ok(s));
+        assert!(Sheet::read(&t.replace("hold: 30,", "hold: 0,")).unwrap_err().text.contains("frame 2"));
+        assert_eq!(Sheet::read(&t.replace("format: 2,", "format: 3,")).unwrap_err().text, "this file comes from a newer ClockCycleIDE");
     }
 
     #[test]

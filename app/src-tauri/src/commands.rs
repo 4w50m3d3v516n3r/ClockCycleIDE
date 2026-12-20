@@ -197,6 +197,46 @@ pub fn link_open(url: String) -> R<()> {
     std::process::Command::new("explorer.exe").arg(&url).spawn().map(drop).map_err(|e| cc_lang::t!("cannot open {url}: {e}"))
 }
 
+/// Project Explorer's Open Folder in File Explorer, and a tab's Open Containing Folder: a file chosen in Windows
+/// Explorer, a folder opened. `path` is the project's (with `/`), or a whole one for a file of the SDK.
+#[tauri::command(async)]
+pub fn reveal(s: S, path: String) -> R<()> {
+    let full = match Path::new(&path).is_absolute() {
+        true => PathBuf::from(&path),
+        false => files::inside(&project(&s)?, &path).map_err(text)?,
+    };
+    if !full.exists() {
+        return Err(cc_lang::t!("{} isn't there", full.display()));
+    }
+    // Tests mustn't open windows on somebody's screen: they read what would have been opened.
+    if let Some(log) = std::env::var_os("CLOCKCYCLE_EXPLORER_LOG") {
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&log).map_err(|e| e.to_string())?;
+        return writeln!(f, "{}", full.display()).map_err(|e| e.to_string());
+    }
+    show_in_explorer(&full).map_err(|e| cc_lang::t!("cannot open {}: {e}", full.display()))
+}
+
+#[cfg(windows)]
+fn show_in_explorer(p: &Path) -> std::io::Result<()> {
+    use std::os::windows::process::CommandExt;
+    let mut c = std::process::Command::new("explorer.exe");
+    let p = p.display().to_string().replace('/', "\\");
+    // Explorer reads its own command line: the quotation marks must be around the path alone.
+    if Path::new(&p).is_dir() {
+        c.arg(&p)
+    } else {
+        c.raw_arg(format!("/select,\"{p}\""))
+    };
+    c.spawn().map(drop)
+}
+
+#[cfg(not(windows))]
+fn show_in_explorer(p: &Path) -> std::io::Result<()> {
+    let folder = if p.is_dir() { p } else { p.parent().unwrap_or(p) };
+    std::process::Command::new("xdg-open").arg(folder).spawn().map(drop)
+}
+
 /// Help > SDK Reference: rustdoc's pages, built by the tool host, in the browser. Its words go to Output.
 #[tauri::command(async)]
 pub fn sdk_reference(s: S, on: Channel<Event>) -> R<()> {
@@ -432,6 +472,15 @@ pub fn build(s: S, on: Channel<Event>) -> R<Built> {
     host.build(&dir, settings.wants_disk(), &job, &|e| _ = on.send(e)).map_err(text)
 }
 
+/// Build > Clean: the project's own compiled code and its `build` folder; the SDK stays compiled.
+#[tauri::command(async)]
+pub fn clean(s: S, on: Channel<Event>) -> R<()> {
+    let job = begin(&s)?;
+    let _end = Ends(&s);
+    let (host, dir) = (host(&s)?, project(&s)?);
+    host.clean(&dir, &job, &|e| _ = on.send(e)).map_err(text)
+}
+
 /// VICE, its model for this project, and the options to start it with.
 pub(crate) struct Emulator {
     pub found: cc_vice::Found,
@@ -471,9 +520,30 @@ impl Emulator {
 #[tauri::command(async)]
 pub fn run(s: S, built: Built) -> R<()> {
     let (host, dir) = (host(&s)?, project(&s)?);
-    let emulator = Emulator::new(&s, &dir)?;
     let file = host.to_local(built.d64.as_ref().unwrap_or(&built.prg));
-    *s.running.lock().unwrap() = Some(built.memory.symbols);
+    start_in_vice(&s, &dir, &file, Some(built.memory.symbols))
+}
+
+/// Project Explorer: a program or a disk of the project, in VICE; one of the `build` folder, or one the person put there.
+#[tauri::command(async)]
+pub fn program_run(s: S, path: String) -> R<()> {
+    let dir = project(&s)?;
+    let file = files::inside(&dir, &path).map_err(text)?;
+    let kind = file.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    if !RUNS.contains(&kind.as_str()) {
+        return Err(cc_lang::t!("VICE starts programs and disks ({}), not {path}", RUNS.join(", ")));
+    }
+    // Without its symbols: the memory map can't follow it.
+    start_in_vice(&s, &dir, &file, None)
+}
+
+/// What VICE can start by itself.
+const RUNS: [&str; 4] = ["prg", "d64", "t64", "crt"];
+
+fn start_in_vice(s: &State, dir: &Path, file: &Path, symbols: Option<Vec<cc_proto::Symbol>>) -> R<()> {
+    let emulator = Emulator::new(s, dir)?;
+    let file = file.to_path_buf();
+    *s.running.lock().unwrap() = symbols;
     let mut vice = s.vice.lock().unwrap();
     if let Some(mut v) = vice.take() {
         // Else it hangs, is at its end, or another C64 is needed: a new one.

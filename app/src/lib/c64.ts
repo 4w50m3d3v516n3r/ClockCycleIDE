@@ -21,6 +21,22 @@ export function playOrder(frames: number, play: Play, steps: number): number {
   return at < frames ? at : 2 * frames - 2 - at;
 }
 
+/** The frame that is shown `pictures` pictures after the beginning, when each frame stays as long as `holds` says. */
+export function frameAtTime(frames: number, play: Play, holds: number[], pictures: number): number {
+  if (frames < 2) return 0;
+  const long = (f: number) => Math.max(1, holds[f] ?? 1);
+  // One round: the steps until the order begins again; Once has none.
+  const round = play === "Loop" ? frames : play === "PingPong" ? 2 * frames - 2 : frames;
+  let all = 0;
+  for (let s = 0; s < round; s++) all += long(playOrder(frames, play, s));
+  let left = play === "Once" ? pictures : pictures % all;
+  for (let s = 0; ; s++) {
+    const f = playOrder(frames, play, s);
+    if (left < long(f) || (play === "Once" && f === frames - 1)) return f;
+    left -= long(f);
+  }
+}
+
 /** Draws dots into a canvas. `wide`: how many times a dot is as wide as high. Empty ones are left out. */
 export function paint(g: CanvasRenderingContext2D, dots: string, width: number, size: number, wide: number, tall: number, color: (ink: number) => string): void {
   for (let i = 0; i < dots.length; i++) {

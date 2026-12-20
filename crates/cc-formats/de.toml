@@ -142,3 +142,5 @@
 "the picture needs more than {TILES} different tiles, with those that are there already" = "das Bild braucht mehr als {TILES} verschiedene Kacheln, mit denen, die schon da sind"
 "the viewer: {e}" = "der Betrachter: {e}"
 "this song comes from GoatTracker 2.0 or older: load and save it in a newer GoatTracker first" = "dieser Song stammt von GoatTracker 2.0 oder älter: Lade ihn in einem neueren GoatTracker und speichere ihn dort zuerst"
+"the selection is empty" = "die Auswahl ist leer"
+"a part of a {:?} picture can be saved as PNG only" = "ein Teil eines {:?}-Bildes kann nur als PNG gespeichert werden"

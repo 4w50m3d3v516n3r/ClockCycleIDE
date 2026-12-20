@@ -367,14 +367,55 @@ fn petscii_rust(p: &Picture) -> String {
 }
 
 fn png(p: &Picture, palette: &Palette, characters: Option<&[u8]>) -> Result<Vec<u8>, String> {
-    let rgb = render(p, palette, characters)?;
+    png_of(320, 200, &render(p, palette, characters)?)
+}
+
+/// A part of a picture: `area` is its left, top, right and bottom dot (PETSCII: character). PNG has these dots;
+/// the C64's bytes are those of the fields that they touch, row by row, each field's 8 bytes of the bitmap together.
+pub fn write_part(p: &Picture, f: Format, palette: &Palette, characters: Option<&[u8]>, area: [usize; 4]) -> Result<Vec<(&'static str, Vec<u8>)>, String> {
+    let (w, h) = (p.mode.width(), p.mode.height());
+    let [x0, y0, x1, y1] = area;
+    let (x1, y1) = (x1.min(w - 1), y1.min(h - 1));
+    if x0 > x1 || y0 > y1 {
+        return Err(cc_lang::t!("the selection is empty"));
+    }
+    // In the screen's dots, 320 x 200, the right and bottom ones not with it.
+    let (dw, dh) = (320 / w, 200 / h);
+    let (sx0, sy0, sx1, sy1) = (x0 * dw, y0 * dh, (x1 + 1) * dw, (y1 + 1) * dh);
+    let (c0, r0, c1, r1) = (sx0 / 8, sy0 / 8, (sx1 - 1) / 8, (sy1 - 1) / 8);
+    let fields = |v: &[u8], each: usize| -> Vec<u8> {
+        (r0..=r1).flat_map(|r| (c0..=c1).map(move |c| (r * 40 + c) * each)).flat_map(|i| v[i..i + each].to_vec()).collect()
+    };
+    let (bg, border) = (p.background as u8, p.border as u8);
+    Ok(match f {
+        Format::Png => {
+            let rgb = render(p, palette, characters)?;
+            let part: Vec<u8> = (sy0..sy1).flat_map(|y| rgb[(y * 320 + sx0) * 3..(y * 320 + sx1) * 3].to_vec()).collect();
+            vec![("", png_of(sx1 - sx0, sy1 - sy0, &part)?)]
+        }
+        Format::Petscii if p.mode == Mode::Petscii => vec![("", [fields(&p.dots, 1), fields(&p.colors, 1), vec![border, bg]].concat())],
+        Format::Raw if p.mode.bitmap().is_some() => {
+            let b = bitmap::encode(p.mode.bitmap().expect("checked"), bg, &p.dots)
+                .map_err(|bad| cc_lang::t!("{} fields have more colors than the C64 can show there: Picture > Fix Colors makes them right", bad.len()))?;
+            let mut all = vec![("-bitmap", fields(&b.bitmap, 8)), ("-screen", fields(&b.screen, 1))];
+            if p.mode == Mode::Multicolor {
+                all.push(("-colors", [fields(&b.colors, 1), vec![bg]].concat()));
+            }
+            all
+        }
+        _ => return Err(cc_lang::t!("a part of a {:?} picture can be saved as PNG only", p.mode)),
+    })
+}
+
+/// RGB, three bytes a dot, as a PNG file.
+fn png_of(width: usize, height: usize, rgb: &[u8]) -> Result<Vec<u8>, String> {
     let mut file = vec![];
     let no = |e: png::EncodingError| e.to_string();
-    let mut e = png::Encoder::new(&mut file, 320, 200);
+    let mut e = png::Encoder::new(&mut file, width as u32, height as u32);
     e.set_color(png::ColorType::Rgb);
     e.set_depth(png::BitDepth::Eight);
     let mut out = e.write_header().map_err(no)?;
-    out.write_image_data(&rgb).map_err(no)?;
+    out.write_image_data(rgb).map_err(no)?;
     out.finish().map_err(no)?;
     Ok(file)
 }
@@ -495,6 +536,26 @@ mod tests {
         assert!(write(&bad, Format::Koala, &COLODORE, None).unwrap_err().contains("Fix Colors"));
         assert!(read("x.koa", &[0; 10]).unwrap_err().contains("10 bytes"));
         assert!(read("x.doc", &[0; 10]).unwrap_err().contains("can be read"));
+    }
+
+    #[test]
+    fn a_part_of_a_picture() {
+        let p = sample(Mode::Multicolor);
+        let whole = write(&p, Format::Raw, &COLODORE, None).unwrap();
+        // The dots 4 to 9 of the lines 3 to 8: the fields 1 and 2 of the rows 0 and 1.
+        let part = write_part(&p, Format::Raw, &COLODORE, None, [4, 3, 9, 8]).unwrap();
+        let fields = |v: &[u8], each: usize| [1, 2, 41, 42].iter().flat_map(|f| v[f * each..(f + 1) * each].to_vec()).collect::<Vec<u8>>();
+        assert_eq!(part[0], ("-bitmap", fields(&whole[0].1, 8)));
+        assert_eq!(part[1], ("-screen", fields(&whole[1].1, 1)));
+        assert_eq!(part[2], ("-colors", [fields(&whole[2].1, 1), vec![p.background as u8]].concat()));
+        // PNG: just these dots, twice as wide on the screen.
+        let png = write_part(&p, Format::Png, &COLODORE, None, [4, 3, 9, 8]).unwrap();
+        assert_eq!(png[0].1[16..24], [0, 0, 0, 12, 0, 0, 0, 6]);
+        let petscii = sample(Mode::Petscii);
+        let codes = write_part(&petscii, Format::Petscii, &COLODORE, None, [39, 24, 39, 24]).unwrap();
+        assert_eq!(codes[0].1, [petscii.dots[999], petscii.colors[999], Color::Cyan as u8, petscii.background as u8]);
+        assert!(write_part(&sample(Mode::Fli), Format::Raw, &COLODORE, None, [0, 0, 3, 7]).unwrap_err().contains("PNG"));
+        assert!(write_part(&p, Format::Png, &COLODORE, None, [5, 5, 4, 4]).is_err());
     }
 
     #[test]

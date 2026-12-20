@@ -68,6 +68,8 @@ async function start() {
       CLOCKCYCLE_TEST: config,
       CLOCKCYCLE_VICE_OPTIONS: "-minimized -sounddev dummy",
       CLOCKCYCLE_SILENT: "1",
+      // File Explorer would open on somebody's screen: the IDE writes what it would show into this file.
+      CLOCKCYCLE_EXPLORER_LOG: join(dir, "explorer.log"),
       WEBVIEW2_USER_DATA_FOLDER: join(dir, "webview"),
       // The window is outside of the screen; it must be drawn all the same.
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding`,
@@ -266,10 +268,63 @@ try {
   await status(page, tr("Running in VICE"), 120_000);
   assert.equal(readFileSync(main, "utf8"), good);
 
-  step("menus: every letter and every shortcut once, and no command palette");
-  const bar = page.getByRole("menubar");
+  step("the project explorer: what a build made, File Explorer, a tab's menu, clean and rebuild");
   const letters = async (box) => (await box.locator("u").allInnerTexts()).map((x) => x.toLowerCase());
   const once = (all, what) => assert.deepEqual(all.filter((x, i) => all.indexOf(x) !== i), [], `${what}: twice`);
+  const plain = (s) => s.replace("&", "");
+  /** A menu entry by the beginning of its name, without its key. */
+  const starts = (s) => new RegExp(`^${plain(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+  const unfold = async (item) => (await item.getAttribute("aria-expanded")) !== "true" && (await item.click());
+  const explored = () => (existsSync(join(dir, "explorer.log")) ? readFileSync(join(dir, "explorer.log"), "utf8").trim().split("\n").at(-1) : "");
+  const prgFile = join(projects, "hello-c64/build/hello-c64.prg");
+  const outputFolder = page.getByRole("treeitem", { name: "build" });
+  assert(await outputFolder.evaluate((e) => e.classList.contains("output")), "the build's folder looks made, not written");
+  await unfold(outputFolder);
+  const prgItem = page.getByRole("treeitem", { name: "hello-c64.prg" });
+  await prgItem.click({ button: "right" });
+  const filesMenu = page.getByRole("menu", { name: S.files });
+  once(await letters(filesMenu), "the project explorer's menu");
+  await shot(page, "3b-explorer");
+  await filesMenu.getByRole("menuitem", { name: starts(S.openInExplorer) }).click();
+  for (let i = 0; resolve(explored()) !== resolve(prgFile); i++) {
+    assert(i < 50, `File Explorer would show ${explored()}`);
+    await page.waitForTimeout(100);
+  }
+  await prgItem.click({ button: "right" });
+  await filesMenu.getByRole("menuitem", { name: starts(S.copyFullPath) }).click();
+  assert.equal(resolve(await page.evaluate(() => navigator.clipboard.readText())), resolve(prgFile));
+  // A tab's menu.
+  const mainTab = page.locator(".tab", { hasText: "main.rs" }).locator("button").first();
+  await mainTab.click({ button: "right" });
+  const tabsMenu = page.getByRole("menu", { name: S.tabs });
+  once(await letters(tabsMenu), "a tab's menu");
+  await tabsMenu.getByRole("menuitem", { name: starts(S.openContainingFolder) }).click();
+  for (let i = 0; resolve(explored()) !== resolve(main); i++) {
+    assert(i < 50, `File Explorer would show ${explored()}`);
+    await page.waitForTimeout(100);
+  }
+  // Clean: what the build made is gone, the SDK stays; Rebuild makes it again, in seconds.
+  await menu(page, tr("Build"), starts(S.menu.clean));
+  await status(page, S.cleaned, 120_000);
+  assert(!existsSync(prgFile), "Clean takes the program away");
+  await outputFolder.waitFor({ state: "detached" });
+  const rebuilt = Date.now();
+  await page.keyboard.press("Control+Alt+F7");
+  for (let i = 0; !existsSync(prgFile); i++) {
+    assert(i < 1200, "Rebuild makes the program again");
+    await page.waitForTimeout(100);
+  }
+  await page.getByRole("toolbar").getByRole("button", { name: tr("Start Without Debugging") }).and(page.locator(":enabled")).waitFor({ timeout: 120_000 });
+  console.log(`rebuilt in ${((Date.now() - rebuilt) / 1000).toFixed(1)} s`);
+  // A double click starts the program as it is.
+  await unfold(outputFolder);
+  await prgItem.dblclick();
+  await status(page, S.runningFile("hello-c64.prg"), 120_000);
+  // Away from where the menus open: a submenu under the mouse would open by itself.
+  await page.mouse.move(1100, 600);
+
+  step("menus: every letter and every shortcut once, and no command palette");
+  const bar = page.getByRole("menubar");
   once(await letters(bar), "menu bar");
   const keys = [];
   await editor().focus();
@@ -826,13 +881,94 @@ try {
   assert.equal(rows(await saved())[42][1], "#");
   await page.keyboard.press("Control+z");
 
+  step("the sprite editor: a part that moves, mirrors, invert, a frame's own time, joined sprites");
+  const sheetBefore = await saved();
+  const sub = async (...path) => {
+    await page.getByRole("menubar").getByRole("menuitem", { name: tr("Sprite") }).click();
+    // An entry that can have a check mark is a menuitemcheckbox.
+    for (const name of path) await page.getByRole("menuitem", { name: starts(name) }).or(page.getByRole("menuitemcheckbox", { name: starts(name) })).click();
+  };
+  await page.getByRole("button", { name: `+ ${S.newSprite}` }).click();
+  await page.locator("dialog input").fill("box");
+  await page.keyboard.press("Enter");
+  await page.getByRole("option", { name: "BOX" }).waitFor();
+  const rowsOf = (text, name) => rows(text.slice(text.indexOf(`name: "${name}"`))).slice(0, 21);
+  await paper.focus();
+  // Mirrored left and right: one click, two dots.
+  await page.keyboard.press("m");
+  await page.keyboard.press("p");
+  await page.mouse.click(...(await dot(2, 2)));
+  await page.keyboard.press("m");
+  assert.equal(rowsOf(await saved(), "BOX")[2], "..#..................#..");
+  // A part chosen and dragged: it counts where it is let go.
+  await page.keyboard.press("a");
+  await drag(await dot(1, 1), await dot(3, 3));
+  await page.getByText(S.selectionSize(3, 3)).waitFor();
+  await drag(await dot(2, 2), await dot(6, 2));
+  assert.equal(rowsOf(await saved(), "BOX")[2], "......#..............#..");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("i");
+  assert.equal(rowsOf(await saved(), "BOX")[2], "######.##############.##");
+  await page.keyboard.press("Control+z");
+  // The status line and the bytes: the dot at 6, 2 is in byte 6, $02.
+  await page.mouse.move(...(await dot(6, 2)));
+  await page.getByText(S.byteAt(6, "02", "00000010")).waitFor();
+  await page.keyboard.press("y");
+  await page.getByRole("table", { name: S.bytesOf("BOX") }).waitFor();
+  await page.keyboard.press("y");
+  // A frame's own time.
+  const ownTime = page.getByLabel(S.frameHold(1), { exact: true });
+  await ownTime.fill("7");
+  await ownTime.press("Tab");
+  await paper.focus();
+  assert(/^ +hold: 7,$/m.test(await saved()), "the frame stays 7 pictures");
+  await paper.focus();
+  await page.keyboard.press("Control+Delete");
+  assert.deepEqual(rowsOf(await saved(), "BOX"), Array(21).fill(".".repeat(24)));
+  await page.keyboard.press("Control+z");
+  // Turned into four frames, and back.
+  await sub(S.menu.animation, S.menu.rotateIntoFrames, S.menu.rotateInto(4));
+  assert.equal(await page.getByRole("listbox", { name: tr("Frames") }).getByRole("option").count(), 4);
+  await paper.focus();
+  await page.keyboard.press("Control+z");
+  // Two sprites side by side, drawn as one: a line over both, one step to take back.
+  await page.getByRole("button", { name: `+ ${S.newSprite}` }).click();
+  await page.locator("dialog input").fill("lid");
+  await page.keyboard.press("Enter");
+  await page.getByRole("option", { name: "LID" }).waitFor();
+  await page.getByRole("option", { name: "BOX" }).click();
+  await sub(S.menu.joinedSprites, S.menu.twoWide);
+  await paper.focus();
+  await page.keyboard.press("l");
+  await drag(await dot(20, 10, 48), await dot(27, 10, 48));
+  let both = await saved();
+  assert.deepEqual([rowsOf(both, "BOX")[10], rowsOf(both, "LID")[10]], [".".repeat(20) + "####", "####" + ".".repeat(20)]);
+  await page.keyboard.press("y");
+  await page.mouse.move(...(await dot(26, 10, 48)));
+  await shot(page, "14b-joined");
+  await page.keyboard.press("y");
+  await page.keyboard.press("Control+z");
+  both = await saved();
+  assert.deepEqual([rowsOf(both, "BOX")[10], rowsOf(both, "LID")[10]], [".".repeat(24), ".".repeat(24)]);
+  await sub(S.menu.joinedSprites, S.menu.oneSprite);
+  // The two go again; the file is as before.
+  for (const name of ["LID", "BOX"]) {
+    await page.getByRole("option", { name }).click();
+    await page.getByRole("option", { name }).press("Delete");
+    await page.getByRole("option", { name }).waitFor({ state: "detached" });
+  }
+  await page.getByRole("option", { name: "SPACE_SHIP" }).click();
+  assert.equal(await saved(), sheetBefore);
+
   step("the sprite editor: its menu, its text, and a mistake in it");
   once(await letters(page.getByRole("menubar")), "menu bar with Sprite");
   await page.getByRole("menubar").getByRole("menuitem", { name: tr("Sprite") }).click();
   const own = page.getByRole("menu", { name: tr("Sprite"), exact: true });
   once(await letters(own), "Sprite");
   const drawing = (await own.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
-  for (const [en, name] of [["Tool", tr("Tool")], ["Animation", tr("Animation")], ["Shift", tr("Shift", "Verschieben")]]) {
+  const spriteSubmenus = [["Tool", tr("Tool")], ["Animation", tr("Animation")], ["Shift", tr("Shift", "Verschieben")]];
+  spriteSubmenus.push(["Mirror", plain(S.menu.mirrorWhileDrawing)], ["Swap", plain(S.menu.swapInksMenu)], ["Joined", plain(S.menu.joinedSprites)]);
+  for (const [en, name] of spriteSubmenus) {
     await own.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
     const sub = page.getByRole("menu", { name, exact: true });
     await sub.waitFor();
@@ -1172,7 +1308,7 @@ fn start() {
   const imageMenu = page.getByRole("menu", { name: tr("Image"), exact: true });
   once(await letters(imageMenu), "Image");
   const imageShortcuts = (await imageMenu.locator(".keys").allInnerTexts()).filter((k) => k && k !== "▸");
-  for (const name of [tr("Tool"), tr("Mirror"), tr("Stencil"), tr("Brush")]) {
+  for (const name of [tr("Tool"), tr("Mirror"), tr("Stencil"), tr("Brush"), plain(S.menu.pen), plain(S.menu.movePicture), plain(S.menu.reference)]) {
     await imageMenu.getByRole("menuitem", { name: new RegExp(`^${name}`) }).click();
     const sub = page.getByRole("menu", { name, exact: true });
     await sub.waitFor();
@@ -1184,6 +1320,50 @@ fn start() {
   await shot(page, "24-image-menu");
   once([...keys, ...imageShortcuts], "shortcuts with those for images");
   await page.keyboard.press("Escape");
+  // Moved by a field and back: each row 8 dots further, what went out on the right in on the left.
+  await image.focus();
+  await page.keyboard.press("Control+Shift+ArrowRight");
+  const around = (r, n) => r.slice(-n) + r.slice(0, -n);
+  assert.deepEqual(pictureRows(await savedPicture()), pictureRows(pictureText).map((r) => around(r, 8)));
+  await page.keyboard.press("Control+z");
+  assert.equal(await savedPicture(), pictureText);
+  // The status line: the field under the mouse.
+  const hiresDot = async (x, y) => {
+    const r = await image.boundingBox();
+    return [r.x + ((x + 0.5) * r.width) / 320, r.y + ((y + 0.5) * r.height) / 200];
+  };
+  await page.mouse.move(...(await hiresDot(100, 50)));
+  await page.getByText(S.fieldAt(12, 6)).waitFor();
+  // A line three dots thick.
+  await page.keyboard.press("l");
+  await page.locator(".pen select").first().selectOption("3");
+  await image.focus();
+  await drag(await hiresDot(10, 60), await hiresDot(300, 60));
+  const thick = pictureRows(await savedPicture());
+  assert([59, 60, 61].every((y) => thick[y].slice(20, 290) === "1".repeat(270)), "three rows of white");
+  await page.keyboard.press("Control+z");
+  await page.locator(".pen select").first().selectOption("1");
+  // Text in the C64's characters as a brush, put down once.
+  await image.focus();
+  await page.keyboard.press("Shift+T");
+  await page.locator("dialog input").fill("HELLO");
+  await page.keyboard.press("Enter");
+  await page.mouse.click(...(await hiresDot(160, 100)));
+  await page.keyboard.press("Escape");
+  assert.notEqual(await savedPicture(), pictureText, "the text is in the picture");
+  await page.keyboard.press("Control+z");
+  assert.equal(await savedPicture(), pictureText);
+  // A part by itself, as the menu's dialog would save it; a picture to trace, as Open would read it.
+  const part = join(dir, "part.png");
+  await invoke("picture_export_part", { contents: pictureText, format: "png", palette: "colodore", file: part, area: [0, 0, 15, 7] });
+  assert.deepEqual([...readFileSync(part).subarray(16, 24)], [0, 0, 0, 16, 0, 0, 0, 8]);
+  await invoke("picture_export_part", { contents: pictureText, format: "raw", palette: "colodore", file: join(dir, "part.bin"), area: [0, 0, 15, 7] });
+  assert.deepEqual([readFileSync(join(dir, "part-bitmap.bin")).length, readFileSync(join(dir, "part-screen.bin")).length], [16, 2]);
+  const traced = await page.evaluate(async (file) => {
+    const b = await window.__TAURI_INTERNALS__.invoke("picture_reference", { file, palette: "colodore" });
+    return [b.byteLength, ...new Uint8Array(b.slice(0, 4))];
+  }, photo);
+  assert.deepEqual(traced, [4 + 200 * 150 * 4, 200, 0, 150, 0]);
   // What the C64 gets: the same as an Art Studio file of it.
   const art = join(dir, "title.art");
   await invoke("picture_export", { contents: pictureText, format: "artStudio", palette: "colodore", file: art });
@@ -1348,6 +1528,9 @@ fn start() {
   const raster = page.getByText(re(/cycles \(.* lines\) on average/, /Takte \(.* Zeilen\) im Schnitt/));
   await raster.waitFor();
   await page.locator(".cell.heard").first().waitFor();
+  // The piano under the patterns: the notes that sound light up.
+  assert.equal(await page.locator(".center > .piano").count(), 1, "the piano is under the patterns");
+  await page.locator('.piano button[aria-pressed="true"]').first().waitFor();
   const cycles = Number(re(/(\d+) cycles/, /(\d+) Takte/).exec(await raster.innerText())[1]);
   assert(cycles > 100 && cycles < 3000, `${cycles} cycles`);
   const sizes = re(/(\d+) player, (\d+) song/, /(\d+) Player, (\d+) Song/).exec(await page.getByText(re(/bytes from \$A000/, /Bytes ab \$A000/)).innerText()).slice(1).map(Number);

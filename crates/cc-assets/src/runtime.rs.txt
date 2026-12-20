@@ -9,6 +9,8 @@ pub struct Art {
     wide: bool,
     tall: bool,
     hold: u8,
+    /// Each frame's own; empty: all have `hold`.
+    holds: &'static [u8],
     play: Play,
 }
 
@@ -20,6 +22,11 @@ pub enum Play {
 }
 
 impl Art {
+    /// How many pictures of the screen a frame stays.
+    fn hold_of(&self, frame: u8) -> u8 {
+        self.holds.get(frame as usize).copied().unwrap_or(self.hold)
+    }
+
     /// Puts the shapes into the memory where the VIC sees them (see `Shapes::load`). Once is enough, also for
     /// several figures with the same shapes.
     pub fn load(&'static self) -> LoadedArt {
@@ -64,7 +71,7 @@ impl LoadedArt {
         if art.tall {
             vic::SPRITE_EXPAND_Y.modify(|all| all | bits);
         }
-        Figure { art, body: actor, front, wait: art.hold, back: false }
+        Figure { art, body: actor, front, wait: art.hold_of(0), back: false }
     }
 }
 
@@ -119,7 +126,7 @@ impl Figure {
 
     /// Shows one of its frames, counted from 0.
     pub fn set_frame(&mut self, frame: u8) {
-        self.wait = self.art.hold;
+        self.wait = self.art.hold_of(frame);
         self.each(|a| a.set_frame(frame));
     }
 
@@ -136,7 +143,7 @@ impl Figure {
         }
         self.wait -= 1;
         if self.wait > 0 || last == 0 {
-            self.wait = if self.wait == 0 { self.art.hold } else { self.wait };
+            self.wait = if self.wait == 0 { self.art.hold_of(now) } else { self.wait };
             return true;
         }
         if self.art.play == Play::PingPong {

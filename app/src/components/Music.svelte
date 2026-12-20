@@ -7,6 +7,7 @@
   import Effects from "./Effects.svelte";
   import Icon from "./Icon.svelte";
   import Instrument from "./Instrument.svelte";
+  import Piano from "./Piano.svelte";
   import SidView from "./SidView.svelte";
 
   let { d }: { d: MusicDesigner } = $props();
@@ -237,6 +238,7 @@
         </label>
       </div>
 
+      <div class="center">
       <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
       <div class="patterns scroll" bind:this={grid} tabindex="0" role="grid" aria-label={t.patterns}>
         <div class="head row" role="row">
@@ -273,6 +275,8 @@
         {/each}
       </div>
 
+      <Piano {d} />
+      </div>
       <div class="side scroll">
         <Instrument {d} />
         <SidView s={status} video={song.video} mute={d.mute} />
@@ -307,7 +311,8 @@
   .entries .transpose, .entries .loop, .entries .end { color: var(--quiet); }
   .entries .shown { background: var(--hover); outline: 1px solid var(--accent); }
   .entries .heard { color: var(--good); }
-  .patterns { min-width: 0; min-height: 0; overflow: auto; font-family: var(--mono, monospace); font-size: 13px; background: var(--field); outline: none; padding-bottom: 40vh; }
+  .center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .patterns { flex: 1; min-width: 0; min-height: 0; overflow: auto; font-family: var(--mono, monospace); font-size: 13px; background: var(--field); outline: none; padding-bottom: 40vh; }
   .patterns:focus .row.cursor { background: #2a3a55; }
   .row { display: flex; white-space: pre; line-height: 19px; }
   .row.beat { background: #ffffff08; }

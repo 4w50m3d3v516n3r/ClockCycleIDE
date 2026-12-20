@@ -30,3 +30,5 @@
 "cannot unpack {}" = "{} lässt sich nicht entpacken"
 "making the program smaller went wrong. It builds without small = true in project.toml. This file shows where: {s}" = "das Verkleinern des Programms ist schiefgegangen. Ohne small = true in project.toml wird es gebaut. Diese Datei zeigt, wo: {s}"
 "{} isn't in one piece ({} files): it isn't made smaller" = "{} ist nicht in einem Stück ({} Dateien): Es wird nicht verkleinert"
+"cargo clean failed: the Output window says why" = "cargo clean ist fehlgeschlagen: Das Fenster Ausgabe sagt, warum"
+"cannot delete {}: {e}" = "{} lässt sich nicht löschen: {e}"

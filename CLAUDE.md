@@ -52,7 +52,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `toolhost/` | `cc-toolhost.exe`: the tool host, around the SDK's `cargo-c64`, beside the IDE. Installs the compiler the SDK pins (`build.rs` reads its release from the SDK) and rust-analyzer (`analyzer.rs`); `os.rs` is what Windows and Linux do differently, `small.rs` links a small program on Windows. Its own workspace; it still builds for Linux, which CI tests |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
 | `app/src-tauri/tauri.release.json` | what only the installer has: `cc-mcp` and `cc-toolhost` as sidecars beside the IDE. `scripts/release.ps1` uses it |
-| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/markdown.svelte.ts` and `components/Markdown.svelte` a `.md` file as a page, `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it. `lib/strings.ts` has the English texts,
+| `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/dots.ts` a sprite's dots (turned, cut, pasted, joined), `lib/markdown.svelte.ts` and `components/Markdown.svelte` a `.md` file as a page, `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it. `lib/strings.ts` has the English texts,
 `lib/strings.de.ts` the German ones in the same shape; `main.ts` chooses the language before anything else is loaded |
 | `scripts/diagrams.mjs` | the gallery's drawings as SVG: each example's in `scripts/diagrams/<example>.mjs`, once for both languages; `scripts/diagram-kit.mjs` has the parts. `--check` compares, and `check.ps1` runs it: never change an `.svg` in `pictures/` by hand |
 | `app/e2e/run.mjs` | drives the real window, compiler and VICE. `CC_LANGUAGE=de` runs all of it in German: `words.mjs` gives each `tr("English")` its German from the window's and the Rust side's tables (`node e2e/words.mjs` checks them without a run) |
@@ -172,6 +172,8 @@ started, and nothing else.
 
 - Windows PowerShell 5.1 takes the quotation marks out of JSON that it gives to a program: `release.ps1` gives Tauri a file.
 - Tauri signs a sidecar where it takes it from (`app/src-tauri/binaries/`), not the copy in `target/release`.
+- That copy stays after a release, and the IDE in `target/release` prefers the tool host beside it: a test said "it speaks 2,
+  the IDE 3". `build-toolhost.ps1` replaces it, too.
 - The window is in English and German, and so is every lesson (`courses/*/NN-id.de.md`, `[de]`, `[expect.de]`). A text or a
   lesson without its translation fails a test: `strings.de.ts` has the type of the English, `cc-learn`'s `every_lesson_is_translated`.
   `lib/strings.test.ts` checks that each menu underlines a letter once, in both languages.
@@ -197,6 +199,17 @@ started, and nothing else.
 - An example's main loop must be done before its `wait_line` comes again, or it misses a picture and stutters. The gallery's
   test can't tell: it shows another moment of the same program, so a change of speed changes the picture. Count rounds of
   the loop against `irq::frames()` in a copy that writes the numbers into an empty row (demo-part missed one picture in four).
+- Project Explorer shows the build's folder (`cc_project::files::OUTPUT`, greyed). Build > Clean is the tool host's job `clean`:
+  `cargo clean --release -p <project>` with the build's `--config`, or cargo cleans another folder; the SDK's settings file in
+  the output stays, or the next build compiles the SDK anew. Tests set `CLOCKCYCLE_EXPLORER_LOG`: File Explorer would open on
+  somebody's screen, so the IDE writes the path into that file.
+- CSS grid places an item with only its row given before the others, in the first free column: the image editor's side panel took
+  the picture's place. Give such parts their `grid-area`. A status line under a centred picture needs a fixed height, or the picture
+  moves by a pixel when the mouse comes, and at 200 % a click lands a row lower.
+- axe counts text inside a button as its visible text even with `aria-hidden`, and wants it in the button's name: the piano's
+  labels stand beside its buttons.
+- A sprite sheet is `format: 2` only when a frame has a `hold` of its own: older IDEs read the others. Joined sprites and every
+  frame at once are one `Edit::Several` (all or nothing), one step for Ctrl+Z.
 - Python on Windows writes `\r\n` in text mode; the repository is LF (`.gitattributes`), and Git Bash's grep doesn't show the
   `\r`. Write files with `newline="\n"` or in binary mode.
 
@@ -232,3 +245,5 @@ the compiler and the tool host's cache into the scratchpad (`VICEBOOT_CACHE`, `C
 - M17 German gallery and pictures: done, approved 2026-12-17
 - M18 building without WSL: done, approved 2026-12-18. Released with M13 to M17 as v0.4.0 (unsigned), 2026-12-19. The SDK pins `v1.100.1-mos.5` since 2026-12-19 (its `d696e5c`); it passes all checks
 - M19 Markdown as pages, the gallery explained: done, approved 2026-12-20. The SDK's own documentation is its session's
+- M20 professional editors (Project Explorer, Rebuild and Clean, the piano, selections and more for sprites and pictures): done,
+  approved 2026-12-20. Next, M21: Find in Files, Navigate Backward and Forward with bookmarks, Tools > Options

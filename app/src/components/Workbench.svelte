@@ -36,6 +36,9 @@
   import Lessons from "./Lessons.svelte";
   import Review from "./Review.svelte";
   import { learn } from "../lib/learn.svelte";
+  import type { Doc } from "../lib/ide.svelte";
+  import type { Command, Item } from "../lib/menu";
+  import ContextMenu from "./ContextMenu.svelte";
 
   let side = $state(230);
   let bottom = $state(230);
@@ -62,6 +65,21 @@
   const panel = $derived(panels.some((p) => p.id === ide.panel) ? ide.panel : "problems");
   /** A file's tab is in front: not the disassembly's, nor the player's. */
   const fileInFront = $derived(ide.code !== "front" && !ide.player?.front);
+
+  /** A tab's menu, as Visual Studio's. */
+  let tabMenu = $state.raw<{ x: number; y: number; doc: Doc } | null>(null);
+  const tabItems = (d: Doc): Item[] => [
+    { label: t.closeTab, keys: ["ctrl+f4"], run: () => ide.closeTab(d) },
+    { label: t.closeOthers, enabled: () => ide.tabs.length > 1, run: () => ide.closeOthers(d) },
+    { label: t.closeAllTabs, run: () => ide.closeAll() },
+    "-",
+    { label: t.copyFullPath, run: () => ide.copyPath(ide.fullPath(d)) },
+    { label: t.openContainingFolder, run: () => ide.reveal(d.path ?? ide.fullPath(d)) },
+  ];
+  function closeTabMenu(chosen: Command | null) {
+    tabMenu = null;
+    void chosen?.run();
+  }
 
   /** The arrows go from tab to tab. */
   function arrows<T extends string>(e: KeyboardEvent, all: readonly { id: T }[], now: T): T {
@@ -92,6 +110,7 @@
             title={d.path ?? hostPath(d.model.uri)}
             onclick={() => ide.choose(d)}
             onauxclick={(e) => e.button === 1 && ide.closeTab(d)}
+            oncontextmenu={(e) => (e.preventDefault(), (tabMenu = { x: e.clientX, y: e.clientY, doc: d }))}
           >{d.name}{#if d.path === null}<span class="quiet">&nbsp;({t.readOnly})</span>{/if}</button>
           <button class="close" aria-label="{t.close} {d.name}" onclick={() => ide.closeTab(d)}>{d.dirty ? "●" : "×"}</button>
         </div>
@@ -109,6 +128,7 @@
         </div>
       {/if}
     </div>
+    {#if tabMenu}<ContextMenu items={tabItems(tabMenu.doc)} label={t.tabs} at={tabMenu} onclose={closeTabMenu} />{/if}
     <div class="documents">
       <Editor />
       {#if ide.player?.front}

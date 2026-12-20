@@ -1,6 +1,6 @@
 //! `cc-toolhost <command> [--option value]...`: one job for the IDE, then it ends.
 //!
-//! `check`, `install`, `new` and `build` answer with [`cc_proto::Event`]s on standard output.
+//! `check`, `install`, `new`, `build` and `clean` answer with [`cc_proto::Event`]s on standard output.
 //! Lines on standard error are for the output panel. When standard input closes, the job is
 //! cancelled. `ra` becomes rust-analyzer, which speaks for itself. `assemble` is the assembler's
 //! (see [`os::assembler`]).
@@ -191,6 +191,11 @@ fn run(args: &[String]) -> R<Outcome> {
             let built = build::build(t, &dir, &o.path("sdk")?, yes("d64"), yes("small"));
             let _ = cleaning.join();
             built.map(|b| Outcome::Built(Box::new(b)))
+        }
+        "clean" => {
+            let dir = o.path("dir")?;
+            cache::use_for(&dir, "program")?;
+            build::clean(&compiler()?, &dir, &o.path("sdk")?).map(|()| Outcome::Cleaned)
         }
         "doc" => {
             let page = build::doc(&compiler()?, &o.path("sdk")?)?;

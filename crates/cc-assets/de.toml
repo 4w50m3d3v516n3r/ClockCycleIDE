@@ -175,3 +175,6 @@
 "There is a tile {name} already." = "Es gibt schon eine Kachel {name}."
 "A world has up to {TILES} tiles." = "Eine Welt hat bis zu {TILES} Kacheln."
 "{}: a field's name has small letters, digits and _, is there once, and isn't x or y." = "{}: Der Name eines Feldes hat Kleinbuchstaben, Ziffern und _, kommt einmal vor und ist nicht x oder y."
+"frame {}: hold must be at least 1" = "Einzelbild {}: hold muss mindestens 1 sein"
+"a frame has {wanted} dots and a hold of at least 1" = "ein Einzelbild hat {wanted} Punkte und ein hold von mindestens 1"
+"PETSCII pictures have colours for characters, not for dots" = "PETSCII-Bilder haben Farben für Zeichen, nicht für Punkte"

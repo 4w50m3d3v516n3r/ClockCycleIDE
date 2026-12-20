@@ -17,8 +17,12 @@
   }
   const current = $derived(rows.find((r) => r.e.path === ide.selected)?.e ?? null);
 
+  /** Programs and disks: VICE starts them, the editor can't show them. */
+  const runs = (e: Entry | null) => !!e && !e.children && /\.(prg|d64|t64|crt)$/i.test(e.name);
+
   function use(e: Entry) {
     ide.selected = e.path;
+    if (runs(e)) return;
     if (!e.children) void ide.open(e.path);
     else if (!openFolders.delete(e.path)) openFolders.add(e.path);
   }
@@ -37,7 +41,7 @@
       End: () => go(rows.length - 1),
       ArrowRight: () => e?.children && (openFolders.has(e.path) ? go(i + 1) : openFolders.add(e.path)),
       ArrowLeft: () => e && (e.children && openFolders.has(e.path) ? openFolders.delete(e.path) : go(rows.findIndex((r) => r.e.path === folderOf(e.path)))),
-      Enter: () => e && use(e),
+      Enter: () => e && (runs(e) ? ide.runProgram(e.path) : use(e)),
       F2: () => e && ide.rename(e.path),
       Delete: () => e && ide.remove(e.path),
     };
@@ -55,8 +59,13 @@
   }
 
   const items = (e: Entry | null): Item[] => [
+    ...(runs(e) ? ([{ label: t.startInVice, keys: ["enter"], enabled: () => !ide.busy, run: () => ide.runProgram(e!.path) }, "-"] as Item[]) : []),
     c.newFile,
     c.newFolder,
+    "-",
+    // As Visual Studio's Solution Explorer: the file chosen in Windows Explorer, or the folder opened.
+    { label: t.openInExplorer, run: () => ide.reveal(e ? e.path : ide.fullPathOf("")) },
+    { label: t.copyFullPath, run: () => ide.copyPath(ide.fullPathOf(e?.path ?? "")) },
     ...(e ? (["-", { label: t.rename, keys: ["f2"], run: () => ide.rename(e.path) }, { label: t.removeEntry, keys: ["delete"], run: () => ide.remove(e.path) }] as Item[]) : []),
   ];
 
@@ -77,13 +86,15 @@
     {#each rows as { e, depth }, i (e.path)}
       <button
         role="treeitem"
-        class={["plain", ide.active?.path === e.path && "active"]}
+        class={["plain", ide.active?.path === e.path && "active", e.output && "output"]}
+        title={e.output ? t.outputTip : undefined}
         style:padding-left="{10 + depth * 14}px"
         aria-level={depth + 1}
         aria-selected={ide.selected === e.path}
         aria-expanded={e.children ? openFolders.has(e.path) : undefined}
         tabindex={ide.selected === e.path || (!current && i === 0) ? 0 : -1}
         onclick={() => use(e)}
+        ondblclick={() => runs(e) && ide.runProgram(e.path)}
         oncontextmenu={(ev) => context(ev, e)}
       ><span class="arrow" aria-hidden="true">{e.children ? (openFolders.has(e.path) ? "▾" : "▸") : ""}</span>{e.name}</button>
     {/each}
@@ -100,4 +111,6 @@
   [role="treeitem"] { display: block; width: 100%; text-align: left; border-radius: 0; padding-top: 2px; padding-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   [role="treeitem"][aria-selected="true"], .active { background: var(--hover); }
   .arrow { display: inline-block; width: 14px; color: var(--quiet); }
+  /* Made by a build, as Visual Studio shows what isn't the person's. */
+  .output { color: var(--quiet); }
 </style>

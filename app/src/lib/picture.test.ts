@@ -26,10 +26,11 @@ const backend = vi.hoisted(() => ({
   takePhoto: vi.fn(),
   forgetPhoto: vi.fn(async () => undefined),
   exportPicture: vi.fn(async () => undefined),
+  exportPicturePart: vi.fn(async () => undefined),
 }));
 vi.mock("./api", () => ({ api: backend }));
 vi.mock("./dialog.svelte", () => ({ dialogs: { prompt: async () => null, tell: vi.fn(async () => undefined) } }));
-const { CLEAR_INK, PictureDesigner, options, render } = await import("./picture.svelte");
+const { CLEAR_INK, PictureDesigner, options, render, screenCodes, textBrush } = await import("./picture.svelte");
 type Model = ConstructorParameters<typeof PictureDesigner>[0];
 
 beforeAll(() => startEngine(readFileSync(new URL("../engine/engine.wasm", import.meta.url))));
@@ -44,6 +45,62 @@ function begin() {
 const firstRow = (text: string) => text.split("\n").find((l) => /^ {8}"[0-9A-F]+",$/.test(l))!.trim();
 
 describe("pictures", () => {
+  test("pens, patterns, colours replaced, and the picture moved", () => {
+    const { model, d } = begin();
+    const at = (x: number, y: number) => d.picture!.dots[y * 160 + x];
+    options.tool = "line";
+    [options.pen, options.round, options.pattern] = [3, false, "solid"];
+    d.ink = 2;
+    d.finish([[10, 10], [20, 10]], false);
+    expect([at(15, 9), at(15, 10), at(15, 11), at(15, 12)]).toEqual(["2", "2", "2", "0"]);
+    [options.pen, options.pattern] = [1, "half"];
+    options.tool = "box";
+    d.ink = 5;
+    d.finish([[0, 0], [3, 3]], false);
+    expect([at(0, 0), at(1, 0), at(1, 1)]).toEqual(["5", "0", "5"]);
+    options.pattern = "solid";
+    // The right button's colour becomes the left one's.
+    [d.ink, d.paper] = [7, 2];
+    d.replaceColor();
+    expect(at(15, 10)).toBe("7");
+    d.undo();
+    expect(at(15, 10)).toBe("2");
+    // A field to the right: 4 wide dots; and back by single dots.
+    d.shift(1, 0, true);
+    expect([at(4, 0), at(0, 0)]).toEqual(["5", "0"]);
+    for (let i = 0; i < 4; i++) d.shift(-1, 0);
+    expect(at(0, 0)).toBe("5");
+    // Delete with a selection clears only it, in the right button's colour.
+    d.paper = 0;
+    options.tool = "select";
+    d.take([0, 0], [3, 3]);
+    d.clear();
+    expect([at(0, 0), at(15, 10), d.brush]).toEqual(["0", "2", null]);
+    expect(model.text).toContain("format");
+  });
+
+  test("text in the C64's characters", async () => {
+    expect(screenCodes("HI @1")).toEqual({ codes: [8, 9, 32, 0, 49], lower: false });
+    expect(screenCodes("Hi")).toEqual({ codes: [72, 9], lower: true });
+    // A ROM where every character is a bar on its left.
+    const rom = new Uint8Array(4096).fill(0x80);
+    const b = textBrush("AB", rom, "Hires", 3);
+    expect([b.width, b.dots.length, b.dots[0], b.dots[1], b.dots[8]]).toEqual([16, 128, 3, null, 3]);
+    expect(textBrush("AB", rom, "Petscii", 3)).toEqual({ mode: "Petscii", width: 2, dots: [1, 2], colors: [3, 3] });
+  });
+
+  test("a selection goes out by itself", async () => {
+    const { model, d } = begin();
+    options.tool = "select";
+    d.take([4, 3], [9, 8]);
+    chosen.file = "C:/part.png";
+    await d.exportSelection();
+    expect(backend.exportPicturePart).toHaveBeenCalledWith(model.text, "png", "colodore", "C:/part.png", [4, 3, 9, 8]);
+    chosen.file = "C:/part.bin";
+    await d.exportSelection();
+    expect(backend.exportPicturePart).toHaveBeenLastCalledWith(model.text, "raw", "colodore", "C:/part.bin", [4, 3, 9, 8]);
+  });
+
   test("an empty file is a multicolor picture", () => {
     const { d } = begin();
     expect([d.mode, d.width, d.height, d.picture?.dots.length]).toEqual(["Multicolor", 160, 200, 32000]);

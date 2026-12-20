@@ -147,6 +147,32 @@ export const PIANO: Record<string, number> = {
   KeyQ: 12, Digit2: 13, KeyW: 14, Digit3: 15, KeyE: 16, KeyR: 17, Digit5: 18, KeyT: 19, Digit6: 20, KeyY: 21, Digit7: 22, KeyU: 23,
   KeyI: 24, Digit9: 25, KeyO: 26, Digit0: 27, KeyP: 28,
 };
+/** What the PC's keys are called where they are, for the piano: by the layout, or as on an English keyboard. */
+export function keyLabel(code: string, layout: { get(code: string): string | undefined } | null): string {
+  const own = layout?.get(code);
+  if (own) return own.toUpperCase();
+  const plain: Record<string, string> = { Comma: ",", Period: ".", Semicolon: ";", Slash: "/" };
+  return plain[code] ?? code.replace(/^(Key|Digit)/, "");
+}
+
+/** The SID's clock: PAL and NTSC. */
+const CLOCK = { Pal: 985248, Ntsc: 1022727 } as const;
+
+/** Which note each voice plays, from its frequency register: nearest to the player's table (A-4, 57, is 440 Hz).
+ * Only voices that can be heard: their envelope is above 0. */
+export function sounding(registers: number[], envelopes: number[], video: "Pal" | "Ntsc"): { voice: number; note: number }[] {
+  const all: { voice: number; note: number }[] = [];
+  for (let v = 0; v < envelopes.length; v++) {
+    const base = Math.floor(v / 3) * 25 + (v % 3) * 7;
+    const f = (registers[base] ?? 0) | ((registers[base + 1] ?? 0) << 8);
+    if (!f || !envelopes[v]) continue;
+    const hz = (f * CLOCK[video]) / 16777216;
+    const note = Math.round(57 + 12 * Math.log2(hz / 440));
+    if (note >= 0 && note < NOTES) all.push({ voice: v, note });
+  }
+  return all;
+}
+
 /** The key that ends a note: `===`. */
 export const KEY_OFF = "Digit1";
 /** Shift with the key off's key: +++, the gate on again. */

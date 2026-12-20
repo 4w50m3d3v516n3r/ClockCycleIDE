@@ -120,6 +120,8 @@ export interface Entry {
   path: string;
   modified: number;
   children: Entry[] | null;
+  /** In the folder `build`: made by a build, gone after Build > Clean. */
+  output: boolean;
 }
 
 export interface Unsaved {
@@ -560,6 +562,11 @@ export const api = {
   takePhoto: (contents: string, settings: ConvertSettings, palette: PaletteName) => invoke<Change | null>("picture_take", { contents, settings, palette }),
   forgetPhoto: () => invoke<void>("picture_forget"),
   exportPicture: (contents: string, format: PictureFormat, palette: PaletteName, file: string) => invoke<void>("picture_export", { contents, format, palette, file }),
+  /** A part of the picture: left, top, right and bottom dot. PNG, or the C64's bytes of its fields. */
+  exportPicturePart: (contents: string, format: PictureFormat, palette: PaletteName, file: string, area: [number, number, number, number]) =>
+    invoke<void>("picture_export_part", { contents, format, palette, file, area }),
+  /** A picture to trace: width and height (2 bytes each), then RGBA. */
+  pictureReference: (file: string, palette: PaletteName) => invoke<ArrayBuffer>("picture_reference", { file, palette }),
   plan: (built: Built) => invoke<Plan>("memory_plan", { built }),
   rename: (from: string, to: string) => invoke<void>("entry_rename", { from, to }),
   remove: (path: string) => invoke<void>("entry_delete", { path }),
@@ -567,6 +574,12 @@ export const api = {
   forgetUnsaved: (path: string) => invoke<void>("unsaved_forget", { path }),
   build: (on: (e: BuildEvent) => void) => invoke<Built>("build", { on: channel(on) }),
   run: (built: Built) => invoke<void>("run", { built }),
+  /** Build > Clean: the project's compiled code and its folder `build`; the SDK stays compiled. */
+  clean: (on: (e: BuildEvent) => void) => invoke<void>("clean", { on: channel(on) }),
+  /** A program or disk of the project in VICE, without its symbols. */
+  programRun: (path: string) => invoke<void>("program_run", { path }),
+  /** A file chosen in Windows Explorer, or a folder opened: the project's path, or a whole one. */
+  reveal: (path: string) => invoke<void>("reveal", { path }),
   cancel: () => invoke<void>("cancel"),
   startLanguage: (on: (message: string | null) => void) => invoke<{ cargoConfig: string }>("language_start", { on: channel(on) }),
   sendLanguage: (message: string) => invoke<void>("language_send", { message }),

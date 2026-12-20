@@ -29,3 +29,5 @@
 "this SID file is for Compute!'s Sidplayer, which isn't here" = "diese SID-Datei ist für den Sidplayer von Compute!, den es hier nicht gibt"
 "this tune needs C64 BASIC, which isn't here" = "dieses Stück braucht das BASIC des C64, das es hier nicht gibt"
 "The C64's hardware" = "Die Hardware des C64"
+"{} isn't there" = "{} ist nicht da"
+"VICE starts programs and disks ({}), not {path}" = "VICE startet Programme und Disketten ({}), nicht {path}"

@@ -10,9 +10,9 @@ import { ide } from "./ide.svelte";
 import { language } from "./language.svelte";
 import { learn } from "./learn.svelte";
 import type { Command, Item, Submenu } from "./menu";
-import { shared, SpriteDesigner, type Tool, type Turn } from "./sprites.svelte";
+import { shared, SpriteDesigner, type Join, type Tool, type Turn } from "./sprites.svelte";
 import { options, TileDesigner, type MapTool } from "./tiles.svelte";
-import { lineBackgrounds, options as po, palette, PictureDesigner, type PictureTool } from "./picture.svelte";
+import { lineBackgrounds, options as po, palette, PATTERNS, PictureDesigner, type Pattern, type PictureTool } from "./picture.svelte";
 import { chooseMidi, MusicDesigner, options as mo, PRESETS, INSTRUMENTS, sound } from "./music.svelte";
 import { t } from "./strings";
 
@@ -189,6 +189,28 @@ function sprite(label: string, run: (d: SpriteDesigner) => unknown, more: Partia
 }
 const tool = (label: string, id: Tool, key: string): Command => sprite(label, (d) => ((d.staging = false), (shared.tool = id)), { keys: [key], icon: id, checked: () => shared.tool === id });
 const turn = (label: string, id: Turn, key: string, icon?: string): Command => sprite(label, (d) => d.turn(id), { keys: [key], ...(icon && { icon }) });
+const joined = (label: string, id: Join): Command => sprite(label, (d) => (d.cancelMove(), shared.change({ join: id })), { checked: () => shared.options.join === id });
+/** Two of the multicolour inks change places. */
+const swapInks = (k: number, a: number, b: number): Command => ({
+  ...sprite(m.swapInks[k - 1]!, (d) => d.swapInks(a, b)),
+  enabled: () => !!sprites()?.now && sprites()!.multi,
+});
+const rotateInto = (n: number): Command => sprite(m.rotateInto(n), (d) => d.rotateFrames(n));
+
+/** Cut and Select All for sprites: the other editors have theirs. */
+function onSprites(c: Command, run: (d: SpriteDesigner) => unknown, enabled: (d: SpriteDesigner) => boolean): Command {
+  return {
+    ...c,
+    enabled: () => {
+      const d = designer();
+      return d instanceof SpriteDesigner ? enabled(d) : c.enabled!();
+    },
+    run: () => {
+      const d = designer();
+      return d instanceof SpriteDesigner ? run(d) : c.run();
+    },
+  };
+}
 
 /** Undo and the like mean something in both editors. */
 function both(c: Command, run: (d: NonNullable<ReturnType<typeof designer>>) => unknown, enabled: (d: NonNullable<ReturnType<typeof designer>>) => boolean): Command {
@@ -215,6 +237,11 @@ const bitmap = () => !!pictures()?.picture && !pictures()!.petscii;
 /** A layer over the picture's own is drawn on. */
 const upperLayer = () => bitmap() && pictures()!.active > 0;
 const zoom = (by: number) => (po.zoom = Math.max(1, Math.min(8, po.zoom + by)));
+const penSize = (n: number): Command => image(m.penSize[n - 1]!, () => (po.pen = n), { enabled: bitmap, checked: () => po.pen === n });
+const pattern = (id: Pattern): Command => image(m.patterns[id], () => (po.pattern = id), { enabled: bitmap, checked: () => po.pattern === id });
+const move = (label: string, x: number, y: number, fields: boolean, key: string): Command => image(label, (d) => d.shift(x, y, fields), { keys: [key] });
+/** A selection is there to work with. */
+const selected = () => !!pictures()?.brush && !!pictures()?.selection;
 const p = {
   pencil: imageTool(m.pencil, "pencil", "p"),
   line: imageTool(m.line, "line", "l"),
@@ -242,7 +269,27 @@ const p = {
   flipH: image(m.flipH, (d) => d.turn("flipHorizontally"), { keys: ["h"], icon: "flipH" }),
   flipV: image(m.flipV, (d) => d.turn("flipVertically"), { keys: ["v"], icon: "flipV" }),
   quarter: image(m.quarterBrush, (d) => d.turn("quarter"), { keys: ["t"], icon: "quarter", enabled: () => !!pictures()?.brush }),
-  clear: image(m.clearImage, (d) => d.clear(), { keys: ["delete"] }),
+  clear: image(m.clearImage, (d) => d.clear(), { keys: ["delete"], icon: "clear" }),
+  replaceColor: image(m.replaceColor, (d) => d.replaceColor(), { enabled: bitmap }),
+  exportSelection: image(m.exportSelection, (d) => d.exportSelection(), { enabled: selected }),
+  text: image(m.textBrush, (d) => d.text(), { keys: ["shift+t"], icon: "text" }),
+  dotLeft: move(m.moveDot.left, -1, 0, false, "ctrl+arrowleft"),
+  dotRight: move(m.moveDot.right, 1, 0, false, "ctrl+arrowright"),
+  dotUp: move(m.moveDot.up, 0, -1, false, "ctrl+arrowup"),
+  dotDown: move(m.moveDot.down, 0, 1, false, "ctrl+arrowdown"),
+  fieldLeft: move(m.moveField.left, -1, 0, true, "ctrl+shift+arrowleft"),
+  fieldRight: move(m.moveField.right, 1, 0, true, "ctrl+shift+arrowright"),
+  fieldUp: move(m.moveField.up, 0, -1, true, "ctrl+shift+arrowup"),
+  fieldDown: move(m.moveField.down, 0, 1, true, "ctrl+shift+arrowdown"),
+  pen1: penSize(1),
+  pen2: penSize(2),
+  pen3: penSize(3),
+  pen4: penSize(4),
+  pen5: penSize(5),
+  round: image(m.roundPen, () => (po.round = !po.round), { enabled: bitmap, checked: () => po.round }),
+  openReference: image(m.openReference, (d) => d.openReference()),
+  showReference: image(m.showReference, (d) => (d.showReference = !d.showReference), { enabled: () => !!pictures()?.reference, checked: () => !!pictures()?.reference && pictures()!.showReference }),
+  removeReference: image(m.removeReference, (d) => d.removeReference(), { enabled: () => !!pictures()?.reference }),
   fix: image(m.fixColors, (d) => d.fix(), { keys: ["ctrl+shift+f"], icon: "fix", enabled: () => !!pictures()?.picture?.clashes.length }),
   clashes: image(m.showClashes, () => (po.clashes = !po.clashes), { keys: ["c"], icon: "clash", checked: () => po.clashes }),
   grid: image(m.grid, () => (po.grid = !po.grid), { keys: ["g"], icon: "grid", checked: () => po.grid }),
@@ -273,6 +320,10 @@ const s = {
   ellipse: tool(m.ellipse, "ellipse", "e"),
   disc: tool(m.disc, "disc", "d"),
   fill: tool(m.fill, "fill", "f"),
+  select: tool(m.selection, "select", "a"),
+  across: sprite(m.mirrorAcross, () => shared.change({ across: !shared.options.across }), { keys: ["m"], icon: "mirror", checked: () => shared.options.across }),
+  mirrorDown: sprite(m.mirrorDown, () => shared.change({ down: !shared.options.down }), { keys: ["shift+m"], icon: "mirrorDown", checked: () => shared.options.down }),
+  every: sprite(m.allFrames, () => shared.change({ every: !shared.options.every }), { keys: ["shift+a"], icon: "allFrames", checked: () => shared.options.every }),
   flipH: turn(m.flipH, "flipHorizontally", "h", "flipH"),
   flipV: turn(m.flipV, "flipVertically", "v", "flipV"),
   quarter: turn(m.quarter, "quarter", "t", "quarter"),
@@ -280,7 +331,21 @@ const s = {
   right: turn(m.right, "right", "ctrl+arrowright"),
   up: turn(m.up, "up", "ctrl+arrowup"),
   down: turn(m.down, "down", "ctrl+arrowdown"),
-  clear: turn(m.clear, "clear", "delete"),
+  clear: sprite(m.clear, (d) => d.deleteSelection(), { keys: ["delete"], icon: "clear" }),
+  clearSprite: sprite(m.clearSprite, (d) => d.clearSprite(), { keys: ["ctrl+delete"] }),
+  invert: sprite(m.invert, (d) => d.invert(), { keys: ["i"], icon: "invert" }),
+  swap12: swapInks(1, 1, 2),
+  swap23: swapInks(2, 2, 3),
+  swap13: swapInks(3, 1, 3),
+  mirroredCopy: sprite(m.mirroredCopy, (d) => d.mirroredCopy()),
+  rotate4: rotateInto(4),
+  rotate8: rotateInto(8),
+  rotate16: rotateInto(16),
+  one: joined(m.oneSprite, "1x1"),
+  twoWide: joined(m.twoWide, "2x1"),
+  twoHigh: joined(m.twoHigh, "1x2"),
+  four: joined(m.fourSprites, "2x2"),
+  bytes: sprite(m.showBytes, () => shared.change({ bytes: !shared.options.bytes }), { keys: ["y"], icon: "bytes", checked: () => shared.options.bytes }),
   newSprite: sprite(m.newSprite, (d) => d.addSprite(false), { enabled: () => !!sprites()?.sheet }),
   copySprite: sprite(m.copySprite, (d) => d.addSprite(true)),
   removeSprite: sprite(m.removeSprite, (d) => d.removeSprite()),
@@ -354,10 +419,14 @@ const c = {
 
   undo: both(inEditor(m.undo, "undo", { keys: ["ctrl+z"], ownKeys: true, icon: "undo", enabled: own }), (d) => d.undo(), () => true),
   redo: both(inEditor(m.redo, "redo", { keys: ["ctrl+y"], ownKeys: true, icon: "redo", enabled: own }), (d) => d.redo(), () => true),
-  cut: onSong(
-    onPicture(inEditor(m.cut, "editor.action.clipboardCutAction", { keys: ["ctrl+x"], ownKeys: true, enabled: own }), (d) => d.cut(), (d) => !!d.brush && !!d.selection),
+  cut: onSprites(
+    onSong(
+      onPicture(inEditor(m.cut, "editor.action.clipboardCutAction", { keys: ["ctrl+x"], ownKeys: true, enabled: own }), (d) => d.cut(), (d) => !!d.brush && !!d.selection),
+      (d) => d.cut(),
+      (d) => !!d.here && d.view === "tracker",
+    ),
     (d) => d.cut(),
-    (d) => !!d.here && d.view === "tracker",
+    (d) => !!d.selection && !d.mixed,
   ),
   copy: both(
     inEditor(m.copy, "editor.action.clipboardCopyAction", { keys: ["ctrl+c"], ownKeys: true }),
@@ -365,10 +434,14 @@ const c = {
     (d) => (d instanceof PictureDesigner ? !!d.brush : d instanceof MusicDesigner ? !!d.here && d.view === "tracker" : !!d.now),
   ),
   paste: both(inEditor(m.paste, "editor.action.clipboardPasteAction", { keys: ["ctrl+v"], ownKeys: true, enabled: own }), (d) => d.paste(), (d) => d.canPaste),
-  selectAll: onSong(
-    onPicture(inEditor(m.selectAll, "editor.action.selectAll", { keys: ["ctrl+a"], ownKeys: true }), (d) => d.selectAll(), (d) => !!d.picture),
+  selectAll: onSprites(
+    onSong(
+      onPicture(inEditor(m.selectAll, "editor.action.selectAll", { keys: ["ctrl+a"], ownKeys: true }), (d) => d.selectAll(), (d) => !!d.picture),
+      (d) => d.selectAll(),
+      (d) => !!d.here && d.view === "tracker",
+    ),
     (d) => d.selectAll(),
-    (d) => !!d.here && d.view === "tracker",
+    (d) => !!d.now && !d.staging,
   ),
   find: inEditor(m.find, "actions.find", { keys: ["ctrl+f"], icon: "find" }),
   replace: inEditor(m.replace, "editor.action.startFindReplaceAction", { keys: ["ctrl+h"], enabled: own }),
@@ -406,9 +479,11 @@ const c = {
   useSdk: { label: m.useSdk, enabled: () => open() && !!ide.project?.sdk, run: () => ide.useSdk() },
 
   build: { label: m.build, keys: ["ctrl+shift+b"], icon: "build", enabled: still, run: () => ide.build("nothing") },
+  rebuild: { label: m.rebuild, keys: ["ctrl+alt+f7"], enabled: still, run: () => ide.rebuild() },
+  clean: { label: m.clean, enabled: still, run: () => ide.clean() },
   /** Builds the exercise of a lesson and runs it in a VICE nobody sees. */
   checkExercise: { label: m.checkExercise, enabled: () => still() && !!learn.exercise, run: () => ide.build("check") },
-  stop: { label: m.stop, keys: ["ctrl+cancel"], icon: "cancel", enabled: () => (open() && ide.busy === "building") || ide.busy === "documenting", run: () => ide.cancel() },
+  stop: { label: m.stop, keys: ["ctrl+cancel"], icon: "cancel", enabled: () => (open() && (ide.busy === "building" || ide.busy === "cleaning")) || ide.busy === "documenting", run: () => ide.cancel() },
 
   start: { label: m.start, keys: ["f5"], icon: "run", enabled: still, run: () => ide.build("debug") },
   resume: { label: m.resume, keys: ["f5"], icon: "run", enabled: stopped, run: () => debug.resume() },
@@ -503,14 +578,21 @@ const debugWindows: Submenu = {
 };
 
 const shift: Submenu = { label: m.shift, items: () => [s.left, s.right, s.up, s.down] };
-const tools: Submenu = { label: m.spriteTool, items: () => [s.pencil, s.line, s.rectangle, s.box, s.ellipse, s.disc, s.fill] };
-const animation: Submenu = { label: m.animation, items: () => [s.newFrame, s.emptyFrame, s.removeFrame, "-", s.previousFrame, s.nextFrame, s.frameLeft, s.frameRight, "-", s.play, s.onion] };
+const tools: Submenu = { label: m.spriteTool, items: () => [s.pencil, s.line, s.rectangle, s.box, s.ellipse, s.disc, s.fill, s.select] };
+const mirroring: Submenu = { label: m.mirrorWhileDrawing, items: () => [s.across, s.mirrorDown] };
+const animation: Submenu = {
+  label: m.animation,
+  items: () => [s.newFrame, s.emptyFrame, s.removeFrame, "-", s.previousFrame, s.nextFrame, s.frameLeft, s.frameRight, "-", s.play, s.onion, "-", rotation, s.mirroredCopy],
+};
+const rotation: Submenu = { label: m.rotateIntoFrames, items: () => [s.rotate4, s.rotate8, s.rotate16] };
+const swapping: Submenu = { label: m.swapInksMenu, items: () => [s.swap12, s.swap23, s.swap13] };
+const joining: Submenu = { label: m.joinedSprites, items: () => [s.one, s.twoWide, s.twoHigh, s.four] };
 /** As Visual Studio has a menu for pictures while one is being drawn. */
 const spriteMenu: Submenu = {
   label: m.spriteMenu,
   items: () => [
-    ...[s.newSprite, s.copySprite, s.removeSprite, s.spriteUp, s.spriteDown, "-", s.import, s.export, "-", tools, animation, "-"] as const,
-    ...[s.flipH, s.flipV, s.quarter, shift, s.clear, "-", s.stage, s.grid] as const,
+    ...[s.newSprite, s.copySprite, s.removeSprite, s.spriteUp, s.spriteDown, "-", s.import, s.export, "-", tools, mirroring, animation, "-"] as const,
+    ...[s.flipH, s.flipV, s.quarter, shift, s.invert, swapping, s.every, "-", s.clear, s.clearSprite, "-", joining, s.stage, s.grid, s.bytes] as const,
   ],
 };
 
@@ -526,7 +608,7 @@ const always: Submenu[] = [
   // Designer or Preview, as the file is: both are Shift+F7, as in Visual Studio, and a shortcut is in the menus once.
   { label: m.viewMenu, items: () => [c.viewCode, markdown() ? c.viewPreview : c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, c.lessons, "-", c.nextProblem, c.previousProblem, "-", c.toolbar, c.cycles] },
   { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newPicture, c.newSong, c.newFile, c.newFolder, "-", c.settings, c.cargo, c.useSdk] },
-  { label: m.buildMenu, items: () => [c.build, c.checkExercise, c.stop] },
+  { label: m.buildMenu, items: () => [c.build, c.rebuild, c.clean, "-", c.checkExercise, "-", c.stop] },
   {
     label: m.debugMenu,
     items: () => [
@@ -558,7 +640,10 @@ const imageTools: Submenu = {
 };
 const mirror: Submenu = { label: m.mirror, items: () => [p.across, p.down, "-", p.wrap] };
 const stencil: Submenu = { label: m.stencil, items: () => [p.stencil, p.noStencil] };
-const brush: Submenu = { label: m.brush, items: () => [p.quarter, "-", p.bigger, p.smaller] };
+const brush: Submenu = { label: m.brush, items: () => [p.quarter, "-", p.bigger, p.smaller, "-", p.text] };
+const pen: Submenu = { label: m.pen, items: () => [p.pen1, p.pen2, p.pen3, p.pen4, p.pen5, "-", p.round, "-", ...PATTERNS.map(pattern)] };
+const moving: Submenu = { label: m.movePicture, items: () => [p.dotLeft, p.dotRight, p.dotUp, p.dotDown, "-", p.fieldLeft, p.fieldRight, p.fieldUp, p.fieldDown] };
+const reference: Submenu = { label: m.reference, items: () => [p.openReference, p.showReference, p.removeReference] };
 const layers: Submenu = {
   label: m.layers,
   items: () => [p.newLayer, p.deleteLayer, p.renameLayer, "-", p.showLayer, "-", p.layerUp, p.layerDown, p.mergeDown, "-", p.layerAbove, p.layerBelow],
@@ -567,8 +652,8 @@ const layers: Submenu = {
 const imageMenu: Submenu = {
   label: m.imageMenu,
   items: () => [
-    ...[p.import, p.export, p.convert, "-", imageTools, mirror, stencil, layers, "-", p.flipH, p.flipV, brush, p.clear, "-"] as const,
-    ...[p.fix, p.clashes, p.grid, p.magnifier, "-", p.zoomIn, p.zoomOut] as const,
+    ...[p.import, p.export, p.exportSelection, p.convert, "-", imageTools, pen, mirror, stencil, layers, "-", p.flipH, p.flipV, moving, brush, "-"] as const,
+    ...[p.replaceColor, p.clear, "-", reference, "-", p.fix, p.clashes, p.grid, p.magnifier, "-", p.zoomIn, p.zoomOut] as const,
   ],
 };
 
@@ -628,11 +713,11 @@ export const musicKeys = (): Command[] => [...Object.values(u), c.undo, c.redo, 
 
 /** The sprite editor's own bar. */
 export const spriteTools = (): (Command | "-")[] => [
-  ...[s.pencil, s.line, s.rectangle, s.box, s.ellipse, s.disc, s.fill, "-", s.flipH, s.flipV, s.quarter, "-"] as const,
-  ...[s.newFrame, s.removeFrame, s.play, s.onion, "-", s.grid, s.stage] as const,
+  ...[s.pencil, s.line, s.rectangle, s.box, s.ellipse, s.disc, s.fill, s.select, "-", s.across, s.mirrorDown, "-"] as const,
+  ...[s.flipH, s.flipV, s.quarter, s.invert, s.every, s.clear, "-", s.newFrame, s.removeFrame, s.play, s.onion, "-", s.grid, s.bytes, s.stage] as const,
 ];
 /** What its keys do. */
-export const spriteKeys = (): Command[] => [...Object.values(s), c.undo, c.redo, c.copy, c.paste];
+export const spriteKeys = (): Command[] => [...Object.values(s), c.undo, c.redo, c.cut, c.copy, c.paste, c.selectAll];
 
 /** The map editor's own bar. */
 export const mapToolbar = (): (Command | "-")[] => [w.pencil, w.line, w.box, w.fill, w.random, w.objects, "-", w.grid, w.zoomOut, w.zoomIn, "-", w.preview];
@@ -641,7 +726,7 @@ export const mapKeys = (): Command[] => [...Object.values(w), c.undo, c.redo, c.
 /** The image editor's own bar. */
 export const imageToolbar = (): (Command | "-")[] => [
   ...[p.pencil, p.line, p.curve, p.rectangle, p.box, p.ellipse, p.disc, p.polygon, p.filledPolygon, p.fill, p.gradient, p.spray, p.lines, p.picker, p.select, "-"] as const,
-  ...[p.across, p.down, p.wrap, p.stencil, "-", p.flipH, p.flipV, p.quarter, "-", p.newLayer, p.mergeDown, "-"] as const,
+  ...[p.text, "-", p.across, p.down, p.wrap, p.stencil, "-", p.flipH, p.flipV, p.quarter, p.clear, "-", p.newLayer, p.mergeDown, "-"] as const,
   ...[p.grid, p.clashes, p.fix, p.magnifier, "-", p.zoomOut, p.zoomIn] as const,
 ];
 export const imageKeys = (): Command[] => [...Object.values(p), c.undo, c.redo, c.cut, c.copy, c.paste, c.selectAll];
