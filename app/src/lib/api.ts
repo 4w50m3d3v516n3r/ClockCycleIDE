@@ -36,11 +36,61 @@ export interface Config {
   vice: string | null;
   projects: string | null;
   recent: string[];
-  fontSize: number | null;
   courses: string | null;
   /** "en" or "de"; null: Windows' language. */
   language: string | null;
+  /** The IDE opens the last project when it starts. */
+  openLast: boolean;
+  editor: EditorSettings;
 }
+
+/** Tools > Options > Text Editor. */
+export interface EditorSettings {
+  /** null: Cascadia Code, or what Windows has instead. */
+  font: string | null;
+  fontSize: number;
+  tabSize: number;
+  insertSpaces: boolean;
+  /** A file that is indented otherwise keeps its way. */
+  adaptive: boolean;
+  wordWrap: boolean;
+  lineNumbers: boolean;
+  whitespace: boolean;
+  /** A small picture of the whole file beside the scroll bar. */
+  map: boolean;
+  /** A line at this column; 0: none. */
+  guide: number;
+}
+
+/** What Find in Files looks for. */
+export interface Query {
+  text: string;
+  matchCase: boolean;
+  wholeWord: boolean;
+  regex: boolean;
+  /** "*.rs;*.s", "!*.ron"; "": all. */
+  types: string;
+  /** For Replace in Files: what takes each match's place. */
+  replace: string | null;
+}
+/** Lines and columns as the editor counts them, from 1. */
+export interface Hit {
+  line: number;
+  column: number;
+  endLine: number;
+  endColumn: number;
+  /** The line where the match begins. */
+  text: string;
+  replacement: string | null;
+}
+export interface Found {
+  /** By the tool host's path. */
+  files: { file: string; hits: Hit[] }[];
+  searched: number;
+  /** There were too many: the rest is left out. */
+  more: boolean;
+}
+export type LookIn = "project" | "sdk" | "documents";
 
 export interface LessonEntry {
   id: string;
@@ -580,6 +630,13 @@ export const api = {
   programRun: (path: string) => invoke<void>("program_run", { path }),
   /** A file chosen in Windows Explorer, or a folder opened: the project's path, or a whole one. */
   reveal: (path: string) => invoke<void>("reveal", { path }),
+  /** `documents`: the editor's texts by the tool host's path; they count instead of the disk's. */
+  findInFiles: (query: Query, lookIn: LookIn, documents: [string, string][]) => invoke<Found>("find_in_files", { find: { query, lookIn, documents } }),
+  /** What the window keeps for the project in its folder `.clockcycle`. */
+  projectState: {
+    load: (name: "debug" | "bookmarks") => invoke<unknown>("project_state_load", { name }),
+    save: (name: "debug" | "bookmarks", value: unknown) => invoke<void>("project_state_save", { name, value }),
+  },
   cancel: () => invoke<void>("cancel"),
   startLanguage: (on: (message: string | null) => void) => invoke<{ cargoConfig: string }>("language_start", { on: channel(on) }),
   sendLanguage: (message: string) => invoke<void>("language_send", { message }),
@@ -604,8 +661,8 @@ export const api = {
     midiOpen: (name: string | null, on: (n: MidiNote) => void) => invoke<void>("midi_open", { name, on: channel(on) }),
   },
   debug: {
-    load: () => invoke<unknown>("debug_settings_load"),
-    save: (value: unknown) => invoke<void>("debug_settings_save", { value }),
+    load: () => invoke<unknown>("project_state_load", { name: "debug" }),
+    save: (value: unknown) => invoke<void>("project_state_save", { name: "debug", value }),
     start: (built: Built, stop: boolean, breakpoints: Breakpoint[], options: DebugOptions, on: (n: Notice) => void) =>
       invoke<Bound[]>("debug_start", { built, stop, breakpoints, options, on: channel(on) }),
     attach: (built: Built, breakpoints: Breakpoint[], options: DebugOptions, on: (n: Notice) => void) =>

@@ -2,6 +2,7 @@
 //! brings unsaved work back after a crash.
 
 pub mod files;
+pub mod find;
 pub mod recovery;
 pub mod sdk;
 pub mod settings;

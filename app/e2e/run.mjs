@@ -271,6 +271,11 @@ try {
   step("the project explorer: what a build made, File Explorer, a tab's menu, clean and rebuild");
   const letters = async (box) => (await box.locator("u").allInnerTexts()).map((x) => x.toLowerCase());
   const once = (all, what) => assert.deepEqual(all.filter((x, i) => all.indexOf(x) !== i), [], `${what}: twice`);
+  /** As the window writes a key. */
+  const keyName = (k) => k.split("+").map((x) => S.keyNames[x] ?? x.charAt(0).toUpperCase() + x.slice(1)).join("+");
+  /** In a designer its own keys come first, as in Visual Studio's: Zoom Out over Navigate Backward, Fix Colors over Find in Files. */
+  const yielded = ["ctrl+-", "ctrl+shift+f"].map(keyName);
+  const onceWith = (theirs, what) => once([...keys.filter((k) => !(yielded.includes(k) && theirs.includes(k))), ...theirs], what);
   const plain = (s) => s.replace("&", "");
   /** A menu entry by the beginning of its name, without its key. */
   const starts = (s) => new RegExp(`^${plain(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
@@ -590,6 +595,42 @@ try {
   await page.locator(".view-line", { hasText: '"no"' }).waitFor({ state: "detached" });
   await page.locator(".tab.active .close", { hasText: "×" }).waitFor();
 
+  step("Tools > Options: the editor's font and white space, and the last project at the start");
+  await menu(page, tr("Tools"), tr("Options"));
+  const options = page.getByRole("dialog", { name: tr("Options") });
+  await options.getByRole("tab", { name: tr("Environment") }).waitFor();
+  await options.getByLabel(tr("Open the last project when the IDE starts")).check();
+  await options.getByRole("tab", { name: tr("Fonts") }).click();
+  await options.getByLabel(tr("Size"), { exact: true }).fill("16");
+  await options.getByRole("tab", { name: tr("Text Editor") }).click();
+  await options.getByLabel(tr("Show spaces and tabs")).check();
+  await shot(page, "9d-options"); await accessible(page, "9d-options");
+  await options.getByRole("button", { name: tr("OK"), exact: true }).click();
+  await options.waitFor({ state: "detached" });
+  // At once in the editor, and kept for the next start.
+  const fontSize = () => page.evaluate(() => getComputedStyle(document.querySelector(".monaco-editor .view-lines")).fontSize);
+  for (let i = 0; (await fontSize()) !== "16px"; i++) {
+    assert(i < 50, "the editor's font didn't change");
+    await page.waitForTimeout(100);
+  }
+  // Monaco draws spaces as paths over the lines.
+  await page.locator(".monaco-editor .view-overlays svg path").first().waitFor();
+  for (let i = 0; JSON.parse(readFileSync(settingsFile, "utf8")).editor?.fontSize !== 16; i++) {
+    assert(i < 50, "the options weren't saved");
+    await page.waitForTimeout(100);
+  }
+  const kept = JSON.parse(readFileSync(settingsFile, "utf8"));
+  assert.deepEqual([kept.openLast, kept.editor.whitespace, kept.editor.tabSize], [true, true, 4]);
+  // Back to the usual: the manual's pictures show the editor as it comes.
+  await menu(page, tr("Tools"), tr("Options"));
+  await options.getByRole("button", { name: tr("Reset Editor Settings") }).click();
+  await options.getByRole("button", { name: tr("OK"), exact: true }).click();
+  for (let i = 0; (await fontSize()) !== "14px"; i++) {
+    assert(i < 50, "the editor's font didn't come back");
+    await page.waitForTimeout(100);
+  }
+  await page.locator(".monaco-editor .view-overlays svg path").first().waitFor({ state: "detached" });
+
   step("completion from the SDK");
   await type(line, "\nc64::");
   await page.locator(".suggest-widget:visible .monaco-list-row").first().waitFor();
@@ -613,7 +654,7 @@ try {
   await crash();
   now = await start();
   page = now.page;
-  await page.locator("button.recent").first().click();
+  // Tools > Options: the last project opens by itself.
   await page.getByRole("heading", { name: tr("This project uses another SDK") }).waitFor();
   await page.locator("dialog").getByText("Z:/elsewhere/c64-rs/c64").waitFor();
   await page.getByRole("button", { name: tr("Use Setup's SDK") }).click();
@@ -768,6 +809,105 @@ try {
   await page.keyboard.type("x");
   assert.equal(await page.locator(".tab.active .close").innerText(), "×");
   await shot(page, "8-sdk");
+
+  step("Find in Files and Replace in Files, bookmarks, Navigate Backward and Forward");
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  // "Find what" is the word at the cursor, as in Visual Studio. The cursor goes into "pears" by the keys: Monaco draws
+  // "level::pears()" as one span.
+  const mainText = readFileSync(main, "utf8").split("\n");
+  const pearsLine = mainText.findIndex((l) => l.includes("level::pears()"));
+  await editor().focus();
+  await page.keyboard.press("Control+g");
+  await page.locator("dialog input").fill(String(pearsLine + 1));
+  await page.keyboard.press("Enter");
+  await page.locator("dialog").waitFor({ state: "detached" });
+  await page.keyboard.press("End");
+  for (let i = mainText[pearsLine].length - mainText[pearsLine].indexOf("pears") - 2; i > 0; i--) await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Control+Shift+f");
+  const find = page.getByRole("dialog", { name: tr("Find in Files") });
+  assert.equal(await find.getByLabel(tr("Find what")).inputValue(), "pears");
+  await find.getByLabel(tr("Look in")).selectOption("project");
+  await find.getByLabel(tr("File types")).fill("*.rs");
+  await shot(page, "9b-find-dialog"); await accessible(page, "9b-find-dialog");
+  await find.getByRole("button", { name: tr("Find All") }).click();
+  const results = page.locator(".results");
+  await results.locator(".hit").nth(1).waitFor();
+  assert.deepEqual(await results.locator(".file .name").allInnerTexts(), ["src/level.rs", "src/main.rs"]);
+  await status(page, S.foundStatus("2", "2"));
+  // F8 goes from one to the next, through the files.
+  await page.keyboard.press("F8");
+  await page.locator(".tab.active", { hasText: "level.rs" }).waitFor();
+  await page.keyboard.press("F8");
+  await page.locator(".tab.active", { hasText: "main.rs" }).waitFor();
+  await results.locator(".hit[aria-current=true]", { hasText: "level::pears()" }).waitFor();
+  await shot(page, "9b-find"); await accessible(page, "9b-find");
+  // In the SDK, to read.
+  await page.keyboard.press("Control+Shift+f");
+  await find.getByLabel(tr("Find what")).fill("pub fn set_text_color");
+  await find.getByLabel(tr("Look in")).selectOption("sdk");
+  await find.getByRole("button", { name: tr("Find All") }).click();
+  await results.locator(".file .name", { hasText: "screen.rs" }).waitFor();
+  await results.locator(".hit").first().click();
+  await page.locator(".tab.active", { hasText: tr("to look at only") }).waitFor();
+  await page.locator(".view-line", { hasText: "pub fn set_text_color" }).first().waitFor();
+  // Replace in Files: the SDK can't be changed, the project can.
+  await page.keyboard.press("Control+Shift+h");
+  const replace = page.getByRole("dialog", { name: tr("Replace in Files") });
+  assert.equal(await replace.getByLabel(tr("Look in")).inputValue(), "project");
+  await replace.getByLabel(tr("Find what")).fill("pears");
+  await replace.getByLabel(tr("Replace with")).fill("plums");
+  await replace.getByRole("button", { name: tr("Replace All") }).click();
+  await status(page, S.replacedStatus("2", "2"));
+  // Nothing is saved: both files show their change, as after a rename, and Undo takes it back.
+  for (const name of ["level.rs", "main.rs"]) {
+    const tab = page.locator(".tab", { hasText: name });
+    await tab.locator(".close", { hasText: "●" }).waitFor();
+    await tab.locator("button").first().click();
+    await page.locator(".view-line", { hasText: "plums" }).first().waitFor();
+    await editor().focus();
+    await page.keyboard.press("Control+z");
+    await tab.locator(".close", { hasText: "×" }).waitFor();
+  }
+  assert(level().includes("pears") && readFileSync(main, "utf8").includes("level::pears()"), "Replace All saved nothing");
+  // Bookmarks on the first and the last line.
+  await page.locator(".tab", { hasText: "main.rs" }).locator("button").first().click();
+  await editor().focus();
+  for (const key of ["Control+Home", "Control+k", "Control+k", "Control+End", "Control+k", "Control+k", "Control+k", "Control+w"]) await page.keyboard.press(key);
+  const marks = page.locator(".marks");
+  await marks.getByRole("button", { name: S.bookmarkName(2) }).waitFor();
+  // Ctrl+End: the line after the last line break.
+  const mainLines = readFileSync(main, "utf8").split("\n").length;
+  assert.deepEqual(await marks.locator("td.line").allInnerTexts(), ["1", String(mainLines)]);
+  await shot(page, "9c-bookmarks"); await accessible(page, "9c-bookmarks");
+  // Next goes round: from the one on the cursor's line to the first.
+  await editor().focus();
+  await page.keyboard.press("Control+k");
+  await page.keyboard.press("Control+n");
+  await page.locator(".line-numbers.active-line-number", { hasText: /^1$/ }).waitFor();
+  const keptMarks = join(projects, "hello-c64/.clockcycle/bookmarks.json");
+  for (let i = 0; !existsSync(keptMarks) || JSON.parse(readFileSync(keptMarks, "utf8")).bookmarks.length !== 2; i++) {
+    assert(i < 50, "the bookmarks weren't kept");
+    await page.waitForTimeout(100);
+  }
+  assert.equal(JSON.parse(readFileSync(keptMarks, "utf8")).bookmarks[0].file, "src/main.rs");
+  // Navigate Backward and Forward, with the keys and with the mouse's buttons.
+  await page.locator(".tab", { hasText: "level.rs" }).locator("button").first().click();
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Control+-");
+  await page.locator(".tab.active", { hasText: "main.rs" }).waitFor();
+  await page.locator(".line-numbers.active-line-number", { hasText: /^1$/ }).waitFor();
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Control+Shift+-");
+  await page.locator(".tab.active", { hasText: "level.rs" }).waitFor();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => window.dispatchEvent(new MouseEvent("mouseup", { button: 3 })));
+  await page.locator(".tab.active", { hasText: "main.rs" }).waitFor();
+  // Clear Bookmarks asks first.
+  await editor().focus();
+  await page.keyboard.press("Control+k");
+  await page.keyboard.press("Control+l");
+  await page.locator("dialog").getByRole("button", { name: S.clearBookmarksButton, exact: true }).click();
+  await marks.getByText(S.noBookmarks).waitFor();
 
   step("the sprite editor: drawing, colors, frames");
   const sheet = join(projects, "hello-c64/assets/game.sprites.ron");
@@ -978,7 +1118,7 @@ try {
     await page.keyboard.press("ArrowLeft");
     await sub.waitFor({ state: "detached" });
   }
-  once([...keys, ...drawing], "shortcuts with those for sprites");
+  onceWith(drawing, "shortcuts with those for sprites");
   await page.keyboard.press("Escape");
   await page.keyboard.press("F7");
   await page.locator(".view-line", { hasText: "SPACE_SHIP" }).waitFor();
@@ -1165,7 +1305,7 @@ fn start() {
   once(await letters(toolMenu), "Tool of the map");
   mapKeys.push(...(await toolMenu.locator(".keys").allInnerTexts()).filter(Boolean));
   await shot(page, "20-map-menu");
-  once([...keys, ...mapKeys], "shortcuts with those for maps");
+  onceWith(mapKeys, "shortcuts with those for maps");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
 
@@ -1318,7 +1458,7 @@ fn start() {
     await sub.waitFor({ state: "detached" });
   }
   await shot(page, "24-image-menu");
-  once([...keys, ...imageShortcuts], "shortcuts with those for images");
+  onceWith(imageShortcuts, "shortcuts with those for images");
   await page.keyboard.press("Escape");
   // Moved by a field and back: each row 8 dots further, what went out on the right in on the left.
   await image.focus();
@@ -1559,7 +1699,7 @@ fn start() {
     await sub.waitFor({ state: "detached" });
   }
   await shot(page, "28-music-menu");
-  once([...keys, ...musicShortcuts], "shortcuts with those for music");
+  onceWith(musicShortcuts, "shortcuts with those for music");
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+s");
   await page.locator(".tab.active .close", { hasText: "×" }).waitFor();

@@ -52,7 +52,9 @@ export function strokeOf(e: Stroke): string {
   if (["Control", "Shift", "Alt", "AltGraph", "Meta"].includes(e.key)) return "";
   // With Ctrl and Alt some keyboards write a third letter: the key itself counts.
   const letter = e.ctrlKey && e.altKey && !/^[a-z]$/i.test(e.key) ? /^Key([A-Z])$/.exec(e.code ?? "")?.[1] : undefined;
-  return `${e.ctrlKey ? "ctrl+" : ""}${e.altKey ? "alt+" : ""}${e.shiftKey ? "shift+" : ""}${(letter ?? e.key).toLowerCase()}`;
+  // Shift and - write _ on English and German keyboards; Visual Studio's Ctrl+Shift+- means that key.
+  const key = e.shiftKey && e.key === "_" ? "-" : e.key;
+  return `${e.ctrlKey ? "ctrl+" : ""}${e.altKey ? "alt+" : ""}${e.shiftKey ? "shift+" : ""}${(letter ?? key).toLowerCase()}`;
 }
 
 /** Finds the command for keys, also for two strokes one after the other. */

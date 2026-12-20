@@ -1,6 +1,6 @@
 //! The debugger's commands for the window. The work is done in `cc-debug`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use cc_debug::{Bank, Bound, Breakpoint, CodeLine, Core, Kind, Notice, Program, Register, Session, Shown, Step};
@@ -12,22 +12,6 @@ use tauri::{AppHandle, Manager};
 
 use crate::State;
 use crate::commands::{Emulator, R, S, host, project, text};
-
-fn settings(dir: &Path) -> PathBuf {
-    dir.join(".clockcycle/debug.json")
-}
-
-/// Breakpoints and watches. They belong to the window; this only keeps them.
-#[tauri::command(async)]
-pub fn debug_settings_load(s: S) -> R<serde_json::Value> {
-    let b = std::fs::read(settings(&project(&s)?)).unwrap_or_default();
-    Ok(serde_json::from_slice(&b).unwrap_or_default())
-}
-
-#[tauri::command(async)]
-pub fn debug_settings_save(s: S, value: serde_json::Value) -> R<()> {
-    write_safely(&settings(&project(&s)?), value.to_string().as_bytes()).map_err(text)
-}
 
 /// Something with the debugged program.
 fn with<T: Send + 'static>(s: &State, f: impl FnOnce(&mut Core) -> cc_debug::Result<T> + Send + 'static) -> R<T> {

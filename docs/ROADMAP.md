@@ -40,9 +40,21 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M18 | Building without WSL: the tool host for Windows, the SDK's rust-mos-sync, rust-analyzer of its own ([manual](manual/README.md#setup)) | done, approved 2026-12-18, released with M13 to M17 as v0.4.0 (unsigned) | G-01, G-02, G-14 | |
 | M19 | Markdown as pages, the gallery explained: every example's README with drawings, the programs commented ([manual](manual/README.md#examples)) | done, approved 2026-12-20 | – | drawings that say more than the SDK measured |
 | M20 | Professional editors: Project Explorer with the build, Rebuild and Clean, the piano under the patterns, selections, mirrors, joined sprites, frame times, pens, patterns, text, a picture to trace ([manual](manual/README.md#the-project-explorer)) | done, approved 2026-12-20 | – | a sprite turned in small steps loses dots |
+| M21 | Finding and going back: Find and Replace in Files, Find Results with F8, bookmarks and their window, Navigate Backward and Forward, Tools > Options ([manual](manual/README.md#finding-and-going-back)) | done, approved 2026-12-20 | – | Replace All without "Keep modified files open" saves at once, without Undo; Monaco's sticky scroll can keep a line of the file shown before |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
+
+**M21 Finding and going back.** Promised after M20: Find in Files (Ctrl+Shift+F) and Replace in Files (Ctrl+Shift+H) in the
+project, the open documents, the document in front or the SDK, with case, whole words, Rust's regular expressions and file types
+(`!` leaves out). The search is `cc_project::find`, in the backend; open files count with their unsaved text. Find Results lists
+the lines by file, F8 and Shift+F8 go through them while it is shown, and Replace All changes the files in the editor as one undo
+step each, or saves them when they shouldn't stay open. Bookmarks (Ctrl+K, Ctrl+K and the rest of Visual Studio's chords) move with
+their lines, have names, a window of their own, and are kept for each project in `.clockcycle/bookmarks.json`. Navigate Backward
+and Forward (Ctrl+-, Ctrl+Shift+-, the mouse's side buttons) remember places in other files or ten lines away. Tools > Options has
+the pages Environment (open the last project at the start, the language), Fonts, Text Editor, Tabs, Projects and Debugging. In
+the image and map editors their own keys come before the IDE's. *Done when* the manual has all of it in both languages and the
+end-to-end test does it in both.
 
 **M20 Professional editors.** Asked for 2026-12-20: the build's output in Project Explorer, File Explorer from it, Rebuild and
 Clean, the tracker's keyboard bigger and under the patterns, Clear in the sprite and image editors, and what else makes the

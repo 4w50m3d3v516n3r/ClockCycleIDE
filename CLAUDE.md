@@ -26,7 +26,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `docs/TOOLCHAIN-TEST.md` | newer compilers: what works, what fails |
 | `docs/manual/` | the IDE's manual. Every feature and shortcut gets into it with the milestone that adds it |
 | `crates/cc-proto` | messages between the IDE and the tool host |
-| `crates/cc-project` | `project.toml`, files, recovery of unsaved work. `sdk.rs`: the SDK in a project's `Cargo.toml`, which Setup only gives new projects |
+| `crates/cc-project` | `project.toml`, files, recovery of unsaved work. `sdk.rs`: the SDK in a project's `Cargo.toml`, which Setup only gives new projects. `find.rs`: Find in Files |
 | `crates/cc-build` | runs the tool host; its paths are written with `/` (`E:/src/game`), in the folder without links |
 | `crates/cc-vice` | finds, starts and controls VICE (binary monitor) |
 | `crates/cc-6502` | the processor's instructions: lengths, names, disassembly. `cpu.rs` runs them, `asm.rs` assembles the music player, `timing.rs` counts each line of a `.s` file for the editor's margin (`CC_6502_SDK` compares with the SDK's comments). `tests/suite.rs`: Dormann's and Harte's tests, with `CC_6502_SUITE` and `CC_6502_STEPS` |
@@ -210,6 +210,13 @@ started, and nothing else.
   labels stand beside its buttons.
 - A sprite sheet is `format: 2` only when a frame has a `hold` of its own: older IDEs read the others. Joined sprites and every
   frame at once are one `Edit::Several` (all or nothing), one step for Ctrl+Z.
+- A project's window state (`debug`, `bookmarks`) is `.clockcycle/<name>.json` through `project_state_load` and `_save`; the backend
+  allows only names it knows. Find Results and bookmarks name files by their host path, as rust-analyzer does: `ide.inProject`.
+- In a designer (`.designer`) the designer's keys come first: `designerKeys()` in `commands.ts`, `App.svelte` lets the global
+  command yield. Ctrl+- is Zoom Out there and Ctrl+Shift+F Fix Colors, as in Visual Studio's designers.
+- Shift+- gives the key `_`: `strokeOf` reads it as `-`, or Ctrl+Shift+- never matches.
+- Navigate Backward waits 150 ms before it records again (the editor moves the cursor after the jump), and the editor 60 ms after a
+  file changed: a test that moves at once after Back loses that move.
 - Python on Windows writes `\r\n` in text mode; the repository is LF (`.gitattributes`), and Git Bash's grep doesn't show the
   `\r`. Write files with `newline="\n"` or in binary mode.
 
@@ -246,4 +253,6 @@ the compiler and the tool host's cache into the scratchpad (`VICEBOOT_CACHE`, `C
 - M18 building without WSL: done, approved 2026-12-18. Released with M13 to M17 as v0.4.0 (unsigned), 2026-12-19. The SDK pins `v1.100.1-mos.5` since 2026-12-19 (its `d696e5c`); it passes all checks
 - M19 Markdown as pages, the gallery explained: done, approved 2026-12-20. The SDK's own documentation is its session's
 - M20 professional editors (Project Explorer, Rebuild and Clean, the piano, selections and more for sprites and pictures): done,
-  approved 2026-12-20. Next, M21: Find in Files, Navigate Backward and Forward with bookmarks, Tools > Options
+  approved 2026-12-20
+- M21 Find and Replace in Files, bookmarks, Navigate Backward and Forward, Tools > Options: done,
+  approved 2026-12-20

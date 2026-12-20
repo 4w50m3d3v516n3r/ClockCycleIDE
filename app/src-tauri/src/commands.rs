@@ -4,12 +4,13 @@
 use std::path::{Path, PathBuf};
 
 use cc_build::{Host, Job};
+use cc_project::find::{self, Found, Search};
 use cc_project::recovery::{self, Unsaved};
 use cc_project::settings::{Model, Output};
 use cc_project::{Settings, files, fingerprint, write_safely};
 use cc_proto::{Built, Event, Template};
 use cc_vice::Vice;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
 
@@ -235,6 +236,80 @@ fn show_in_explorer(p: &Path) -> std::io::Result<()> {
 fn show_in_explorer(p: &Path) -> std::io::Result<()> {
     let folder = if p.is_dir() { p } else { p.parent().unwrap_or(p) };
     std::process::Command::new("xdg-open").arg(folder).spawn().map(drop)
+}
+
+/// Where Find in Files looks.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LookIn {
+    /// The project's folder, without what a build made.
+    Project,
+    /// Setup's SDK, to read.
+    Sdk,
+    /// Only the texts the window gives.
+    Documents,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FindIn {
+    query: find::Query,
+    look_in: LookIn,
+    /// The editor's texts, by the tool host's path: they count instead of what is on disk, which may be older.
+    documents: Vec<(String, String)>,
+}
+
+/// Edit > Find and Replace > Find in Files. The files are named by the tool host's path, as the editor knows them.
+#[tauri::command(async)]
+pub fn find_in_files(s: S, find: FindIn) -> R<Found> {
+    let search = Search::new(&find.query).map_err(text)?;
+    let mut given: std::collections::HashMap<String, String> = std::collections::HashMap::new();
+    let (folder, named, top) = match find.look_in {
+        LookIn::Documents => {
+            let name = |f: &str| f.rsplit('/').next().unwrap_or(f).to_string();
+            let texts = find.documents.into_iter().filter(|(f, _)| search.wants(&name(f))).map(|(f, t)| (f, Some(t)));
+            return Ok(find::search(&search, texts));
+        }
+        LookIn::Project => {
+            let dir = project(&s)?;
+            let named = host(&s)?.project_to_host(&dir).map_err(text)?;
+            (dir, named, &[files::OUTPUT][..])
+        }
+        LookIn::Sdk => {
+            let sdk = s.config.get().sdk.ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
+            // As Cargo got it: with links, as rust-analyzer names the SDK's files.
+            let named = host(&s)?.to_host(&sdk).map_err(text)?;
+            (sdk, named, &[][..])
+        }
+    };
+    given.extend(find.documents);
+    let all = find::files(&folder, top, &search).map_err(text)?;
+    let texts = all.into_iter().map(|(path, file)| {
+        let name = format!("{}/{path}", named.trim_end_matches('/'));
+        let t = given.remove(&name).or_else(|| find::text_of(&file));
+        (name, t)
+    });
+    Ok(find::search(&search, texts))
+}
+
+/// What the window keeps for a project, in its folder `.clockcycle`: breakpoints and watches, bookmarks.
+fn state_file(s: &State, name: &str) -> R<PathBuf> {
+    if !["debug", "bookmarks"].contains(&name) {
+        return Err(format!("{name}?"));
+    }
+    Ok(project(s)?.join(".clockcycle").join(format!("{name}.json")))
+}
+
+/// What the window kept for this project, or `null`.
+#[tauri::command(async)]
+pub fn project_state_load(s: S, name: String) -> R<serde_json::Value> {
+    let b = std::fs::read(state_file(&s, &name)?).unwrap_or_default();
+    Ok(serde_json::from_slice(&b).unwrap_or_default())
+}
+
+#[tauri::command(async)]
+pub fn project_state_save(s: S, name: String, value: serde_json::Value) -> R<()> {
+    write_safely(&state_file(&s, &name)?, value.to_string().as_bytes()).map_err(text)
 }
 
 /// Help > SDK Reference: rustdoc's pages, built by the tool host, in the browser. Its words go to Output.

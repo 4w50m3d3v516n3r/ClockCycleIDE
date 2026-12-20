@@ -522,6 +522,7 @@ name = "cc-project"
 version = "0.4.0"
 dependencies = [
  "cc-lang",
+ "regex",
  "serde",
  "serde_json",
  "tempfile",

@@ -3,13 +3,16 @@
 import { getVersion } from "@tauri-apps/api/app";
 import { save } from "@tauri-apps/plugin-dialog";
 import { api } from "./api";
+import { bookmarks } from "./bookmarks.svelte";
 import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
+import { finder } from "./find.svelte";
 import { baseName } from "./format";
 import { ide } from "./ide.svelte";
 import { language } from "./language.svelte";
 import { learn } from "./learn.svelte";
 import type { Command, Item, Submenu } from "./menu";
+import { trail } from "./navigation.svelte";
 import { shared, SpriteDesigner, type Join, type Tool, type Turn } from "./sprites.svelte";
 import { options, TileDesigner, type MapTool } from "./tiles.svelte";
 import { lineBackgrounds, options as po, palette, PATTERNS, PictureDesigner, type Pattern, type PictureTool } from "./picture.svelte";
@@ -73,6 +76,21 @@ const steps = () => stopped() && debug.abilities.steps;
 /** Where a breakpoint can be. */
 const place = () => open() && (ide.code === "front" ? ide.address !== null : text());
 const moreTabs = () => open() && ide.tabs.length + (ide.code === "closed" ? 0 : 1) > 1;
+/** F8 goes through Find Results while they are shown below, else through the errors. */
+const resultsShown = () => open() && ide.view.panels && ide.panel === "find" && !!finder.results?.entries.length;
+/** The line of the text in front, for bookmarks. */
+function lineHere(): { file: string; line: number } | null {
+  const h = text() ? ide.here() : null;
+  return h?.kind === "line" ? h : null;
+}
+async function goToBookmark(step: 1 | -1): Promise<void> {
+  const b = bookmarks.next(step, lineHere());
+  if (b) await ide.showLine(b.file, b.line);
+}
+async function clearBookmarks(): Promise<void> {
+  const answer = await dialogs.ask(t.bookmarkWindow, t.clearBookmarksAsk, [{ id: "yes", label: t.clearBookmarksButton, danger: true }]);
+  if (answer === "yes") bookmarks.clear();
+}
 
 function step(how: "into" | "over" | "out"): void {
   // Like Visual Studio: the first step starts the program.
@@ -101,6 +119,16 @@ function inEditor(label: string, action: string, more: Partial<Command> = {}): C
       ide.editor?.trigger("menu", action, null);
     },
     ...more,
+  };
+}
+
+/** F8 and Shift+F8: the next line of Find Results while they are shown, else the next error in the text. */
+function location(label: string, step: 1 | -1, action: string, key: string): Command {
+  const inText = inEditor(label, action, { keys: [key] });
+  return {
+    ...inText,
+    enabled: () => resultsShown() || text(),
+    run: () => (resultsShown() ? finder.next(step) : inText.run()),
   };
 }
 
@@ -445,6 +473,12 @@ const c = {
   ),
   find: inEditor(m.find, "actions.find", { keys: ["ctrl+f"], icon: "find" }),
   replace: inEditor(m.replace, "editor.action.startFindReplaceAction", { keys: ["ctrl+h"], enabled: own }),
+  findInFiles: { label: m.findInFiles, keys: ["ctrl+shift+f"], icon: "findInFiles", enabled: () => open() && !finder.busy, run: () => finder.show("find") },
+  replaceInFiles: { label: m.replaceInFiles, keys: ["ctrl+shift+h"], enabled: () => open() && !finder.busy, run: () => finder.show("replace") },
+  toggleBookmark: { label: m.toggleBookmark, keys: ["ctrl+k ctrl+k"], icon: "bookmark", enabled: text, run: () => (lineHere() ? bookmarks.toggle(lineHere()!.file, lineHere()!.line) : undefined) },
+  previousBookmark: { label: m.previousBookmark, keys: ["ctrl+k ctrl+p"], icon: "previousBookmark", enabled: () => open() && !!bookmarks.all.length, run: () => goToBookmark(-1) },
+  nextBookmark: { label: m.nextBookmark, keys: ["ctrl+k ctrl+n"], icon: "nextBookmark", enabled: () => open() && !!bookmarks.all.length, run: () => goToBookmark(1) },
+  clearBookmarks: { label: m.clearBookmarks, keys: ["ctrl+k ctrl+l"], icon: "clearBookmarks", enabled: () => open() && !!bookmarks.all.length, run: clearBookmarks },
   goToLine: { label: m.goToLine, keys: ["ctrl+g"], enabled: text, run: () => ide.goToLine() },
   goToDefinition: inEditor(m.goToDefinition, "editor.action.revealDefinition", { keys: ["f12"] }),
   findReferences: inEditor(m.findReferences, "editor.action.goToReferences", { keys: ["shift+f12"] }),
@@ -461,10 +495,14 @@ const c = {
   files: { label: m.files, keys: ["ctrl+alt+l"], enabled: open, run: () => ide.showFiles() },
   problems: { label: m.problems, enabled: open, run: () => ide.showPanel("problems") },
   output: { label: m.output, keys: ["ctrl+alt+o"], enabled: open, run: () => ide.showPanel("output") },
+  findResults: { label: m.findResults, enabled: open, run: () => ide.showPanel("find") },
+  bookmarkWindow: { label: m.bookmarkWindow, keys: ["ctrl+k ctrl+w"], enabled: open, run: () => ide.showPanel("bookmarks") },
+  back: { label: m.back, keys: ["ctrl+-"], icon: "back", enabled: () => open() && trail.canBack, run: () => trail.back((s) => ide.goTo(s)) },
+  forward: { label: m.forward, keys: ["ctrl+shift+-"], icon: "forward", enabled: () => open() && trail.canForward, run: () => trail.forward((s) => ide.goTo(s)) },
   map: { label: m.map, enabled: open, run: () => ide.showPanel("map") },
   size: { label: m.size, enabled: open, run: () => ide.showPanel("size") },
-  nextProblem: inEditor(m.nextProblem, "editor.action.marker.nextInFiles", { keys: ["f8"] }),
-  previousProblem: inEditor(m.previousProblem, "editor.action.marker.prevInFiles", { keys: ["shift+f8"] }),
+  nextProblem: location(m.nextProblem, 1, "editor.action.marker.nextInFiles", "f8"),
+  previousProblem: location(m.previousProblem, -1, "editor.action.marker.prevInFiles", "shift+f8"),
   toolbar: { label: m.toolbar, checked: () => ide.view.toolbar, run: () => ide.changeView({ toolbar: !ide.view.toolbar }) },
   cycles: { label: m.cycles, checked: () => ide.view.cycles, run: () => ide.changeView({ cycles: !ide.view.cycles }) },
   lessons: { label: m.lessons, checked: () => ide.view.lessons, run: () => learn.toggle() },
@@ -543,6 +581,7 @@ const c = {
   setup: { label: m.setup, enabled: () => ide.page !== "setup", run: () => (ide.page = "setup") },
   restartRust: { label: m.restartRust, enabled: open, run: () => language.restart() },
   connectClaude: { label: m.connectClaude, run: () => connectClaude() },
+  options: { label: m.options, enabled: () => !!ide.config, run: () => (ide.options = true) },
 
   nextTab: { label: m.nextTab, keys: ["ctrl+tab"], enabled: moreTabs, run: () => ide.nextTab(1) },
   previousTab: { label: m.previousTab, keys: ["ctrl+shift+tab"], enabled: moreTabs, run: () => ide.nextTab(-1) },
@@ -596,17 +635,26 @@ const spriteMenu: Submenu = {
   ],
 };
 
+const findAndReplace: Submenu = { label: m.findAndReplace, items: () => [c.find, c.replace, "-", c.findInFiles, c.replaceInFiles] };
+const bookmarking: Submenu = { label: m.bookmarks, items: () => [c.toggleBookmark, "-", c.previousBookmark, c.nextBookmark, "-", c.clearBookmarks] };
+
 const always: Submenu[] = [
   { label: m.fileMenu, items: () => [c.newProject, c.openProject, c.openSid, recent, "-", c.close, c.closeProject, "-", c.save, c.saveAll, "-", c.exit] },
   {
     label: m.editMenu,
     items: () => [
-      ...[c.undo, c.redo, "-", c.cut, c.copy, c.paste, "-", c.selectAll, "-", c.find, c.replace, c.goToLine, "-"] as const,
+      ...[c.undo, c.redo, "-", c.cut, c.copy, c.paste, "-", c.selectAll, "-", findAndReplace, c.goToLine, "-", bookmarking, "-"] as const,
       ...[c.goToDefinition, c.findReferences, c.rename, "-", c.format, c.comment, c.uncomment, "-", c.complete, c.quickActions] as const,
     ],
   },
   // Designer or Preview, as the file is: both are Shift+F7, as in Visual Studio, and a shortcut is in the menus once.
-  { label: m.viewMenu, items: () => [c.viewCode, markdown() ? c.viewPreview : c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, c.lessons, "-", c.nextProblem, c.previousProblem, "-", c.toolbar, c.cycles] },
+  {
+    label: m.viewMenu,
+    items: () => [
+      ...[c.viewCode, markdown() ? c.viewPreview : c.viewDesigner, "-", c.files, c.problems, c.output, c.findResults, c.bookmarkWindow, c.size, c.map, c.lessons, "-"] as const,
+      ...[c.back, c.forward, "-", c.nextProblem, c.previousProblem, "-", c.toolbar, c.cycles] as const,
+    ],
+  },
   { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newPicture, c.newSong, c.newFile, c.newFolder, "-", c.settings, c.cargo, c.useSdk] },
   { label: m.buildMenu, items: () => [c.build, c.rebuild, c.clean, "-", c.checkExercise, "-", c.stop] },
   {
@@ -618,7 +666,7 @@ const always: Submenu[] = [
       ...[c.toggleBreakpoint, c.switchBreakpoint, c.editBreakpoint, c.newBreakpoint, c.deleteBreakpoints, "-", c.onlyOurs, c.interrupts] as const,
     ],
   },
-  { label: m.toolsMenu, items: () => [c.setup, c.restartRust, "-", c.connectClaude] },
+  { label: m.toolsMenu, items: () => [c.setup, c.restartRust, "-", c.connectClaude, "-", c.options] },
   { label: m.windowMenu, items: () => [c.nextTab, c.previousTab, c.closeAll, ...openFiles()] },
   { label: m.helpMenu, items: () => [c.viewHelp, c.hardware, c.sdkReference, c.courses, "-", c.about] },
 ];
@@ -716,6 +764,9 @@ export const spriteTools = (): (Command | "-")[] => [
   ...[s.pencil, s.line, s.rectangle, s.box, s.ellipse, s.disc, s.fill, s.select, "-", s.across, s.mirrorDown, "-"] as const,
   ...[s.flipH, s.flipV, s.quarter, s.invert, s.every, s.clear, "-", s.newFrame, s.removeFrame, s.play, s.onion, "-", s.grid, s.bytes, s.stage] as const,
 ];
+/** The keys of the designer in front: where it has the focus, they mean what it says, as in Visual Studio. */
+export const designerKeys = (): Command[] => (sprites() ? spriteKeys() : tiles() ? mapKeys() : pictures() ? imageKeys() : songs() ? musicKeys() : []);
+
 /** What its keys do. */
 export const spriteKeys = (): Command[] => [...Object.values(s), c.undo, c.redo, c.cut, c.copy, c.paste, c.selectAll];
 
@@ -742,8 +793,8 @@ export const editorMenu: Item[] = [
 export const marginMenu: Item[] = [c.toggleBreakpoint, c.switchBreakpoint, c.editBreakpoint];
 
 export const toolbar = (): (Command | "-")[] => [
-  ...[c.newProject, c.openProject, c.save, c.saveAll, "-", c.undo, c.redo, "-", c.newFile, c.find, "-"] as const,
-  ...[c.comment, c.uncomment, "-"] as const,
+  ...[c.back, c.forward, "-", c.newProject, c.openProject, c.save, c.saveAll, "-", c.undo, c.redo, "-", c.newFile, c.find, c.findInFiles, "-"] as const,
+  ...[c.comment, c.uncomment, "-", c.toggleBookmark, c.previousBookmark, c.nextBookmark, c.clearBookmarks, "-"] as const,
   ...(debug.on ? ([c.resume, c.pause, c.stopDebugging, c.restart, "-", c.stepInto, c.stepOver, c.stepOut] as const) : ([c.start, c.run, c.build, c.stop] as const)),
 ];
 

@@ -12,10 +12,12 @@
   import SidPlayer from "./SidPlayer.svelte";
   import { baseName, hostPath } from "../lib/format";
   import { MusicDesigner } from "../lib/music.svelte";
+  import Bookmarks from "./Bookmarks.svelte";
   import Breakpoints from "./Breakpoints.svelte";
   import CallStack from "./CallStack.svelte";
   import Disassembly from "./Disassembly.svelte";
   import Editor from "./Editor.svelte";
+  import FindResults from "./FindResults.svelte";
   import FileTree from "./FileTree.svelte";
   import Chips from "./Chips.svelte";
   import Graphics from "./Graphics.svelte";
@@ -36,6 +38,8 @@
   import Lessons from "./Lessons.svelte";
   import Review from "./Review.svelte";
   import { learn } from "../lib/learn.svelte";
+  import { bookmarks } from "../lib/bookmarks.svelte";
+  import { finder } from "../lib/find.svelte";
   import type { Doc } from "../lib/ide.svelte";
   import type { Command, Item } from "../lib/menu";
   import ContextMenu from "./ContextMenu.svelte";
@@ -58,6 +62,9 @@
     { id: "breakpoints", label: debug.breakpoints.length ? `${t.breakpoints} (${debug.breakpoints.length})` : t.breakpoints },
     { id: "problems", label: ide.problems.length ? `${t.problems} (${ide.problems.length})` : t.problems },
     { id: "output", label: t.output },
+    // As Visual Studio's, they are there once they are used.
+    ...(finder.results || ide.panel === "find" ? ([{ id: "find", label: t.findResults }] as const) : []),
+    ...(bookmarks.all.length || ide.panel === "bookmarks" ? ([{ id: "bookmarks", label: t.bookmarkWindow }] as const) : []),
     { id: "size", label: t.size },
     { id: "map", label: t.map },
   ] as const);
@@ -179,7 +186,7 @@
           <button class="plain close" title={t.close} aria-label="{t.close} {t.panels}" onclick={() => ide.changeView({ panels: false })}>×</button>
         </div>
         <div class="content" role="tabpanel" aria-labelledby="tab-{panel}">
-          {#if panel === "problems"}<Problems />{:else if panel === "output"}<Output />{:else if panel === "stack"}<CallStack />{:else if panel === "breakpoints"}<Breakpoints
+          {#if panel === "problems"}<Problems />{:else if panel === "output"}<Output />{:else if panel === "find"}<FindResults />{:else if panel === "bookmarks"}<Bookmarks />{:else if panel === "stack"}<CallStack />{:else if panel === "breakpoints"}<Breakpoints
             />{:else if panel === "map"}<MemoryMap />{:else if panel === "graphics"}<Graphics />{:else if panel === "modules"}<Modules />{:else}<Size />{/if}
         </div>
       </div>

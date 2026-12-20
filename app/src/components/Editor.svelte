@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
+  import type { EditorSettings } from "../lib/api";
+  import { bookmarks } from "../lib/bookmarks.svelte";
   import { editorMenu, marginMenu } from "../lib/commands";
   import { countCycles, selected, styleFor, sum, type LineCycles } from "../lib/cycles.svelte";
   import { debug } from "../lib/debug.svelte";
@@ -7,6 +9,7 @@
   import { ide, type Doc } from "../lib/ide.svelte";
   import type { Command } from "../lib/menu";
   import { monaco } from "../lib/monaco";
+  import { trail } from "../lib/navigation.svelte";
   import { t } from "../lib/strings";
   import ContextMenu from "./ContextMenu.svelte";
 
@@ -16,25 +19,54 @@
   let marks: ReturnType<NonNullable<typeof ide.editor>["createDecorationsCollection"]> | undefined;
   /** The cycles of a `.s` file's lines, in the margin. */
   let cycleMarks: typeof marks;
+  let bookmarkMarks: typeof marks;
   let counted: LineCycles[] = [];
   let countLater = 0;
+
+  const FONTS = '"Cascadia Code", "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace';
+  /** Tools > Options > Text Editor, as Monaco names it. */
+  function settings(e: EditorSettings | undefined) {
+    if (!e) return {};
+    return {
+      fontFamily: e.font ? `"${e.font.replaceAll('"', "")}", ${FONTS}` : FONTS,
+      fontSize: e.fontSize,
+      wordWrap: e.wordWrap ? ("on" as const) : ("off" as const),
+      lineNumbers: e.lineNumbers ? ("on" as const) : ("off" as const),
+      renderWhitespace: e.whitespace ? ("all" as const) : ("selection" as const),
+      minimap: { enabled: e.map },
+      rulers: e.guide ? [e.guide] : [],
+      tabSize: e.tabSize,
+      insertSpaces: e.insertSpaces,
+      detectIndentation: e.adaptive,
+    };
+  }
+
+  /** After another file comes, the editor moves the cursor a few times before it stays. */
+  let settling = false;
+  let settleTimer = 0;
 
   onMount(() => {
     const editor = monaco.editor.create(box, {
       model: null,
       theme: "clockcycle",
       automaticLayout: true,
-      fontFamily: '"Cascadia Code", "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace',
-      fontSize: ide.config?.fontSize ?? 14,
+      fontFamily: FONTS,
+      fontSize: 14,
       minimap: { enabled: false },
       rulers: [100],
       scrollBeyondLastLine: false,
       fixedOverflowWidgets: true,
       contextmenu: false,
       glyphMargin: true,
+      ...settings(ide.config?.editor),
     });
     marks = editor.createDecorationsCollection();
     cycleMarks = editor.createDecorationsCollection();
+    bookmarkMarks = editor.createDecorationsCollection();
+    // Navigate Backward and Forward: where the cursor is, once it stays.
+    const moved = editor.onDidChangeCursorPosition((e) => {
+      if (!settling) record(e.position);
+    });
     // Counted again a moment after typing stops, and at once for another file.
     const typed = editor.onDidChangeModelContent(() => {
       clearTimeout(countLater);
@@ -62,6 +94,8 @@
       ide.editor = null;
       opener.dispose();
       click.dispose();
+      moved.dispose();
+      clearTimeout(settleTimer);
       typed.dispose();
       other.dispose();
       selection.dispose();
@@ -74,6 +108,46 @@
   function remember() {
     if (shown && !shown.model.isDisposed()) shown.view = ide.editor?.saveViewState() ?? null;
   }
+
+  /** For Navigate Backward and Forward. */
+  function record(at: { lineNumber: number; column: number }) {
+    const doc = ide.active;
+    if (doc && doc === shown && !doc.designing && !doc.reading && ide.code !== "front" && !ide.player?.front)
+      trail.moved({ uri: doc.model.uri.toString(), line: at.lineNumber, column: at.column });
+  }
+
+  /** Another file, or the same one as text again: its place counts once the cursor stays. */
+  function settle() {
+    settling = true;
+    clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+      settling = false;
+      const at = ide.editor?.getPosition();
+      if (at) record(at);
+    }, 60);
+  }
+
+  // A drawing or a page is a place of its own; a text's place is where its cursor is.
+  $effect(() => {
+    const doc = ide.active;
+    if (!doc || ide.code === "front" || ide.player?.front) return;
+    if (doc.designing || doc.reading) untrack(() => trail.moved({ uri: doc.model.uri.toString(), line: 0, column: 0 }));
+    else untrack(settle);
+  });
+
+  // Tools > Options.
+  $effect(() => {
+    const e = ide.config?.editor;
+    if (!e) return;
+    untrack(() => {
+      ide.editor?.updateOptions(settings(e));
+      for (const model of monaco.editor.getModels()) {
+        if (e.adaptive) model.detectIndentation(e.insertSpaces, e.tabSize);
+        else model.updateOptions({ tabSize: e.tabSize, indentSize: e.tabSize, insertSpaces: e.insertSpaces });
+      }
+    });
+  });
+
 
   function show(doc: Doc | null) {
     const editor = ide.editor;
@@ -153,6 +227,22 @@
     untrack(() => marks?.set(all));
   });
 
+  // Bookmarks, beside the breakpoints: after the file is in the editor, as they are.
+  $effect(() => {
+    const doc = ide.active;
+    if (!doc) return;
+    const all = bookmarks.inFile(hostPath(doc.model.uri)).map((b) => ({
+      range: { startLineNumber: b.line, startColumn: 1, endLineNumber: b.line, endColumn: 1 },
+      options: {
+        glyphMarginClassName: "bookmark",
+        glyphMargin: { position: monaco.editor.GlyphMarginLane.Right },
+        glyphMarginHoverMessage: { value: b.name },
+        stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
+      },
+    }));
+    untrack(() => bookmarkMarks?.set(all));
+  });
+
   function count() {
     const editor = ide.editor;
     const model = editor?.getModel();
@@ -221,6 +311,8 @@
   .editor :global(.breakpoint.conditional::after) { content: "+"; position: absolute; color: #fff; font: 700 11px/12px "Segoe UI", sans-serif; }
   .editor :global(.breakpoint.off::before), .editor :global(.breakpoint.problem::before) { background: none; border: 2px solid #e0485a; }
   .editor :global(.breakpoint.problem::after) { content: "!"; position: absolute; color: var(--warning); font: 700 10px/12px "Segoe UI", sans-serif; }
+  .editor :global(.bookmark) { display: grid; place-items: center; }
+  .editor :global(.bookmark::before) { content: ""; width: 8px; height: 12px; background: #4f8fd8; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); }
   .editor :global(.cycles) { color: var(--quiet); font: 11px "Cascadia Mono", Consolas, monospace; text-align: right; padding-right: 6px; box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; }
   .editor :global(.debug-line) { background: #6b591d80; }
   .editor :global(.debug-caller) { background: #2c5a3280; }

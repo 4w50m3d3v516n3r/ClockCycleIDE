@@ -61,6 +61,9 @@ fn as_the_sdk_counts() {
                 || (c.kind == timing::Kind::PageCross && w == format!("{}/{}", c.least, c.least + 1))
                 // A call's comment may count all of it, with the subroutine.
                 || (is_call && w.parse::<u32>().is_ok_and(|n| n >= c.least as u32))
+                // Or the call and then the subroutine's: `6+25`, or `6+` when that varies.
+                || (is_call
+                    && w.split_once('+').is_some_and(|(call, sub)| call == c.least.to_string() && sub.chars().all(|ch| ch.is_ascii_digit())))
                 || KNOWN.iter().any(|(l, folder)| line.contains(l) && f.to_string_lossy().contains(folder));
             if !fits {
                 wrong.push(format!("{}: {}  → {c}", f.display(), line.trim()));

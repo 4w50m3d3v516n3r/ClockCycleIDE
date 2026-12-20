@@ -110,6 +110,8 @@ describe("menus and shortcuts", () => {
   it("reads keys", () => {
     const e = { key: "S", ctrlKey: true, altKey: false, shiftKey: true };
     expect([strokeOf(e), strokeOf({ ...e, key: "Control" })]).toEqual(["ctrl+shift+s", ""]);
+    // Navigate Forward: the key with - on it, whatever Shift writes.
+    expect([strokeOf({ ...e, key: "_" }), strokeOf({ ...e, key: "-", shiftKey: false })]).toEqual(["ctrl+shift+-", "ctrl+-"]);
   });
   it("finds commands, also for two strokes", () => {
     const c = (...keys: string[]): Command => ({ label: "", keys, run: () => {} });

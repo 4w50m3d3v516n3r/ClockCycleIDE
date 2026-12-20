@@ -11,3 +11,6 @@
 "it was made by a newer version of the IDE (format {n}; this one knows up to {FORMAT})" = "es stammt von einer neueren Version der IDE (Format {n}; diese kennt bis {FORMAT})"
 "output is empty: it needs \"prg\", \"d64\" or both" = "output ist leer: es braucht „prg“, „d64“ oder beides"
 "Cargo.toml: the line of c64 isn't as the IDE writes it; change its path to \"{path}\" yourself" = "Cargo.toml: Die Zeile von c64 ist nicht so, wie die IDE sie schreibt; ändere ihren Pfad selbst in „{path}“"
+"there is nothing to find" = "es gibt nichts zu suchen"
+"the regular expression is wrong: {e}" = "der reguläre Ausdruck ist falsch: {e}"
+"{} has more than {MOST_FILES} files to search" = "{} hat mehr als {MOST_FILES} Dateien zum Durchsuchen"

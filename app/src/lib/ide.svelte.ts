@@ -6,6 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open as choose } from "@tauri-apps/plugin-dialog";
 import { api, type BreakKind, type Built, type BuildEvent, type Config, type Entry, type Environment, type Opened, type Plan, type Target } from "./api";
 import { fromLspRange, type LspTextEdit } from "./convert";
+import { bookmarks } from "./bookmarks.svelte";
 import { debug } from "./debug.svelte";
 import { dialogs } from "./dialog.svelte";
 import { startEngine } from "./engine";
@@ -14,6 +15,7 @@ import { language, pathOf } from "./language.svelte";
 import { learn } from "./learn.svelte";
 import { MARKDOWN, MarkdownPage } from "./markdown.svelte";
 import { monaco } from "./monaco";
+import { trail, type Spot } from "./navigation.svelte";
 import { fromBuild, fromPlan, merge, treeChanges, type Problem } from "./problems";
 import { SpriteDesigner } from "./sprites.svelte";
 import { TileDesigner } from "./tiles.svelte";
@@ -77,7 +79,7 @@ export class Doc {
 }
 
 /** The lower windows on the right. */
-type Panel = "problems" | "output" | "size" | "map" | "stack" | "breakpoints" | "graphics" | "modules";
+type Panel = "problems" | "output" | "find" | "bookmarks" | "size" | "map" | "stack" | "breakpoints" | "graphics" | "modules";
 /** Beside them, while a program is being debugged. */
 type DataPanel = "locals" | "watch" | "registers" | "memory" | "chips" | "history";
 /** What becomes of a program after it was built. */
@@ -137,6 +139,10 @@ class Ide {
   problems = $derived(merge(this.#fromBuild, Object.values(language.problems).flat()));
   /** The editor, once it exists. */
   editor: editor.IStandaloneCodeEditor | null = null;
+  /** Tools > Options is open. */
+  options = $state(false);
+  /** What else forgets the project when it is closed. */
+  readonly onClose = new Set<() => void>();
 
   #docs = new Map<string, Doc>();
 
@@ -150,6 +156,8 @@ class Ide {
     this.config = await api.config();
     await this.check();
     if (!this.ready) this.page = "setup";
+    // Tools > Options > Environment: where the person stopped last time.
+    else if (this.config.openLast && this.config.recent[0]) await this.openProject(this.config.recent[0]);
   }
 
   async check(): Promise<void> {
@@ -160,6 +168,11 @@ class Ide {
   async configure(change: Partial<Config>): Promise<void> {
     this.config = await api.setConfig({ ...this.config!, ...change });
     await this.check();
+  }
+
+  /** Tools > Options: nothing that Setup checks. */
+  async setOptions(change: Partial<Config>): Promise<void> {
+    this.config = await api.setConfig({ ...this.config!, ...change });
   }
 
   async install(): Promise<void> {
@@ -276,6 +289,7 @@ class Ide {
       ensureModels: async (uris) => void (await Promise.all(uris.map((u) => this.#load(u).catch(() => null)))),
       applyEdit: (files) => this.#applyEdit(files),
     });
+    await bookmarks.open({ inProject: (file) => this.inProject(file), onHost: (path) => (isAbsolute(path) ? path : `${p.hostDir}/${path}`) });
     if (p.lost.length) await this.#recover(p);
     const main = ["src/main.rs", "Cargo.toml"].find((f) => flat(p.tree).includes(f));
     if (!this.active && main) await this.open(main);
@@ -325,6 +339,9 @@ class Ide {
     if (!(await this.#settle(this.tabs))) return false;
     if (this.busy) await api.cancel();
     await debug.close();
+    await bookmarks.close();
+    trail.clear();
+    for (const f of this.onClose) f();
     await language.stop();
     this.closeCode();
     this.tabs = [];
@@ -362,6 +379,7 @@ class Ide {
     this.#docs.set(hostPath(model.uri), doc);
     model.onDidChangeContent((e) => {
       debug.typed(hostPath(model.uri), e.changes);
+      bookmarks.typed(hostPath(model.uri), e.changes);
       this.#changed(doc);
     });
     debug.opened(model);
@@ -436,6 +454,41 @@ class Ide {
     } catch (e) {
       await dialogs.tell(baseName(pathOf(uri)), e);
     }
+  }
+
+  /** Navigate Backward and Forward: a place again. false: its file is gone. */
+  async goTo(s: Spot): Promise<boolean> {
+    let doc: Doc;
+    try {
+      doc = await this.#load(s.uri);
+    } catch {
+      return false;
+    }
+    // Line 0: the drawing or the page, not the text.
+    if (s.line === 0) doc.asCode = false;
+    this.#show(doc, s.line ? { startLineNumber: s.line, startColumn: s.column, endLineNumber: s.line, endColumn: s.column } : undefined);
+    return true;
+  }
+
+  /** Replace in Files: changes in a file by the tool host's path, as one step for Undo. `keepOpen`: else it is saved,
+   * and closed if it wasn't open. false: it can't be changed. */
+  async editFile(file: string, edits: { range: IRange; text: string }[], keepOpen: boolean): Promise<boolean> {
+    let doc: Doc;
+    try {
+      doc = await this.#load(monaco.Uri.file(file).toString());
+    } catch {
+      return false;
+    }
+    if (doc.path === null) return false;
+    const open = this.tabs.includes(doc);
+    doc.model.pushEditOperations([], edits, () => null);
+    if (keepOpen) return true;
+    if (!(await this.save(doc))) return false;
+    if (!open && !doc.dirty && this.active !== doc) {
+      this.tabs = this.tabs.filter((d) => d !== doc);
+      this.#forget(doc);
+    }
+    return true;
   }
 
   /** The cursor goes to a line of a file, by the tool host's path. false: the file can't be shown. */

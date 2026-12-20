@@ -211,6 +211,74 @@ eine Überschrift springt dorthin, ein Link ins Web öffnet den Browser. **Ansic
 Die **Fehlerliste** zeigt, was der Compiler und rust-analyzer gefunden haben. Klick auf eine Zeile, und der Editor geht dorthin.
 Lass die Maus auf einer Zeile, um die ganze Erklärung zu lesen. **Ausgabe** zeigt alles, was der Compiler gesagt hat.
 
+## Suchen und zurückgehen
+
+### In Dateien suchen
+
+**Bearbeiten > Suchen und ersetzen > In Dateien suchen** (Strg+Umschalt+F) durchsucht alle Dateien des Projekts auf einmal; die
+**Schnellsuche** (Strg+F) durchsucht die Datei, die vorne ist. Der Dialog beginnt mit dem Wort am Cursor.
+
+- **Suchen in**: das gesamte Projekt, das aktuelle Dokument, alle geöffneten Dokumente oder das SDK, um nachzulesen, wie es etwas
+  macht. Der Ordner `build` und was Werkzeuge anlegen (`target`, `.git`) bleiben weg.
+- **Dateitypen**: zum Beispiel `*.rs;*.s`. Ein `!` davor lässt Dateien weg: `!*.ron` überspringt Sprites, Karten, Bilder und Musik.
+- **Groß-/Kleinschreibung beachten**, **Nur ganzes Wort suchen** und **Reguläre Ausdrücke verwenden** (die von Rust: `\d+`, `^fn`,
+  `(\w+) = (\w+)`).
+
+![Suchergebnisse: jede Datei mit ihren Zeilen, der Treffer markiert](pictures/de/find.png)
+
+**Alle suchen** listet jede gefundene Zeile in den **Suchergebnissen** auf, Datei für Datei. Ein Klick auf eine Zeile zeigt sie im
+Editor. **F8** geht zur nächsten Zeile der Liste und **Umschalt+F8** zur vorherigen, durch alle Dateien: Solange die Suchergebnisse
+unten zu sehen sind, gehen diese Tasten durch sie statt durch die Fehler. Geöffnete Dateien zählen mit dem, was in ihnen getippt ist,
+auch bevor sie gespeichert sind.
+
+**In Dateien ersetzen** (Strg+Umschalt+H) hat dazu **Ersetzen durch**; mit einem regulären Ausdruck steht `$1` darin für das, was das
+erste Klammerpaar gefunden hat. **Alle suchen** zeigt zuerst, was sich ändern würde, durchgestrichen und neu, und ändert nichts.
+**Alle ersetzen** ändert jede Datei im Editor, als einen Schritt, den **Rückgängig** zurücknimmt: Die Dateien bleiben mit ihren
+Änderungen offen, und du speicherst sie, wenn sie stimmen. Ohne **Geänderte Dateien nach „Alle ersetzen“ geöffnet lassen** werden sie
+sofort gespeichert, und die, die nicht offen waren, wieder geschlossen; das lässt sich nicht rückgängig machen. Das SDK lässt sich
+nicht ändern.
+
+### Lesezeichen
+
+Ein Lesezeichen merkt sich eine Zeile, um zu ihr zurückzukommen. **Bearbeiten > Lesezeichen > Lesezeichen umschalten** (Strg+K,
+Strg+K) setzt eins in die Zeile des Cursors oder nimmt es weg: ein blaues Zeichen neben den Zeilennummern. **Nächstes Lesezeichen**
+(Strg+K, Strg+N) und **Vorheriges Lesezeichen** (Strg+K, Strg+P) gehen von einem zum nächsten in allen Dateien, in der Reihenfolge der
+Liste, immer im Kreis. **Lesezeichen löschen** (Strg+K, Strg+L) löscht alle, nachdem es gefragt hat.
+
+![Das Lesezeichenfenster mit zwei Lesezeichen](pictures/de/bookmarks.png)
+
+**Ansicht > Lesezeichenfenster** (Strg+K, Strg+W) listet sie mit ihrer Datei und Zeile auf. Ein Klick geht dorthin; F2 oder ein
+Doppelklick gibt einem einen eigenen Namen; Entf löscht es. Lesezeichen wandern mit ihren Zeilen, während du tippst, und jedes
+Projekt behält seine in `.clockcycle/bookmarks.json`, auch fürs nächste Mal.
+
+### Rückwärts und vorwärts navigieren
+
+Die IDE merkt sich, wo du warst: in einer anderen Datei oder zehn Zeilen und mehr entfernt in derselben, nach einem Sprung mit F12,
+einem Klick auf ein Suchergebnis oder einen Fehler, einem Lesezeichen oder einem Klick mit der Maus. **Ansicht > Rückwärts navigieren**
+(Strg+-) geht dorthin zurück und **Vorwärts navigieren** (Strg+Umschalt+-) wieder vor; das tun auch die Seitentasten der Maus und die
+beiden Pfeile links in der Symbolleiste. Eine Datei mit Sprites, eine Karte, ein Bild oder Musik zählt als eine Stelle.
+
+Solange der Bildeditor oder der Karteneditor den Fokus hat, kommen seine eigenen Tasten zuerst, wie in den Designern von Visual Studio:
+Strg+- macht das Bild kleiner, und im Bildeditor korrigiert Strg+Umschalt+F die Farben. Anderswo navigieren und suchen sie.
+
+## Optionen
+
+**Extras > Optionen** hat, was ändert, wie die IDE für dich arbeitet, in allen Projekten. Die Änderungen zählen, wenn du **OK**
+drückst.
+
+![Extras > Optionen mit den Einstellungen des Text-Editors](pictures/de/options.png)
+
+| Seite | Was |
+|---|---|
+| **Umgebung** | Beim Start der IDE das letzte Projekt öffnen; die Sprache, wie in der Einrichtung |
+| **Schriftarten** | Die Schriftart des Editors und ihre Größe, mit einem Beispiel |
+| **Text-Editor** | Lange Zeilen umbrechen, Zeilennummern, Leerzeichen und Tabstopps zeigen, eine Übersicht der Datei neben der Bildlaufleiste, Taktzyklen in `.s`-Dateien, die Hilfslinie bei Spalte 100 |
+| **Tabstopps** | Die Tabulatorgröße, Leerzeichen oder Tabstopps und ob eine Datei die Einrückung behält, die sie schon hat |
+| **Projekte** | Wohin neue Projekte kommen |
+| **Debuggen** | Nur eigener Code und In Interrupts springen, wie im Menü **Debuggen** |
+
+**Editor-Einstellungen zurücksetzen** bringt den Editor zurück, wie er kommt.
+
 ## Der Debugger
 
 Der Debugger hält dein Programm an, wo du willst, und zeigt, was in diesem Moment im C64 ist. VICE steht in der Zeit still.
@@ -1064,8 +1132,8 @@ lass die Maus auf einer Schaltfläche, um ihren Namen zu sehen.
 | Menü | Was darin ist |
 |---|---|
 | **Datei** | Projekte, auch die letzten; speichern und schließen |
-| **Bearbeiten** | Rückgängig, Zwischenablage, Suchen und was beim Code hilft: zu einer Definition gehen, umbenennen, formatieren, Kommentare |
-| **Ansicht** | Code oder Designer einer Datei mit Sprites, Karten, einem Bild oder Musik; holt ein Fenster zurück, das du mit × geschlossen hast; die Lektionen; nächster und vorheriger Fehler; Symbolleiste und Taktzyklen an und aus |
+| **Bearbeiten** | Rückgängig, Zwischenablage, Suchen und Ersetzen, auch in allen Dateien, Lesezeichen und was beim Code hilft: zu einer Definition gehen, umbenennen, formatieren, Kommentare |
+| **Ansicht** | Code oder Designer einer Datei mit Sprites, Karten, einem Bild oder Musik; holt ein Fenster zurück, das du mit × geschlossen hast, auch die Suchergebnisse und das Lesezeichenfenster; die Lektionen; rückwärts und vorwärts navigieren; die nächste und vorherige Stelle; Symbolleiste und Taktzyklen an und aus |
 | **Projekt** | Neue Sprites, Karten, Bilder, Musik, Dateien und Ordner, die Einstellungen des Projekts, das SDK der Einrichtung für das Projekt |
 | **Sprite** | Nur, während der Sprite-Editor vorne ist: alles für Sprites und ihre Einzelbilder |
 | **Karte** | Nur, während der Karteneditor vorne ist: Zeichen, Kacheln, Karten, Objekte, Werkzeuge, Vorschau |
@@ -1073,7 +1141,7 @@ lass die Maus auf einer Schaltfläche, um ihren Namen zu sehen.
 | **Musik** | Nur, während der Tracker vorne ist: Abspielen, Patterns, Stücke, Instrumente, Soundeffekte, Stimmen, MIDI, Export |
 | **Erstellen** | Erstellen ohne Starten, neu erstellen, bereinigen, die Übung einer Lektion prüfen, ein Erstellen abbrechen |
 | **Debuggen** | Ein Programm mit und ohne Debugger starten, Schritte, Haltepunkte und die Fenster des Debuggers |
-| **Extras** | Einrichtung mit der Sprache, die Rust-Hilfe neu starten, Claude verbinden |
+| **Extras** | Einrichtung mit der Sprache, die Rust-Hilfe neu starten, Claude verbinden, Optionen |
 | **Fenster** | Die offenen Dateien |
 | **Hilfe** | Dieses Handbuch, die Hardware des C64, die Referenz des SDK: im Browser; die Kurse |
 
@@ -1107,7 +1175,13 @@ der Musik](#tasten-im-tracker). Es sind die von Visual Studio. Strg+K, Strg+D he
 | Strg+Tab, Strg+Umschalt+Tab | Nächste Datei, vorherige Datei |
 | Strg+Alt+L, Strg+Alt+O | Projekt-Explorer, Ausgabe |
 | Strg+Z, Strg+Y | Rückgängig, wiederholen |
-| Strg+F, Strg+H, Strg+G | Suchen, ersetzen, zu einer Zeile gehen |
+| Strg+F, Strg+H, Strg+G | Suchen, ersetzen in dieser Datei; zu einer Zeile gehen |
+| Strg+Umschalt+F, Strg+Umschalt+H | In Dateien suchen, in Dateien ersetzen |
+| Strg+-, Strg+Umschalt+- | Rückwärts navigieren, vorwärts navigieren; auch die Seitentasten der Maus |
+| Strg+K, Strg+K | Ein Lesezeichen in dieser Zeile, oder keins |
+| Strg+K, Strg+N und Strg+K, Strg+P | Nächstes Lesezeichen, vorheriges Lesezeichen |
+| Strg+K, Strg+L | Alle Lesezeichen löschen |
+| Strg+K, Strg+W | Lesezeichenfenster |
 | Strg+Leertaste | Einen Namen vervollständigen |
 | F12, Umschalt+F12 | Dorthin gehen, wo ein Name herkommt, zeigen, wo er benutzt wird |
 | Strg+R, Strg+R | Umbenennen, in allen Dateien |
@@ -1115,6 +1189,6 @@ der Musik](#tasten-im-tracker). Es sind die von Visual Studio. Strg+K, Strg+D he
 | Strg+K, Strg+D | Die Datei formatieren (mit rustfmt, das mit Rust von rustup.rs kommt; der Compiler für den C64 hat keins) |
 | Strg+K, Strg+C und Strg+K, Strg+U | Die gewählten Zeilen zu Kommentaren machen, und das zurücknehmen |
 | F7, Umschalt+F7 | Sprites, Karten, Bilder, Musik: den Text zeigen, den Editor zeigen. Markdown: den Text zeigen, die Seite zeigen |
-| F8, Umschalt+F8 | Nächster Fehler, vorheriger Fehler |
+| F8, Umschalt+F8 | Nächste und vorherige Zeile der Suchergebnisse, solange sie zu sehen sind; sonst nächster und vorheriger Fehler |
 | F2, Entf | Im Projekt-Explorer: umbenennen, in den Papierkorb verschieben |
 | Strg+F1 | Dieses Handbuch |

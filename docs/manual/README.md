@@ -208,6 +208,70 @@ page again; it stands where the editors have **View > Designer**. A place in the
 The **Error List** shows what the compiler and rust-analyzer found. Click a line, and the editor goes there. Keep the mouse on a line to
 read the whole explanation. **Output** shows everything the compiler said.
 
+## Finding and going back
+
+### Find in Files
+
+**Edit > Find and Replace > Find in Files** (Ctrl+Shift+F) searches all files of the project at once; **Quick Find** (Ctrl+F)
+searches the file in front. The dialog starts with the word at the cursor.
+
+- **Look in**: the entire project, the current document, all open documents, or the SDK, to read how it does something. The folder
+  `build` and what tools make (`target`, `.git`) are left out.
+- **File types**: for example `*.rs;*.s`. A `!` in front leaves files out: `!*.ron` skips sprites, maps, pictures and music.
+- **Match case**, **Match whole word**, and **Use regular expressions** (Rust's: `\d+`, `^fn`, `(\w+) = (\w+)`).
+
+![Find Results: each file with its lines, the match marked](pictures/find.png)
+
+**Find All** lists every line it finds in **Find Results**, file by file. A click on a line shows it in the editor. **F8** goes to the
+next line of the list and **Shift+F8** to the one before, through all files: while Find Results is shown below, these keys go through
+it instead of the errors. Files that are open count with what is typed in them, also before they are saved.
+
+**Replace in Files** (Ctrl+Shift+H) has **Replace with** as well; with a regular expression, `$1` in it stands for what the first pair
+of brackets found. **Find All** shows first what would change, crossed out and new, and changes nothing. **Replace All** changes each
+file in the editor, as one step that **Undo** takes back: the files stay open with their changes, and you save them when they are
+right. Without **Keep modified files open after Replace All**, they are saved at once, and those that weren't open are closed again;
+that can't be undone. The SDK can't be changed.
+
+### Bookmarks
+
+A bookmark marks a line to come back to. **Edit > Bookmarks > Toggle Bookmark** (Ctrl+K, Ctrl+K) puts one on the cursor's line, or
+takes it away: a blue mark beside the line numbers. **Next Bookmark** (Ctrl+K, Ctrl+N) and **Previous Bookmark** (Ctrl+K, Ctrl+P) go
+from one to the next in all files, in the order of the list, round and round. **Clear Bookmarks** (Ctrl+K, Ctrl+L) deletes all of
+them, after asking.
+
+![The Bookmark Window with two bookmarks](pictures/bookmarks.png)
+
+**View > Bookmark Window** (Ctrl+K, Ctrl+W) lists them with their file and line. A click goes there; F2 or a double click gives one
+a name of its own; Delete deletes it. Bookmarks move with their lines while you type, and each project keeps its own in
+`.clockcycle/bookmarks.json`, also for the next time.
+
+### Navigate Backward and Forward
+
+The IDE remembers where you were: in another file, or ten lines or more away in the same one, after a jump with F12, a click on a find
+result or a mistake, a bookmark, or a click with the mouse. **View > Navigate Backward** (Ctrl+-) goes back there and **Navigate
+Forward** (Ctrl+Shift+-) forward again; so do the mouse's side buttons and the two arrows at the left of the toolbar. A file with
+sprites, a map, a picture or music counts as one place.
+
+While the image editor or the map editor has the focus, its own keys come first, as in Visual Studio's designers: Ctrl+- makes the
+picture smaller, and in the image editor Ctrl+Shift+F fixes colors. Elsewhere they navigate and find.
+
+## Options
+
+**Tools > Options** has what changes how the IDE works for you, in all projects. The changes count when you press **OK**.
+
+![Tools > Options with the text editor's settings](pictures/options.png)
+
+| Page | What |
+|---|---|
+| **Environment** | Open the last project when the IDE starts; the language, as in Setup |
+| **Fonts** | The editor's font and its size, with a sample |
+| **Text Editor** | Wrap long lines, line numbers, spaces and tabs shown, a map of the file beside the scroll bar, cycles in `.s` files, the guide line at column 100 |
+| **Tabs** | The tab size, spaces or tabs, and whether a file keeps the indenting it already has |
+| **Projects** | Where new projects go |
+| **Debugging** | Just My Code and Step into Interrupts, as in the **Debug** menu |
+
+**Reset Editor Settings** brings the editor back as it comes.
+
 ## The debugger
 
 The debugger stops your program wherever you like and shows what is in the C64 at that moment. VICE stands still meanwhile.
@@ -1017,8 +1081,8 @@ button to see its name.
 | Menu | What is in it |
 |---|---|
 | **File** | Projects, also the last ones; saving and closing |
-| **Edit** | Undo, clipboard, search, and what helps with code: going to a definition, renaming, formatting, comments |
-| **View** | Code or designer of a file with sprites, maps, a picture or music; brings back a window you have closed with ×; the lessons; next and previous error; toolbar and cycle counts on and off |
+| **Edit** | Undo, clipboard, find and replace, also in all files, bookmarks, and what helps with code: going to a definition, renaming, formatting, comments |
+| **View** | Code or designer of a file with sprites, maps, a picture or music; brings back a window you have closed with ×, also Find Results and the Bookmark Window; the lessons; navigate backward and forward; the next and previous location; toolbar and cycle counts on and off |
 | **Project** | New sprites, maps, pictures, music, files and folders, the project's settings, Setup's SDK for the project |
 | **Sprite** | Only while the sprite editor is in front: everything for sprites and their frames |
 | **Map** | Only while the map editor is in front: characters, tiles, maps, objects, tools, preview |
@@ -1026,7 +1090,7 @@ button to see its name.
 | **Music** | Only while the tracker is in front: playing, patterns, tunes, instruments, sound effects, voices, MIDI, export |
 | **Build** | Build without running, rebuild, clean, check a lesson's exercise, stop a build |
 | **Debug** | Starting a program with and without the debugger, steps, breakpoints, and the debugger's windows |
-| **Tools** | Setup with the language, starting the Rust help anew, connecting Claude |
+| **Tools** | Setup with the language, starting the Rust help anew, connecting Claude, Options |
 | **Window** | The open files |
 | **Help** | This manual, the C64's hardware, the SDK's reference: in the browser; the courses |
 
@@ -1058,7 +1122,13 @@ Those of the debugger are in [its chapter](#the-debugger), those of the sprite e
 | Ctrl+Tab, Ctrl+Shift+Tab | Next file, previous file |
 | Ctrl+Alt+L, Ctrl+Alt+O | Project explorer, output |
 | Ctrl+Z, Ctrl+Y | Undo, redo |
-| Ctrl+F, Ctrl+H, Ctrl+G | Find, replace, go to a line |
+| Ctrl+F, Ctrl+H, Ctrl+G | Find, replace in this file; go to a line |
+| Ctrl+Shift+F, Ctrl+Shift+H | Find in files, replace in files |
+| Ctrl+-, Ctrl+Shift+- | Navigate backward, navigate forward; also the mouse's side buttons |
+| Ctrl+K, Ctrl+K | A bookmark on this line, or none |
+| Ctrl+K, Ctrl+N and Ctrl+K, Ctrl+P | Next bookmark, previous bookmark |
+| Ctrl+K, Ctrl+L | Delete all bookmarks |
+| Ctrl+K, Ctrl+W | Bookmark Window |
 | Ctrl+Space | Complete a name |
 | F12, Shift+F12 | Go to where a name comes from, show where it is used |
 | Ctrl+R, Ctrl+R | Rename, in all files |
@@ -1066,6 +1136,6 @@ Those of the debugger are in [its chapter](#the-debugger), those of the sprite e
 | Ctrl+K, Ctrl+D | Format the file (with rustfmt, which comes with Rust from rustup.rs; the compiler for the C64 has none) |
 | Ctrl+K, Ctrl+C and Ctrl+K, Ctrl+U | Make comments of the chosen lines, and take that back |
 | F7, Shift+F7 | Sprites, maps, pictures, music: show the text, show the editor. Markdown: show the text, show the page |
-| F8, Shift+F8 | Next error, previous error |
+| F8, Shift+F8 | Next and previous line of Find Results while it is shown; else next and previous error |
 | F2, Delete | In the project explorer: rename, move to the recycle bin |
 | Ctrl+F1 | This manual |
