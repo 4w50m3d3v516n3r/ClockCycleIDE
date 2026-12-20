@@ -83,6 +83,7 @@ fn main() {
             commands::project_create_example,
             commands::examples_list,
             commands::project_open,
+            commands::project_use_sdk,
             commands::project_close,
             commands::project_tree,
             commands::project_settings,

@@ -32,6 +32,12 @@ Below them:
 
 - **Courses**: where the lessons come from (see [Lessons](#lessons)).
 
+A new project takes the SDK chosen here: its `Cargo.toml` names its folder (`c64 = { path = "…/c64-rs/c64" }`). Choosing
+another SDK later doesn't change projects that exist. When you open one whose SDK is another folder, the IDE asks whether
+it should use Setup's; only that path in `Cargo.toml` changes. **Project > Use Setup's SDK** does the same later. A folder
+behind a link (`F:\src` for `E:\src`) counts as the same. Messages of the program name the SDK's files with the path in
+`Cargo.toml`.
+
 VICE gets its own settings from the IDE. They begin as a copy of yours; your own VICE stays as it is. They are in
 `%APPDATA%\com.clockcycle.ide\vice.ini`: delete the file, and the next start copies yours again. Whatever ROMs you have chosen,
 such as JiffyDOS, VICE puts your program straight into memory and starts it, without the disk drive.
@@ -922,7 +928,7 @@ button to see its name.
 | **File** | Projects, also the last ones; saving and closing |
 | **Edit** | Undo, clipboard, search, and what helps with code: going to a definition, renaming, formatting, comments |
 | **View** | Code or designer of a file with sprites, maps, a picture or music; brings back a window you have closed with ×; the lessons; next and previous error; toolbar and cycle counts on and off |
-| **Project** | New sprites, maps, pictures, music, files and folders, the project's settings |
+| **Project** | New sprites, maps, pictures, music, files and folders, the project's settings, Setup's SDK for the project |
 | **Sprite** | Only while the sprite editor is in front: everything for sprites and their frames |
 | **Map** | Only while the map editor is in front: characters, tiles, maps, objects, tools, preview |
 | **Image** | Only while the image editor is in front: import, export, modes, tools, mirror, flips, clashes |

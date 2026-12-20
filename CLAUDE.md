@@ -26,7 +26,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `docs/TOOLCHAIN-TEST.md` | newer compilers: what works, what fails |
 | `docs/manual/` | the IDE's manual. Every feature and shortcut gets into it with the milestone that adds it |
 | `crates/cc-proto` | messages between the IDE and the tool host |
-| `crates/cc-project` | `project.toml`, files, recovery of unsaved work |
+| `crates/cc-project` | `project.toml`, files, recovery of unsaved work. `sdk.rs`: the SDK in a project's `Cargo.toml`, which Setup only gives new projects |
 | `crates/cc-build` | runs the tool host; its paths are written with `/` (`E:/src/game`), in the folder without links |
 | `crates/cc-vice` | finds, starts and controls VICE (binary monitor) |
 | `crates/cc-6502` | the processor's instructions: lengths, names, disassembly. `cpu.rs` runs them, `asm.rs` assembles the music player, `timing.rs` counts each line of a `.s` file for the editor's margin (`CC_6502_SDK` compares with the SDK's comments). `tests/suite.rs`: Dormann's and Harte's tests, with `CC_6502_SUITE` and `CC_6502_STEPS` |

@@ -251,6 +251,8 @@ class Ide {
     this.tree = p.tree;
     this.page = "main";
     this.config = await api.config();
+    // Before rust-analyzer starts: it reads Cargo.toml.
+    if (p.sdk) await this.#askSdk(p.sdk);
     await debug.open({
       show: (file, line) => this.showLine(file, line),
       showCode: () => this.showCode(),
@@ -269,6 +271,23 @@ class Ide {
     const main = ["src/main.rs", "Cargo.toml"].find((f) => flat(p.tree).includes(f));
     if (!this.active && main) await this.open(main);
     await learn.projectOpened();
+  }
+
+  async #askSdk(d: { project: string; setup: string }): Promise<void> {
+    if ((await dialogs.ask(t.sdkDiffersTitle, t.sdkDiffers(d.project, d.setup), [{ id: "use", label: t.useSetupSdk }])) === "use") await this.useSdk();
+  }
+
+  /** Project > Use Setup's SDK: the path of `c64` in Cargo.toml. */
+  async useSdk(): Promise<void> {
+    try {
+      await api.useSdk();
+    } catch (e) {
+      await dialogs.tell(t.useSetupSdk, e);
+      return;
+    }
+    if (this.project) this.project = { ...this.project, sdk: null };
+    // Reloads Cargo.toml in its editor, and tells rust-analyzer.
+    await this.look();
   }
 
   async #recover(p: Opened): Promise<void> {

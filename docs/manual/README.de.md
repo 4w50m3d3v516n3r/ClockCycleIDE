@@ -32,6 +32,12 @@ Darunter:
 
 - **Kurse**: woher die Lektionen kommen (siehe [Lektionen](#lektionen)).
 
+Ein neues Projekt nimmt das hier gewählte SDK: Seine `Cargo.toml` nennt dessen Ordner (`c64 = { path = "…/c64-rs/c64" }`).
+Wählst du später ein anderes SDK, ändern sich Projekte nicht, die es schon gibt. Öffnest du eines, dessen SDK ein anderer Ordner
+ist, fragt die IDE, ob sie das der Einrichtung verwenden soll; nur dieser Pfad in `Cargo.toml` ändert sich. **Projekt > SDK der
+Einrichtung verwenden** tut dasselbe auch später. Ein Ordner hinter einer Verknüpfung (`F:\src` für `E:\src`) zählt als derselbe.
+Meldungen des Programms nennen die Dateien des SDK mit dem Pfad aus `Cargo.toml`.
+
 VICE bekommt seine eigenen Einstellungen von der IDE. Sie beginnen als Kopie deiner; dein eigenes VICE bleibt, wie es ist. Sie liegen
 in `%APPDATA%\com.clockcycle.ide\vice.ini`: Lösch die Datei, und der nächste Start kopiert deine wieder. Welche ROMs du auch gewählt
 hast, etwa JiffyDOS: VICE legt dein Programm direkt in den Speicher und startet es, ohne das Diskettenlaufwerk.
@@ -962,7 +968,7 @@ lass die Maus auf einer Schaltfläche, um ihren Namen zu sehen.
 | **Datei** | Projekte, auch die letzten; speichern und schließen |
 | **Bearbeiten** | Rückgängig, Zwischenablage, Suchen und was beim Code hilft: zu einer Definition gehen, umbenennen, formatieren, Kommentare |
 | **Ansicht** | Code oder Designer einer Datei mit Sprites, Karten, einem Bild oder Musik; holt ein Fenster zurück, das du mit × geschlossen hast; die Lektionen; nächster und vorheriger Fehler; Symbolleiste und Taktzyklen an und aus |
-| **Projekt** | Neue Sprites, Karten, Bilder, Musik, Dateien und Ordner, die Einstellungen des Projekts |
+| **Projekt** | Neue Sprites, Karten, Bilder, Musik, Dateien und Ordner, die Einstellungen des Projekts, das SDK der Einrichtung für das Projekt |
 | **Sprite** | Nur, während der Sprite-Editor vorne ist: alles für Sprites und ihre Einzelbilder |
 | **Karte** | Nur, während der Karteneditor vorne ist: Zeichen, Kacheln, Karten, Objekte, Werkzeuge, Vorschau |
 | **Bild** | Nur, während der Bildeditor vorne ist: Import, Export, Modi, Werkzeuge, Spiegeln, Drehen, Farbkonflikte |

@@ -125,6 +125,7 @@ const en = {
     newFolder: "Add New Fol&der…",
     settings: "Project &Settings",
     cargo: "&Cargo.toml",
+    useSdk: "Use Setup's SD&K",
 
     spriteMenu: "Sp&rite",
     newSprite: "&New Sprite…",
@@ -897,6 +898,10 @@ const en = {
 
   unsavedTitle: "Save your changes?",
   unsaved: (names: string) => `These files have changes that aren't saved: ${names}`,
+  sdkDiffersTitle: "This project uses another SDK",
+  sdkDiffers: (project: string, setup: string) =>
+    `Its Cargo.toml takes the SDK from ${project}, Setup from ${setup}. Use Setup's? Only this path in Cargo.toml changes.`,
+  useSetupSdk: "Use Setup's SDK",
   lostTitle: "Unsaved work was found",
   lost: (names: string) => `The IDE ended before these changes were saved: ${names}`,
   restore: "Bring back",

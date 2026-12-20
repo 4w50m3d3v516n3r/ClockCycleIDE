@@ -134,6 +134,8 @@ export interface Opened {
   hostDir: string;
   tree: Entry[];
   lost: Unsaved[];
+  /** The project's SDK, if it is another folder than Setup's. */
+  sdk: { project: string; setup: string } | null;
 }
 
 export interface Text {
@@ -520,6 +522,7 @@ export const api = {
   examples: () => invoke<ExampleInfo[]>("examples_list"),
   createExample: (parent: string, name: string, example: string) => invoke<string>("project_create_example", { parent, name, example }),
   openProject: (dir: string) => invoke<Opened>("project_open", { dir }),
+  useSdk: () => invoke<void>("project_use_sdk"),
   closeProject: () => invoke<void>("project_close"),
   tree: () => invoke<Entry[]>("project_tree"),
   read: (path: string) => invoke<Text>("file_read", { path }),

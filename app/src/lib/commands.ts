@@ -400,6 +400,7 @@ const c = {
   newFolder: { label: m.newFolder, enabled: open, run: () => ide.add(true) },
   settings: { label: m.settings, enabled: open, run: () => ide.open("project.toml") },
   cargo: { label: m.cargo, enabled: open, run: () => ide.open("Cargo.toml") },
+  useSdk: { label: m.useSdk, enabled: () => open() && !!ide.project?.sdk, run: () => ide.useSdk() },
 
   build: { label: m.build, keys: ["ctrl+shift+b"], icon: "build", enabled: still, run: () => ide.build("nothing") },
   /** Builds the exercise of a lesson and runs it in a VICE nobody sees. */
@@ -520,7 +521,7 @@ const always: Submenu[] = [
     ],
   },
   { label: m.viewMenu, items: () => [c.viewCode, c.viewDesigner, "-", c.files, c.problems, c.output, c.size, c.map, c.lessons, "-", c.nextProblem, c.previousProblem, "-", c.toolbar, c.cycles] },
-  { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newPicture, c.newSong, c.newFile, c.newFolder, "-", c.settings, c.cargo] },
+  { label: m.projectMenu, items: () => [c.newSprites, c.newWorld, c.newPicture, c.newSong, c.newFile, c.newFolder, "-", c.settings, c.cargo, c.useSdk] },
   { label: m.buildMenu, items: () => [c.build, c.checkExercise, c.stop] },
   {
     label: m.debugMenu,

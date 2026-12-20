@@ -543,7 +543,12 @@ try {
   await page.keyboard.type("// unsaved work");
   await page.locator(".tab.active .close", { hasText: "●" }).waitFor();
 
-  step("a crash: unsaved work comes back");
+  step("a crash: unsaved work comes back; a project on another SDK is noticed");
+  // As if Setup's SDK had been changed since the project was made.
+  const cargo = join(projects, "hello-c64/Cargo.toml");
+  const made = readFileSync(cargo, "utf8");
+  assert.match(made, /^c64 = \{ path = "[^"]+" \}$/m);
+  writeFileSync(cargo, made.replace(/^c64 = \{ path = "[^"]+" \}$/m, 'c64 = { path = "Z:/elsewhere/c64-rs/c64" }'));
   const journal = join(projects, "hello-c64/.clockcycle/recovery");
   for (let i = 0; !existsSync(journal) || !readdirSync(journal).some((f) => readFileSync(join(journal, f), "utf8").includes("unsaved work")); i++) {
     assert(i < 50, "nothing in the journal");
@@ -554,7 +559,11 @@ try {
   now = await start();
   page = now.page;
   await page.locator("button.recent").first().click();
+  await page.getByRole("heading", { name: tr("This project uses another SDK") }).waitFor();
+  await page.locator("dialog").getByText("Z:/elsewhere/c64-rs/c64").waitFor();
+  await page.getByRole("button", { name: tr("Use Setup's SDK") }).click();
   await page.getByRole("heading", { name: tr("Unsaved work was found") }).waitFor();
+  assert.equal(readFileSync(cargo, "utf8"), made, "only the path changes, back to Setup's SDK");
   await page.getByRole("button", { name: tr("Bring back") }).click();
   await page.getByText("// unsaved work").waitFor();
   await shot(page, "7-recovered");

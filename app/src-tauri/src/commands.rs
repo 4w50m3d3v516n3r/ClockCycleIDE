@@ -208,6 +208,8 @@ pub struct Opened {
     host_dir: String,
     tree: Vec<files::Entry>,
     lost: Vec<Unsaved>,
+    /// The project's SDK, if it is another folder than Setup's.
+    sdk: Option<cc_project::sdk::Differs>,
 }
 
 #[tauri::command(async)]
@@ -288,6 +290,7 @@ pub fn project_open(s: S, dir: PathBuf) -> R<Opened> {
         name: dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
         tree: files::tree(&dir).map_err(text)?,
         lost: recovery::lost(&dir).map_err(text)?,
+        sdk: s.config.get().sdk.and_then(|sdk| cc_project::sdk::differs(&dir, &sdk).ok().flatten()),
         host_dir,
         dir: dir.clone(),
     };
@@ -295,6 +298,13 @@ pub fn project_open(s: S, dir: PathBuf) -> R<Opened> {
     *s.running.lock().unwrap() = None;
     *s.project.lock().unwrap() = Some(dir);
     Ok(o)
+}
+
+/// Points the open project at Setup's SDK: the path of `c64` in its `Cargo.toml`.
+#[tauri::command(async)]
+pub fn project_use_sdk(s: S) -> R<()> {
+    let sdk = s.config.get().sdk.ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
+    cc_project::sdk::use_sdk(&project(&s)?, &sdk).map_err(text)
 }
 
 #[tauri::command(async)]

@@ -124,6 +124,7 @@ export const de: Strings = {
     newFolder: "Neuen &Ordner hinzufügen…",
     settings: "Projekt&einstellungen",
     cargo: "&Cargo.toml",
+    useSdk: "SDK der Einrichtung &verwenden",
 
     spriteMenu: "&Sprite",
     newSprite: "&Neues Sprite…",
@@ -931,6 +932,10 @@ export const de: Strings = {
 
   unsavedTitle: "Änderungen speichern?",
   unsaved: (names: string) => `Diese Dateien haben Änderungen, die nicht gespeichert sind: ${names}`,
+  sdkDiffersTitle: "Dieses Projekt nutzt ein anderes SDK",
+  sdkDiffers: (project: string, setup: string) =>
+    `Seine Cargo.toml nimmt das SDK aus ${project}, die Einrichtung aus ${setup}. Das der Einrichtung verwenden? Nur dieser Pfad in der Cargo.toml ändert sich.`,
+  useSetupSdk: "SDK der Einrichtung verwenden",
   lostTitle: "Ungespeicherte Arbeit gefunden",
   lost: (names: string) => `Die IDE endete, bevor diese Änderungen gespeichert waren: ${names}`,
   restore: "Zurückholen",

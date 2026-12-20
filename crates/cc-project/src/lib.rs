@@ -1,8 +1,9 @@
-//! A project on disk: `project.toml` with the IDE's settings, the files, and the journal that
+//! A project on disk: `project.toml` with the IDE's settings, the files, the SDK it builds with, and the journal that
 //! brings unsaved work back after a crash.
 
 pub mod files;
 pub mod recovery;
+pub mod sdk;
 pub mod settings;
 
 use std::path::{Path, PathBuf};
