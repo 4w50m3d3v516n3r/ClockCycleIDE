@@ -42,9 +42,19 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M20 | Professional editors: Project Explorer with the build, Rebuild and Clean, the piano under the patterns, selections, mirrors, joined sprites, frame times, pens, patterns, text, a picture to trace ([manual](manual/README.md#the-project-explorer)) | done, approved 2026-12-20 | – | a sprite turned in small steps loses dots |
 | M21 | Finding and going back: Find and Replace in Files, Find Results with F8, bookmarks and their window, Navigate Backward and Forward, Tools > Options ([manual](manual/README.md#finding-and-going-back)) | done, approved 2026-12-20 | – | Replace All without "Keep modified files open" saves at once, without Undo; Monaco's sticky scroll can keep a line of the file shown before |
 | M22 | The SDK's new examples: menus, forms and lists on the desk and in the terminal, a database on two drives, REU and GeoRAM ([manual](manual/README.md#examples)) | done, approved 2026-12-21 | – | a database begins anew with each build |
+| M23 | Installing everything: the SDK in the installer, Setup installs Microsoft's C++ build tools and downloads VICE 3.10 ([manual](manual/README.md#setup)) | done, approved 2026-12-21 | – | the build tools' install untested on a PC without them |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
+
+**M23 Installing everything.** Asked for 2026-12-21 with "a complete install and run solution": the installer brings the C64
+SDK (`c64-rs`, the templates' pictures, `rust-toolchain.toml`, from the SDK's commit that the tool host was built from), and
+the IDE uses it while Setup names no other; **Use the IDE's Own** goes back to it. The check found that every program needs
+Microsoft's C++ build tools on Windows (`c64-expansion`'s build script is linked with `link.exe`): Setup checks for them as
+rustc does (`find-msvc-tools`) and installs *Build Tools for Visual Studio 2022* with its compiler and Windows SDK through winget.
+**Download VICE 3.10** takes VICE's own zip from SourceForge, checks its SHA-256 and unpacks it into the tool host's cache, so
+the IDE brings no ROMs. *Done when* a new installation needs nothing by hand but three clicks in Setup, and the manual says so in
+both languages.
 
 **M22 The SDK's new examples.** Asked for 2026-12-20, when the SDK had added `ui` and `expansion` (its 4d4f495): a third group
 in the gallery, "Examples: menus, forms and lists", with the desk, a form, a list from a database, the terminal, its form, 80

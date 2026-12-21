@@ -29,9 +29,16 @@ pub(crate) type S<'a> = tauri::State<'a, State>;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Environment {
+    /// The SDK in use: Setup's choice, else the one that came with the IDE.
     sdk: Option<PathBuf>,
     sdk_problem: Option<String>,
+    /// The SDK that came with the IDE, if it did.
+    sdk_own: Option<PathBuf>,
+    /// The release it was taken from (`v0.2.0`).
+    sdk_release: Option<String>,
     compiler: bool,
+    /// Microsoft's C++ build tools, for the build scripts.
+    build_tools: bool,
     vice: Option<cc_vice::Found>,
     vice_ok: bool,
     templates: Vec<Template>,
@@ -98,7 +105,7 @@ fn dunce(p: PathBuf) -> PathBuf {
 }
 
 pub(crate) fn host(s: &State) -> R<Host> {
-    let sdk = s.config.get().sdk.ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
+    let sdk = s.config.get().sdk_in_use().ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
     Ok(Host { program: tool_host()?, sdk })
 }
 
@@ -110,23 +117,28 @@ pub(crate) fn project(s: &State) -> R<PathBuf> {
 pub fn environment(s: S) -> Environment {
     let c = s.config.get();
     let vice = cc_vice::find(c.vice.as_deref());
+    let own = cc_project::sdk::own();
     let mut e = Environment {
         vice_ok: vice.as_ref().is_some_and(cc_vice::Found::is_new_enough),
         vice,
-        sdk: c.sdk.clone(),
+        sdk: c.sdk_in_use(),
         sdk_problem: None,
+        sdk_release: own.as_deref().and_then(cc_project::sdk::release_of),
+        sdk_own: own,
         compiler: false,
+        build_tools: false,
         templates: vec![],
         problem: None,
     };
     let check = tool_host().and_then(|program| {
         // The compiler can be checked also without an SDK.
-        let host = Host { sdk: c.sdk.unwrap_or_else(|| program.clone()), program };
+        let host = Host { sdk: c.sdk_in_use().unwrap_or_else(|| program.clone()), program };
         host.check(&Job::default()).map_err(text)
     });
     match check {
         Ok(k) => {
             e.compiler = k.compiler;
+            e.build_tools = k.build_tools;
             e.sdk_problem = if e.sdk.is_some() { k.sdk_problem } else { None };
             e.templates = k.templates;
         }
@@ -173,6 +185,28 @@ pub fn install_compiler(s: S, on: Channel<Event>) -> R<()> {
     let job = begin(&s)?;
     let _end = Ends(&s);
     host.install(&job, &|e| _ = on.send(e)).map_err(text)
+}
+
+/// Setup: VICE from its makers' page, into the tool host's cache; then it is Setup's VICE.
+#[tauri::command(async)]
+pub fn install_vice(s: S, on: Channel<Event>) -> R<PathBuf> {
+    let program = tool_host()?;
+    let host = Host { sdk: program.clone(), program };
+    let job = begin(&s)?;
+    let _end = Ends(&s);
+    let dir = host.install_vice(&job, &|e| _ = on.send(e)).map_err(text)?;
+    s.config.change(|c| c.vice = Some(dir.clone()))?;
+    Ok(dir)
+}
+
+/// Setup: Microsoft's C++ build tools, through winget.
+#[tauri::command(async)]
+pub fn install_build_tools(s: S, on: Channel<Event>) -> R<()> {
+    let program = tool_host()?;
+    let host = Host { sdk: program.clone(), program };
+    let job = begin(&s)?;
+    let _end = Ends(&s);
+    host.install_build_tools(&job, &|e| _ = on.send(e)).map_err(text)
 }
 
 /// Help > View Help and C64 Hardware Reference: the page of a book in the browser.
@@ -276,7 +310,7 @@ pub fn find_in_files(s: S, find: FindIn) -> R<Found> {
             (dir, named, &[files::OUTPUT][..])
         }
         LookIn::Sdk => {
-            let sdk = s.config.get().sdk.ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
+            let sdk = s.config.get().sdk_in_use().ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
             // As Cargo got it: with links, as rust-analyzer names the SDK's files.
             let named = host(&s)?.to_host(&sdk).map_err(text)?;
             (sdk, named, &[][..])
@@ -420,7 +454,7 @@ pub fn project_open(s: S, dir: PathBuf) -> R<Opened> {
         name: dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
         tree: files::tree(&dir).map_err(text)?,
         lost: recovery::lost(&dir).map_err(text)?,
-        sdk: s.config.get().sdk.and_then(|sdk| cc_project::sdk::differs(&dir, &sdk).ok().flatten()),
+        sdk: s.config.get().sdk_in_use().and_then(|sdk| cc_project::sdk::differs(&dir, &sdk).ok().flatten()),
         host_dir,
         dir: dir.clone(),
     };
@@ -433,7 +467,7 @@ pub fn project_open(s: S, dir: PathBuf) -> R<Opened> {
 /// Points the open project at Setup's SDK: the path of `c64` in its `Cargo.toml`.
 #[tauri::command(async)]
 pub fn project_use_sdk(s: S) -> R<()> {
-    let sdk = s.config.get().sdk.ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
+    let sdk = s.config.get().sdk_in_use().ok_or_else(|| cc_lang::t!("the IDE doesn't know yet where the SDK is"))?;
     cc_project::sdk::use_sdk(&project(&s)?, &sdk).map_err(text)
 }
 

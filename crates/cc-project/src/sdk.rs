@@ -19,6 +19,24 @@ pub struct Differs {
     pub setup: String,
 }
 
+/// The SDK that came with the IDE: the installer puts its folder `c64-rs` into `sdk` beside the IDE's program, and
+/// `cc-mcp` beside it finds the same. None when the IDE was built without it.
+pub fn own() -> Option<PathBuf> {
+    own_beside(std::env::current_exe().ok()?.parent()?)
+}
+
+fn own_beside(programs: &Path) -> Option<PathBuf> {
+    let sdk = programs.join("sdk").join("c64-rs");
+    sdk.join("c64").join(CARGO).is_file().then_some(sdk)
+}
+
+/// The release that an SDK which came with the IDE was taken from (`v0.2.0`, or `v0.2.0-4-gf600fc9` four commits
+/// after it), as the installer wrote it beside its `c64-rs`.
+pub fn release_of(sdk: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(sdk.parent()?.join("version.txt")).ok()?;
+    Some(text.trim().to_string()).filter(|t| !t.is_empty())
+}
+
 /// The path of the dependency `c64` as `Cargo.toml` writes it, or `None` if it has no such path.
 pub fn path_in(dir: &Path) -> Result<Option<String>> {
     let file = dir.join(CARGO);
@@ -95,6 +113,19 @@ fn replace_path(text: &str, path: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_sdk_beside_the_ide() {
+        let d = tempfile::tempdir().unwrap();
+        assert_eq!(own_beside(d.path()), None);
+        let sdk = d.path().join("sdk").join("c64-rs");
+        std::fs::create_dir_all(sdk.join("c64")).unwrap();
+        std::fs::write(sdk.join("c64").join(CARGO), "[package]").unwrap();
+        assert_eq!(own_beside(d.path()), Some(sdk.clone()));
+        assert_eq!(release_of(&sdk), None);
+        std::fs::write(d.path().join("sdk").join("version.txt"), "v0.2.0-4-gf600fc9\n").unwrap();
+        assert_eq!(release_of(&sdk).as_deref(), Some("v0.2.0-4-gf600fc9"));
+    }
 
     const MADE: &str =
         "[package]\nname = \"x\"\n\n[dependencies]\nc64 = { path = \"F:/src/c64power/c64-rs/c64\" }\n\n# a comment\n[profile.release]\nlto = true\n";

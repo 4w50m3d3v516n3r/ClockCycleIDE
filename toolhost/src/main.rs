@@ -7,10 +7,12 @@
 
 mod analyzer;
 mod build;
+mod buildtools;
 mod cache;
 mod messages;
 mod os;
 mod small;
+mod vice;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -107,6 +109,7 @@ fn check(o: &Options) -> R<Outcome> {
         version: cc_proto::VERSION,
         // The editor needs rust-analyzer, which comes with the compiler.
         compiler: installed().is_some_and(|t| analyzer::program(&t).is_some()),
+        build_tools: os::build_tools(),
         sdk_problem,
         templates,
         cargo_config: cargo_config(&sdk).display().to_string(),
@@ -181,6 +184,8 @@ fn run(args: &[String]) -> R<Outcome> {
     match command.as_str() {
         "check" => check(&o),
         "install" => toolchain::ensure().and_then(|t| analyzer::ensure(&t)).map(|()| Outcome::Installed),
+        "install-vice" => vice::ensure().map(|dir| Outcome::Vice { dir: dir.display().to_string() }),
+        "install-build-tools" => buildtools::install().map(|()| Outcome::Installed),
         "new" => new(&o),
         "build" => {
             let dir = o.path("dir")?;

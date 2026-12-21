@@ -8,7 +8,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Raised with every change that an older program wouldn't understand.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "event", rename_all = "camelCase")]
@@ -39,6 +39,10 @@ pub enum Outcome {
     Documented {
         page: String,
     },
+    /// VICE is downloaded and unpacked: its folder, as the tool host names it.
+    Vice {
+        dir: String,
+    },
 }
 
 /// What the IDE needs to know before it can build something.
@@ -48,6 +52,9 @@ pub struct Check {
     pub version: u32,
     /// The compiler for the C64 is installed.
     pub compiler: bool,
+    /// What builds the build scripts for the PC is there: on Windows Microsoft's C++ build tools with the Windows SDK,
+    /// on Linux a C compiler (`cc`). Every program of the SDK has one.
+    pub build_tools: bool,
     /// Why the SDK can't be used, if it can't.
     pub sdk_problem: Option<String>,
     pub templates: Vec<Template>,

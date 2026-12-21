@@ -1,5 +1,8 @@
 {
   "bundle": {
-    "externalBin": ["binaries/cc-mcp", "binaries/cc-toolhost"]
+    "externalBin": ["binaries/cc-mcp", "binaries/cc-toolhost"],
+    "resources": {
+      "../../target/sdk": "sdk"
+    }
   }
 }

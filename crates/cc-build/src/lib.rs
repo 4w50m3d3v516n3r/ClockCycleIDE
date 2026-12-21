@@ -111,6 +111,19 @@ impl Host {
         self.run("install", &[], job, on).map(|_| ())
     }
 
+    /// Downloads VICE from its makers' page into the tool host's cache. Gives its folder.
+    pub fn install_vice(&self, job: &Job, on: &(dyn Fn(Event) + Sync)) -> Result<PathBuf> {
+        match self.run("install-vice", &[], job, on)? {
+            Outcome::Vice { dir } => Ok(self.to_local(&dir)),
+            o => Err(unexpected(&o)),
+        }
+    }
+
+    /// Installs Microsoft's C++ build tools with winget; Windows asks for administrator rights.
+    pub fn install_build_tools(&self, job: &Job, on: &(dyn Fn(Event) + Sync)) -> Result<()> {
+        self.run("install-build-tools", &[], job, on).map(|_| ())
+    }
+
     /// Makes a project from one of the SDK's templates. Gives its folder.
     pub fn create(&self, parent: &Path, name: &str, template: &str, job: &Job) -> Result<PathBuf> {
         let args = [("sdk", &*self.to_host(&self.sdk)?), ("parent", &self.to_host(parent)?), ("name", name), ("template", template)];

@@ -22,9 +22,15 @@ export interface Template {
 }
 
 export interface Environment {
+  /** The SDK in use: Setup's choice, else the one that came with the IDE. */
   sdk: string | null;
   sdkProblem: string | null;
+  /** The SDK that came with the IDE, if it did, and the release it was taken from. */
+  sdkOwn: string | null;
+  sdkRelease: string | null;
   compiler: boolean;
+  /** Microsoft's C++ build tools, which build scripts need on Windows. */
+  buildTools: boolean;
   vice: { path: string; version: [number, number] } | null;
   viceOk: boolean;
   templates: Template[];
@@ -568,6 +574,8 @@ export const api = {
   },
   setConfig: (config: Config) => invoke<Config>("config_set", { config }),
   installCompiler: (on: (e: BuildEvent) => void) => invoke<void>("install_compiler", { on: channel(on) }),
+  installVice: (on: (e: BuildEvent) => void) => invoke<string>("install_vice", { on: channel(on) }),
+  installBuildTools: (on: (e: BuildEvent) => void) => invoke<void>("install_build_tools", { on: channel(on) }),
   /** The manual or the hardware reference, as a page in the browser. */
   helpShow: (book: "manual" | "hardware") => invoke<void>("help_show", { book }),
   /** A Markdown file as HTML, with its pictures inside; `file` is its place on the disk. */

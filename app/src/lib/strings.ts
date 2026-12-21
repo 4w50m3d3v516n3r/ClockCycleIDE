@@ -51,8 +51,16 @@ const en = {
   checkAgain: "Check again",
   checking: "Checking…",
   sdk: "C64 SDK",
-  sdkNone: "Choose the folder of the C64 SDK. The IDE only reads it.",
+  sdkNone:
+    "The C64 SDK, version 0.2.0 or newer: download its source code from github.com/4w50m3d3v516n3r/VICEBOOT (Releases), unpack it anywhere, and choose its folder c64-rs here. The IDE only reads it.",
   sdkChoose: "Choose the folder of the C64 SDK",
+  sdkOwn: (release: string | null, path: string) => `The SDK that came with the IDE${release ? `, ${release}` : ""}: ${path}`,
+  sdkOwnButton: "Use the IDE's Own",
+  buildTools: "C++ build tools",
+  buildToolsOk: "Microsoft's C++ build tools are installed: with them Rust builds the build scripts that come with every program.",
+  buildToolsNone:
+    "On Windows, Rust needs Microsoft's C++ build tools for the build scripts that every program of the SDK has. Install takes Microsoft's own package through winget, with only the compiler and the Windows SDK: about 3 GB. Windows asks for administrator rights, then Visual Studio's installer shows how far it is. Microsoft's licence terms apply: visualstudio.microsoft.com/license-terms.",
+  installTools: "Install",
   compiler: "Compiler",
   compilerOk: "The compiler for the C64 is installed, with rust-analyzer for the editor",
   compilerNone:
@@ -63,8 +71,12 @@ const en = {
   documenting: "Building the SDK's reference…",
   documented: "The SDK's reference is open in the browser",
   vice: "VICE",
-  viceNone: "VICE is the emulator that runs your programs. Download version 3.10 or newer from vice-emu.sourceforge.io, unpack it anywhere, and choose its folder here.",
-  viceOld: (v: string, p: string) => `VICE ${v} in ${p} is too old: the IDE needs 3.10 or newer. Your old one can stay; unpack the new one beside it and choose its folder.`,
+  viceNone:
+    "VICE is the emulator that runs your programs. Download VICE 3.10 from vice-emu.sourceforge.io here: about 50 MB, into your own folder for programs (AppData\\Local). Or choose the folder of a VICE 3.10 or newer that you have.",
+  viceOld: (v: string, p: string) =>
+    `VICE ${v} in ${p} is too old: the IDE needs 3.10 or newer. Your old one can stay: download 3.10 here, or choose the folder of a newer one.`,
+  downloadVice: "Download VICE 3.10",
+  downloading: "Downloading…",
   viceOk: (v: string, p: string) => `VICE ${v} in ${p}`,
   viceChoose: "Choose the folder of VICE",
   missing: "missing",

@@ -64,8 +64,12 @@ fn repository() -> Option<PathBuf> {
 }
 
 impl Server {
+    /// The IDE's settings. Without an SDK of Setup's: the one that came with the IDE, beside this program too.
     pub fn settings(&self) -> Settings {
-        std::fs::read(self.settings_dir.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        let read: Option<Settings> = std::fs::read(self.settings_dir.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok());
+        let mut s = read.unwrap_or_default();
+        s.sdk = s.sdk.or_else(cc_project::sdk::own);
+        s
     }
 
     /// The courses: as asked, else the IDE's choice, else the repository's when this program was built there,

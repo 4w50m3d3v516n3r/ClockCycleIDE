@@ -7,6 +7,9 @@
   const e = $derived(ide.environment);
   const version = $derived(e?.vice ? e.vice.version.join(".") : "");
 
+  /** The row whose install ran last shows its output. */
+  let shown = $state<"compiler" | "vice" | "tools" | null>(null);
+
   async function choose(what: "sdk" | "vice" | "courses") {
     const dir = await open({ directory: true, title: what === "sdk" ? t.sdkChoose : what === "vice" ? t.viceChoose : t.coursesChoose });
     if (dir) await ide.configure({ [what]: dir });
@@ -31,21 +34,53 @@
   {:else}
     <p>{t.compilerNone}</p>
     <div class="row">
-      <button class="primary" disabled={!!ide.busy} onclick={() => ide.install()}>{ide.busy === "installing" ? t.installing : t.install}</button>
+      <button class="primary" disabled={!!ide.busy} onclick={() => ((shown = "compiler"), ide.install())}>{ide.busy === "installing" ? t.installing : t.install}</button>
       {#if ide.busy === "installing"}<button onclick={() => ide.cancel()}>{t.cancel}</button>{/if}
     </div>
-    {#if ide.output.length}<pre>{ide.output.slice(-6).join("\n")}</pre>{/if}
+    {@render output("compiler")}
+  {/if}
+{/snippet}
+
+{#snippet output(row: typeof shown)}
+  {#if shown === row && ide.output.length}<pre>{ide.output.slice(-6).join("\n")}</pre>{/if}
+{/snippet}
+
+{#snippet toolsBody()}
+  {#if e?.buildTools}
+    <p class="quiet">{t.buildToolsOk}</p>
+  {:else}
+    <p>{t.buildToolsNone}</p>
+    <div class="row">
+      <button id="install-tools" class="primary" disabled={!!ide.busy} onclick={() => ((shown = "tools"), ide.installBuildTools())}>
+        {ide.busy === "installingTools" ? t.installing : t.installTools}
+      </button>
+    </div>
+    {@render output("tools")}
   {/if}
 {/snippet}
 
 {#snippet sdkBody()}
-  <p class={{ quiet: e?.sdk && !e.sdkProblem }}>{e?.sdkProblem ?? e?.sdk ?? t.sdkNone}</p>
-  <div class="row"><button id="choose-sdk" onclick={() => choose("sdk")}>{t.choose}</button></div>
+  <p class={{ quiet: e?.sdk && !e.sdkProblem }}>
+    {e?.sdkProblem ?? (e?.sdk && e.sdk === e.sdkOwn ? t.sdkOwn(e.sdkRelease, e.sdk) : (e?.sdk ?? t.sdkNone))}
+  </p>
+  <div class="row">
+    <button id="choose-sdk" onclick={() => choose("sdk")}>{t.choose}</button>
+    {#if e?.sdkOwn && e.sdk !== e.sdkOwn}<button onclick={() => ide.configure({ sdk: null })}>{t.sdkOwnButton}</button>{/if}
+  </div>
 {/snippet}
 
 {#snippet viceBody()}
   <p class={{ quiet: e?.viceOk }}>{!e?.vice ? t.viceNone : e.viceOk ? t.viceOk(version, e.vice.path) : t.viceOld(version, e.vice.path)}</p>
-  <div class="row"><button id="choose-vice" onclick={() => choose("vice")}>{t.choose}</button></div>
+  <div class="row">
+    {#if !e?.viceOk}
+      <button id="download-vice" class="primary" disabled={!!ide.busy} onclick={() => ((shown = "vice"), ide.installVice())}>
+        {ide.busy === "installingVice" ? t.downloading : t.downloadVice}
+      </button>
+      {#if ide.busy === "installingVice"}<button onclick={() => ide.cancel()}>{t.cancel}</button>{/if}
+    {/if}
+    <button id="choose-vice" disabled={ide.busy === "installingVice"} onclick={() => choose("vice")}>{t.choose}</button>
+  </div>
+  {@render output("vice")}
 {/snippet}
 
 <main class="scroll">
@@ -56,6 +91,7 @@
     </header>
     {#if e}
       {@render item(t.compiler, e.compiler && !e.problem, compilerBody)}
+      {@render item(t.buildTools, e.buildTools, toolsBody)}
       {@render item(t.sdk, !!e.sdk && !e.sdkProblem, sdkBody)}
       {@render item(t.vice, e.viceOk, viceBody)}
       <section class="option">

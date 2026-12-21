@@ -7,11 +7,13 @@ Musik, die Beispiele, die Lektionen und was Claude mit der IDE tun kann.
 ## Installieren
 
 `ClockCycleIDE_<version>_x64-setup.exe` installiert die IDE nur für dich, ohne Administratorrechte, in
-`%LOCALAPPDATA%\ClockCycleIDE`, mit einem Eintrag im Startmenü. Mit ihr kommen das Handbuch, die Referenz zur Hardware des C64, die
-Kurse und `cc-mcp.exe`, der Server für [Claude](#claude). Windows 11 hat das WebView2, das das Fenster braucht; unter Windows 10 lädt
-der Installer es herunter, wenn es fehlt. **Einstellungen > Apps** entfernt die IDE wieder; deine Projekte und Einstellungen bleiben.
+`%LOCALAPPDATA%\ClockCycleIDE`, mit einem Eintrag im Startmenü. Mit ihr kommen das C64-SDK, das Handbuch, die Referenz zur Hardware
+des C64, die Kurse und `cc-mcp.exe`, der Server für [Claude](#claude). Windows 11 hat das WebView2, das das Fenster braucht; unter
+Windows 10 lädt der Installer es herunter, wenn es fehlt. **Einstellungen > Apps** entfernt die IDE wieder; deine Projekte und
+Einstellungen bleiben.
 
-Was die IDE außerdem braucht, steht unter [Einrichtung](#einrichtung): den Compiler, das SDK und VICE. Sie braucht kein WSL und kein Linux.
+Was der Installer nicht mitbringen kann, holt die [Einrichtung](#einrichtung) mit je einem Klick: den Compiler, die C++-Buildtools
+von Microsoft und VICE. Die IDE braucht kein WSL und kein Linux.
 
 ## Einrichtung
 
@@ -20,8 +22,9 @@ Beim ersten Start zeigt die IDE, was sie braucht und was fehlt. Du findest diese
 | | Wofür | Wenn es fehlt |
 |---|---|---|
 | **Compiler** | Macht aus Rust ein Programm für den C64: der Compiler des SDK (rust-mos-sync, mit llvm-mos) und rust-analyzer für den Editor. | Klick auf **Herunterladen und installieren**. Er lädt etwa 750 MB herunter, prüft jede Datei und braucht etwa 3,5 GB auf der Festplatte, in `%LOCALAPPDATA%\viceboot` (wohin ihn auch das eigene `cargo c64` des SDK legt) und `%LOCALAPPDATA%\clockcycle`. Du kannst abbrechen und später weitermachen. |
-| **C64-SDK** | Die Bibliothek für Bildschirm, Sprites, Klang und Diskette. | Klick auf **Auswählen…** und nimm den Ordner des SDK. Die IDE liest ihn nur. |
-| **VICE** | Der Emulator, der deine Programme ausführt. | Hol dir Version 3.10 oder neuer von vice-emu.sourceforge.io, pack sie irgendwo aus, klick auf **Auswählen…** und nimm ihren Ordner. Ein älteres VICE kann daneben bleiben. |
+| **C++-Buildtools** | Jedes Programm des SDK hat ein Build-Skript, ein kleines Programm für den PC, das beim Erstellen läuft. Unter Windows linkt Rust es mit dem Linker von Microsoft und dem Windows SDK. | Klick auf **Installieren**. winget installiert Microsofts *Buildtools für Visual Studio 2022* nur mit diesen beiden Teilen, etwa 3 GB. Windows fragt nach Administratorrechten, dann zeigt der Installer von Visual Studio, wie weit er ist. Es gelten Microsofts Lizenzbedingungen (visualstudio.microsoft.com/license-terms). Ist Visual Studio schon ohne C++ da, füge stattdessen im Visual Studio Installer *Desktopentwicklung mit C++* hinzu. |
+| **C64-SDK** | Die Bibliothek für Bildschirm, Sprites, Klang und Diskette. | Es kommt mit der IDE, in `sdk\c64-rs` neben ihr: Die Einrichtung zeigt, aus welchem Release es stammt. **Auswählen…** nimmt stattdessen den Ordner eines anderen SDK, etwa eines Klons von github.com/4w50m3d3v516n3r/VICEBOOT (sein Ordner `c64-rs`), und **Das der IDE verwenden** geht zurück. Die IDE liest es nur. |
+| **VICE** | Der Emulator, der deine Programme ausführt. | Klick auf **VICE 3.10 herunterladen**: Es kommt von vice-emu.sourceforge.io (etwa 50 MB), seine SHA-256 wird geprüft, und es wird nach `%LOCALAPPDATA%\clockcycle\vice` entpackt. Oder klick auf **Auswählen…** und nimm den Ordner eines VICE 3.10 oder neuer, das du hast. Ein älteres VICE kann daneben bleiben. |
 
 Darunter:
 

@@ -85,7 +85,7 @@ fn unpack(archive: &std::path::Path, program: &std::path::Path) -> R<()> {
     crate::os::executable(program)
 }
 
-fn sha256(file: &std::path::Path) -> R<String> {
+pub fn sha256(file: &std::path::Path) -> R<String> {
     let mut f = std::fs::File::open(file).map_err(|e| cc_lang::t!("cannot read {}: {e}", file.display()))?;
     let mut h = Sha256::new();
     std::io::copy(&mut f, &mut h).map_err(|e| cc_lang::t!("cannot read {}: {e}", file.display()))?;

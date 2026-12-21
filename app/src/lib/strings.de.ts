@@ -49,8 +49,16 @@ export const de: Strings = {
   checkAgain: "Erneut prüfen",
   checking: "Wird geprüft…",
   sdk: "C64-SDK",
-  sdkNone: "Wähle den Ordner des C64-SDK. Die IDE liest ihn nur.",
+  sdkNone:
+    "Das C64-SDK, Version 0.2.0 oder neuer: Lade seinen Quellcode von github.com/4w50m3d3v516n3r/VICEBOOT herunter (Releases), entpacke ihn irgendwohin und wähle hier seinen Ordner c64-rs. Die IDE liest ihn nur.",
   sdkChoose: "Ordner des C64-SDK auswählen",
+  sdkOwn: (release: string | null, path: string) => `Das SDK, das mit der IDE kam${release ? `, ${release}` : ""}: ${path}`,
+  sdkOwnButton: "Das der IDE verwenden",
+  buildTools: "C++-Buildtools",
+  buildToolsOk: "Die C++-Buildtools von Microsoft sind installiert: Mit ihnen erstellt Rust die Build-Skripte, die jedes Programm mitbringt.",
+  buildToolsNone:
+    "Unter Windows braucht Rust die C++-Buildtools von Microsoft für die Build-Skripte, die jedes Programm des SDK hat. Installieren holt Microsofts eigenes Paket über winget, nur mit dem Compiler und dem Windows SDK: etwa 3 GB. Windows fragt nach Administratorrechten, dann zeigt der Installer von Visual Studio, wie weit er ist. Es gelten Microsofts Lizenzbedingungen: visualstudio.microsoft.com/license-terms.",
+  installTools: "Installieren",
   compiler: "Compiler",
   compilerOk: "Der Compiler für den C64 ist installiert, mit rust-analyzer für den Editor",
   compilerNone:
@@ -62,9 +70,11 @@ export const de: Strings = {
   documented: "Die Referenz des SDK ist im Browser geöffnet",
   vice: "VICE",
   viceNone:
-    "VICE ist der Emulator, der deine Programme ausführt. Lade Version 3.10 oder neuer von vice-emu.sourceforge.io herunter, entpacke sie irgendwohin und wähle hier ihren Ordner.",
+    "VICE ist der Emulator, der deine Programme ausführt. Lade VICE 3.10 hier von vice-emu.sourceforge.io herunter: etwa 50 MB, in deinen eigenen Ordner für Programme (AppData\\Local). Oder wähle den Ordner eines VICE 3.10 oder neuer, das du hast.",
   viceOld: (v: string, p: string) =>
-    `VICE ${v} in ${p} ist zu alt: Die IDE braucht 3.10 oder neuer. Dein altes kann bleiben; entpacke das neue daneben und wähle seinen Ordner.`,
+    `VICE ${v} in ${p} ist zu alt: Die IDE braucht 3.10 oder neuer. Dein altes kann bleiben: Lade hier 3.10 herunter, oder wähle den Ordner eines neueren.`,
+  downloadVice: "VICE 3.10 herunterladen",
+  downloading: "Wird heruntergeladen…",
   viceOk: (v: string, p: string) => `VICE ${v} in ${p}`,
   viceChoose: "Ordner von VICE auswählen",
   missing: "fehlt",

@@ -72,6 +72,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::environment,
+            commands::install_vice,
+            commands::install_build_tools,
             commands::config_get,
             commands::config_set,
             commands::mcp_server,

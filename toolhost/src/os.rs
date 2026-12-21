@@ -154,6 +154,21 @@ pub fn system(name: &str) -> Command {
 /// The PC's own target, for the SDK's reference.
 pub const PC: &str = if cfg!(windows) { "x86_64-pc-windows-msvc" } else { "x86_64-unknown-linux-gnu" };
 
+/// What links the build scripts for the PC, found as rustc finds it: on Windows Microsoft's linker with the Windows
+/// SDK's libraries (Visual Studio's C++ build tools). Every program of the SDK has a build script (`c64-expansion`'s).
+#[cfg(windows)]
+pub fn build_tools() -> bool {
+    let Some(link) = find_msvc_tools::find_tool(PC, "link.exe") else { return false };
+    let libs = link.env().into_iter().filter(|(k, _)| k.eq_ignore_ascii_case("LIB"));
+    libs.flat_map(|(_, v)| std::env::split_paths(v).collect::<Vec<_>>()).any(|d| d.join("kernel32.lib").is_file())
+}
+
+/// On Linux the C compiler `cc`, which links them.
+#[cfg(not(windows))]
+pub fn build_tools() -> bool {
+    std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("cc").is_file()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

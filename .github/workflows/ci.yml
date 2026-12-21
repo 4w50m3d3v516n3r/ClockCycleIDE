@@ -81,3 +81,6 @@ jobs:
         with: { name: cc-toolhost, path: ide/app/src-tauri/resources/cc-toolhost.exe, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
         with: { name: installer, path: ide/target/release/bundle/nsis/*.exe, if-no-files-found: error }
+      # The SDK that went into the installer, of the same commit as the tool host: the PC that signs has no SDK of its own.
+      - uses: actions/upload-artifact@v7
+        with: { name: sdk, path: ide/target/sdk, if-no-files-found: error, include-hidden-files: true }

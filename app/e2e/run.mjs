@@ -160,6 +160,29 @@ try {
   await page.getByText(S.sdkNone).waitFor();
   await shot(page, "1-setup"); await accessible(page, "1-setup");
 
+  step("the SDK that came with the IDE: Setup goes back to it from another");
+  // As the installer puts it beside the IDE: c64-rs, the templates' pictures and rust-toolchain.toml.
+  const ownSdk = join(dirname(APP), "sdk");
+  assert(!existsSync(ownSdk), `${ownSdk} is left from a release: scripts/release.ps1 removes it`);
+  try {
+    for (const part of ["c64-rs", "cargo-c64/templates", "rust-toolchain.toml"]) {
+      cpSync(join(dirname(SDK), part), join(ownSdk, part), { recursive: true, filter: (f) => !/[\\/](target|\.git)$/.test(f) });
+    }
+    writeFileSync(join(ownSdk, "version.txt"), "v0.2.0-test\n");
+    await crash();
+    writeFileSync(join(config, "settings.json"), JSON.stringify({ sdk: SDK, language: LANGUAGE }));
+    now = await start();
+    page = now.page;
+    // Setup comes by itself only when something is missing; with VICE 3.10 in the PATH nothing is.
+    await page.getByRole("heading", { name: tr("Setup") }).waitFor({ timeout: 5000 }).catch(() => menu(page, tr("Tools"), tr("Setup")));
+    await page.getByRole("button", { name: S.sdkOwnButton }).click();
+    await page.getByText(S.sdkOwn("v0.2.0-test", join(ownSdk, "c64-rs"))).waitFor();
+    assert.equal(JSON.parse(readFileSync(join(config, "settings.json"), "utf8")).sdk, null, "None in the settings: the IDE's own");
+    await page.getByRole("button", { name: S.sdkOwnButton }).waitFor({ state: "detached" });
+  } finally {
+    rmSync(ownSdk, { recursive: true, force: true });
+  }
+
   step("in German: the menus, the courses, the language in Setup");
   await crash();
   const settingsFile = join(config, "settings.json");

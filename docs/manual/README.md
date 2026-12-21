@@ -7,11 +7,12 @@ and what Claude can do with the IDE.
 ## Installing
 
 `ClockCycleIDE_<version>_x64-setup.exe` installs the IDE for you alone, without administrator rights, in
-`%LOCALAPPDATA%\ClockCycleIDE`, with an entry in the Start menu. With it come the manual, the C64's hardware reference, the
-courses and `cc-mcp.exe`, the server for [Claude](#claude). Windows 11 has the WebView2 that the window needs; on Windows 10 the
-installer downloads it if it is missing. **Settings > Apps** removes the IDE again; your projects and settings stay.
+`%LOCALAPPDATA%\ClockCycleIDE`, with an entry in the Start menu. With it come the C64 SDK, the manual, the C64's hardware
+reference, the courses and `cc-mcp.exe`, the server for [Claude](#claude). Windows 11 has the WebView2 that the window needs; on
+Windows 10 the installer downloads it if it is missing. **Settings > Apps** removes the IDE again; your projects and settings stay.
 
-What the IDE needs besides comes in [Setup](#setup): the compiler, the SDK and VICE. It needs no WSL and no Linux.
+What the installer can't bring along, [Setup](#setup) gets with a click each: the compiler, Microsoft's C++ build tools and VICE.
+The IDE needs no WSL and no Linux.
 
 ## Setup
 
@@ -20,8 +21,9 @@ At its first start the IDE shows what it needs and what is missing. You find thi
 | | What it is for | If it is missing |
 |---|---|---|
 | **Compiler** | Turns Rust into a program for the C64: the SDK's compiler (rust-mos-sync, with llvm-mos), and rust-analyzer for the editor. | Click **Download and install**. It downloads about 750 MB, checks each file, and needs about 3.5 GB on the disk, in `%LOCALAPPDATA%\viceboot` (where the SDK's own `cargo c64` puts it, too) and `%LOCALAPPDATA%\clockcycle`. You can cancel and go on later. |
-| **C64 SDK** | The library for screen, sprites, sound and disk. | Click **Choose…** and take the SDK's folder. The IDE only reads it. |
-| **VICE** | The emulator that runs your programs. | Get version 3.10 or newer from vice-emu.sourceforge.io, unpack it anywhere, click **Choose…** and take its folder. An older VICE can stay beside it. |
+| **C++ build tools** | Each program of the SDK has a build script, a small program for the PC that runs while it is built. On Windows Rust links it with Microsoft's linker and the Windows SDK. | Click **Install**. winget installs Microsoft's *Build Tools for Visual Studio 2022* with only those two parts, about 3 GB. Windows asks for administrator rights, then Visual Studio's installer shows how far it is. Microsoft's licence terms apply (visualstudio.microsoft.com/license-terms). If Visual Studio is there already without C++, add *Desktop development with C++* in the Visual Studio Installer instead. |
+| **C64 SDK** | The library for screen, sprites, sound and disk. | It comes with the IDE, in `sdk\c64-rs` beside it: Setup shows the release it was taken from. **Choose…** takes another SDK's folder instead, such as a clone of github.com/4w50m3d3v516n3r/VICEBOOT (its folder `c64-rs`), and **Use the IDE's Own** goes back. The IDE only reads it. |
+| **VICE** | The emulator that runs your programs. | Click **Download VICE 3.10**: it comes from vice-emu.sourceforge.io (about 50 MB), its SHA-256 is checked, and it is unpacked into `%LOCALAPPDATA%\clockcycle\vice`. Or click **Choose…** and take the folder of a VICE 3.10 or newer that you have. An older VICE can stay beside it. |
 
 Below them:
 

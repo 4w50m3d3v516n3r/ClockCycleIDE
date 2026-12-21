@@ -49,9 +49,9 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `courses/` | five courses, MIT or Apache-2.0: `<course>/NN-<id>.md` and the exercise in `<course>/<id>/` (start, `solution/`, `check.toml`). `sdk-api.txt`: the SDK's items they were written for |
 | `crates/cc-mcp` | the MCP server for Claude (`docs/MCP.md`): `tools.rs` has the tools. `cc-mcp api-snapshot` writes `courses/sdk-api.txt` |
 | `crates/cc-dap` | the same debugger for other editors (Debug Adapter Protocol, as the spec wants). Not in the installer |
-| `toolhost/` | `cc-toolhost.exe`: the tool host, around the SDK's `cargo-c64`, beside the IDE. Installs the compiler the SDK pins (`build.rs` reads its release from the SDK) and rust-analyzer (`analyzer.rs`); `os.rs` is what Windows and Linux do differently, `small.rs` links a small program on Windows. Its own workspace; it still builds for Linux, which CI tests |
+| `toolhost/` | `cc-toolhost.exe`: the tool host, around the SDK's `cargo-c64`, beside the IDE. Installs the compiler the SDK pins (`build.rs` reads its release from the SDK) and rust-analyzer (`analyzer.rs`), for Setup VICE (`vice.rs`) and Microsoft's C++ build tools (`buildtools.rs`); `os.rs` is what Windows and Linux do differently, `small.rs` links a small program on Windows. Its own workspace; it still builds for Linux, which CI tests |
 | `app/src-tauri` | the window's backend: commands, settings, rust-analyzer's process |
-| `app/src-tauri/tauri.release.json` | what only the installer has: `cc-mcp` and `cc-toolhost` as sidecars beside the IDE. `scripts/release.ps1` uses it |
+| `app/src-tauri/tauri.release.json` | what only the installer has: `cc-mcp` and `cc-toolhost` as sidecars beside the IDE, and the SDK (`sdk\c64-rs`, `cc_project::sdk::own`). `scripts/release.ps1` uses it |
 | `app/src` | the window: Svelte 5, Monaco. `lib/ide.svelte.ts` holds what is open, `lib/debug.svelte.ts` is the debugger's state, `lib/sprites.svelte.ts` is the sprite editor's state, `lib/tiles.svelte.ts` the map editor's, `lib/picture.svelte.ts` the image editor's, `lib/music.svelte.ts` the tracker's, `lib/learn.svelte.ts` the lessons', `lib/dots.ts` a sprite's dots (turned, cut, pasted, joined), `lib/markdown.svelte.ts` and `components/Markdown.svelte` a `.md` file as a page, `lib/engine.ts` asks `cc-web`, `lib/language.svelte.ts` speaks with rust-analyzer, `lib/commands.ts` has every command once: menus, toolbar and shortcuts come from it. `lib/strings.ts` has the English texts,
 `lib/strings.de.ts` the German ones in the same shape; `main.ts` chooses the language before anything else is loaded |
 | `scripts/diagrams.mjs` | the gallery's drawings as SVG: each example's in `scripts/diagrams/<example>.mjs`, once for both languages; `scripts/diagram-kit.mjs` has the parts. `--check` compares, and `check.ps1` runs it: never change an `.svg` in `pictures/` by hand |
@@ -231,6 +231,14 @@ started, and nothing else.
   reuses them after the worktree is gone ("cannot find the path"): touch the test's file. `--workspace` builds another variant.
 - To test a commit of the SDK while its session works on: `git --no-optional-locks archive <commit>` into the scratchpad, and
   `CC_SDK` at its `c64-rs`. Every program compiles `c64-expansion` (the facade depends on it), with its build script.
+- Every C64 program compiles a build script for the PC (`c64-expansion`'s), and on Windows rustc links it with Microsoft's
+  `link.exe` and the Windows SDK: without Visual Studio's C++ build tools nothing builds. The tool host checks for them as rustc
+  finds them (`find-msvc-tools`, `os::build_tools`); Setup installs Build Tools 2022 through winget (`toolhost/src/buildtools.rs`).
+- The installer brings the SDK from `target/sdk`, which `release.ps1` takes from the SDK's last commit with `git archive`. Tauri
+  copies resources beside the IDE in `target/release` as well: the script removes that `sdk`, or the window test finds an SDK
+  beside the IDE. CI's `upload-artifact` leaves hidden files out unless asked: the SDK's `.cargo` needs `include-hidden-files`.
+- SourceForge answers a script with an empty page, but `downloads.sourceforge.net/project/vice-emu/...` redirects to a mirror:
+  `toolhost/src/vice.rs` downloads VICE's zip from there and pins its SHA-256.
 - Python on Windows writes `\r\n` in text mode; the repository is LF (`.gitattributes`), and Git Bash's grep doesn't show the
   `\r`. Write files with `newline="\n"` or in binary mode.
 
@@ -274,3 +282,5 @@ the compiler and the tool host's cache into the scratchpad (`VICEBOOT_CACHE`, `C
   five moving examples have new pictures). Up to its v0.2.0 (93c170c) only the RAM disk and the database changed:
   screens, stock and shop still fit and show their pictures.
   `RamDisk` and its KERNAL drive came with the SDK's v0.2.0; the IDE doesn't show them yet
+- M23 installing everything (the SDK in the installer, Setup installs the C++ build tools and downloads VICE): done, approved
+  2026-12-21. The build tools' install through winget hasn't run on a PC without them

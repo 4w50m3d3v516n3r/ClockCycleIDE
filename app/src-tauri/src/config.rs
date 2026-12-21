@@ -10,7 +10,7 @@ const RECENT: usize = 12;
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Config {
-    /// The SDK's folder `c64-rs`.
+    /// The SDK's folder `c64-rs`. None: the one that came with the IDE, if there is one ([`Config::sdk_in_use`]).
     pub sdk: Option<PathBuf>,
     /// VICE, if not the newest one in the PATH.
     pub vice: Option<PathBuf>,
@@ -67,6 +67,11 @@ impl Default for Editor {
 }
 
 impl Config {
+    /// The SDK that the IDE builds with: the one chosen in Setup, else the one that came with the IDE.
+    pub fn sdk_in_use(&self) -> Option<PathBuf> {
+        self.sdk.clone().or_else(cc_project::sdk::own)
+    }
+
     pub fn remember(&mut self, project: &Path) {
         self.recent.retain(|p| p != project);
         self.recent.insert(0, project.to_path_buf());

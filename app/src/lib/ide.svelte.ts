@@ -94,7 +94,7 @@ interface View {
   /** The lessons, on the right. */
   lessons: boolean;
 }
-type Busy = null | "building" | "cleaning" | "starting" | "installing" | "documenting" | "checking";
+type Busy = null | "building" | "cleaning" | "starting" | "installing" | "installingVice" | "installingTools" | "documenting" | "checking";
 const LINES = 5000;
 /** What the Rust side answers when a job was stopped. */
 const STOPPED = "cancelled";
@@ -148,7 +148,7 @@ class Ide {
 
   get ready(): boolean {
     const e = this.environment;
-    return !!e && e.compiler && e.viceOk && !!e.sdk && !e.sdkProblem && !e.problem;
+    return !!e && e.compiler && e.buildTools && e.viceOk && !!e.sdk && !e.sdkProblem && !e.problem;
   }
 
   async begin(): Promise<void> {
@@ -176,13 +176,28 @@ class Ide {
   }
 
   async install(): Promise<void> {
-    this.busy = "installing";
+    await this.#install("installing", t.compiler, api.installCompiler);
+  }
+
+  /** VICE from its makers' page; then it is Setup's VICE. */
+  async installVice(): Promise<void> {
+    await this.#install("installingVice", t.vice, api.installVice);
+    this.config = await api.config();
+  }
+
+  /** Microsoft's C++ build tools, through winget. */
+  async installBuildTools(): Promise<void> {
+    await this.#install("installingTools", t.buildTools, api.installBuildTools);
+  }
+
+  async #install(busy: Busy, what: string, run: (on: (e: BuildEvent) => void) => Promise<unknown>): Promise<void> {
+    this.busy = busy;
     this.output = [];
     this.#progress = false;
     try {
-      await api.installCompiler((e) => this.#hear(e));
+      await run((e) => this.#hear(e));
     } catch (e) {
-      if (e !== STOPPED) await dialogs.tell(t.compiler, e);
+      if (e !== STOPPED) await dialogs.tell(what, e);
     }
     this.busy = null;
     await this.check();
@@ -1007,7 +1022,7 @@ class Ide {
   /** Also in the first moment, when the files are still being saved and nothing runs yet. */
   async cancel(): Promise<void> {
     this.#stop = true;
-    while (this.busy === "building" || this.busy === "cleaning" || this.busy === "installing" || this.busy === "documenting") {
+    while (this.busy === "building" || this.busy === "cleaning" || this.busy === "installing" || this.busy === "installingVice" || this.busy === "documenting") {
       await api.cancel();
       await new Promise((r) => setTimeout(r, 100));
     }

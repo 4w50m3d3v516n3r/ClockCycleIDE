@@ -210,6 +210,11 @@ $toolhost = Join-Path $resources "cc-toolhost.exe"
 if (Test-Path $toolhost) { Remove-Item $toolhost -Force }
 Invoke-Program "gh run download" gh run download $run.databaseId -R $Repo -n cc-toolhost -D $resources
 Write-Host "Run $($run.databaseId): $toolhost"
+# The SDK goes into the installer; this PC has none. CI's copy of the same run fits the tool host.
+$sdk = Join-Path $Folder "target\sdk"
+if (Test-Path $sdk) { Remove-Item -Recurse -Force $sdk }
+Invoke-Program "gh run download" gh run download $run.databaseId -R $Repo -n sdk -D $sdk
+Write-Host "SDK $((Get-Content (Join-Path $sdk 'version.txt') -Raw).Trim()): $sdk"
 
 Write-Step "The window's packages"
 Push-Location (Join-Path $Folder "app")
