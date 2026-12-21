@@ -4,16 +4,21 @@
 
 use std::path::PathBuf;
 
+use crate::R;
+#[cfg(windows)]
 use crate::analyzer::sha256;
+#[cfg(windows)]
 use crate::os::system;
-use crate::{R, cache};
 
+#[cfg(windows)]
 const URL: &str = "https://downloads.sourceforge.net/project/vice-emu/releases/binaries/windows";
+#[cfg(any(windows, test))]
 const FILE: (&str, &str) = ("GTK3VICE-3.10-win64.zip", "beb3791d90e98f7e012c0028f26fbaa6545c8fce676f852a67f8ad893dee9d08");
 
 /// VICE's folder in our cache: its name in the archive.
+#[cfg(any(windows, test))]
 fn folder() -> R<PathBuf> {
-    Ok(cache::folder()?.join("vice").join(FILE.0.trim_end_matches(".zip")))
+    Ok(crate::cache::folder()?.join("vice").join(FILE.0.trim_end_matches(".zip")))
 }
 
 /// Its folder; downloads it first if it isn't there.

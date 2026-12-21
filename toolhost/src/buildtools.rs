@@ -4,12 +4,15 @@
 
 use crate::R;
 
+#[cfg(any(windows, test))]
 const PACKAGE: &str = "Microsoft.VisualStudio.2022.BuildTools";
 /// The compiler and linker for x64, and the Windows SDK with its libraries (`kernel32.lib`).
+#[cfg(any(windows, test))]
 const PARTS: [&str; 2] = ["Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "Microsoft.VisualStudio.Component.Windows11SDK.26100"];
 
 /// winget's arguments: Microsoft's package by its exact name, its licence accepted (Setup shows where it is), and for
 /// Visual Studio's installer a window that shows its progress without asking anything.
+#[cfg(any(windows, test))]
 fn arguments() -> Vec<String> {
     let parts: String = PARTS.iter().map(|p| format!(" --add {p}")).collect();
     let installer = format!("--passive --wait --norestart{parts}");
