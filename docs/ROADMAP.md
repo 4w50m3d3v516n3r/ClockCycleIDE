@@ -42,7 +42,7 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M20 | Professional editors: Project Explorer with the build, Rebuild and Clean, the piano under the patterns, selections, mirrors, joined sprites, frame times, pens, patterns, text, a picture to trace ([manual](manual/README.md#the-project-explorer)) | done, approved 2026-12-20 | – | a sprite turned in small steps loses dots |
 | M21 | Finding and going back: Find and Replace in Files, Find Results with F8, bookmarks and their window, Navigate Backward and Forward, Tools > Options ([manual](manual/README.md#finding-and-going-back)) | done, approved 2026-12-20 | – | Replace All without "Keep modified files open" saves at once, without Undo; Monaco's sticky scroll can keep a line of the file shown before |
 | M22 | The SDK's new examples: menus, forms and lists on the desk and in the terminal, a database on two drives, REU and GeoRAM ([manual](manual/README.md#examples)) | done, approved 2026-12-21 | – | a database begins anew with each build |
-| M23 | Installing everything: the SDK in the installer, Setup installs Microsoft's C++ build tools and downloads VICE 3.10 ([manual](manual/README.md#setup)) | done, approved 2026-12-21 | – | the build tools' install untested on a PC without them |
+| M23 | Installing everything: the SDK in the installer, Setup installs Microsoft's C++ build tools and downloads VICE 3.10 ([manual](manual/README.md#setup)) | done, approved 2026-12-21, released with M19 to M22 as v0.5.0 (unsigned) | – | the build tools' install untested on a PC without them |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
