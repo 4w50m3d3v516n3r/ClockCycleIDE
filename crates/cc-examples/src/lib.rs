@@ -9,6 +9,7 @@
 
 use std::path::Path;
 
+use cc_project::settings::Expansion;
 use serde::Deserialize;
 
 pub mod vice;
@@ -25,6 +26,8 @@ pub enum Error {
     Io(String, std::io::Error),
     #[error("{}", cc_lang::t!("the SDK's Cargo.toml has no line disk-name = \"...\" any more"))]
     NoDiskName,
+    #[error("{}", cc_lang::t!("the new project's Cargo.toml has no line debug = 2"))]
+    NoDebugLine,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -46,14 +49,21 @@ pub enum Group {
     Basics,
     /// Tricks of the demo scene.
     Effects,
+    /// Programs with menus, windows, forms and lists: the SDK's `ui`.
+    Ui,
 }
 
 impl Group {
     fn parse(s: &str) -> Option<Group> {
-        match s {
-            "basics" => Some(Group::Basics),
-            "effects" => Some(Group::Effects),
-            _ => None,
+        [Group::Basics, Group::Effects, Group::Ui].into_iter().find(|g| g.folder() == s)
+    }
+
+    /// Its folder in `examples/`.
+    pub fn folder(self) -> &'static str {
+        match self {
+            Group::Basics => "basics",
+            Group::Effects => "effects",
+            Group::Ui => "ui",
         }
     }
 }
@@ -76,6 +86,9 @@ pub struct Disk {
     pub name: String,
     #[serde(default)]
     pub files: Vec<DiskFile>,
+    /// Empty disks for these drives too, 9 to 11, each in a 1541 of its own.
+    #[serde(default)]
+    pub drives: Vec<u8>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -100,6 +113,12 @@ struct Settings {
     disk: Option<Disk>,
     #[serde(default)]
     small: bool,
+    /// A RAM expansion in VICE, as `project.toml` gets it.
+    #[serde(default)]
+    expansion: Expansion,
+    /// `false`: `debug = false` in `Cargo.toml`. Debug information leaves the SDK's small build less to shrink.
+    #[serde(default = "yes")]
+    debug: bool,
     test: Test,
     /// The title and the line about it in German.
     de: German,
@@ -130,6 +149,10 @@ pub struct Example {
     pub disk_layout: Option<Disk>,
     /// `small = true` in `project.toml`: built without the texts of errors.
     pub small: bool,
+    /// The RAM expansion that VICE gets: `expansion` in `project.toml`.
+    pub expansion: Expansion,
+    /// Built with debug information, as every new project is.
+    pub debug: bool,
     pub test: Test,
     /// Path in the example, bytes.
     files: Vec<(String, &'static [u8])>,
@@ -156,28 +179,27 @@ pub fn all() -> Result<Vec<Example>> {
                 disk: s.disk.is_some(),
                 disk_layout: s.disk,
                 small: s.small,
+                expansion: s.expansion,
+                debug: s.debug,
                 test: s.test,
                 files: Vec::new(),
             });
         }
     }
     for e in &mut found {
-        let prefix = format!("{}/{}/", group_folder(e.group), e.name);
+        let prefix = format!("{}/{}/", e.group.folder(), e.name);
         e.files = FILES.iter().filter_map(|(p, b)| p.strip_prefix(&prefix).map(|p| (p.to_string(), *b))).collect();
     }
     found.sort_by_key(|e| (e.group, e.order));
     Ok(found)
 }
 
-pub fn find(name: &str) -> Result<Example> {
-    all()?.into_iter().find(|e| e.name == name).ok_or_else(|| Error::Unknown(name.to_string()))
+fn yes() -> bool {
+    true
 }
 
-fn group_folder(g: Group) -> &'static str {
-    match g {
-        Group::Basics => "basics",
-        Group::Effects => "effects",
-    }
+pub fn find(name: &str) -> Result<Example> {
+    all()?.into_iter().find(|e| e.name == name).ok_or_else(|| Error::Unknown(name.to_string()))
 }
 
 impl Example {
@@ -252,13 +274,32 @@ impl Example {
             }
             std::fs::write(&to, bytes).map_err(io(&to))?;
         }
+        let manifest = project.join("Cargo.toml");
+        let mut text = std::fs::read_to_string(&manifest).map_err(io(&manifest))?;
         if let Some(disk) = &self.disk_layout {
-            let manifest = project.join("Cargo.toml");
-            let text = std::fs::read_to_string(&manifest).map_err(io(&manifest))?;
-            std::fs::write(&manifest, with_disk(&text, disk)?).map_err(io(&manifest))?;
+            text = with_disk(&text, disk)?;
         }
+        if !self.debug {
+            text = without_debug(&text)?;
+        }
+        std::fs::write(&manifest, text).map_err(io(&manifest))?;
         Ok(())
     }
+}
+
+/// The project's `Cargo.toml` with `debug = false`: with `small = true`, the SDK finds less to shrink in a program with
+/// debug information, and the program may not fit.
+fn without_debug(manifest: &str) -> Result<String> {
+    const LINE: &str = "\ndebug = 2\n";
+    if !manifest.contains(LINE) {
+        return Err(Error::NoDebugLine);
+    }
+    Ok(manifest.replacen(
+        LINE,
+        "\n# Off: with debug information the SDK's small build finds less to shrink, and this program\n\
+         # doesn't fit any more. The debugger shows no lines of it.\ndebug = false\n",
+        1,
+    ))
 }
 
 /// The SDK's `Cargo.toml` with the disk's name in its line, and the files behind everything.
@@ -287,6 +328,11 @@ fn with_disk(manifest: &str, disk: &Disk) -> Result<String> {
         out.push(format!("path = {:?}", f.path));
         out.push(format!("name = {:?}", f.name));
         out.push(format!("type = {:?}", f.kind));
+    }
+    for d in &disk.drives {
+        out.push(String::new());
+        out.push("[[package.metadata.c64.disks]]".into());
+        out.push(format!("drive = {d}"));
     }
     Ok(out.join("\n") + "\n")
 }
@@ -334,12 +380,14 @@ mod tests {
             assert!(e.readme_in(false).starts_with("# "), "{}: README.md begins with its title", e.name);
             assert!(e.readme_in(true).starts_with("# "), "{}: README.de.md begins with its title", e.name);
             assert!(e.files().any(|(p, _)| p == "src/main.rs"), "{}: src/main.rs", e.name);
-            assert!(e.test.seconds > 0.5 && e.test.seconds < 60.0, "{}: seconds", e.name);
+            // The shop writes its first records on two disks, at a 1541's speed.
+            assert!(e.test.seconds > 0.5 && e.test.seconds < 200.0, "{}: seconds", e.name);
             let picture = e.picture().unwrap_or_else(|| panic!("{}: picture.png (CC_EXAMPLES_BLESS=1 in tests/vice.rs makes it)", e.name));
             assert_eq!(&picture[1..4], b"PNG", "{}", e.name);
             for f in e.disk_layout.iter().flat_map(|d| &d.files) {
                 assert!(e.files().any(|(p, _)| p == f.path), "{}: {} for the disk isn't there", e.name, f.path);
             }
+            assert!(e.disk_layout.iter().flat_map(|d| &d.drives).all(|d| (9..=11).contains(d)), "{}: drives are 9 to 11", e.name);
         }
         // In the order of the gallery, and each place once.
         for w in all.windows(2) {
@@ -487,14 +535,18 @@ mod tests {
         std::fs::write(p.join("src/main.rs"), "// the template's").unwrap();
         std::fs::write(p.join("Cargo.toml"), "[package]\nname = \"x\"\n\n[package.metadata.c64]\ndisk-name = \"x\"\n\n[workspace]\n\n").unwrap();
         let mut e = all().unwrap().remove(0);
-        e.disk_layout = Some(Disk { name: "levels".into(), files: vec![DiskFile { path: "levels/1.txt".into(), name: "level1".into(), kind: "data".into() }] });
+        e.disk_layout = Some(Disk {
+            name: "levels".into(),
+            files: vec![DiskFile { path: "levels/1.txt".into(), name: "level1".into(), kind: "data".into() }],
+            drives: vec![9],
+        });
         e.write_into(p).unwrap();
         assert_ne!(std::fs::read_to_string(p.join("src/main.rs")).unwrap(), "// the template's");
         assert!(p.join("README.md").is_file());
         let manifest = std::fs::read_to_string(p.join("Cargo.toml")).unwrap();
         assert_eq!(
             manifest,
-            "[package]\nname = \"x\"\n\n[package.metadata.c64]\ndisk-name = \"levels\"\n\n[workspace]\n\n[[package.metadata.c64.files]]\npath = \"levels/1.txt\"\nname = \"level1\"\ntype = \"data\"\n"
+            "[package]\nname = \"x\"\n\n[package.metadata.c64]\ndisk-name = \"levels\"\n\n[workspace]\n\n[[package.metadata.c64.files]]\npath = \"levels/1.txt\"\nname = \"level1\"\ntype = \"data\"\n\n[[package.metadata.c64.disks]]\ndrive = 9\n"
         );
         toml::from_str::<toml::Table>(&manifest).unwrap();
     }

@@ -368,7 +368,8 @@ pub fn put_files(dir: &Path, id: &str, files: &[(String, Vec<u8>)]) -> Result<()
         .map_err(|e| io(&mark, e))?;
     // An exercise may bring its own, for example with `small = true`.
     if !files.iter().any(|(p, _)| p == cc_project::settings::FILE) {
-        cc_project::settings::Settings::create(dir, &[cc_project::settings::Output::Prg], false).map_err(|e| e.to_string())?;
+        cc_project::settings::Settings::create(dir, &[cc_project::settings::Output::Prg], false, cc_project::settings::Expansion::None)
+            .map_err(|e| e.to_string())?;
     }
     // `mod assets;` needs the file before the first build, for rust-analyzer.
     let _ = cc_assets::generate::update(dir);

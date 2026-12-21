@@ -40,7 +40,7 @@ A desktop IDE for Commodore 64 development on top of our Rust C64 SDK. The full 
 | `crates/cc-paint` | drawing tools: only dots, no colours. Curves, polygons, gradients and their dithers |
 | `crates/cc-assets` | `*.sprites.ron`: reading, writing, edits as changed lines, the stage. `world.rs` and `world_edit.rs`: the same for `*.tiles.ron` (characters, tiles, maps, objects). `picture.rs`: `*.picture.ron`. `song.rs` and `song_edit.rs`: `*.song.ron`, and the player with the song's tables. `generate.rs` writes the project's `src/assets.rs`, `runtime.rs.txt` is the part of it that is always the same |
 | `crates/cc-formats` | import and export: PNG, bytes, SpritePad version 1; `tiles.rs`: character sets and pictures of maps; `bitmap.rs`: Koala, Art Studio, Doodle, Amica, FLI Graph, AFLI, photos; `viewer.rs`: a picture as a program of its own; `goattracker.rs`, `sidfactory.rs`, `cheesecutter.rs`: other trackers' songs. `tests/`: their songs with their player and with ours, with `CC_GOATTRACKER`, `CC_SIDFACTORY`, `CC_CHEESECUTTER` (`*_SHOW=name:voice` shows the frames that differ) |
-| `crates/cc-examples` | the gallery: `examples/basics` and `examples/effects`, each a project with `example.toml`, `README.md`, `README.de.md`, `picture.png` and `pictures/`, the READMEs' drawings. `tests/vice.rs` builds each and compares its picture in VICE (`CC_EXAMPLES=a,b`, `CC_EXAMPLES_BLESS=1` writes the pictures, `CC_EXAMPLES_KEEP` keeps the projects) |
+| `crates/cc-examples` | the gallery: `examples/basics`, `examples/effects` and `examples/ui`, each a project with `example.toml`, `README.md`, `README.de.md`, `picture.png` and `pictures/`, the READMEs' drawings. `tests/vice.rs` builds each and compares its picture in VICE (`CC_EXAMPLES=a,b`, `CC_EXAMPLES_BLESS=1` writes the pictures, `CC_EXAMPLES_KEEP` keeps the projects) |
 | `docs/hardware` | the C64's hardware for Help; the manual is the other book there. `app/src-tauri/src/help.rs` makes pages of them |
 | `crates/cc-plan` | the memory map and its conflicts. The SDK's places at run time are only here |
 | `crates/cc-web` | `cc-assets` and `cc-paint` as WebAssembly for the window |
@@ -217,6 +217,20 @@ started, and nothing else.
 - Shift+- gives the key `_`: `strokeOf` reads it as `-`, or Ctrl+Shift+- never matches.
 - Navigate Backward waits 150 ms before it records again (the editor moves the cursor after the jump), and the editor 60 ms after a
   file changed: a test that moves at once after Back loses that move.
+- `[vice] expansion` in `project.toml` gives VICE an REU or a GeoRAM; a file is `format = 2` only with one, so older IDEs read the
+  others. Disks for drives 9 to 11 (`[[package.metadata.c64.disks]]`) come back from the tool host in `Built::drives`; with them
+  the IDE starts a new VICE each time. Each build copies the disks into `build/` anew: a database on them begins again.
+- A database (`c64-data`) is a relative file on the program's own disk: named like the project, it finds the program and says
+  `NoDatabase`. The gallery's names have a space. The SDK's own test never sees it: its drive 8 disk is empty.
+- `--small` shrinks less with debug information (the SDK's `shrink` ends a block at each `.loc`): the shop fits only with
+  `debug = false`, which an example gets with `debug = false` in `example.toml`. `stack_reserve` moves the limit: the tool host
+  takes `Report::kept()`.
+- The gallery's drawings of the C64's screens are checked by rendering them: the IDE's window (`CLOCKCYCLE_TEST`, WebView2 with
+  `--remote-debugging-port`) and Playwright's `connectOverCDP`, a script in the scratchpad. A lone `msedgewebview2.exe` doesn't run.
+- A worktree that builds into this `target` leaves test binaries with its own path in `env!("CARGO_MANIFEST_DIR")`, and `cargo test -p`
+  reuses them after the worktree is gone ("cannot find the path"): touch the test's file. `--workspace` builds another variant.
+- To test a commit of the SDK while its session works on: `git --no-optional-locks archive <commit>` into the scratchpad, and
+  `CC_SDK` at its `c64-rs`. Every program compiles `c64-expansion` (the facade depends on it), with its build script.
 - Python on Windows writes `\r\n` in text mode; the repository is LF (`.gitattributes`), and Git Bash's grep doesn't show the
   `\r`. Write files with `newline="\n"` or in binary mode.
 
@@ -256,3 +270,7 @@ the compiler and the tool host's cache into the scratchpad (`VICEBOOT_CACHE`, `C
   approved 2026-12-20
 - M21 Find and Replace in Files, bookmarks, Navigate Backward and Forward, Tools > Options: done,
   approved 2026-12-20
+- M22 the SDK's new examples (`ui`, `expansion`, its 4d4f495): done, approved 2026-12-21. Tested up to the SDK's 743efd5 (R2e: every program's start puts the KERNAL's vectors back;
+  five moving examples have new pictures);
+  ae90a74 changes no program code.
+  The SDK's `RamDisk` and its KERNAL drive wait until the SDK calls them stable

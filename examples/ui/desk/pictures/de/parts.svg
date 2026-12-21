@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 592" width="900" height="592" role="img" aria-label="Die Teile des Schreibtischs">
+<title>Die Teile des Schreibtischs</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="592" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Die Teile des Schreibtischs</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Was das Programm sagt und was das SDK daraus zeichnet.</text>
+
+<rect x="40" y="82" width="500" height="320" rx="3" fill="#959595"/>
+<rect x="50" y="92" width="480" height="300" fill="#d8d8d8"/>
+<rect x="50" y="92" width="480" height="18" fill="#ffffff"/>
+<line x1="50" y1="110" x2="530" y2="110" stroke="#000" stroke-width="1.2"/>
+<text x="62" y="106.25" font-size="12.75" fill="#000">Stock</text>
+<text x="128" y="106.25" font-size="12.75" fill="#000">Program</text>
+<text x="518" y="106.25" font-size="12.75" fill="#000" text-anchor="end">Inventory</text>
+<rect x="68" y="131" width="444" height="255" fill="#000"/>
+<rect x="62" y="125" width="444" height="255" fill="#ffffff" stroke="#000" stroke-width="1.5"/>
+<line x1="65" y1="128" x2="503" y2="128" stroke="#000" stroke-width="0.9"/>
+<line x1="65" y1="131" x2="503" y2="131" stroke="#000" stroke-width="0.9"/>
+<line x1="65" y1="134" x2="503" y2="134" stroke="#000" stroke-width="0.9"/>
+<line x1="65" y1="137" x2="503" y2="137" stroke="#000" stroke-width="0.9"/>
+<rect x="242.6" y="126.5" width="82.8" height="13.5" fill="#ffffff"/>
+<text x="284" y="137.75" font-size="12" fill="#000" text-anchor="middle">Articles</text>
+<line x1="62" y1="141.5" x2="506" y2="141.5" stroke="#000" stroke-width="1.2"/>
+<text x="74" y="175.25" font-size="12" fill="#000">Floppy disks, box of ten</text>
+<text x="74" y="191.75" font-size="12" fill="#000">Joystick, two buttons</text>
+<text x="74" y="208.25" font-size="12" fill="#000">Datasette 1530</text>
+<text x="74" y="224.75" font-size="12" fill="#000">Printer ribbon MPS 801</text>
+<text x="74" y="241.25" font-size="12" fill="#000">Disk drive 1541-II</text>
+<text x="74" y="257.75" font-size="12" fill="#000">Colour monitor 1702</text>
+<line x1="77" y1="101" x2="554" y2="94" stroke="#fbb315" stroke-width="1.2"/>
+<circle cx="77" cy="101" r="3" fill="#fbb315"/><text x="560" y="98" font-size="12" fill="#e8e6f2">die Titel der Menüs: Menu::new(&quot;Stock&quot;, ...)</text>
+<line x1="500" y1="101" x2="554" y2="128" stroke="#fbb315" stroke-width="1.2"/>
+<circle cx="500" cy="101" r="3" fill="#fbb315"/><text x="560" y="132" font-size="12" fill="#e8e6f2">der Name des Programms: Desk::open(&quot;Inventory&quot;)</text>
+<line x1="284" y1="132.5" x2="554" y2="162" stroke="#fbb315" stroke-width="1.2"/>
+<circle cx="284" cy="132.5" r="3" fill="#fbb315"/><text x="560" y="166" font-size="12" fill="#e8e6f2"><tspan x="560" dy="0">ein Fenster: desk.window(&quot;Articles&quot;),</tspan><tspan x="560" dy="15.6">immer an derselben Stelle</tspan></text>
+<line x1="74" y1="170" x2="554" y2="212" stroke="#fbb315" stroke-width="1.2"/>
+<circle cx="74" cy="170" r="3" fill="#fbb315"/><text x="560" y="216" font-size="12" fill="#e8e6f2"><tspan x="560" dy="0">desk.text(1, 8, ...): Zeile 1 von 0 bis 13,</tspan><tspan x="560" dy="15.6">8 Punkte vom linken Rand des Fensters</tspan></text>
+<line x1="275" y1="252.5" x2="554" y2="266" stroke="#fbb315" stroke-width="1.2"/>
+<circle cx="275" cy="252.5" r="3" fill="#fbb315"/><text x="560" y="270" font-size="12" fill="#e8e6f2"><tspan x="560" dy="0">nach „Delete the last ...“: desk.text(6, 8, &quot;&quot;)</tspan><tspan x="560" dy="15.6">leert Zeile 6</tspan></text>
+<line x1="509" y1="317" x2="554" y2="316" stroke="#fbb315" stroke-width="1.2"/>
+<circle cx="509" cy="317" r="3" fill="#fbb315"/><text x="560" y="320" font-size="12" fill="#e8e6f2">der Schatten: der Schreibtisch zeichnet ihn</text>
+<text x="560" y="360" font-size="11.5" fill="#a9a5c0"><tspan x="560" dy="0">320 × 200 Punkte, schwarz auf weiß: der</tspan><tspan x="560" dy="14.95">Bitmap-Modus des VIC. Buchstaben verschiedener</tspan><tspan x="560" dy="14.95">Breite, 9 Zeilen hoch, alle 11 Zeilen eine Zeile.</tspan></text>
+<text x="40" y="448" font-size="12.5" fill="#e8e6f2" font-weight="600">Wo der Schreibtisch liegt: wo er das Programm nichts kostet</text>
+<rect x="40" y="462" width="820" height="34" rx="3" fill="#232230" stroke="#3b3850"/>
+<rect x="52.81" y="462" width="12.81" height="34" fill="#a9a5c0"/>
+<rect x="65.64" y="462" width="435.61" height="34" fill="#9d90ee"/>
+<text x="283.44" y="483" font-size="11" fill="#000" text-anchor="middle" font-weight="600">dein Programm</text>
+<rect x="706.25" y="462" width="12.51" height="34" fill="#fbb315"/>
+<rect x="719.06" y="462" width="38.44" height="34" fill="#e58bd0"/>
+<rect x="757.5" y="462" width="100.1" height="34" fill="#6db3f2"/>
+<text x="807.55" y="483" font-size="11" fill="#000" text-anchor="middle" font-weight="600">Punkte</text>
+<line x1="40" y1="496" x2="40" y2="501" stroke="#a9a5c0" stroke-width="1"/>
+<text x="40" y="513" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$0000</text>
+<line x1="245" y1="496" x2="245" y2="501" stroke="#a9a5c0" stroke-width="1"/>
+<text x="245" y="513" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$4000</text>
+<line x1="450" y1="496" x2="450" y2="501" stroke="#a9a5c0" stroke-width="1"/>
+<text x="450" y="513" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$8000</text>
+<line x1="655" y1="496" x2="655" y2="501" stroke="#a9a5c0" stroke-width="1"/>
+<text x="655" y="513" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$C000</text>
+<line x1="859.99" y1="496" x2="859.99" y2="501" stroke="#a9a5c0" stroke-width="1"/>
+<text x="859.99" y="513" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$FFFF</text>
+<text x="52.81" y="536" font-size="11.5" fill="#a9a5c0"><tspan x="52.81" dy="0">$0400: der Textbildschirm,</tspan><tspan x="52.81" dy="14.95">den jetzt niemand sieht</tspan></text>
+<text x="676.25" y="536" font-size="11.5" fill="#fbb315" text-anchor="end"><tspan x="676.25" dy="0">$D000: die Farben,</tspan><tspan x="676.25" dy="14.95">unter den I/O-Chips</tspan></text>
+<text x="689.06" y="574" font-size="11.5" fill="#e58bd0" text-anchor="end">$D400–$DFFF: 3 KB für das, was ein offenes Menü oder ein Kasten verdeckt</text>
+<text x="860" y="536" font-size="11.5" fill="#6db3f2" text-anchor="end"><tspan x="860" dy="0">$E000: die Punkte,</tspan><tspan x="860" dy="14.95">unter dem KERNAL</tspan></text>
+<line x1="708.25" y1="498" x2="680.25" y2="524" stroke="#fbb315" stroke-width="1"/>
+<line x1="731.88" y1="498" x2="693.06" y2="562" stroke="#e58bd0" stroke-width="1"/>
+<line x1="808.75" y1="498" x2="820" y2="522" stroke="#6db3f2" stroke-width="1"/>
+</svg>

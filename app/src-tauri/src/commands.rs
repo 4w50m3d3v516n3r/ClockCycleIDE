@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use cc_build::{Host, Job};
 use cc_project::find::{self, Found, Search};
 use cc_project::recovery::{self, Unsaved};
-use cc_project::settings::{Model, Output};
+use cc_project::settings::{Expansion, Model, Output};
 use cc_project::{Settings, files, fingerprint, write_safely};
 use cc_proto::{Built, Event, Template};
 use cc_vice::Vice;
@@ -348,7 +348,7 @@ pub fn project_create(s: S, parent: PathBuf, name: String, template: String) -> 
     let dir = host.create(&parent, &name, &template, &Job::default()).map_err(text)?;
     // The template for programs with files on their disk needs the disk.
     let output: &[Output] = if template == "app" { &[Output::Prg, Output::D64] } else { &[Output::Prg] };
-    Settings::create(&dir, output, false).map_err(text)?;
+    Settings::create(&dir, output, false, Expansion::None).map_err(text)?;
     s.config.change(|c| c.projects = Some(parent))?;
     Ok(dir)
 }
@@ -390,7 +390,7 @@ pub fn project_create_example(s: S, parent: PathBuf, name: String, example: Stri
     let dir = host.create(&parent, &name, "hello", &Job::default()).map_err(text)?;
     e.write_into(&dir).map_err(text)?;
     let output: &[Output] = if e.disk { &[Output::Prg, Output::D64] } else { &[Output::Prg] };
-    Settings::create(&dir, output, e.small).map_err(text)?;
+    Settings::create(&dir, output, e.small, e.expansion).map_err(text)?;
     // `mod assets;` needs the file before the first build, for rust-analyzer.
     let _ = cc_assets::generate::update(&dir);
     s.config.change(|c| c.projects = Some(parent))?;
@@ -561,21 +561,28 @@ pub(crate) struct Emulator {
     pub found: cc_vice::Found,
     model: cc_vice::Model,
     settings: PathBuf,
-    /// Options for VICE: a second SID if a song of the project has one, and those of the tests.
+    /// Options for VICE: a second SID if a song of the project has one, its RAM expansion, the disks of drives 9 to 11,
+    /// and those of the tests.
     more: Vec<String>,
+    /// Disks in drives 9 to 11: VICE keeps such a disk as it was when it went in, so a VICE that is open has an old one.
+    fresh: bool,
 }
 
 impl Emulator {
-    pub fn new(s: &State, dir: &Path) -> R<Emulator> {
-        let model = match Settings::load(dir).map_err(text)?.vice.model {
+    /// `drives`: the disks for drives 9 to 11 that the build made (`Built::drives`).
+    pub fn new(s: &State, dir: &Path, drives: &[(u8, PathBuf)]) -> R<Emulator> {
+        let vice = Settings::load(dir).map_err(text)?.vice;
+        let model = match vice.model {
             Model::Pal => cc_vice::Model::Pal,
             Model::Ntsc => cc_vice::Model::Ntsc,
         };
         let found = cc_vice::find_usable(s.config.get().vice.as_deref()).map_err(text)?;
         let mut more = Vice::sid_options(cc_assets::generate::second_sid(dir));
+        more.extend(Vice::expansion_options(vice.expansion.name(), vice.expansion_size));
+        more.extend(Vice::drive_options(&drives.iter().map(|(n, p)| (*n, p.as_path())).collect::<Vec<_>>()));
         // For tests, which run beside other work.
         more.extend(std::env::var("CLOCKCYCLE_VICE_OPTIONS").unwrap_or_default().split_whitespace().map(String::from));
-        Ok(Emulator { found, model, settings: cc_vice::settings_in(&s.config.dir).map_err(text)?, more })
+        Ok(Emulator { found, model, settings: cc_vice::settings_in(&s.config.dir).map_err(text)?, more, fresh: !drives.is_empty() })
     }
 
     fn more(&self) -> Vec<&str> {
@@ -583,7 +590,7 @@ impl Emulator {
     }
 
     pub fn fits(&self, v: &mut Vice) -> bool {
-        v.fits(&self.found.path, self.model, &self.more())
+        !self.fresh && v.fits(&self.found.path, self.model, &self.more())
     }
 
     pub fn start(&self, file: Option<&Path>) -> R<Vice> {
@@ -596,7 +603,8 @@ impl Emulator {
 pub fn run(s: S, built: Built) -> R<()> {
     let (host, dir) = (host(&s)?, project(&s)?);
     let file = host.to_local(built.d64.as_ref().unwrap_or(&built.prg));
-    start_in_vice(&s, &dir, &file, Some(built.memory.symbols))
+    let drives = drives_of(&host, &built);
+    start_in_vice(&s, &dir, &file, &drives, Some(built.memory.symbols))
 }
 
 /// Project Explorer: a program or a disk of the project, in VICE; one of the `build` folder, or one the person put there.
@@ -609,14 +617,19 @@ pub fn program_run(s: S, path: String) -> R<()> {
         return Err(cc_lang::t!("VICE starts programs and disks ({}), not {path}", RUNS.join(", ")));
     }
     // Without its symbols: the memory map can't follow it.
-    start_in_vice(&s, &dir, &file, None)
+    start_in_vice(&s, &dir, &file, &[], None)
 }
 
 /// What VICE can start by itself.
 const RUNS: [&str; 4] = ["prg", "d64", "t64", "crt"];
 
-fn start_in_vice(s: &State, dir: &Path, file: &Path, symbols: Option<Vec<cc_proto::Symbol>>) -> R<()> {
-    let emulator = Emulator::new(s, dir)?;
+/// The disks for drives 9 to 11 that a build made, on this PC.
+pub(crate) fn drives_of(host: &Host, built: &Built) -> Vec<(u8, PathBuf)> {
+    built.drives.iter().map(|d| (d.drive, host.to_local(&d.d64))).collect()
+}
+
+fn start_in_vice(s: &State, dir: &Path, file: &Path, drives: &[(u8, PathBuf)], symbols: Option<Vec<cc_proto::Symbol>>) -> R<()> {
+    let emulator = Emulator::new(s, dir, drives)?;
     let file = file.to_path_buf();
     *s.running.lock().unwrap() = symbols;
     let mut vice = s.vice.lock().unwrap();

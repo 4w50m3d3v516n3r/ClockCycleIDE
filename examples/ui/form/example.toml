@@ -1,0 +1,11 @@
+title = "A form"
+about = "Fields for a name, a choice, money, a number, a date and yes or no, each with its rule"
+order = 2
+level = 1
+
+[test]
+seconds = 9
+
+[de]
+title = "Ein Formular"
+about = "Felder für einen Namen, eine Auswahl, Geld, eine Zahl, ein Datum und Ja oder Nein, jedes mit seiner Regel"

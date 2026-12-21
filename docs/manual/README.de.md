@@ -83,7 +83,7 @@ Ein Klick mit der rechten Taste auf eine Registerkarte über dem Editor: **Schli
 
 ## Beispiele
 
-**Datei > Neues Projekt** bietet auch 27 Beispiele: ganze Projekte, die so, wie sie sind, erstellt werden und laufen. Zu jedem gehört
+**Datei > Neues Projekt** bietet auch 35 Beispiele: ganze Projekte, die so, wie sie sind, erstellt werden und laufen. Zu jedem gehört
 eine `README.md`, die sich mit ihm als Seite öffnet, in der Sprache der IDE: was du daraus lernst, wie es funktioniert, mit Zeichnungen
 des Bildschirms, der Zeilen und des Speichers, das Programm Stück für Stück, welche Funktionen des SDK es nutzt und was du als Nächstes
 probieren kannst. Die Zeichnungen der Demo-Effekte bewegen sich wie der C64; mit ausgeschalteten Animationen von Windows stehen sie still. **Erstellen und in VICE starten** unter der Liste tut das sofort, wie Strg+F5.
@@ -102,6 +102,7 @@ probieren kannst. Die Zeichnungen der Demo-Effekte bewegen sich wie der C64; mit
 | Raster-Interrupts | Ein Bildschirm in drei Teilen und Balken, die auf den Punkt genau stillstehen |
 | Disketten-Ein- und -Ausgabe | Level, die von der Diskette geladen werden, ein Highscore, der auf ihr gespeichert wird |
 | Münzhöhle | Ein kleines Spiel, gemacht mit jedem Editor: Bild, Karte, Sprites und Musik |
+| REU und GeoRAM | Vier Bildschirme, die in einer Speichererweiterung liegen und nacheinander gezeigt werden, jeder im Nu |
 
 | Beispiele: Demo-Effekte | Stufe | Was es zeigt |
 |---|---|---|
@@ -126,6 +127,21 @@ probieren kannst. Die Zeichnungen der Demo-Effekte bewegen sich wie der C64; mit
 Die Demo-Effekte erklären mit einem Zeitdiagramm, was in welcher Zeile geschieht, welcher Teil Assembler braucht, der auf den Takt
 genau ist (das SDK hat ihn), und wo Rust genügt. VSP und AGSP können auf manchen echten C64 den Speicher verderben; ihre READMEs
 sagen, was das bedeutet.
+
+| Beispiele: Menüs, Formulare und Listen | Stufe | Was es zeigt |
+|---|---|---|
+| Ein Schreibtisch mit Menüs | ●○○ | Menüs, ein Fenster und eine Frage, bevor etwas verloren geht, aus Punkten gezeichnet wie bei GEOS |
+| Ein Formular | ●○○ | Felder für einen Namen, eine Auswahl, Geld, eine Zahl, ein Datum und Ja oder Nein, jedes mit seiner Regel |
+| Ein Lager in einer Datenbank | ●●○ | Eine Liste von Artikeln aus einer Datenbank auf der Diskette: mit den Cursortasten einen wählen, verkaufen oder entfernen |
+| Ein Terminal | ●○○ | Das Aussehen der großen Rechner: eine Aktionsleiste, ein Panel, eine Befehlszeile und die Funktionstasten |
+| Ein Formular im Terminal | ●○○ | Dasselbe Formular im Aussehen des Terminals: Beschriftungen mit Punkten und Meldungen unter dem Panel |
+| 80 Spalten | ●●○ | Das Terminal mit 80 Spalten auf einem C64, mit Buchstaben von 4 Punkten Breite |
+| Ein Laden auf zwei Laufwerken | ●●● | Artikel und Kunden in einer Datenbank, die Datensätze in Laufwerk 8 und die Indizes in Laufwerk 9, auf dem Schreibtisch oder im Terminal |
+
+Das ist `ui` aus dem SDK: Ein Programm kann wie der Schreibtisch aussehen oder wie das Terminal, mit denselben Menüs, Formularen und
+Listen. *Ein Laden auf zwei Laufwerken* zeigt beides: Sein `TERMINAL` schaltet zwischen ihnen um. *REU und GeoRAM* läuft in einem VICE
+mit einer REU und *Ein Laden auf zwei Laufwerken* in einem mit einer zweiten 1541 als Laufwerk 9; beides gibt die IDE VICE von selbst
+(siehe [Die Datei project.toml](#die-datei-projecttoml)).
 
 ## Lektionen
 
@@ -1073,7 +1089,9 @@ Ein C64 hat wenig Speicher. **Größe** zeigt nach jedem Erstellen:
 
 **Speicherbelegung** zeigt alle 64 KB: dein Programm, seine Variablen und seinen Stack und die Orte, an die das SDK Grafik legt,
 während das Programm läuft, die Größe nicht kennt. Wenn zwei Dinge denselben Ort brauchen, sagt sie es, und es steht in der
-**Fehlerliste**. Ein Beispiel: Das SDK hat Platz für 32 Formen von Sprites auf einmal.
+**Fehlerliste**. Ein Beispiel: Das SDK hat Platz für 32 Formen von Sprites auf einmal. Für ein Programm mit Menüs (`ui`) zeigt sie
+das Bild des Schreibtischs oder des Terminals, die Sprites des Zeigers und wo Menüs und Boxen aufbewahren, was sie verdecken; der
+Schreibtisch und das Terminal mit 80 Spalten zeichnen dort, wo `under_kernal!` Code ablegen würde.
 
 ![Die Speicherbelegung](pictures/de/memory.png)
 
@@ -1099,6 +1117,10 @@ small = false
 [vice]
 # "pal" (Europe, 50 pictures per second) or "ntsc" (America, 60).
 model = "pal"
+# A RAM expansion in the cartridge port, for the SDK's expansion::find(): "reu" (128 to 16384 KB)
+# or "georam" (64 to 4096 KB), and its size in KB. Without these lines: none.
+# expansion = "reu"
+# expansion-size = 512
 ```
 
 `output` ist `"prg"` für ein Programm oder auch `"d64"` für eine Diskette damit, die Starten dann startet. `model` ist `"pal"`
@@ -1106,7 +1128,21 @@ model = "pal"
 mit Erklärungen. Projekte lassen sich auch ohne die IDE erstellen, mit `cargo c64 build` (`--small` für `small = true`).
 
 `small` lässt die Texte von Fehlermeldungen weg und legt Code, der sich wiederholt, in Unterprogramme: Das Beispiel *game* braucht es,
-um unter seine Musik bei `$A000` zu passen. Dafür hält ein Fehler das Programm an, ohne zu sagen, warum.
+um unter seine Musik bei `$A000` zu passen. Dafür hält ein Fehler das Programm an, ohne zu sagen, warum. Mit Debug-Informationen
+(`debug = 2` in `Cargo.toml`, für den Debugger) findet es etwas weniger zum Schrumpfen: Ein Programm, dem ein paar hundert Bytes
+fehlen, passt vielleicht mit `debug = false`, wie *Ein Laden auf zwei Laufwerken*. Der Debugger zeigt dann keine seiner Zeilen.
+
+`expansion` gibt dem VICE, den Starten und Debuggen starten, eine Speichererweiterung: `"reu"`, die RAM Expansion Unit von Commodore,
+die selbst kopiert, ein Byte in jedem Takt, oder `"georam"`, die eine Seite von 256 Bytes bei `$DE00` zeigt. `expansion-size` ist ihre
+Größe in KB: 128, 256, 512, 1024, 2048, 4096, 8192 oder 16384 für eine REU, 64 bis 4096 für eine GeoRAM. Ohne `expansion` hat VICE
+keine, was auch immer seine eigenen Einstellungen sagen. Ein Projekt mit einer Erweiterung hat `format = 2`: Ältere Versionen der IDE
+kennen sie nicht. Im Menü von VICE steht dasselbe unter Settings > Cartridge.
+
+Eine Diskette für Laufwerk 9, 10 oder 11 ist in `Cargo.toml` ein `[[package.metadata.c64.disks]]` mit ihrem `drive`; eine Datei kommt mit
+`drive = 9` darauf. Der Build macht jede Diskette, und Starten und Debuggen legen jede in eine eigene 1541, mit deren genauer Emulation:
+VICE behält eine solche Diskette so, wie sie beim Einlegen war, deshalb startet die IDE jedes Mal einen neuen VICE. Jeder Build
+schreibt die Disketten neu nach `build`: Was ein Programm darauf gespeichert hat, eine Datenbank etwa, ist beim nächsten Start weg.
+`RUN` in VICE startet das Programm noch einmal mit dem, was darauf ist.
 
 ## Hilfe
 

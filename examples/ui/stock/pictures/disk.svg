@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 642" width="900" height="642" role="img" aria-label="The database">
+<title>The database</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="642" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">The database</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">One file on the disk, a few pages of it in memory.</text>
+
+<text x="40" y="92" font-size="12.5" fill="#e8e6f2" font-weight="600">The disk in drive 8</text>
+<rect x="40" y="104" width="300" height="92" rx="4" fill="#352879"/>
+<text x="52" y="126" font-size="13" fill="#6c5eb5" class="mono">0 &quot;shop            &quot; 01 2a</text>
+<text x="52" y="144" font-size="13" fill="#6c5eb5" class="mono">152  &quot;stock&quot;          prg</text>
+<text x="52" y="162" font-size="13" fill="#ffffff" class="mono">...  &quot;stock data&quot;     rel</text>
+<text x="52" y="180" font-size="13" fill="#6c5eb5" class="mono">...  blocks free.</text>
+<rect x="40" y="210" width="300" height="95" rx="6" fill="#232230"/>
+<rect x="40" y="210" width="3" height="95" fill="#fbb315"/>
+<text x="52" y="227" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">The program and the database are</tspan><tspan x="52" dy="15.6">files on the same disk. A database</tspan><tspan x="52" dy="15.6">named &quot;stock&quot; would find the program</tspan><tspan x="52" dy="15.6">and say NoDatabase: with a space,</tspan><tspan x="52" dy="15.6">its name can't be a program's.</tspan></text>
+<text x="380" y="92" font-size="12.5" fill="#e8e6f2" font-weight="600">&quot;stock data&quot;: one relative file, a block of 254 bytes for each page</text>
+<rect x="380" y="106" width="88" height="30" rx="3" fill="#e58bd0"/>
+<text x="425" y="126" font-size="11.5" fill="#000" text-anchor="middle" font-weight="600">catalogue</text>
+<text x="382" y="152" font-size="11" fill="#a9a5c0" class="mono">pages 0, 1</text>
+<rect x="470" y="106" width="128" height="30" rx="3" fill="#fbb315"/>
+<text x="535" y="126" font-size="11.5" fill="#000" text-anchor="middle" font-weight="600">journal</text>
+<text x="472" y="152" font-size="11" fill="#a9a5c0" class="mono">2–25</text>
+<rect x="600" y="106" width="258" height="30" rx="3" fill="#9d90ee"/>
+<text x="730" y="126" font-size="11.5" fill="#000" text-anchor="middle" font-weight="600">records, indexes, free pages</text>
+<text x="602" y="152" font-size="11" fill="#a9a5c0" class="mono">26 and on</text>
+<text x="380" y="174" font-size="11.5" fill="#e58bd0"><tspan x="380" dy="0">The catalogue is there twice and is written in turns: one is always whole. It knows</tspan><tspan x="380" dy="14.95">the tables, where they begin and how many records they have: count() reads nothing.</tspan></text>
+<text x="380" y="216" font-size="11.5" fill="#fbb315"><tspan x="380" dy="0">A change goes into the journal first. save() writes it, mostly one block: from then on</tspan><tspan x="380" dy="14.95">not even a power cut takes it away. The pages themselves follow later, at close() too.</tspan></text>
+<text x="380" y="282" font-size="12.5" fill="#e8e6f2" font-weight="600">An index on name: like the one at the end of a book, with an index of its own</text>
+<rect x="380" y="298" width="150" height="66" rx="4" fill="#232230" stroke="#6db3f2"/>
+<text x="388" y="312" font-size="11" fill="#6db3f2" font-weight="600">1. index of the index</text>
+<text x="388" y="329" font-size="11.5" fill="#e8e6f2" class="mono">A … → page 31</text>
+<text x="388" y="345" font-size="11.5" fill="#e8e6f2" class="mono">J … → page 32</text>
+<text x="388" y="361" font-size="11.5" fill="#e8e6f2" class="mono">P … → page 33</text>
+<rect x="560" y="298" width="140" height="98" rx="4" fill="#232230" stroke="#6db3f2"/>
+<text x="568" y="312" font-size="11" fill="#6db3f2" font-weight="600">2. a page of the index</text>
+<text x="568" y="329" font-size="11.5" fill="#e8e6f2" class="mono">Joystick</text>
+<text x="568" y="345" font-size="11.5" fill="#e8e6f2" class="mono">Light pen</text>
+<text x="568" y="361" font-size="11.5" fill="#e8e6f2" class="mono">Modem 1660</text>
+<text x="568" y="377" font-size="11.5" fill="#e8e6f2" class="mono">Monitor 1084S</text>
+<text x="568" y="393" font-size="11.5" fill="#e8e6f2" class="mono">Mouse 1351</text>
+<rect x="730" y="298" width="130" height="66" rx="4" fill="#232230" stroke="#4fd063"/>
+<text x="738" y="312" font-size="11" fill="#4fd063" font-weight="600">3. the record</text>
+<text x="738" y="329" font-size="11.5" fill="#e8e6f2" class="mono">Monitor 1084S</text>
+<text x="738" y="345" font-size="11.5" fill="#e8e6f2" class="mono">  pieces 3</text>
+<text x="738" y="361" font-size="11.5" fill="#e8e6f2" class="mono">  price 499.00</text>
+<line x1="530" y1="345" x2="552.4" y2="345" stroke="#6db3f2" stroke-width="1.5"/>
+<polygon points="558,345 551.7,341.96 551.7,348.04" fill="#6db3f2"/>
+<line x1="700" y1="377" x2="725.04" y2="336.75" stroke="#4fd063" stroke-width="1.5"/>
+<polygon points="728,332 722.08,335.74 727.26,338.96" fill="#4fd063"/>
+<text x="380" y="414" font-size="11.5" fill="#a9a5c0">Three blocks of hundreds, about 1.5 seconds with a 1541; from memory 0.03.</text>
+<text x="40" y="452" font-size="12.5" fill="#e8e6f2" font-weight="600">In the C64: data::Memory::&lt;12&gt;, 12 pages of 256 bytes, 3 KB</text>
+<rect x="40" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="71" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">page 0</text>
+<rect x="108" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="139" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">page 2</text>
+<rect x="176" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="207" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">page 26</text>
+<rect x="244" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="275" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">page 31</text>
+<rect x="312" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="343" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">page 32</text>
+<rect x="380" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="411" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">page 57</text>
+<rect x="448" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="479" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">page 33</text>
+<rect x="516" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="547" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">page 40</text>
+<rect x="584" y="464" width="62" height="34" rx="3" fill="none" stroke="#3b3850" stroke-dasharray="3 3"/>
+<rect x="652" y="464" width="62" height="34" rx="3" fill="none" stroke="#3b3850" stroke-dasharray="3 3"/>
+<rect x="720" y="464" width="62" height="34" rx="3" fill="none" stroke="#3b3850" stroke-dasharray="3 3"/>
+<rect x="788" y="464" width="62" height="34" rx="3" fill="none" stroke="#3b3850" stroke-dasharray="3 3"/>
+<text x="40" y="522" font-size="11.5" fill="#a9a5c0"><tspan x="40" dy="0">What was read stays here as long as there is room: mostly only the last one or two blocks come from the disk.</tspan><tspan x="40" dy="14.95">More pages make it faster, and cost the program memory.</tspan></text>
+<text x="40" y="572" font-size="12.5" fill="#e8e6f2" font-weight="600">How long it takes with a 1541 (the SDK's measurements)</text>
+<text x="40" y="598" font-size="12"><tspan fill="#e8e6f2">making it, the first time  </tspan><tspan fill="#4fd063" font-weight="600">27 s</tspan></text>
+<text x="320" y="598" font-size="12"><tspan fill="#e8e6f2">opening it later  </tspan><tspan fill="#4fd063" font-weight="600">3 s</tspan></text>
+<text x="600" y="598" font-size="12"><tspan fill="#e8e6f2">a row of the list  </tspan><tspan fill="#4fd063" font-weight="600">0.9 s</tspan></text>
+<text x="40" y="620" font-size="12"><tspan fill="#e8e6f2">add  </tspan><tspan fill="#4fd063" font-weight="600">0.7 to 3 s</tspan></text>
+<text x="320" y="620" font-size="12"><tspan fill="#e8e6f2">save  </tspan><tspan fill="#4fd063" font-weight="600">1.5 s</tspan></text>
+<text x="600" y="620" font-size="12"><tspan fill="#e8e6f2">close, after many changes  </tspan><tspan fill="#4fd063" font-weight="600">17 s</tspan></text>
+</svg>

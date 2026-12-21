@@ -1,0 +1,18 @@
+title = "Stock in a database"
+about = "A list of articles from a database on the disk: choose one with the cursor keys, sell it or remove it"
+order = 3
+level = 2
+# The database and the desk together: a third smaller, or it doesn't fit.
+small = true
+
+[disk]
+name = "shop"
+
+[test]
+seconds = 61
+# Two rows down in the list.
+keys = "\\x11\\x11"
+
+[de]
+title = "Ein Lager in einer Datenbank"
+about = "Eine Liste von Artikeln aus einer Datenbank auf der Diskette: mit den Cursortasten einen wählen, verkaufen oder entfernen"

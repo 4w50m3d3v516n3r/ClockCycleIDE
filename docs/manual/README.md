@@ -81,7 +81,7 @@ Path** and **Open Containing Folder**.
 
 ## Examples
 
-**File > New Project** also offers 27 examples: complete projects that build and run as they are. Each comes with a `README.md`
+**File > New Project** also offers 35 examples: complete projects that build and run as they are. Each comes with a `README.md`
 that opens with it as a page, in the IDE's language: what you learn from it, how it works with drawings of the screen, the lines
 and the memory, the program piece by piece, which functions of the SDK it uses, and what to try next. The demo effects' drawings
 move as the C64 does; with Windows' animations switched off they stand still.
@@ -101,6 +101,7 @@ move as the C64 does; with Windows' animations switched off they stand still.
 | Raster interrupts | One screen in three parts, and bars that stand still to the dot |
 | Disk I/O | Levels loaded from the disk, a high score saved on it |
 | Coin cave | A small game made with every editor: picture, map, sprites and music |
+| REU and GeoRAM | Four screens kept in a RAM expansion and shown in turn, each in a blink |
 
 | Examples: demo effects | Level | What it shows |
 |---|---|---|
@@ -125,6 +126,20 @@ move as the C64 does; with Windows' animations switched off they stand still.
 The demo effects explain with a timing diagram what happens in which line, and which part needs assembly that is exact to the
 cycle (the SDK has it) and where Rust is enough. VSP and AGSP can corrupt memory on some real C64s; their READMEs say
 what that means.
+
+| Examples: menus, forms and lists | Level | What it shows |
+|---|---|---|
+| A desk with menus | ●○○ | Menus, a window and a question before something gets lost, drawn with dots as on GEOS |
+| A form | ●○○ | Fields for a name, a choice, money, a number, a date and yes or no, each with its rule |
+| Stock in a database | ●●○ | A list of articles from a database on the disk: choose one with the cursor keys, sell it or remove it |
+| A terminal | ●○○ | The look of the big computers: an action bar, a panel, a command line and the function keys |
+| A form in the terminal | ●○○ | The same form in the terminal's look: labels with dots, and messages below the panel |
+| 80 columns | ●●○ | The terminal with 80 columns on a C64, with letters 4 dots wide |
+| A shop on two drives | ●●● | Articles and customers in one database, the records in drive 8 and the indexes in drive 9, on the desk or in the terminal |
+
+These are the SDK's `ui`: one program can have the desk's look or the terminal's, with the same menus, forms and lists. *A shop
+on two drives* shows both: its `TERMINAL` switches between them. *REU and GeoRAM* runs in a VICE with an REU, and *A shop on two
+drives* in one with a second 1541 for drive 9; the IDE gives VICE both by itself (see [The file project.toml](#the-file-projecttoml)).
 
 ## Lessons
 
@@ -1024,7 +1039,8 @@ A C64 has little memory. **Size** shows after each build:
 
 **Memory Map** shows all 64 KB: your program, its variables and stack, and the places where the SDK puts graphics while the program runs,
 which Size doesn't know. If two things need the same place, it says so, and it is in the **Error List**. An example: the SDK has room for
-32 shapes of sprites at a time.
+32 shapes of sprites at a time. For a program with menus (`ui`) it shows the desk's picture or the terminal's, the pointer's sprites, and
+where menus and boxes keep what they cover; the desk and the terminal in 80 columns draw where `under_kernal!` would put code.
 
 ![The memory map](pictures/memory.png)
 
@@ -1049,13 +1065,29 @@ small = false
 [vice]
 # "pal" (Europe, 50 pictures per second) or "ntsc" (America, 60).
 model = "pal"
+# A RAM expansion in the cartridge port, for the SDK's expansion::find(): "reu" (128 to 16384 KB)
+# or "georam" (64 to 4096 KB), and its size in KB. Without these lines: none.
+# expansion = "reu"
+# expansion-size = 512
 ```
 
-The disk's name and the files on it are in `Cargo.toml`, with explanations. Projects also build without the IDE, with
+`expansion` gives the VICE that Run and Debug start a RAM expansion: `"reu"`, Commodore's RAM Expansion Unit, which copies
+by itself, one byte in every cycle, or `"georam"`, which shows a page of 256 bytes at `$DE00`. `expansion-size` is its size in KB:
+128, 256, 512, 1024, 2048, 4096, 8192 or 16384 for an REU, 64 to 4096 for a GeoRAM. Without `expansion` VICE has none, whatever
+its own settings say. A project with an expansion has `format = 2`: older versions of the IDE don't know it. VICE's menu has
+the same under Settings > Cartridge.
+
+The disk's name and the files on it are in `Cargo.toml`, with explanations. A disk for drive 9, 10 or 11 is a
+`[[package.metadata.c64.disks]]` with its `drive`; a file goes onto it with `drive = 9`. The build makes each disk, and Run and
+Debug put each into a 1541 of its own, with its true emulation: VICE keeps such a disk as it was when it went in, so the IDE
+starts a new VICE each time. Each build writes the disks anew into `build`: what a program saved on them, a database for
+instance, is gone at the next start. Typing `RUN` in VICE starts the program again with what is on them. Projects also build without the IDE, with
 `cargo c64 build` (`--small` for `small = true`).
 
 `small` leaves the texts of error messages out and puts code that repeats into subroutines: the example *game* needs it to fit
-below its music at `$A000`.
+below its music at `$A000`. With debug information (`debug = 2` in `Cargo.toml`, for the debugger) it finds a little less to
+shrink: a program that misses by a few hundred bytes may fit with `debug = false`, as *A shop on two drives* does. The debugger
+then shows none of its lines.
 
 ## Help
 

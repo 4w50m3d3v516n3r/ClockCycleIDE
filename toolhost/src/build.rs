@@ -9,7 +9,6 @@ use std::time::Instant;
 
 use cargo_c64::elf::Elf;
 use cargo_c64::project::{Program, Project, What};
-use cargo_c64::report::STACK;
 use cargo_c64::toolchain::Toolchain;
 use cc_proto::{Built, Event, Level, Memory, Part, Symbol};
 
@@ -190,19 +189,24 @@ pub fn build(t: Toolchain, dir: &Path, sdk: &Path, d64: bool, small: bool) -> R<
         std::fs::copy(from, &to).map_err(|e| cc_lang::t!("cannot write {}: {e}", to.display()))?;
         Ok(to.display().to_string())
     };
-    // Drive 8's disk, with the program first. The SDK since c3f8650 can make disks for more drives.
-    let disk = match d64 {
+    // Drive 8's disk, with the program first, and those for more drives, which the SDK makes since c3f8650.
+    let (disk, drives) = match d64 {
         true => {
             let disks = project.disks(p)?;
             let (_, path, _) = disks.iter().find(|(drive, _, _)| *drive == 8).ok_or_else(|| cc_lang::t!("the project has no disk for drive 8"))?;
-            Some(copy(path)?)
+            let mut more = Vec::new();
+            for (drive, path, _) in disks.iter().filter(|(drive, _, _)| *drive != 8) {
+                more.push(cc_proto::DriveDisk { drive: *drive, d64: copy(path)? });
+            }
+            (Some(copy(path)?), more)
         }
-        false => None,
+        false => (None, Vec::new()),
     };
     Ok(Built {
         name: p.name.clone(),
         prg: copy(&p.prg)?,
         d64: disk,
+        drives,
         elf: p.elf.display().to_string(),
         memory,
         milliseconds: began.elapsed().as_millis() as u64,
@@ -238,7 +242,8 @@ fn memory(p: &Program) -> R<Memory> {
         start: r.program.0,
         file_end: r.program.1,
         end: r.end,
-        limit: top - STACK,
+        // 1 KB below the stack's top, or what `c64::main!(start, stack_reserve = ..)` keeps.
+        limit: top - r.kept(),
         stack_top: top,
         high: r.high,
         zero_page: r.zero_page,

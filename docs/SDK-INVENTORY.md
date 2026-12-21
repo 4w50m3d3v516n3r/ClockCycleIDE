@@ -83,8 +83,14 @@ Workspace `c64-rs/`, MIT or Apache-2.0, all version 0.1.0. Programs use the faca
 | `c64lib-common` (`shape`, `rle`) | shapes drawn as text at compile time, RLE packing |
 | `c64-iec` (`drive`), `c64-data` (`data`) | directories, relative files, sectors, drive memory, databases |
 | `c64-test` | test programs on the C64, exit code, log, SID and file checks |
+| `c64-ui` (`ui`) | business programs: `Desk` (a bitmap at `$E000` with its colours at `$D000`, menus, windows, boxes) and `Terminal` (the text screen at `$0400`, or 80 columns as a bitmap where the desk's lies); `Menu`, `Entry`, `field`, `checked`, `choice`, `browse` over a database or an expansion's `Records`; `Screen` for programs that run in both looks. The pointer's sprites: `$FF40`/`$FF80`, in 40 columns `$0380`/`$03C0` |
+| `c64-expansion` (`expansion`) | an REU or a GeoRAM: `find`, `claim` with a catalogue in page 0, `Region::stash`/`fetch` (RAM) and `stash_io`/`fetch_io` (as the processor sees it), `Records`. `RamDisk` not before the SDK's R2 |
 
-**Still to come** in the SDK's plan: `c64-ui`, then `c64-fx` (demo effects, FLI, multiplexer), `c64-loader`, `c64-crunch` (S8).
+Since 4d4f495 (2026-12-20) the gallery has their examples (M22), tested up to 743efd5. The IDE gives VICE an expansion from `project.toml` and starts
+it with the disks for drives 9 to 11 that `Cargo.toml` asks for. A database is a relative file on the same disk as the program:
+its name must not be the program's (both examples use a name with a space).
+
+The SDK also has `c64-fx` (demo effects and FLI, in the gallery since M13), `c64-loader` and `c64-crunch`, which were still planned when this inventory began.
 
 The SDK tests its own documentation, examples and pictures in VICE. The IDE should run on top of that, not repeat it.
 
@@ -103,6 +109,12 @@ The SDK tests its own documentation, examples and pictures in VICE. The IDE shou
 | Own characters | $D800, text screen $C000 |
 | Picture | dots $E000, colours $C000 |
 | `.sid` tune | the address it was made for; $A000 is recommended |
+| `ui::Desk`, `ui::Terminal` in 80 columns | dots $E000–$FF3F, colours $D000–$D3E7, the pointer's sprites $FF40–$FFBF |
+| `ui::Terminal` in 40 columns | the text screen; the pointer's sprites in the tape buffer, $0380–$03FF |
+| What menus and boxes cover (both looks) | $D400–$DFFF, under the chips; with `use_expansion` in the expansion |
+| `expansion::RamDisk::install_drive` (not stable yet) | $CE00–$CFFF; $8800–$9FFF swapped with the expansion while the drive works (LOAD, SAVE, OPEN, channel 15) |
+
+`cc-plan`'s test `as_the_sdk_has_them` reads `ui`'s places from the SDK's sources (`check.ps1 -All`).
 
 **Cost to know about:** assets inside the program are copied to these places, so they take memory twice.
 

@@ -1,0 +1,11 @@
+title = "A form in the terminal"
+about = "The same form in the terminal's look: labels with dots, and messages below the panel"
+order = 5
+level = 1
+
+[test]
+seconds = 9
+
+[de]
+title = "Ein Formular im Terminal"
+about = "Dasselbe Formular im Aussehen des Terminals: Beschriftungen mit Punkten und Meldungen unter dem Panel"

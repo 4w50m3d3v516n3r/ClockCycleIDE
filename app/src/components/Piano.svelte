@@ -96,7 +96,8 @@
   .labels { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; pointer-events: none; }
   .black .labels { bottom: 5px; }
   .name { font-weight: 600; }
-  .white.lit { background: color-mix(in srgb, var(--voice) 70%, #fff); }
+  /* Darker letters: #555 on the light blue is 3.8 to 1, too little for small text. */
+  .white.lit { background: color-mix(in srgb, var(--voice) 70%, #fff); color: #222; }
   .black.lit { background: var(--voice); color: #000; }
   .down.white { background: var(--accent); color: #fff; }
   .down.black { background: var(--accent); }

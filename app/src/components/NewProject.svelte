@@ -21,6 +21,7 @@
   const groups = $derived([
     { title: t.basicExamples, items: examples.filter((e) => e.group === "basics") },
     { title: t.effectExamples, items: examples.filter((e) => e.group === "effects") },
+    { title: t.uiExamples, items: examples.filter((e) => e.group === "ui") },
   ]);
 
   $effect(() => {

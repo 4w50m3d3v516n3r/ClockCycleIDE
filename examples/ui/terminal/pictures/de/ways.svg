@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 742" width="900" height="742" role="img" aria-label="Drei Wege zu wählen">
+<title>Drei Wege zu wählen</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="742" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Drei Wege zu wählen</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Die Menüs, ein Befehl oder eine Funktionstaste: choose() gibt für jeden dieselbe Aktion.</text>
+
+<text x="40" y="86" font-size="13" fill="#6db3f2" font-weight="600">1. Die Menüs</text>
+<rect x="40" y="100" width="404" height="260" rx="3" fill="#000000"/>
+<rect x="50" y="110" width="384" height="240" fill="#000000"/>
+<text x="59.6" y="117.87" font-size="9.79" fill="#ffffff" font-weight="600" class="mono" textLength="48" lengthAdjust="spacingAndGlyphs">Stock</text>
+<text x="126.8" y="117.87" font-size="9.79" fill="#ffffff" font-weight="600" class="mono" textLength="48" lengthAdjust="spacingAndGlyphs">Print</text>
+<text x="194" y="117.87" font-size="9.79" fill="#ffffff" font-weight="600" class="mono" textLength="38.4" lengthAdjust="spacingAndGlyphs">Help</text>
+<text x="338" y="117.87" font-size="9.79" fill="#ffffff" font-weight="600" class="mono" textLength="86.4" lengthAdjust="spacingAndGlyphs">STOCK 1.0</text>
+<text x="50" y="127.47" font-size="9.79" fill="#352879" class="mono" textLength="384" lengthAdjust="spacingAndGlyphs">----------------------------------------</text>
+<text x="136.4" y="137.07" font-size="9.79" fill="#6c5eb5" class="mono" textLength="211.2" lengthAdjust="spacingAndGlyphs">Inventory - Main Panel</text>
+<text x="59.6" y="156.27" font-size="9.79" fill="#70a4b2" class="mono" textLength="192" lengthAdjust="spacingAndGlyphs">Shop . . . . . . . .</text>
+<text x="261.2" y="156.27" font-size="9.79" fill="#ffffff" class="mono" textLength="153.6" lengthAdjust="spacingAndGlyphs">Commodore Corner</text>
+<text x="59.6" y="165.87" font-size="9.79" fill="#70a4b2" class="mono" textLength="192" lengthAdjust="spacingAndGlyphs">Articles . . . . . .</text>
+<text x="261.2" y="165.87" font-size="9.79" fill="#ffffff" class="mono" textLength="48" lengthAdjust="spacingAndGlyphs">1,284</text>
+<text x="59.6" y="175.47" font-size="9.79" fill="#70a4b2" class="mono" textLength="192" lengthAdjust="spacingAndGlyphs">Value  . . . . . . .</text>
+<text x="261.2" y="175.47" font-size="9.79" fill="#ffffff" class="mono" textLength="86.4" lengthAdjust="spacingAndGlyphs">38,410.50</text>
+<text x="59.6" y="185.07" font-size="9.79" fill="#70a4b2" class="mono" textLength="192" lengthAdjust="spacingAndGlyphs">Ordered  . . . . . .</text>
+<text x="261.2" y="185.07" font-size="9.79" fill="#ffffff" class="mono" textLength="134.4" lengthAdjust="spacingAndGlyphs">12, due Friday</text>
+<text x="59.6" y="204.27" font-size="9.79" fill="#588d43" class="mono" textLength="345.6" lengthAdjust="spacingAndGlyphs">Choose with a function key, from the</text>
+<text x="59.6" y="213.87" font-size="9.79" fill="#588d43" class="mono" textLength="326.4" lengthAdjust="spacingAndGlyphs">menus (RETURN), or type a command:</text>
+<text x="78.8" y="233.07" font-size="9.79" fill="#b8c76f" class="mono" textLength="201.6" lengthAdjust="spacingAndGlyphs">NEW     a new article</text>
+<text x="78.8" y="242.67" font-size="9.79" fill="#b8c76f" class="mono" textLength="172.8" lengthAdjust="spacingAndGlyphs">CHANGE  change one</text>
+<text x="78.8" y="252.27" font-size="9.79" fill="#b8c76f" class="mono" textLength="211.2" lengthAdjust="spacingAndGlyphs">PRINT   the whole list</text>
+<text x="78.8" y="261.87" font-size="9.79" fill="#b8c76f" class="mono" textLength="240" lengthAdjust="spacingAndGlyphs">END     leave the program</text>
+<text x="50" y="338.67" font-size="9.79" fill="#70a4b2" class="mono" textLength="115.2" lengthAdjust="spacingAndGlyphs">Command ===&gt;</text>
+<rect x="174.8" y="330.8" width="9.6" height="9.6" fill="#9a6759"/>
+<line x1="184.4" y1="339.4" x2="434" y2="339.4" stroke="#9a6759" stroke-width="1"/>
+<text x="50" y="348.27" font-size="9.79" fill="#6c5eb5" class="mono" textLength="384" lengthAdjust="spacingAndGlyphs">F1=Help F3=End F5=New F6=Print F7=Change</text>
+<rect x="54.8" y="110" width="57.6" height="9.6" fill="#ffffff"/>
+<text x="59.6" y="117.87" font-size="9.79" fill="#000" class="mono" textLength="48" lengthAdjust="spacingAndGlyphs">Stock</text>
+<rect x="54.8" y="124.4" width="201.6" height="34.56" fill="#000" stroke="#6c5eb5" stroke-width="2"/>
+<text x="69.2" y="137.07" font-size="9.79" fill="#ffffff" class="mono" textLength="134.4" lengthAdjust="spacingAndGlyphs">1. New article</text>
+<text x="222.8" y="137.07" font-size="9.79" fill="#ffffff" class="mono" textLength="19.2" lengthAdjust="spacingAndGlyphs">F5</text>
+<rect x="59.6" y="138.8" width="192" height="9.6" fill="#ffffff"/>
+<text x="69.2" y="146.67" font-size="9.79" fill="#000" class="mono" textLength="124.8" lengthAdjust="spacingAndGlyphs">2. Change ...</text>
+<text x="222.8" y="146.67" font-size="9.79" fill="#000" class="mono" textLength="19.2" lengthAdjust="spacingAndGlyphs">F7</text>
+<text x="69.2" y="156.27" font-size="9.79" fill="#ffffff" class="mono" textLength="57.6" lengthAdjust="spacingAndGlyphs">3. End</text>
+<text x="222.8" y="156.27" font-size="9.79" fill="#ffffff" class="mono" textLength="19.2" lengthAdjust="spacingAndGlyphs">F3</text>
+<text x="470" y="86" font-size="13" fill="#fbb315" font-weight="600">2. Ein Befehl</text>
+<rect x="470" y="100" width="404" height="260" rx="3" fill="#000000"/>
+<rect x="480" y="110" width="384" height="240" fill="#000000"/>
+<text x="489.6" y="117.87" font-size="9.79" fill="#ffffff" font-weight="600" class="mono" textLength="48" lengthAdjust="spacingAndGlyphs">Stock</text>
+<text x="556.8" y="117.87" font-size="9.79" fill="#ffffff" font-weight="600" class="mono" textLength="48" lengthAdjust="spacingAndGlyphs">Print</text>
+<text x="624" y="117.87" font-size="9.79" fill="#ffffff" font-weight="600" class="mono" textLength="38.4" lengthAdjust="spacingAndGlyphs">Help</text>
+<text x="768" y="117.87" font-size="9.79" fill="#ffffff" font-weight="600" class="mono" textLength="86.4" lengthAdjust="spacingAndGlyphs">STOCK 1.0</text>
+<text x="480" y="127.47" font-size="9.79" fill="#352879" class="mono" textLength="384" lengthAdjust="spacingAndGlyphs">----------------------------------------</text>
+<text x="566.4" y="137.07" font-size="9.79" fill="#6c5eb5" class="mono" textLength="211.2" lengthAdjust="spacingAndGlyphs">Inventory - Main Panel</text>
+<text x="489.6" y="156.27" font-size="9.79" fill="#70a4b2" class="mono" textLength="192" lengthAdjust="spacingAndGlyphs">Shop . . . . . . . .</text>
+<text x="691.2" y="156.27" font-size="9.79" fill="#ffffff" class="mono" textLength="153.6" lengthAdjust="spacingAndGlyphs">Commodore Corner</text>
+<text x="489.6" y="165.87" font-size="9.79" fill="#70a4b2" class="mono" textLength="192" lengthAdjust="spacingAndGlyphs">Articles . . . . . .</text>
+<text x="691.2" y="165.87" font-size="9.79" fill="#ffffff" class="mono" textLength="48" lengthAdjust="spacingAndGlyphs">1,284</text>
+<text x="489.6" y="175.47" font-size="9.79" fill="#70a4b2" class="mono" textLength="192" lengthAdjust="spacingAndGlyphs">Value  . . . . . . .</text>
+<text x="691.2" y="175.47" font-size="9.79" fill="#ffffff" class="mono" textLength="86.4" lengthAdjust="spacingAndGlyphs">38,410.50</text>
+<text x="489.6" y="185.07" font-size="9.79" fill="#70a4b2" class="mono" textLength="192" lengthAdjust="spacingAndGlyphs">Ordered  . . . . . .</text>
+<text x="691.2" y="185.07" font-size="9.79" fill="#ffffff" class="mono" textLength="134.4" lengthAdjust="spacingAndGlyphs">12, due Friday</text>
+<text x="489.6" y="204.27" font-size="9.79" fill="#588d43" class="mono" textLength="345.6" lengthAdjust="spacingAndGlyphs">Choose with a function key, from the</text>
+<text x="489.6" y="213.87" font-size="9.79" fill="#588d43" class="mono" textLength="326.4" lengthAdjust="spacingAndGlyphs">menus (RETURN), or type a command:</text>
+<text x="508.8" y="233.07" font-size="9.79" fill="#b8c76f" class="mono" textLength="201.6" lengthAdjust="spacingAndGlyphs">NEW     a new article</text>
+<text x="508.8" y="242.67" font-size="9.79" fill="#b8c76f" class="mono" textLength="172.8" lengthAdjust="spacingAndGlyphs">CHANGE  change one</text>
+<text x="508.8" y="252.27" font-size="9.79" fill="#b8c76f" class="mono" textLength="211.2" lengthAdjust="spacingAndGlyphs">PRINT   the whole list</text>
+<text x="508.8" y="261.87" font-size="9.79" fill="#b8c76f" class="mono" textLength="240" lengthAdjust="spacingAndGlyphs">END     leave the program</text>
+<text x="480" y="329.07" font-size="9.79" fill="#6f4f25" class="mono" textLength="182.4" lengthAdjust="spacingAndGlyphs">Unknown command: zz</text>
+<text x="480" y="338.67" font-size="9.79" fill="#70a4b2" class="mono" textLength="115.2" lengthAdjust="spacingAndGlyphs">Command ===&gt;</text>
+<rect x="604.8" y="330.8" width="9.6" height="9.6" fill="#9a6759"/>
+<line x1="614.4" y1="339.4" x2="864" y2="339.4" stroke="#9a6759" stroke-width="1"/>
+<text x="480" y="348.27" font-size="9.79" fill="#6c5eb5" class="mono" textLength="384" lengthAdjust="spacingAndGlyphs">F1=Help F3=End F5=New F6=Print F7=Change</text>
+<rect x="604.8" y="330.8" width="28.8" height="9.6" fill="#000000"/>
+<text x="604.8" y="338.67" font-size="9.79" fill="#ffffff" class="mono" textLength="19.2" lengthAdjust="spacingAndGlyphs">zz</text>
+<rect x="624" y="330.8" width="9.6" height="9.6" fill="#9a6759"/>
+<text x="40" y="380" font-size="12" fill="#e8e6f2"><tspan x="40" dy="0">←, Cursor hoch oder RETURN auf einer leeren</tspan><tspan x="40" dy="15.6">Befehlszeile öffnet das erste Menü. Die Cursortasten</tspan><tspan x="40" dy="15.6">gehen hindurch und zu den anderen; RETURN oder die</tspan><tspan x="40" dy="15.6">Nummer des Eintrags (1, 2, 3) wählt, RUN/STOP schließt.</tspan></text>
+<text x="470" y="380" font-size="12" fill="#e8e6f2"><tspan x="470" dy="0">Das erste Wort eines Eintrags und RETURN: new,</tspan><tspan x="470" dy="15.6">CHANGE, Print oder end. Klein- und Großbuchstaben</tspan><tspan x="470" dy="15.6">sind gleich. Ein Wort, das kein Eintrag hat, gibt</tspan><tspan x="470" dy="15.6">eine Meldung, und nichts passiert.</tspan></text>
+<text x="40" y="470" font-size="13" fill="#4fd063" font-weight="600">3. Eine Funktionstaste</text>
+<text x="40" y="492" font-size="12" fill="#e8e6f2"><tspan x="40" dy="0">Die Tastenleiste zeigt jeden Eintrag, der eine hat: F6 wählt „Print the list“ sofort. Buchstaben können hier keine Taste</tspan><tspan x="40" dy="15.6">eines Eintrags sein: Sie gehören der Befehlszeile. Ein Joystick in Port 2 oder eine Maus 1351 in Port 1 klickt auf Titel,</tspan><tspan x="40" dy="15.6">Einträge und F6=Print.</tspan></text>
+<text x="40" y="562" font-size="13" fill="#e8e6f2" font-weight="600">Andere Farben: terminal.set_theme(...)</text>
+<rect x="40" y="576" width="260" height="62" rx="4" fill="#000000"/>
+<text x="50" y="596" font-size="12" fill="#70a4b2" class="mono">Shop . . . .</text>
+<text x="158" y="596" font-size="12" fill="#ffffff" class="mono">Commodore</text>
+<line x1="50" y1="606" x2="290" y2="606" stroke="#352879" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="50" y="626" font-size="12" fill="#70a4b2" class="mono">Command ===&gt;</text>
+<rect x="152" y="616" width="8" height="12" fill="#9a6759"/>
+<text x="40" y="656" font-size="11.5" fill="#a9a5c0" class="mono">Theme::TERMINAL</text>
+<rect x="320" y="576" width="260" height="62" rx="4" fill="#000000"/>
+<text x="330" y="596" font-size="12" fill="#588d43" class="mono">Shop . . . .</text>
+<text x="438" y="596" font-size="12" fill="#588d43" class="mono">Commodore</text>
+<line x1="330" y1="606" x2="570" y2="606" stroke="#588d43" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="330" y="626" font-size="12" fill="#588d43" class="mono">Command ===&gt;</text>
+<rect x="432" y="616" width="8" height="12" fill="#9ad284"/>
+<text x="320" y="656" font-size="11.5" fill="#a9a5c0" class="mono">Theme::GREEN</text>
+<rect x="600" y="576" width="260" height="62" rx="4" fill="#000000"/>
+<text x="610" y="596" font-size="12" fill="#6f4f25" class="mono">Shop . . . .</text>
+<text x="718" y="596" font-size="12" fill="#6f4f25" class="mono">Commodore</text>
+<line x1="610" y1="606" x2="850" y2="606" stroke="#433900" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="610" y="626" font-size="12" fill="#6f4f25" class="mono">Command ===&gt;</text>
+<rect x="712" y="616" width="8" height="12" fill="#b8c76f"/>
+<text x="600" y="656" font-size="11.5" fill="#a9a5c0" class="mono">Theme::AMBER</text>
+<rect x="40" y="674" width="820" height="48.8" rx="6" fill="#14131b" stroke="#3b3850"/>
+<text x="50" y="694" font-size="12" class="mono"><tspan fill="#d4d4d4">terminal.</tspan><tspan fill="#dcdcaa">set_theme</tspan><tspan fill="#d4d4d4">(ui::</tspan><tspan fill="#4ec9b0">Theme</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#4ec9b0">GREEN</tspan><tspan fill="#d4d4d4">);</tspan></text>
+<text x="50" y="711.4" font-size="12" class="mono"><tspan fill="#d4d4d4">terminal.</tspan><tspan fill="#dcdcaa">set_theme</tspan><tspan fill="#d4d4d4">(ui::</tspan><tspan fill="#4ec9b0">Theme</tspan><tspan fill="#d4d4d4"> { message: </tspan><tspan fill="#4ec9b0">Color</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#4ec9b0">LightGreen</tspan><tspan fill="#d4d4d4">, ..ui::</tspan><tspan fill="#4ec9b0">Theme</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#4ec9b0">TERMINAL</tspan><tspan fill="#d4d4d4"> });</tspan></text>
+</svg>

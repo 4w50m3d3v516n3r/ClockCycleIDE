@@ -5,7 +5,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 /** An example of the gallery: a complete project. */
 export interface ExampleInfo {
   name: string;
-  group: "basics" | "effects";
+  group: "basics" | "effects" | "ui";
   title: string;
   about: string;
   /** 1 easy, 2 harder, 3 for those who know the C64 well. */
@@ -230,6 +230,8 @@ export interface Built {
   name: string;
   prg: string;
   d64: string | null;
+  /** The disks for drives 9 to 11, if the project has some. */
+  drives?: { drive: number; d64: string }[];
   elf: string;
   memory: Memory;
   milliseconds: number;

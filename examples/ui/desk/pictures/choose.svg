@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 690" width="900" height="690" role="img" aria-label="Menus, keys and a question">
+<title>Menus, keys and a question</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="690" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Menus, keys and a question</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">How the program waits for people, and what it gets back.</text>
+
+<rect x="40" y="100" width="330" height="195.25" rx="6" fill="#14131b" stroke="#3b3850"/>
+<text x="50" y="120.5" font-size="12.5" class="mono"><tspan fill="#569cd6">loop</tspan><tspan fill="#d4d4d4"> {</tspan></text>
+<text x="50" y="138.63" font-size="12.5" class="mono"><tspan fill="#d4d4d4">    </tspan><tspan fill="#6a9955">// the rows</tspan></text>
+<text x="50" y="156.75" font-size="12.5" class="mono"><tspan fill="#d4d4d4">    desk.</tspan><tspan fill="#dcdcaa">text</tspan><tspan fill="#d4d4d4">(i </tspan><tspan fill="#569cd6">as</tspan><tspan fill="#d4d4d4"> u8 + </tspan><tspan fill="#b5cea8">1</tspan><tspan fill="#d4d4d4">, </tspan><tspan fill="#b5cea8">8</tspan><tspan fill="#d4d4d4">, ...);</tspan></text>
+<text x="50" y="174.88" font-size="12.5" class="mono"><tspan fill="#d4d4d4">    </tspan><tspan fill="#569cd6">match</tspan><tspan fill="#d4d4d4"> desk.</tspan><tspan fill="#dcdcaa">choose</tspan><tspan fill="#d4d4d4">(</tspan><tspan fill="#4ec9b0">MENUS</tspan><tspan fill="#d4d4d4">) {</tspan></text>
+<text x="50" y="193" font-size="12.5" class="mono"><tspan fill="#d4d4d4">        </tspan><tspan fill="#4ec9b0">Action</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#4ec9b0">Delete</tspan><tspan fill="#d4d4d4"> =&gt; ...</tspan></text>
+<text x="50" y="211.13" font-size="12.5" class="mono"><tspan fill="#d4d4d4">        </tspan><tspan fill="#4ec9b0">Action</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#4ec9b0">Fill</tspan><tspan fill="#d4d4d4"> =&gt; ...</tspan></text>
+<text x="50" y="229.25" font-size="12.5" class="mono"><tspan fill="#d4d4d4">        </tspan><tspan fill="#4ec9b0">Action</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#4ec9b0">About</tspan><tspan fill="#d4d4d4"> =&gt; ...</tspan></text>
+<text x="50" y="247.38" font-size="12.5" class="mono"><tspan fill="#d4d4d4">        </tspan><tspan fill="#4ec9b0">Action</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#4ec9b0">End</tspan><tspan fill="#d4d4d4"> =&gt; </tspan><tspan fill="#569cd6">return</tspan><tspan fill="#d4d4d4">,</tspan></text>
+<text x="50" y="265.5" font-size="12.5" class="mono"><tspan fill="#d4d4d4">    }</tspan></text>
+<text x="50" y="283.63" font-size="12.5" class="mono"><tspan fill="#d4d4d4">}</tspan></text>
+<rect x="40" y="320" width="330" height="95" rx="6" fill="#232230"/>
+<rect x="40" y="320" width="3" height="95" fill="#6db3f2"/>
+<text x="52" y="337" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">choose waits: only the menus run</tspan><tspan x="52" dy="15.6">meanwhile. It gives the action of the</tspan><tspan x="52" dy="15.6">entry that was chosen, a copy of it.</tspan><tspan x="52" dy="15.6">match does what it says; then the loop</tspan><tspan x="52" dy="15.6">draws the rows again and waits again.</tspan></text>
+<text x="410" y="104" font-size="12.5" fill="#e8e6f2" font-weight="600">Three ways to choose &quot;Fill it up again&quot;</text>
+<rect x="410" y="122" width="450" height="80" rx="5" fill="#232230" stroke="#4fd063"/>
+<text x="422" y="144" font-size="12.5" fill="#4fd063" font-weight="600">The keys</text>
+<text x="422" y="164" font-size="11.5" fill="#e8e6f2"><tspan x="422" dy="0">RETURN, cursor down or ← opens the first menu.</tspan><tspan x="422" dy="14.95">The cursor keys go through it and to the others,</tspan><tspan x="422" dy="14.95">RETURN chooses, RUN/STOP closes the menu.</tspan></text>
+<rect x="410" y="214" width="450" height="80" rx="5" fill="#232230" stroke="#fbb315"/>
+<text x="422" y="236" font-size="12.5" fill="#fbb315" font-weight="600">The entry's key</text>
+<text x="422" y="256" font-size="11.5" fill="#e8e6f2"><tspan x="422" dy="0">F3, also while the menus are closed:</tspan><tspan x="422" dy="14.95">Entry::new(&quot;Fill it up again&quot;, Key::F(3), Action::Fill)</tspan></text>
+<rect x="410" y="306" width="450" height="80" rx="5" fill="#232230" stroke="#6db3f2"/>
+<text x="422" y="328" font-size="12.5" fill="#6db3f2" font-weight="600">The pointer</text>
+<text x="422" y="348" font-size="11.5" fill="#e8e6f2"><tspan x="422" dy="0">A joystick in port 2 or a 1351 mouse in port 1.</tspan><tspan x="422" dy="14.95">It appears when it moves; fire or the left button</tspan><tspan x="422" dy="14.95">clicks at a title, then at an entry.</tspan></text>
+<rect x="414" y="404" width="348" height="222" rx="3" fill="#959595"/>
+<rect x="420" y="410" width="336" height="210" fill="#d8d8d8"/>
+<rect x="420" y="410" width="336" height="12.6" fill="#ffffff"/>
+<line x1="420" y1="422.6" x2="756" y2="422.6" stroke="#000" stroke-width="0.84"/>
+<text x="428.4" y="419.98" font-size="8.93" fill="#000">Stock</text>
+<text x="474.6" y="419.98" font-size="8.93" fill="#000">Program</text>
+<text x="747.6" y="419.98" font-size="8.93" fill="#000" text-anchor="end">Inventory</text>
+<rect x="432.6" y="437.3" width="310.8" height="178.5" fill="#000"/>
+<rect x="428.4" y="433.1" width="310.8" height="178.5" fill="#ffffff" stroke="#000" stroke-width="1.05"/>
+<line x1="430.5" y1="435.2" x2="737.1" y2="435.2" stroke="#000" stroke-width="0.63"/>
+<line x1="430.5" y1="437.3" x2="737.1" y2="437.3" stroke="#000" stroke-width="0.63"/>
+<line x1="430.5" y1="439.4" x2="737.1" y2="439.4" stroke="#000" stroke-width="0.63"/>
+<line x1="430.5" y1="441.5" x2="737.1" y2="441.5" stroke="#000" stroke-width="0.63"/>
+<rect x="554.82" y="434.15" width="57.96" height="9.45" fill="#ffffff"/>
+<text x="583.8" y="442.02" font-size="8.4" fill="#000" text-anchor="middle">Articles</text>
+<line x1="428.4" y1="444.65" x2="739.2" y2="444.65" stroke="#000" stroke-width="0.84"/>
+<rect x="482.8" y="481.2" width="218.4" height="73.5" fill="#000"/>
+<rect x="478.8" y="477.2" width="218.4" height="73.5" fill="#ffffff" stroke="#000" stroke-width="1.2"/>
+<text x="588" y="490.2" font-size="9" fill="#000" text-anchor="middle" font-weight="600">Delete</text>
+<text x="488.8" y="507.2" font-size="8.5" fill="#000"><tspan x="488.8" dy="0">Really delete the last article?</tspan><tspan x="488.8" dy="11.05">Your customers may miss it.</tspan></text>
+<rect x="500.8" y="530.7" width="68" height="13" fill="#ffffff" stroke="#000"/>
+<text x="534.8" y="540.7" font-size="8.5" fill="#000" text-anchor="middle">Delete</text>
+<rect x="607.2" y="530.7" width="68" height="13" fill="#000"/>
+<text x="641.2" y="540.7" font-size="8.5" fill="#ffffff" text-anchor="middle">Cancel</text>
+<line x1="767.2" y1="580.7" x2="662.55" y2="548.35" stroke="#f0706f" stroke-width="1.5"/>
+<polygon points="657.2,546.7 662.32,551.47 664.12,545.65" fill="#f0706f"/>
+<rect x="40" y="430" width="330" height="95" rx="6" fill="#232230"/>
+<rect x="40" y="430" width="3" height="95" fill="#f0706f"/>
+<text x="52" y="447" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">desk.confirm(&quot;Delete&quot;, &quot;Really ...&quot;, &quot;Delete&quot;)</tspan><tspan x="52" dy="15.6">gives true only for &quot;Delete&quot;. &quot;Cancel&quot; is</tspan><tspan x="52" dy="15.6">chosen at first: RETURN once too often</tspan><tspan x="52" dy="15.6">deletes nothing. RUN/STOP and ← are</tspan><tspan x="52" dy="15.6">&quot;Cancel&quot; too.</tspan></text>
+<text x="771.2" y="584.7" font-size="11.5" fill="#f0706f">chosen at first</text>
+</svg>

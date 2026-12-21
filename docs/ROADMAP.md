@@ -41,9 +41,20 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M19 | Markdown as pages, the gallery explained: every example's README with drawings, the programs commented ([manual](manual/README.md#examples)) | done, approved 2026-12-20 | – | drawings that say more than the SDK measured |
 | M20 | Professional editors: Project Explorer with the build, Rebuild and Clean, the piano under the patterns, selections, mirrors, joined sprites, frame times, pens, patterns, text, a picture to trace ([manual](manual/README.md#the-project-explorer)) | done, approved 2026-12-20 | – | a sprite turned in small steps loses dots |
 | M21 | Finding and going back: Find and Replace in Files, Find Results with F8, bookmarks and their window, Navigate Backward and Forward, Tools > Options ([manual](manual/README.md#finding-and-going-back)) | done, approved 2026-12-20 | – | Replace All without "Keep modified files open" saves at once, without Undo; Monaco's sticky scroll can keep a line of the file shown before |
+| M22 | The SDK's new examples: menus, forms and lists on the desk and in the terminal, a database on two drives, REU and GeoRAM ([manual](manual/README.md#examples)) | done, approved 2026-12-21 | – | a database begins anew with each build; the shop fits only without debug information |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
+
+**M22 The SDK's new examples.** Asked for 2026-12-20, when the SDK had added `ui` and `expansion` (its 4d4f495): a third group
+in the gallery, "Examples: menus, forms and lists", with the desk, a form, a list from a database, the terminal, its form, 80
+columns and a shop on two drives that runs in both looks; and *REU and GeoRAM* among the basics. A project's `project.toml` can
+give VICE an REU or a GeoRAM (`[vice] expansion`, `expansion-size`; `format = 2` only then), and the IDE starts VICE with the
+disks for drives 9 to 11 that `Cargo.toml` asks for, a new VICE each time. The memory map takes a program's `stack_reserve`,
+shows the places of the desk and the terminal, and warns when the desk would draw over code under the KERNAL; a test reads
+those places from the SDK's sources, so that a move in the SDK is noticed. Each example has its README in both languages with
+drawings drawn from the programs' own pictures in VICE, and the gallery's test runs each in VICE with its expansion and drives. The SDK's `RamDisk` waits until it is stable. *Done when* all examples build and show
+their picture in VICE, and the manual has the settings in both languages.
 
 **M21 Finding and going back.** Promised after M20: Find in Files (Ctrl+Shift+F) and Replace in Files (Ctrl+Shift+H) in the
 project, the open documents, the document in front or the SDK, with case, whole words, Rust's regular expressions and file types

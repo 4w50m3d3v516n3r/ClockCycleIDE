@@ -261,6 +261,27 @@ impl Vice {
         }
     }
 
+    /// The options for a RAM expansion in the cartridge port: an REU (`reu`) or a GeoRAM (`georam`) of `kb` KB, or none,
+    /// whatever VICE's settings say.
+    pub fn expansion_options(kind: Option<&str>, kb: u32) -> Vec<String> {
+        match kind {
+            Some(k) => vec![format!("-{k}"), format!("-{k}size"), kb.to_string(), format!("+{}", if k == "reu" { "georam" } else { "reu" })],
+            None => vec!["+reu".into(), "+georam".into()],
+        }
+    }
+
+    /// The options that put disks into drives 9 to 11, each a 1541 with its true emulation, as the SDK's `cargo c64 run`
+    /// does: what the SDK's programs do with a drive, they do with the 1541's own processor. Drive 8 gets its disk
+    /// through autostart.
+    pub fn drive_options(disks: &[(u8, &Path)]) -> Vec<String> {
+        let mut v = Vec::new();
+        for (drive, path) in disks {
+            v.extend([format!("-drive{drive}type"), "1541".into(), format!("-drive{drive}truedrive"), format!("-{drive}")]);
+            v.push(path.display().to_string());
+        }
+        v
+    }
+
     /// Starts another program in the window that is open already.
     pub fn restart(&self, file: &Path) -> Result<()> {
         let mut m = self.monitor()?;

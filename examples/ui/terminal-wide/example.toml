@@ -1,0 +1,11 @@
+title = "80 columns"
+about = "The terminal with 80 columns on a C64, with letters 4 dots wide"
+order = 6
+level = 2
+
+[test]
+seconds = 9
+
+[de]
+title = "80 Spalten"
+about = "Das Terminal mit 80 Spalten auf einem C64, mit Buchstaben von 4 Punkten Breite"

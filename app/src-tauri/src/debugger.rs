@@ -60,7 +60,7 @@ fn begin(app: &AppHandle, s: &State, built: &Built, on: Channel<Notice>, with_ne
             _ => Err(cc_lang::t!("no VICE is open that the IDE has started")),
         };
     }
-    let emulator = Emulator::new(s, &dir)?;
+    let emulator = Emulator::new(s, &dir, &crate::commands::drives_of(&host, built))?;
     if let Some(mut v) = vice.take() {
         if emulator.fits(&mut v)
             && let Ok(session) = connect(&v)

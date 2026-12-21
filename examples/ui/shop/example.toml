@@ -1,0 +1,22 @@
+title = "A shop on two drives"
+about = "Articles and customers in one database, the records in drive 8 and the indexes in drive 9, on the desk or in the terminal"
+order = 7
+level = 3
+# The database and the desk together: a third smaller, or it doesn't fit.
+small = true
+# And without debug information, which leaves the small build less to shrink.
+debug = false
+
+[disk]
+name = "shop"
+# An empty disk in drive 9, for the database's indexes.
+drives = [9]
+
+[test]
+seconds = 152
+# One row down, and S sells one.
+keys = "\\x11s"
+
+[de]
+title = "Ein Laden auf zwei Laufwerken"
+about = "Artikel und Kunden in einer Datenbank, die Datensätze in Laufwerk 8 und die Indizes in Laufwerk 9, auf dem Schreibtisch oder im Terminal"

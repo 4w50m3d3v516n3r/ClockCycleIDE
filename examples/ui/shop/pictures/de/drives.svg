@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 566" width="900" height="566" role="img" aria-label="Eine Datenbank, zwei Laufwerke">
+<title>Eine Datenbank, zwei Laufwerke</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="566" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Eine Datenbank, zwei Laufwerke</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Die Datensätze in Laufwerk 8, die Indizes in Laufwerk 9: Das Programm fragt, die Datenbank weiß, wo.</text>
+
+<rect x="40" y="96" width="250" height="64" rx="6" fill="#232230" stroke="#9d90ee"/>
+<rect x="54" y="118" width="140" height="6" rx="2" fill="#000"/>
+<rect x="240" y="136" width="14" height="6" rx="1" fill="#68372b"/>
+<text x="54" y="148" font-size="12" fill="#9d90ee" font-weight="600" class="mono">1541 · 8</text>
+<rect x="40" y="170" width="250" height="58" rx="4" fill="#352879"/>
+<text x="50" y="188" font-size="12.5" fill="#6c5eb5" class="mono">&quot;shop&quot;       prg</text>
+<text x="302" y="188" font-size="11.5" fill="#a9a5c0">das Programm</text>
+<text x="50" y="206" font-size="12.5" fill="#6c5eb5" class="mono">&quot;shop data&quot;  rel</text>
+<text x="302" y="206" font-size="11.5" fill="#a9a5c0">die Datensätze: Artikel, Kunden</text>
+<rect x="40" y="276" width="250" height="64" rx="6" fill="#232230" stroke="#6db3f2"/>
+<rect x="54" y="298" width="140" height="6" rx="2" fill="#000"/>
+<rect x="240" y="316" width="14" height="6" rx="1" fill="#68372b"/>
+<text x="54" y="328" font-size="12" fill="#6db3f2" font-weight="600" class="mono">1541 · 9</text>
+<rect x="40" y="350" width="250" height="40" rx="4" fill="#352879"/>
+<text x="50" y="368" font-size="12.5" fill="#6c5eb5" class="mono">&quot;shop data&quot;  rel</text>
+<text x="302" y="368" font-size="11.5" fill="#a9a5c0">Seite 0: „Ich gehöre dazu“; die Indizes</text>
+<rect x="510" y="96" width="350" height="47.35" rx="6" fill="#14131b" stroke="#3b3850"/>
+<text x="520" y="115.5" font-size="11.5" class="mono"><tspan fill="#569cd6">let</tspan><tspan fill="#d4d4d4"> memory = ui.</tspan><tspan fill="#dcdcaa">memory</tspan><tspan fill="#d4d4d4">().</tspan><tspan fill="#dcdcaa">expect</tspan><tspan fill="#d4d4d4">(</tspan><tspan fill="#ce9178">&quot;the first time&quot;</tspan><tspan fill="#d4d4d4">);</tspan></text>
+<text x="520" y="132.18" font-size="11.5" class="mono"><tspan fill="#4ec9b0">Database</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#dcdcaa">open_on</tspan><tspan fill="#d4d4d4">(&amp;[</tspan><tspan fill="#b5cea8">8</tspan><tspan fill="#d4d4d4">, </tspan><tspan fill="#b5cea8">9</tspan><tspan fill="#d4d4d4">], </tspan><tspan fill="#ce9178">&quot;shop data&quot;</tspan><tspan fill="#d4d4d4">, memory)?</tspan></text>
+<text x="510" y="162" font-size="11.5" fill="#e8e6f2"><tspan x="510" dy="0">Die Datensätze gehen abwechselnd auf die</tspan><tspan x="510" dy="14.95">Laufwerke, die Indizes auf das letzte. Mit</tspan><tspan x="510" dy="14.95">[8, 9]: alle Datensätze auf 8, alle Indizes auf 9.</tspan><tspan x="510" dy="14.95">Doppelt so viel Platz wie eine Diskette; kaum</tspan><tspan x="510" dy="14.95">schneller, denn der C64 spricht mit einem</tspan><tspan x="510" dy="14.95">Laufwerk auf einmal: Alle hängen an einem Kabel.</tspan></text>
+<text x="510" y="292" font-size="12.5" fill="#e8e6f2" font-weight="600">Eine Zeile der Liste der Artikel</text>
+<text x="510" y="316" font-size="11.5"><tspan fill="#6db3f2" font-weight="600">1. </tspan><tspan fill="#e8e6f2">Laufwerk 9: der Index auf name, der nächste Name</tspan></text>
+<text x="510" y="336" font-size="11.5"><tspan fill="#9d90ee" font-weight="600">2. </tspan><tspan fill="#e8e6f2">Laufwerk 8: der Datensatz, auf den der Index zeigt</tspan></text>
+<rect x="510" y="356" width="300" height="60.58" rx="6" fill="#232230"/>
+<rect x="510" y="356" width="3" height="60.58" fill="#f0706f"/>
+<text x="522" y="372.5" font-size="11.5" fill="#e8e6f2"><tspan x="522" dy="0">Die Disketten gehören ab dann zusammen:</tspan><tspan x="522" dy="14.95">Eine fehlt oder steckt im falschen Laufwerk:</tspan><tspan x="522" dy="14.95">Error::WrongDisk.</tspan></text>
+<text x="40" y="466" font-size="12.5" fill="#e8e6f2" font-weight="600">Laufwerk 9 in der IDE: eine Einstellung in Cargo.toml</text>
+<rect x="40" y="480" width="250" height="48.8" rx="6" fill="#14131b" stroke="#3b3850"/>
+<text x="50" y="500" font-size="12" class="mono"><tspan fill="#d4d4d4">[[package.metadata.c64.disks]]</tspan></text>
+<text x="50" y="517.4" font-size="12" class="mono"><tspan fill="#d4d4d4">drive = </tspan><tspan fill="#b5cea8">9</tspan></text>
+<rect x="330" y="480" width="250" height="62" rx="5" fill="#232230" stroke="#4fd063"/>
+<text x="340" y="500" font-size="12.5" fill="#4fd063" font-weight="600">Erstellen</text>
+<text x="340" y="518" font-size="11.5" fill="#e8e6f2"><tspan x="340" dy="0">schreibt shop.d64 für Laufwerk 8</tspan><tspan x="340" dy="14.95">und eine leere shop-9.d64</tspan></text>
+<line x1="304" y1="511" x2="320.4" y2="511" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="326,511 319.7,507.96 319.7,514.04" fill="#a9a5c0"/>
+<rect x="600" y="480" width="250" height="62" rx="5" fill="#232230" stroke="#4fd063"/>
+<text x="610" y="500" font-size="12.5" fill="#4fd063" font-weight="600">F5, Strg+F5</text>
+<text x="610" y="518" font-size="11.5" fill="#e8e6f2"><tspan x="610" dy="0">starten ein neues VICE mit einer</tspan><tspan x="610" dy="14.95">1541 als Laufwerk 9 und der Diskette</tspan></text>
+<line x1="574" y1="511" x2="590.4" y2="511" stroke="#a9a5c0" stroke-width="1.5"/>
+<polygon points="596,511 589.7,507.96 589.7,514.04" fill="#a9a5c0"/>
+</svg>

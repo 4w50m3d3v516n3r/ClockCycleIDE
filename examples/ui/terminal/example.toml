@@ -1,0 +1,11 @@
+title = "A terminal"
+about = "The look of the big computers: an action bar, a panel, a command line and the function keys"
+order = 4
+level = 1
+
+[test]
+seconds = 9
+
+[de]
+title = "Ein Terminal"
+about = "Das Aussehen der großen Rechner: eine Aktionsleiste, ein Panel, eine Befehlszeile und die Funktionstasten"

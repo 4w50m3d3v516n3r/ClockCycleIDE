@@ -193,7 +193,7 @@ fn start() {
     // The memory plan knows what is there.
     let program = cc_dwarf::Program::load(&std::fs::read(host.to_local(&b.elf)).unwrap(), "").unwrap();
     let uses = cc_plan::Uses::of(&program);
-    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false, maps: false, fli: false });
+    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, ..cc_plan::Uses::default() });
     let plan = cc_plan::plan(&b.memory, uses);
     assert_eq!((plan.shapes, plan.problems.as_slice()), (9, &[][..]));
     assert!(plan.areas.iter().any(|a| (a.from, a.to) == (0xD000, 0xD000 + 9 * 64)), "{:#?}", plan.areas);
@@ -356,7 +356,7 @@ fn start() {
     // The memory plan knows both screens.
     let program = cc_dwarf::Program::load(&std::fs::read(host.to_local(&b.elf)).unwrap(), "").unwrap();
     let uses = cc_plan::Uses::of(&program);
-    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, picture: false, maps: true, fli: false });
+    assert_eq!(uses, cc_plan::Uses { shapes: true, characters: true, maps: true, ..cc_plan::Uses::default() });
     let plan = cc_plan::plan(&b.memory, uses);
     let graphics: Vec<_> = plan.areas.iter().filter(|a| a.kind == cc_plan::Kind::Graphics).map(|a| (a.from, a.to)).collect();
     assert_eq!(graphics, [(0xC000, 0xC3E8), (0xC400, 0xC7E8), (0xD000, 0xD040), (0xD800, 0xE000)]);

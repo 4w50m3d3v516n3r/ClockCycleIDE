@@ -1,0 +1,355 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 706" width="900" height="706" role="img" aria-label="80 Spalten">
+<title>80 Spalten</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="706" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">80 Spalten</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Das Terminal als Bild aus Punkten, mit Buchstaben von 4 Punkten Breite.</text>
+
+<rect x="40" y="82" width="452" height="290" rx="3" fill="#000000"/>
+<rect x="50" y="92" width="432" height="270" fill="#000000"/>
+<text x="55.4" y="100.86" font-size="11.02" fill="#ffffff" font-weight="600" class="mono" textLength="27" lengthAdjust="spacingAndGlyphs">Stock</text>
+<text x="93.2" y="100.86" font-size="11.02" fill="#ffffff" font-weight="600" class="mono" textLength="27" lengthAdjust="spacingAndGlyphs">Print</text>
+<text x="131" y="100.86" font-size="11.02" fill="#ffffff" font-weight="600" class="mono" textLength="21.6" lengthAdjust="spacingAndGlyphs">Help</text>
+<text x="428" y="100.86" font-size="11.02" fill="#ffffff" font-weight="600" class="mono" textLength="48.6" lengthAdjust="spacingAndGlyphs">STOCK 1.0</text>
+<text x="50" y="111.66" font-size="11.02" fill="#352879" class="mono" textLength="432" lengthAdjust="spacingAndGlyphs">--------------------------------------------------------------------------------</text>
+<text x="206.6" y="122.46" font-size="11.02" fill="#6c5eb5" class="mono" textLength="118.8" lengthAdjust="spacingAndGlyphs">Inventory - Main Panel</text>
+<text x="60.8" y="144.06" font-size="11.02" fill="#70a4b2" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">Shop . . . . . . . .</text>
+<text x="179.6" y="144.06" font-size="11.02" fill="#ffffff" class="mono" textLength="86.4" lengthAdjust="spacingAndGlyphs">Commodore Corner</text>
+<text x="60.8" y="154.86" font-size="11.02" fill="#70a4b2" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">Articles . . . . . .</text>
+<text x="179.6" y="154.86" font-size="11.02" fill="#ffffff" class="mono" textLength="27" lengthAdjust="spacingAndGlyphs">1,284</text>
+<text x="60.8" y="165.66" font-size="11.02" fill="#70a4b2" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">Value  . . . . . . .</text>
+<text x="179.6" y="165.66" font-size="11.02" fill="#ffffff" class="mono" textLength="48.6" lengthAdjust="spacingAndGlyphs">38,410.50</text>
+<text x="60.8" y="176.46" font-size="11.02" fill="#70a4b2" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">Ordered  . . . . . .</text>
+<text x="179.6" y="176.46" font-size="11.02" fill="#ffffff" class="mono" textLength="75.6" lengthAdjust="spacingAndGlyphs">12, due Friday</text>
+<text x="276.8" y="144.06" font-size="11.02" fill="#70a4b2" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">Drive  . . . . . . .</text>
+<text x="395.6" y="144.06" font-size="11.02" fill="#ffffff" class="mono" textLength="54" lengthAdjust="spacingAndGlyphs">8, 1541-II</text>
+<text x="276.8" y="154.86" font-size="11.02" fill="#70a4b2" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">Saved  . . . . . . .</text>
+<text x="395.6" y="154.86" font-size="11.02" fill="#ffffff" class="mono" textLength="54" lengthAdjust="spacingAndGlyphs">1985-06-14</text>
+<text x="276.8" y="165.66" font-size="11.02" fill="#70a4b2" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">Sold today . . . . .</text>
+<text x="395.6" y="165.66" font-size="11.02" fill="#ffffff" class="mono" textLength="10.8" lengthAdjust="spacingAndGlyphs">17</text>
+<text x="276.8" y="176.46" font-size="11.02" fill="#70a4b2" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">Below stock  . . . .</text>
+<text x="395.6" y="176.46" font-size="11.02" fill="#ffffff" class="mono" textLength="54" lengthAdjust="spacingAndGlyphs">3 articles</text>
+<text x="60.8" y="198.06" font-size="11.02" fill="#588d43" class="mono" textLength="383.4" lengthAdjust="spacingAndGlyphs">Choose with a function key, from the menus (RETURN), or type a command:</text>
+<text x="71.6" y="219.66" font-size="11.02" fill="#b8c76f" class="mono" textLength="113.4" lengthAdjust="spacingAndGlyphs">NEW     a new article</text>
+<text x="71.6" y="230.46" font-size="11.02" fill="#b8c76f" class="mono" textLength="97.2" lengthAdjust="spacingAndGlyphs">CHANGE  change one</text>
+<text x="71.6" y="241.26" font-size="11.02" fill="#b8c76f" class="mono" textLength="172.8" lengthAdjust="spacingAndGlyphs">FIND    look for one by its name</text>
+<text x="276.8" y="219.66" font-size="11.02" fill="#b8c76f" class="mono" textLength="118.8" lengthAdjust="spacingAndGlyphs">PRINT   the whole list</text>
+<text x="276.8" y="230.46" font-size="11.02" fill="#b8c76f" class="mono" textLength="135" lengthAdjust="spacingAndGlyphs">END     leave the program</text>
+<text x="60.8" y="262.86" font-size="11.02" fill="#959595" class="mono" textLength="248.4" lengthAdjust="spacingAndGlyphs">Small letters, CAPITALS, the digits 0123456789</text>
+<text x="50" y="349.26" font-size="11.02" fill="#70a4b2" class="mono" textLength="64.8" lengthAdjust="spacingAndGlyphs">Command ===&gt;</text>
+<rect x="120.2" y="340.4" width="5.4" height="10.8" fill="#9a6759"/>
+<line x1="125.6" y1="350.2" x2="482" y2="350.2" stroke="#9a6759" stroke-width="1"/>
+<text x="50" y="360.06" font-size="11.02" fill="#6c5eb5" class="mono" textLength="259.2" lengthAdjust="spacingAndGlyphs">F1=Help F2=Find F3=End F5=New F6=Print F7=Change</text>
+<text x="520" y="92" font-size="12.5" fill="#e8e6f2" font-weight="600">Wo es liegt: wo das Bild des Schreibtischs liegt</text>
+<rect x="520" y="104" width="4" height="16" fill="#6db3f2"/>
+<text x="532" y="116" font-size="12" fill="#6db3f2" class="mono">$E000–$FF3F</text>
+<text x="636" y="116" font-size="11.5" fill="#e8e6f2">die Punkte: 320 × 200, unter dem KERNAL</text>
+<rect x="520" y="131" width="4" height="16" fill="#fbb315"/>
+<text x="532" y="143" font-size="12" fill="#fbb315" class="mono">$D000–$D3E7</text>
+<text x="636" y="143" font-size="11.5" fill="#e8e6f2"><tspan x="636" dy="0">eine Farbe für jede Zelle aus 8 × 8 Punkten,</tspan><tspan x="636" dy="14.95">unter den I/O-Chips</tspan></text>
+<rect x="520" y="173" width="4" height="16" fill="#e58bd0"/>
+<text x="532" y="185" font-size="12" fill="#e58bd0" class="mono">$D400–$DFFF</text>
+<text x="636" y="185" font-size="11.5" fill="#e8e6f2"><tspan x="636" dy="0">was Menüs und Kästen verdecken:</tspan><tspan x="636" dy="14.95">9 Bytes für zwei Zeichen</tspan></text>
+<rect x="520" y="215" width="4" height="16" fill="#4fd063"/>
+<text x="532" y="227" font-size="12" fill="#4fd063" class="mono">$0400–$07FF</text>
+<text x="636" y="227" font-size="11.5" fill="#e8e6f2"><tspan x="636" dy="0">die Buchstaben, 4 × 8 Punkte, ausgepackt</tspan><tspan x="636" dy="14.95">aus 512 Bytes des Programms; den Text-</tspan><tspan x="636" dy="14.95">bildschirm zeigt der VIC jetzt nicht</tspan></text>
+<rect x="520" y="288" width="340" height="34" rx="3" fill="#232230" stroke="#3b3850"/>
+<rect x="525.31" y="288" width="5.31" height="34" fill="#4fd063"/>
+<rect x="530.63" y="288" width="201.87" height="34" fill="#9d90ee"/>
+<text x="631.57" y="309" font-size="11" fill="#000" text-anchor="middle" font-weight="600">Programm</text>
+<rect x="796.25" y="288" width="5.19" height="34" fill="#fbb315"/>
+<rect x="801.56" y="288" width="15.94" height="34" fill="#e58bd0"/>
+<rect x="817.5" y="288" width="41.5" height="34" fill="#6db3f2"/>
+<line x1="520" y1="322" x2="520" y2="327" stroke="#a9a5c0" stroke-width="1"/>
+<text x="520" y="339" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$0000</text>
+<line x1="690" y1="322" x2="690" y2="327" stroke="#a9a5c0" stroke-width="1"/>
+<text x="690" y="339" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$8000</text>
+<line x1="859.99" y1="322" x2="859.99" y2="327" stroke="#a9a5c0" stroke-width="1"/>
+<text x="859.99" y="339" font-size="11.5" fill="#a9a5c0" text-anchor="middle" class="mono">$FFFF</text>
+<text x="40" y="418" font-size="12.5" fill="#e8e6f2" font-weight="600">Zwei Zeichen teilen sich eine Zelle aus 8 × 8 Punkten und damit ihre Farbe</text>
+<rect x="40" y="442" width="288" height="36" fill="#000000"/>
+<rect x="62.5" y="464.5" width="4.5" height="4.5" fill="#70a4b2"/>
+<rect x="98.5" y="464.5" width="4.5" height="4.5" fill="#70a4b2"/>
+<rect x="134.5" y="464.5" width="4.5" height="4.5" fill="#70a4b2"/>
+<rect x="188.5" y="446.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="193" y="446.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="184" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="184" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="184" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="188.5" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="193" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="206.5" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="202" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="211" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="202" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="211" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="206.5" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="220" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="224.5" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="229" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="220" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="224.5" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="229" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="220" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="229" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="220" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="229" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="238" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="242.5" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="247" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="238" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="242.5" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="247" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="238" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="247" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="238" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="247" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="260.5" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="256" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="265" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="256" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="265" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="260.5" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="283" y="446.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="278.5" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="283" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="274" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="283" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="274" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="283" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="278.5" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="283" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="296.5" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="292" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="301" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="292" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="301" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="296.5" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="310" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="319" y="451" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="310" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="314.5" y="455.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="310" y="460" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="310" y="464.5" width="4.5" height="4.5" fill="#ffffff"/>
+<line x1="40" y1="438" x2="40" y2="482" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="76" y1="438" x2="76" y2="482" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="112" y1="438" x2="112" y2="482" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="148" y1="438" x2="148" y2="482" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="184" y1="438" x2="184" y2="482" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="220" y1="438" x2="220" y2="482" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="256" y1="438" x2="256" y2="482" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="292" y1="438" x2="292" y2="482" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="328" y1="438" x2="328" y2="482" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="42" y="494" font-size="10.5" fill="#a9a5c0" class="mono">16</text>
+<text x="78" y="494" font-size="10.5" fill="#a9a5c0" class="mono">18</text>
+<text x="114" y="494" font-size="10.5" fill="#a9a5c0" class="mono">20</text>
+<text x="150" y="494" font-size="10.5" fill="#a9a5c0" class="mono">22</text>
+<text x="186" y="494" font-size="10.5" fill="#a9a5c0" class="mono">24</text>
+<text x="222" y="494" font-size="10.5" fill="#a9a5c0" class="mono">26</text>
+<text x="258" y="494" font-size="10.5" fill="#a9a5c0" class="mono">28</text>
+<text x="294" y="494" font-size="10.5" fill="#a9a5c0" class="mono">30</text>
+<text x="348" y="462" font-size="11.5" fill="#e8e6f2"><tspan x="348" dy="0">line(): die Beschriftung bis Spalte 21, der Wert ab 24.</tspan><tspan x="348" dy="14.95">Die Zelle der Spalten 22 und 23 ist leer: Nichts stößt zusammen.</tspan></text>
+<rect x="40" y="514" width="288" height="36" fill="#000000"/>
+<rect x="67" y="518.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="62.5" y="523" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="67" y="523" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="58" y="527.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="67" y="527.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="58" y="532" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="67" y="532" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="62.5" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="67" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="80.5" y="518.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="80.5" y="527.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="80.5" y="532" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="80.5" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="98.5" y="523" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="103" y="523" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="94" y="527.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="103" y="532" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="94" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="98.5" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="518.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="523" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="527.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="121" y="527.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="532" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="116.5" y="532" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="121" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="134.5" y="523" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="139" y="523" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="130" y="527.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="139" y="532" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="130" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="134.5" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="152.5" y="523" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="152.5" y="536.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="188.5" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="193" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="184" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="193" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="184" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="188.5" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="206.5" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="202" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="211" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="202" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="211" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="206.5" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="224.5" y="518.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="224.5" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="224.5" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="224.5" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="229" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="247" y="518.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="242.5" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="247" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="238" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="247" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="238" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="247" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="242.5" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="247" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="278.5" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="274" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="283" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="274" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="283" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="278.5" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="292" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="301" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="292" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="301" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="292" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="301" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="296.5" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="301" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="314.5" y="518.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="310" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="314.5" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="319" y="523" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="314.5" y="527.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="314.5" y="532" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="319" y="536.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<line x1="40" y1="510" x2="40" y2="554" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="76" y1="510" x2="76" y2="554" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="112" y1="510" x2="112" y2="554" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="148" y1="510" x2="148" y2="554" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="184" y1="510" x2="184" y2="554" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="220" y1="510" x2="220" y2="554" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="256" y1="510" x2="256" y2="554" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="292" y1="510" x2="292" y2="554" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="328" y1="510" x2="328" y2="554" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="42" y="566" font-size="10.5" fill="#a9a5c0" class="mono">8</text>
+<text x="78" y="566" font-size="10.5" fill="#a9a5c0" class="mono">10</text>
+<text x="114" y="566" font-size="10.5" fill="#a9a5c0" class="mono">12</text>
+<text x="150" y="566" font-size="10.5" fill="#a9a5c0" class="mono">14</text>
+<text x="186" y="566" font-size="10.5" fill="#a9a5c0" class="mono">16</text>
+<text x="222" y="566" font-size="10.5" fill="#a9a5c0" class="mono">18</text>
+<text x="258" y="566" font-size="10.5" fill="#a9a5c0" class="mono">20</text>
+<text x="294" y="566" font-size="10.5" fill="#a9a5c0" class="mono">22</text>
+<text x="348" y="530" font-size="11.5" fill="#4fd063"><tspan x="348" dy="0">write(0, 16, &quot;sold out&quot;, Color::Yellow): eine gerade Spalte,</tspan><tspan x="348" dy="14.95">mit einem Leerzeichen davor. „:“ bleibt weiß.</tspan></text>
+<rect x="40" y="586" width="288" height="36" fill="#000000"/>
+<rect x="67" y="590.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="62.5" y="595" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="67" y="595" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="58" y="599.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="67" y="599.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="58" y="604" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="67" y="604" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="62.5" y="608.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="67" y="608.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="80.5" y="590.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="80.5" y="599.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="80.5" y="604" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="80.5" y="608.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="98.5" y="595" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="103" y="595" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="94" y="599.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="103" y="604" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="94" y="608.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="98.5" y="608.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="590.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="595" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="599.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="121" y="599.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="604" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="116.5" y="604" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="112" y="608.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="121" y="608.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="134.5" y="595" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="139" y="595" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="130" y="599.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="139" y="604" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="130" y="608.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="134.5" y="608.5" width="4.5" height="4.5" fill="#ffffff"/>
+<rect x="152.5" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="152.5" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="170.5" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="175" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="166" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="175" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="166" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="170.5" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="188.5" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="184" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="193" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="184" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="193" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="188.5" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="206.5" y="590.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="206.5" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="206.5" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="206.5" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="211" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="229" y="590.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="224.5" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="229" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="220" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="229" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="220" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="229" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="224.5" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="229" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="260.5" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="256" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="265" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="256" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="265" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="260.5" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="274" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="283" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="274" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="283" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="274" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="283" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="278.5" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="283" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="296.5" y="590.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="292" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="296.5" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="301" y="595" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="296.5" y="599.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="296.5" y="604" width="4.5" height="4.5" fill="#b8c76f"/>
+<rect x="301" y="608.5" width="4.5" height="4.5" fill="#b8c76f"/>
+<line x1="40" y1="582" x2="40" y2="626" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="76" y1="582" x2="76" y2="626" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="112" y1="582" x2="112" y2="626" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="148" y1="582" x2="148" y2="626" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="184" y1="582" x2="184" y2="626" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="220" y1="582" x2="220" y2="626" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="256" y1="582" x2="256" y2="626" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="292" y1="582" x2="292" y2="626" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<line x1="328" y1="582" x2="328" y2="626" stroke="#a9a5c0" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="42" y="638" font-size="10.5" fill="#a9a5c0" class="mono">8</text>
+<text x="78" y="638" font-size="10.5" fill="#a9a5c0" class="mono">10</text>
+<text x="114" y="638" font-size="10.5" fill="#a9a5c0" class="mono">12</text>
+<text x="150" y="638" font-size="10.5" fill="#a9a5c0" class="mono">14</text>
+<text x="186" y="638" font-size="10.5" fill="#a9a5c0" class="mono">16</text>
+<text x="222" y="638" font-size="10.5" fill="#a9a5c0" class="mono">18</text>
+<text x="258" y="638" font-size="10.5" fill="#a9a5c0" class="mono">20</text>
+<text x="294" y="638" font-size="10.5" fill="#a9a5c0" class="mono">22</text>
+<text x="348" y="602" font-size="11.5" fill="#f0706f"><tspan x="348" dy="0">write(0, 15, &quot;sold out&quot;, Color::Yellow): „:“ und „s“ teilen</tspan><tspan x="348" dy="14.95">sich die Spalten 14 und 15, und der Doppelpunkt wird auch gelb.</tspan></text>
+<text x="40" y="680" font-size="12"><tspan fill="#a9a5c0">Ein Zeichen: </tspan><tspan fill="#e8e6f2" font-weight="600">etwa 330 Takte</tspan><tspan fill="#a9a5c0">     eine Zeile mit 80: </tspan><tspan fill="#e8e6f2" font-weight="600">etwa 26.000</tspan><tspan fill="#a9a5c0">, mehr als ein Bild (19.656). Beim Zeichnen kommen nach je zwei die Interrupts dran.</tspan></text>
+</svg>

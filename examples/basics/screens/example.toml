@@ -1,0 +1,13 @@
+title = "REU and GeoRAM"
+about = "Four screens kept in a RAM expansion and shown in turn, each in a blink"
+order = 11
+level = 2
+# VICE gets an REU of 512 KB, as project.toml says.
+expansion = "reu"
+
+[test]
+seconds = 9
+
+[de]
+title = "REU und GeoRAM"
+about = "Vier Bildschirme, die in einer Speichererweiterung liegen und nacheinander gezeigt werden, jeder im Nu"

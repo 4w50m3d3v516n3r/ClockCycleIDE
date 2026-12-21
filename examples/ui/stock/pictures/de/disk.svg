@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 642" width="900" height="642" role="img" aria-label="Die Datenbank">
+<title>Die Datenbank</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="642" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Die Datenbank</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Eine Datei auf der Diskette, ein paar Seiten davon im Speicher.</text>
+
+<text x="40" y="92" font-size="12.5" fill="#e8e6f2" font-weight="600">Die Diskette in Laufwerk 8</text>
+<rect x="40" y="104" width="300" height="92" rx="4" fill="#352879"/>
+<text x="52" y="126" font-size="13" fill="#6c5eb5" class="mono">0 &quot;shop            &quot; 01 2a</text>
+<text x="52" y="144" font-size="13" fill="#6c5eb5" class="mono">152  &quot;stock&quot;          prg</text>
+<text x="52" y="162" font-size="13" fill="#ffffff" class="mono">...  &quot;stock data&quot;     rel</text>
+<text x="52" y="180" font-size="13" fill="#6c5eb5" class="mono">...  blocks free.</text>
+<rect x="40" y="210" width="300" height="95" rx="6" fill="#232230"/>
+<rect x="40" y="210" width="3" height="95" fill="#fbb315"/>
+<text x="52" y="227" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">Das Programm und die Datenbank sind</tspan><tspan x="52" dy="15.6">Dateien auf derselben Diskette. Eine</tspan><tspan x="52" dy="15.6">Datenbank „stock“ fände das Programm</tspan><tspan x="52" dy="15.6">und sagte NoDatabase: Mit Leerzeichen</tspan><tspan x="52" dy="15.6">kann ihr Name kein Programmname sein.</tspan></text>
+<text x="380" y="92" font-size="12.5" fill="#e8e6f2" font-weight="600">„stock data“: eine relative Datei, ein Block mit 254 Bytes für jede Seite</text>
+<rect x="380" y="106" width="88" height="30" rx="3" fill="#e58bd0"/>
+<text x="425" y="126" font-size="11.5" fill="#000" text-anchor="middle" font-weight="600">Katalog</text>
+<text x="382" y="152" font-size="11" fill="#a9a5c0" class="mono">Seiten 0, 1</text>
+<rect x="470" y="106" width="128" height="30" rx="3" fill="#fbb315"/>
+<text x="535" y="126" font-size="11.5" fill="#000" text-anchor="middle" font-weight="600">Journal</text>
+<text x="472" y="152" font-size="11" fill="#a9a5c0" class="mono">2–25</text>
+<rect x="600" y="106" width="258" height="30" rx="3" fill="#9d90ee"/>
+<text x="730" y="126" font-size="11.5" fill="#000" text-anchor="middle" font-weight="600">Datensätze, Indizes, freie Seiten</text>
+<text x="602" y="152" font-size="11" fill="#a9a5c0" class="mono">ab 26</text>
+<text x="380" y="174" font-size="11.5" fill="#e58bd0"><tspan x="380" dy="0">Den Katalog gibt es zweimal, abwechselnd geschrieben: Einer ist immer ganz. Er kennt</tspan><tspan x="380" dy="14.95">die Tabellen, wo sie anfangen und wie viele Datensätze sie haben: count() liest nichts.</tspan></text>
+<text x="380" y="216" font-size="11.5" fill="#fbb315"><tspan x="380" dy="0">Eine Änderung kommt zuerst ins Journal. save() schreibt es, meist einen Block: Ab dann</tspan><tspan x="380" dy="14.95">nimmt sie nicht einmal ein Stromausfall weg. Die Seiten selbst folgen später, auch bei close().</tspan></text>
+<text x="380" y="282" font-size="12.5" fill="#e8e6f2" font-weight="600">Ein Index auf name: wie der am Ende eines Buchs, mit einem eigenen Index</text>
+<rect x="380" y="298" width="150" height="66" rx="4" fill="#232230" stroke="#6db3f2"/>
+<text x="388" y="312" font-size="11" fill="#6db3f2" font-weight="600">1. Index des Index</text>
+<text x="388" y="329" font-size="11.5" fill="#e8e6f2" class="mono">A … → Seite 31</text>
+<text x="388" y="345" font-size="11.5" fill="#e8e6f2" class="mono">J … → Seite 32</text>
+<text x="388" y="361" font-size="11.5" fill="#e8e6f2" class="mono">P … → Seite 33</text>
+<rect x="560" y="298" width="140" height="98" rx="4" fill="#232230" stroke="#6db3f2"/>
+<text x="568" y="312" font-size="11" fill="#6db3f2" font-weight="600">2. eine Seite des Index</text>
+<text x="568" y="329" font-size="11.5" fill="#e8e6f2" class="mono">Joystick</text>
+<text x="568" y="345" font-size="11.5" fill="#e8e6f2" class="mono">Light pen</text>
+<text x="568" y="361" font-size="11.5" fill="#e8e6f2" class="mono">Modem 1660</text>
+<text x="568" y="377" font-size="11.5" fill="#e8e6f2" class="mono">Monitor 1084S</text>
+<text x="568" y="393" font-size="11.5" fill="#e8e6f2" class="mono">Mouse 1351</text>
+<rect x="730" y="298" width="130" height="66" rx="4" fill="#232230" stroke="#4fd063"/>
+<text x="738" y="312" font-size="11" fill="#4fd063" font-weight="600">3. der Datensatz</text>
+<text x="738" y="329" font-size="11.5" fill="#e8e6f2" class="mono">Monitor 1084S</text>
+<text x="738" y="345" font-size="11.5" fill="#e8e6f2" class="mono">  pieces 3</text>
+<text x="738" y="361" font-size="11.5" fill="#e8e6f2" class="mono">  price 499.00</text>
+<line x1="530" y1="345" x2="552.4" y2="345" stroke="#6db3f2" stroke-width="1.5"/>
+<polygon points="558,345 551.7,341.96 551.7,348.04" fill="#6db3f2"/>
+<line x1="700" y1="377" x2="725.04" y2="336.75" stroke="#4fd063" stroke-width="1.5"/>
+<polygon points="728,332 722.08,335.74 727.26,338.96" fill="#4fd063"/>
+<text x="380" y="414" font-size="11.5" fill="#a9a5c0">Drei Blöcke von Hunderten, etwa 1,5 Sekunden mit einer 1541; aus dem Speicher 0,03.</text>
+<text x="40" y="452" font-size="12.5" fill="#e8e6f2" font-weight="600">Im C64: data::Memory::&lt;12&gt;, 12 Seiten zu 256 Bytes, 3 KB</text>
+<rect x="40" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="71" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">Seite 0</text>
+<rect x="108" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="139" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">Seite 2</text>
+<rect x="176" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="207" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">Seite 26</text>
+<rect x="244" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="275" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">Seite 31</text>
+<rect x="312" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="343" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">Seite 32</text>
+<rect x="380" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="411" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">Seite 57</text>
+<rect x="448" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="479" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">Seite 33</text>
+<rect x="516" y="464" width="62" height="34" rx="3" fill="#232230" stroke="#9d90ee"/>
+<text x="547" y="486" font-size="11.5" fill="#e8e6f2" text-anchor="middle">Seite 40</text>
+<rect x="584" y="464" width="62" height="34" rx="3" fill="none" stroke="#3b3850" stroke-dasharray="3 3"/>
+<rect x="652" y="464" width="62" height="34" rx="3" fill="none" stroke="#3b3850" stroke-dasharray="3 3"/>
+<rect x="720" y="464" width="62" height="34" rx="3" fill="none" stroke="#3b3850" stroke-dasharray="3 3"/>
+<rect x="788" y="464" width="62" height="34" rx="3" fill="none" stroke="#3b3850" stroke-dasharray="3 3"/>
+<text x="40" y="522" font-size="11.5" fill="#a9a5c0"><tspan x="40" dy="0">Was gelesen wurde, bleibt hier, solange Platz ist: Meist kommen nur die letzten ein, zwei Blöcke von der Diskette.</tspan><tspan x="40" dy="14.95">Mehr Seiten machen es schneller und kosten das Programm Speicher.</tspan></text>
+<text x="40" y="572" font-size="12.5" fill="#e8e6f2" font-weight="600">Wie lange es mit einer 1541 dauert (die Messungen des SDK)</text>
+<text x="40" y="598" font-size="12"><tspan fill="#e8e6f2">anlegen, beim ersten Mal  </tspan><tspan fill="#4fd063" font-weight="600">27 s</tspan></text>
+<text x="320" y="598" font-size="12"><tspan fill="#e8e6f2">später öffnen  </tspan><tspan fill="#4fd063" font-weight="600">3 s</tspan></text>
+<text x="600" y="598" font-size="12"><tspan fill="#e8e6f2">eine Zeile der Liste  </tspan><tspan fill="#4fd063" font-weight="600">0,9 s</tspan></text>
+<text x="40" y="620" font-size="12"><tspan fill="#e8e6f2">add  </tspan><tspan fill="#4fd063" font-weight="600">0,7 bis 3 s</tspan></text>
+<text x="320" y="620" font-size="12"><tspan fill="#e8e6f2">save  </tspan><tspan fill="#4fd063" font-weight="600">1,5 s</tspan></text>
+<text x="600" y="620" font-size="12"><tspan fill="#e8e6f2">close, nach vielen Änderungen  </tspan><tspan fill="#4fd063" font-weight="600">17 s</tspan></text>
+</svg>

@@ -37,12 +37,14 @@ export function card(w, h, title, subtitle, body, css = "") {
   );
 }
 
-/** Text; `lines` with \n become lines below each other. */
+/** Text; `lines` with \n become lines below each other. `length`: one line stretched or squeezed to this width, as
+ * the C64's characters are all as wide as their cell. */
 export function text(x, y, s, o = {}) {
-  const { size = 13, fill = UI.text, anchor, weight, mono, italic, cls, gap = 1.3, opacity, rotate } = o;
+  const { size = 13, fill = UI.text, anchor, weight, mono, italic, cls, gap = 1.3, opacity, rotate, length } = o;
   const lines = String(s).split("\n");
   const classes = [mono && "mono", cls].filter(Boolean).join(" ") || undefined;
-  const a = attrs({ x, y, "font-size": size, fill, "text-anchor": anchor, "font-weight": weight, "font-style": italic && "italic", class: classes, opacity, transform: rotate && `rotate(${rotate} ${x} ${y})` });
+  const fit = length && lines.length === 1 ? { textLength: length, lengthAdjust: "spacingAndGlyphs" } : {};
+  const a = attrs({ x, y, "font-size": size, fill, "text-anchor": anchor, "font-weight": weight, "font-style": italic && "italic", class: classes, opacity, transform: rotate && `rotate(${rotate} ${x} ${y})`, ...fit });
   if (lines.length === 1) return `<text${a}>${esc(s)}</text>\n`;
   return `<text${a}>${lines.map((l, i) => `<tspan${attrs({ x, dy: i ? size * gap : 0 })}>${esc(l || "\u00a0")}</tspan>`).join("")}</text>\n`;
 }
@@ -306,4 +308,76 @@ export function flagsAt(file, map, x, y) {
   [x, y] = [Math.min(x, w - 1), Math.min(y, h - 1)];
   const tile = file.tiles[map.rows[y >> 4][x >> 4]];
   return file.chars[tile.chars[((x >> 3) & 1) | (((y >> 3) & 1) << 1)]].flags;
+}
+
+/** The SDK's `ui::Desk` in small, as the C64 shows it: 320 × 200 dots inside a light grey border, `s` pixels a dot.
+ * `name` at the right of the bar, `menus` (titles) at its left, the window (always the same place: from dot 8, line
+ * 22, 296 dots wide, 170 lines high) with `title`, and `rows`: [row, x, text] with 11 lines a row. `open`: a menu that
+ * is open, { at: its title's number, entries: [[text, key]], chosen }. Gives the SVG and where a dot is. */
+export function desk(x, y, s, o = {}) {
+  const { name = "", menus = [], title = "", rows = [], open, frame = 10 } = o;
+  const X = (d) => x + d * s, Y = (l) => y + l * s;
+  let b = box(x - frame, y - frame, 320 * s + 2 * frame, 200 * s + 2 * frame, { fill: C64.lightGray, rx: 3 });
+  // The desk: grey dots on white, seen from afar as light grey.
+  b += box(x, y, 320 * s, 200 * s, { fill: "#d8d8d8" });
+  // The bar.
+  b += box(x, y, 320 * s, 12 * s, { fill: C64.white }) + line(x, Y(12), X(320), Y(12), { stroke: "#000", width: s * 0.8 });
+  const size = 8.5 * s;
+  let mx = 8;
+  const titles = [];
+  for (const m of menus) {
+    titles.push(mx);
+    b += text(X(mx), Y(9.5), m, { size, fill: "#000" });
+    mx += m.length * 6 + 14;
+  }
+  b += text(X(312), Y(9.5), name, { size, fill: "#000", anchor: "end" });
+  // The window, its shadow and its striped title bar.
+  b += box(X(12), Y(26), 296 * s, 170 * s, { fill: "#000" }) + box(X(8), Y(22), 296 * s, 170 * s, { fill: C64.white, stroke: "#000", width: s });
+  for (let l = 24; l < 32; l += 2) b += line(X(10), Y(l), X(302), Y(l), { stroke: "#000", width: s * 0.6 });
+  if (title) {
+    const w = title.length * 5.4 + 12;
+    b += box(X(156 - w / 2), Y(23), w * s, 9 * s, { fill: C64.white }) + text(X(156), Y(30.5), title, { size: 8 * s, fill: "#000", anchor: "middle" });
+  }
+  b += line(X(8), Y(33), X(304), Y(33), { stroke: "#000", width: s * 0.8 });
+  for (const [row, dx, t] of rows) b += text(X(8 + dx), Y(36 + row * 11 + 8.5), t, { size: 8 * s, fill: "#000" });
+  if (open) {
+    const ox = titles[open.at] ?? 8;
+    const w = Math.max(...open.entries.map(([t, k]) => t.length * 5.6 + (k ? 30 : 10)));
+    b += box(X(ox - 4), Y(1), (open.title?.length ?? 5) * 6 + 8, 11 * s, { fill: "#000" }) + text(X(ox), Y(9.5), open.title ?? menus[open.at], { size, fill: C64.white });
+    b += box(X(ox - 4), Y(12), w * s, open.entries.length * 11 * s + 2 * s, { fill: C64.white, stroke: "#000", width: s });
+    open.entries.forEach(([t, k], i) => {
+      const ey = Y(13 + i * 11);
+      if (i === open.chosen) b += box(X(ox - 3), ey, (w - 2) * s, 10 * s, { fill: "#000" });
+      const ink = i === open.chosen ? C64.white : "#000";
+      b += text(X(ox), ey + 8 * s, t, { size: 8 * s, fill: ink }) + (k ? text(X(ox - 8 + w), ey + 8 * s, k, { size: 8 * s, fill: ink, anchor: "end" }) : "");
+    });
+  }
+  return { body: b, X, Y };
+}
+
+/** The SDK's `ui::Terminal` in small: 40 columns × 25 rows of 8 × 8 dots, `s` pixels a dot. `cells`: [row, column,
+ * text, colour] on the whole screen; `bar` (the menus' titles), `name`, `title` of the panel, and `keys` for the key
+ * bar are drawn where the terminal draws them. Gives the SVG and where a character is. */
+export function terminal(x, y, s, o = {}) {
+  const { bar = [], name = "", title = "", cells = [], keys = "", command = true, frame = 10, columns = 40 } = o;
+  const cw = (320 / columns) * s, ch = 8 * s;
+  const at = (r, c) => [x + c * cw, y + r * ch];
+  let b = box(x - frame, y - frame, 320 * s + 2 * frame, 200 * s + 2 * frame, { fill: C64.black, rx: 3 }) + box(x, y, 320 * s, 200 * s, { fill: C64.black });
+  const put = (r, c, t, color, o2 = {}) => {
+    const [cx, cy] = at(r, c);
+    return text(cx, cy + ch * 0.82, t, { size: ch * 1.02, fill: color, mono: true, length: t.length * cw, ...o2, cls: undefined });
+  };
+  let bx = 1;
+  for (const m of bar) {
+    b += put(0, bx, m, C64.white, { weight: 600 });
+    bx += m.length + 2;
+  }
+  b += put(0, columns - name.length - 1, name, C64.white, { weight: 600 });
+  b += put(1, 0, "-".repeat(columns), C64.blue);
+  // Theme::TERMINAL's colours: the title light blue, text white, labels cyan, fields light red, the keys light blue.
+  if (title) b += put(2, Math.floor((columns - title.length) / 2), title, C64.lightBlue);
+  for (const [r, c, t, color] of cells) b += put(r, c, t, color ?? C64.white);
+  if (command) b += put(23, 0, "Command ===>", C64.cyan) + box(...at(23, 13), cw, ch, { fill: C64.lightRed }) + line(at(23, 14)[0], at(24, 0)[1] - 1, x + 320 * s, at(24, 0)[1] - 1, { stroke: C64.lightRed, width: 1 });
+  if (keys) b += put(24, 0, keys, C64.lightBlue);
+  return { body: b, at, cw, ch };
 }

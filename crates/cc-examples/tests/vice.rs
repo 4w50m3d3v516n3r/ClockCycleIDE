@@ -51,7 +51,7 @@ fn every_example_runs_in_vice() {
             std::fs::create_dir_all(s).unwrap();
             std::fs::write(s.join(format!("{}.png", e.name)), &shown).unwrap();
         }
-        let stored = root().join(format!("examples/{}/{}/picture.png", if e.group == cc_examples::Group::Basics { "basics" } else { "effects" }, e.name));
+        let stored = root().join(format!("examples/{}/{}/picture.png", e.group.folder(), e.name));
         if bless {
             std::fs::write(&stored, &shown).unwrap();
             eprintln!("{}: picture.png written ({:.0} s)", e.name, started.elapsed().as_secs_f64());

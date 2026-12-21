@@ -24,6 +24,7 @@ export const de: Strings = {
   templates: "Eine Vorlage des SDK",
   basicExamples: "Beispiele: das SDK Schritt für Schritt",
   effectExamples: "Beispiele: Demo-Effekte",
+  uiExamples: "Beispiele: Menüs, Formulare und Listen",
   levels: ["", "Leicht", "Schwerer", "Für alle, die den C64 kennen"],
   readmeTip: "Seine README.md öffnet sich mit: warum es funktioniert, sein Speicher und die Funktionen des SDK, die es nutzt.",
   runExample: "Erstellen und in VICE starten (Strg+F5)",

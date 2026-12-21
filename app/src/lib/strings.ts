@@ -23,6 +23,7 @@ const en = {
   templates: "A template of the SDK",
   basicExamples: "Examples: the SDK step by step",
   effectExamples: "Examples: demo effects",
+  uiExamples: "Examples: menus, forms and lists",
   levels: ["", "Easy", "Harder", "For those who know the C64"],
   readmeTip: "Its README.md opens with it: why it works, its memory and the SDK's functions it uses.",
   runExample: "Build it and start it in VICE (Ctrl+F5)",

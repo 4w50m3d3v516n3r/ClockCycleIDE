@@ -11,7 +11,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function examples() {
   const found = {};
-  for (const group of ["basics", "effects"]) for (const name of readdirSync(join(root, "examples", group))) found[name] = join(root, "examples", group, name);
+  for (const group of ["basics", "effects", "ui"]) for (const name of readdirSync(join(root, "examples", group))) found[name] = join(root, "examples", group, name);
   return found;
 }
 

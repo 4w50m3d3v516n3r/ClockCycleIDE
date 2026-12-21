@@ -101,10 +101,24 @@ pub struct Built {
     /// In the project's `build` folder.
     pub prg: String,
     pub d64: Option<String>,
+    /// The disks for drives 9 to 11 that the project's `Cargo.toml` asks for, beside drive 8's. Tool hosts before them
+    /// made only drive 8's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drives: Vec<DriveDisk>,
     /// The linker's file with symbols and debug information.
     pub elf: String,
     pub memory: Memory,
     pub milliseconds: u64,
+}
+
+/// A disk for a drive other than 8.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DriveDisk {
+    /// 9 to 11.
+    pub drive: u8,
+    /// In the project's `build` folder.
+    pub d64: String,
 }
 
 /// Where the compiler's stack begins without `stack_top`: tool hosts from before it know only this one.

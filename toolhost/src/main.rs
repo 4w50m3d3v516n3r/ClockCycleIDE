@@ -116,7 +116,8 @@ fn check(o: &Options) -> R<Outcome> {
 /// What the SDK's project doesn't have and the IDE needs.
 const PROFILES: &str = "
 # For the editor and the debugger: where each line of the source is in the program. The
-# program on the C64 doesn't get bigger.
+# program on the C64 doesn't get bigger; only with small = true it does, by a few percent:
+# then debug = false can make it fit.
 debug = 2
 ";
 const DEV: &str = "

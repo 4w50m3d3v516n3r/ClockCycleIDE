@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 498" width="900" height="498" role="img" aria-label="The terminal's parts">
+<title>The terminal's parts</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="498" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">The terminal's parts</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">The same parts on every panel, from the top.</text>
+
+<rect x="40" y="82" width="500" height="320" rx="3" fill="#000000"/>
+<rect x="50" y="92" width="480" height="300" fill="#000000"/>
+<text x="62" y="101.84" font-size="12.24" fill="#ffffff" font-weight="600" class="mono" textLength="60" lengthAdjust="spacingAndGlyphs">Stock</text>
+<text x="146" y="101.84" font-size="12.24" fill="#ffffff" font-weight="600" class="mono" textLength="60" lengthAdjust="spacingAndGlyphs">Print</text>
+<text x="230" y="101.84" font-size="12.24" fill="#ffffff" font-weight="600" class="mono" textLength="48" lengthAdjust="spacingAndGlyphs">Help</text>
+<text x="410" y="101.84" font-size="12.24" fill="#ffffff" font-weight="600" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">STOCK 1.0</text>
+<text x="50" y="113.84" font-size="12.24" fill="#352879" class="mono" textLength="480" lengthAdjust="spacingAndGlyphs">----------------------------------------</text>
+<text x="158" y="125.84" font-size="12.24" fill="#6c5eb5" class="mono" textLength="264" lengthAdjust="spacingAndGlyphs">Inventory - Main Panel</text>
+<text x="62" y="149.84" font-size="12.24" fill="#70a4b2" class="mono" textLength="240" lengthAdjust="spacingAndGlyphs">Shop . . . . . . . .</text>
+<text x="314" y="149.84" font-size="12.24" fill="#ffffff" class="mono" textLength="192" lengthAdjust="spacingAndGlyphs">Commodore Corner</text>
+<text x="62" y="161.84" font-size="12.24" fill="#70a4b2" class="mono" textLength="240" lengthAdjust="spacingAndGlyphs">Articles . . . . . .</text>
+<text x="314" y="161.84" font-size="12.24" fill="#ffffff" class="mono" textLength="60" lengthAdjust="spacingAndGlyphs">1,284</text>
+<text x="62" y="173.84" font-size="12.24" fill="#70a4b2" class="mono" textLength="240" lengthAdjust="spacingAndGlyphs">Value  . . . . . . .</text>
+<text x="314" y="173.84" font-size="12.24" fill="#ffffff" class="mono" textLength="108" lengthAdjust="spacingAndGlyphs">38,410.50</text>
+<text x="62" y="185.84" font-size="12.24" fill="#70a4b2" class="mono" textLength="240" lengthAdjust="spacingAndGlyphs">Ordered  . . . . . .</text>
+<text x="314" y="185.84" font-size="12.24" fill="#ffffff" class="mono" textLength="168" lengthAdjust="spacingAndGlyphs">12, due Friday</text>
+<text x="62" y="209.84" font-size="12.24" fill="#588d43" class="mono" textLength="432" lengthAdjust="spacingAndGlyphs">Choose with a function key, from the</text>
+<text x="62" y="221.84" font-size="12.24" fill="#588d43" class="mono" textLength="408" lengthAdjust="spacingAndGlyphs">menus (RETURN), or type a command:</text>
+<text x="86" y="245.84" font-size="12.24" fill="#b8c76f" class="mono" textLength="252" lengthAdjust="spacingAndGlyphs">NEW     a new article</text>
+<text x="86" y="257.84" font-size="12.24" fill="#b8c76f" class="mono" textLength="216" lengthAdjust="spacingAndGlyphs">CHANGE  change one</text>
+<text x="86" y="269.84" font-size="12.24" fill="#b8c76f" class="mono" textLength="264" lengthAdjust="spacingAndGlyphs">PRINT   the whole list</text>
+<text x="86" y="281.84" font-size="12.24" fill="#b8c76f" class="mono" textLength="300" lengthAdjust="spacingAndGlyphs">END     leave the program</text>
+<text x="50" y="377.84" font-size="12.24" fill="#70a4b2" class="mono" textLength="144" lengthAdjust="spacingAndGlyphs">Command ===&gt;</text>
+<rect x="206" y="368" width="12" height="12" fill="#9a6759"/>
+<line x1="218" y1="379" x2="530" y2="379" stroke="#9a6759" stroke-width="1"/>
+<text x="50" y="389.84" font-size="12.24" fill="#6c5eb5" class="mono" textLength="480" lengthAdjust="spacingAndGlyphs">F1=Help F3=End F5=New F6=Print F7=Change</text>
+<line x1="278" y1="98" x2="552" y2="88" stroke="#fbb315" stroke-width="1.2"/>
+<circle cx="278" cy="98" r="3" fill="#fbb315"/><text x="560" y="84" font-size="11.5" fill="#e8e6f2"><tspan x="560" dy="0">the action bar: the menus' titles, and the</tspan><tspan x="560" dy="14.95">name from Terminal::open(&quot;STOCK 1.0&quot;)</tspan></text>
+<line x1="434" y1="122" x2="552" y2="128" stroke="#6db3f2" stroke-width="1.2"/>
+<circle cx="434" cy="122" r="3" fill="#6db3f2"/><text x="560" y="124" font-size="11.5" fill="#e8e6f2">the panel's title: terminal.window(&quot;...&quot;)</text>
+<line x1="506" y1="146" x2="552" y2="156" stroke="#4fd063" stroke-width="1.2"/>
+<circle cx="506" cy="146" r="3" fill="#4fd063"/><text x="560" y="152" font-size="11.5" fill="#e8e6f2"><tspan x="560" dy="0">line(): write(row, 1, label, Color::Cyan),</tspan><tspan x="560" dy="14.95">then the value at column 22</tspan></text>
+<line x1="494" y1="206" x2="552" y2="198" stroke="#4fd063" stroke-width="1.2"/>
+<circle cx="494" cy="206" r="3" fill="#4fd063"/><text x="560" y="194" font-size="11.5" fill="#e8e6f2">terminal.note(6, 1, ...): the colour for notes</text>
+<line x1="314" y1="254" x2="552" y2="226" stroke="#4fd063" stroke-width="1.2"/>
+<circle cx="314" cy="254" r="3" fill="#4fd063"/><text x="560" y="222" font-size="11.5" fill="#e8e6f2"><tspan x="560" dy="0">write(10, 3, &quot;CHANGE ...&quot;, Color::Yellow):</tspan><tspan x="560" dy="14.95">a colour of your own</tspan></text>
+<line x1="410" y1="362" x2="552" y2="310" stroke="#f0706f" stroke-width="1.2"/>
+<circle cx="410" cy="362" r="3" fill="#f0706f"/><text x="560" y="306" font-size="11.5" fill="#e8e6f2">the message row: terminal.say(&quot;...&quot;)</text>
+<line x1="206" y1="374" x2="552" y2="338" stroke="#f0706f" stroke-width="1.2"/>
+<circle cx="206" cy="374" r="3" fill="#f0706f"/><text x="560" y="334" font-size="11.5" fill="#e8e6f2">the command line: type a command here</text>
+<line x1="506" y1="386" x2="552" y2="366" stroke="#f0706f" stroke-width="1.2"/>
+<circle cx="506" cy="386" r="3" fill="#f0706f"/><text x="560" y="362" font-size="11.5" fill="#e8e6f2">the keys: each entry that has a function key</text>
+<line x1="28" y1="128" x2="28" y2="356" stroke="#4fd063" stroke-width="1.5"/>
+<line x1="24" y1="128" x2="32" y2="128" stroke="#4fd063" stroke-width="1.5"/>
+<line x1="24" y1="356" x2="32" y2="356" stroke="#4fd063" stroke-width="1.5"/>
+<text x="22" y="242" font-size="11" fill="#4fd063" text-anchor="middle" transform="rotate(-90 22 242)">panel rows 0 to 18</text>
+<rect x="40" y="428" width="820" height="46.4" rx="6" fill="#232230"/>
+<rect x="40" y="428" width="3" height="46.4" fill="#6db3f2"/>
+<text x="52" y="445" font-size="12" fill="#e8e6f2"><tspan x="52" dy="0">40 columns × 25 rows: the C64's own text screen at $0400 with the lower-case letters of its ROM. It costs the program no memory,</tspan><tspan x="52" dy="15.6">and each character has its own colour. The panel's rows count from the panel: text(0, ...) is the screen's row 3.</tspan></text>
+</svg>

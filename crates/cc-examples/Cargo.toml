@@ -12,6 +12,7 @@ cc-assets.workspace = true
 cc-build.workspace = true
 cc-proto.workspace = true
 cc-project.workspace = true
+cc-vice.workspace = true
 png = "0.18"
 serde.workspace = true
 toml.workspace = true
@@ -19,7 +20,6 @@ thiserror.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-cc-vice.workspace = true
 
 [lints]
 workspace = true

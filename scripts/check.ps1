@@ -36,6 +36,7 @@ if ($All) {
     Invoke-Step "Every lesson: its programs build, its exercise fails, its solution passes" "." { cargo test -p cc-learn --test courses -- --ignored --nocapture }
     Invoke-Step "The checker's C64 in VICE" "." { cargo test -p cc-learn --test machine -- --ignored }
     Invoke-Step "The MCP server, compiler and VICE" "." { cargo test -p cc-mcp --test protocol -- --ignored }
+    Invoke-Step "The memory map's places as the SDK's sources have them" "." { cargo test -p cc-plan -- --ignored }
     Invoke-Step "Cycle counts as the SDK's comments have them" "." {
         $env:CC_6502_SDK = Join-Path (Split-Path $root) "c64power\c64-rs"
         cargo test -p cc-6502 --test sdk_cycles -- --ignored

@@ -1,0 +1,13 @@
+title = "A desk with menus"
+about = "Menus, a window and a question before something gets lost, drawn with dots as on GEOS"
+order = 1
+level = 1
+
+[test]
+seconds = 9
+# RETURN opens the first menu, cursor down goes to its second entry.
+keys = "\\x0d\\x11"
+
+[de]
+title = "Ein Schreibtisch mit Menüs"
+about = "Menüs, ein Fenster und eine Frage, bevor etwas verloren geht, aus Punkten gezeichnet wie bei GEOS"

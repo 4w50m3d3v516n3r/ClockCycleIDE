@@ -14,12 +14,21 @@ use crate::Example;
 /// The CPU's clock in a PAL C64.
 const PAL_HZ: f64 = 985_248.0;
 
-/// Builds the example in a new project in `parent`; the program, and its disk if it has one.
-pub fn build(host: &Host, e: &Example, parent: &Path, job: &Job) -> Result<(PathBuf, Option<PathBuf>), String> {
+/// What the build of an example made.
+pub struct Built {
+    pub prg: PathBuf,
+    /// Drive 8's disk.
+    pub disk: Option<PathBuf>,
+    /// The disks for drives 9 to 11.
+    pub drives: Vec<(u8, PathBuf)>,
+}
+
+/// Builds the example in a new project in `parent`; the program, and its disks if it has some.
+pub fn build(host: &Host, e: &Example, parent: &Path, job: &Job) -> Result<Built, String> {
     let project = host.create(parent, &e.name, "hello", job).map_err(|x| format!("new project: {x}"))?;
     e.write_into(&project).map_err(|x| x.to_string())?;
     let output: &[Output] = if e.disk { &[Output::Prg, Output::D64] } else { &[Output::Prg] };
-    Settings::create(&project, output, e.small).map_err(|x| x.to_string())?;
+    Settings::create(&project, output, e.small, e.expansion).map_err(|x| x.to_string())?;
     cc_assets::generate::update(&project).map_err(|x| format!("assets: {x:?}"))?;
     // What the compiler found, and the last lines of the log: a failure without a diagnostic says why there.
     let (log, lines) = (std::sync::Mutex::new(String::new()), std::sync::Mutex::new(std::collections::VecDeque::new()));
@@ -37,12 +46,13 @@ pub fn build(host: &Host, e: &Example, parent: &Path, job: &Job) -> Result<(Path
         })
         .map_err(|x| format!("build: {x}\n{}{}", log.lock().unwrap(), lines.lock().unwrap().iter().map(|l| format!("  {l}\n")).collect::<String>()))?;
     let disk = if e.disk { Some(host.to_local(b.d64.as_ref().ok_or("no disk")?)) } else { None };
-    Ok((host.to_local(&b.prg), disk))
+    let drives = b.drives.iter().map(|d| (d.drive, host.to_local(&d.d64))).collect();
+    Ok(Built { prg: host.to_local(&b.prg), disk, drives })
 }
 
 /// Starts VICE with the program, from switching on, for the example's seconds; the picture it shows then,
 /// as a PNG. `dir`: for VICE's files.
-pub fn run(vice: &Path, (prg, disk): &(PathBuf, Option<PathBuf>), e: &Example, dir: &Path) -> Result<Vec<u8>, String> {
+pub fn run(vice: &Path, built: &Built, e: &Example, dir: &Path) -> Result<Vec<u8>, String> {
     let shot = dir.join(format!("{}.png", e.name));
     let cycles = (e.test.seconds * PAL_HZ) as u64;
     let mut c = Command::new(vice);
@@ -61,15 +71,21 @@ pub fn run(vice: &Path, (prg, disk): &(PathBuf, Option<PathBuf>), e: &Example, d
     if let Some(a) = e.second_sid() {
         c.args(["-sidextra", "1", "-sid2address"]).arg(format!("0x{a:04X}"));
     }
+    // An REU or a GeoRAM, as project.toml gives it to the IDE's VICE.
+    if let Some(kind) = e.expansion.name() {
+        c.args(cc_vice::Vice::expansion_options(Some(kind), cc_project::settings::Vice::default().expansion_size));
+    }
     if !e.test.keys.is_empty() {
         c.arg("-keybuf").arg(&e.test.keys);
     }
     // The program goes straight into memory: through the drive, 30 KB take a minute and a half. Its
-    // disk is in the drive, for what the program loads and saves.
-    if let Some(d) = disk {
+    // disk is in the drive, for what the program loads and saves, and those of other drives in theirs.
+    if let Some(d) = &built.disk {
         c.arg("-8").arg(d);
     }
-    c.args(["-autostartprgmode", "1", "-autostart"]).arg(prg);
+    let drives: Vec<(u8, &Path)> = built.drives.iter().map(|(n, p)| (*n, p.as_path())).collect();
+    c.args(cc_vice::Vice::drive_options(&drives));
+    c.args(["-autostartprgmode", "1", "-autostart"]).arg(&built.prg);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

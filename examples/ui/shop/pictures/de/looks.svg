@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 900 684" width="900" height="684" role="img" aria-label="Ein Programm, zwei Gesichter">
+<title>Ein Programm, zwei Gesichter</title>
+<style>text{font-family:'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;white-space:pre}.mono{font-family:'Cascadia Mono', Consolas, Menlo, 'DejaVu Sans Mono', monospace}@media (prefers-reduced-motion:reduce){*{animation:none!important}.moving{display:none}}</style>
+<rect width="900" height="684" rx="12" fill="#1b1a24" stroke="#3b3850"/>
+<text x="20" y="30" font-size="17" fill="#e8e6f2" font-weight="600">Ein Programm, zwei Gesichter</text>
+<text x="20" y="50" font-size="12.5" fill="#a9a5c0">Einmal für impl Screen geschrieben; eine Konstante wählt das Aussehen.</text>
+
+<text x="40" y="86" font-size="12.5" fill="#9d90ee" class="mono">const TERMINAL: bool = false;</text>
+<rect x="40" y="102" width="420" height="270" rx="3" fill="#959595"/>
+<rect x="50" y="112" width="400" height="250" fill="#d8d8d8"/>
+<rect x="50" y="112" width="400" height="15" fill="#ffffff"/>
+<line x1="50" y1="127" x2="450" y2="127" stroke="#000" stroke-width="1"/>
+<text x="60" y="123.88" font-size="10.63" fill="#000">Shop</text>
+<text x="107.5" y="123.88" font-size="10.63" fill="#000">Article</text>
+<text x="440" y="123.88" font-size="10.63" fill="#000" text-anchor="end">Shop</text>
+<rect x="65" y="144.5" width="370" height="212.5" fill="#000"/>
+<rect x="60" y="139.5" width="370" height="212.5" fill="#ffffff" stroke="#000" stroke-width="1.25"/>
+<line x1="62.5" y1="142" x2="427.5" y2="142" stroke="#000" stroke-width="0.75"/>
+<line x1="62.5" y1="144.5" x2="427.5" y2="144.5" stroke="#000" stroke-width="0.75"/>
+<line x1="62.5" y1="147" x2="427.5" y2="147" stroke="#000" stroke-width="0.75"/>
+<line x1="62.5" y1="149.5" x2="427.5" y2="149.5" stroke="#000" stroke-width="0.75"/>
+<rect x="210.5" y="140.75" width="69" height="11.25" fill="#ffffff"/>
+<text x="245" y="150.13" font-size="10" fill="#000" text-anchor="middle">Articles</text>
+<line x1="60" y1="153.25" x2="430" y2="153.25" stroke="#000" stroke-width="1"/>
+<rect x="66.25" y="157" width="353.75" height="12.5" fill="#000"/>
+<text x="71.25" y="167" font-size="10" fill="#ffffff">Commodore 64</text>
+<text x="272.5" y="167" font-size="10" fill="#ffffff">11</text>
+<text x="335" y="167" font-size="10" fill="#ffffff">599.00</text>
+<text x="71.25" y="180.75" font-size="10" fill="#000">Datasette 1530</text>
+<text x="272.5" y="180.75" font-size="10" fill="#000">9</text>
+<text x="335" y="180.75" font-size="10" fill="#000">79.00</text>
+<text x="71.25" y="194.5" font-size="10" fill="#000">Disk drive 1541-II</text>
+<text x="272.5" y="194.5" font-size="10" fill="#000">4</text>
+<text x="335" y="194.5" font-size="10" fill="#000">349.00</text>
+<text x="71.25" y="208.25" font-size="10" fill="#000">Disks, 10 pieces</text>
+<text x="272.5" y="208.25" font-size="10" fill="#000">40</text>
+<text x="335" y="208.25" font-size="10" fill="#000">19.90</text>
+<text x="71.25" y="222" font-size="10" fill="#000">Joystick</text>
+<text x="272.5" y="222" font-size="10" fill="#000">25</text>
+<text x="335" y="222" font-size="10" fill="#000">29.90</text>
+<text x="71.25" y="235.75" font-size="10" fill="#000">Monitor 1084S</text>
+<text x="272.5" y="235.75" font-size="10" fill="#000">3</text>
+<text x="335" y="235.75" font-size="10" fill="#000">499.00</text>
+<text x="71.25" y="249.5" font-size="10" fill="#000">Mouse 1351</text>
+<text x="272.5" y="249.5" font-size="10" fill="#000">6</text>
+<text x="335" y="249.5" font-size="10" fill="#000">69.00</text>
+<text x="71.25" y="263.25" font-size="10" fill="#000">Programmer's guide</text>
+<text x="272.5" y="263.25" font-size="10" fill="#000">6</text>
+<text x="335" y="263.25" font-size="10" fill="#000">29.90</text>
+<text x="470" y="86" font-size="12.5" fill="#4fd063" class="mono">const TERMINAL: bool = true;</text>
+<rect x="470" y="102" width="420" height="270" rx="3" fill="#000000"/>
+<rect x="480" y="112" width="400" height="250" fill="#000000"/>
+<text x="490" y="120.2" font-size="10.2" fill="#ffffff" font-weight="600" class="mono" textLength="40" lengthAdjust="spacingAndGlyphs">Shop</text>
+<text x="550" y="120.2" font-size="10.2" fill="#ffffff" font-weight="600" class="mono" textLength="70" lengthAdjust="spacingAndGlyphs">Article</text>
+<text x="830" y="120.2" font-size="10.2" fill="#ffffff" font-weight="600" class="mono" textLength="40" lengthAdjust="spacingAndGlyphs">Shop</text>
+<text x="480" y="130.2" font-size="10.2" fill="#352879" class="mono" textLength="400" lengthAdjust="spacingAndGlyphs">----------------------------------------</text>
+<text x="640" y="140.2" font-size="10.2" fill="#6c5eb5" class="mono" textLength="80" lengthAdjust="spacingAndGlyphs">Articles</text>
+<text x="490" y="170.2" font-size="10.2" fill="#ffffff" class="mono" textLength="140" lengthAdjust="spacingAndGlyphs">Datasette 1530</text>
+<text x="700" y="170.2" font-size="10.2" fill="#ffffff" class="mono" textLength="10" lengthAdjust="spacingAndGlyphs">9</text>
+<text x="760" y="170.2" font-size="10.2" fill="#ffffff" class="mono" textLength="50" lengthAdjust="spacingAndGlyphs">79.00</text>
+<text x="490" y="180.2" font-size="10.2" fill="#ffffff" class="mono" textLength="180" lengthAdjust="spacingAndGlyphs">Disk drive 1541-II</text>
+<text x="700" y="180.2" font-size="10.2" fill="#ffffff" class="mono" textLength="10" lengthAdjust="spacingAndGlyphs">4</text>
+<text x="760" y="180.2" font-size="10.2" fill="#ffffff" class="mono" textLength="60" lengthAdjust="spacingAndGlyphs">349.00</text>
+<text x="490" y="190.2" font-size="10.2" fill="#ffffff" class="mono" textLength="160" lengthAdjust="spacingAndGlyphs">Disks, 10 pieces</text>
+<text x="700" y="190.2" font-size="10.2" fill="#ffffff" class="mono" textLength="20" lengthAdjust="spacingAndGlyphs">40</text>
+<text x="760" y="190.2" font-size="10.2" fill="#ffffff" class="mono" textLength="50" lengthAdjust="spacingAndGlyphs">19.90</text>
+<text x="490" y="200.2" font-size="10.2" fill="#ffffff" class="mono" textLength="80" lengthAdjust="spacingAndGlyphs">Joystick</text>
+<text x="700" y="200.2" font-size="10.2" fill="#ffffff" class="mono" textLength="20" lengthAdjust="spacingAndGlyphs">25</text>
+<text x="760" y="200.2" font-size="10.2" fill="#ffffff" class="mono" textLength="50" lengthAdjust="spacingAndGlyphs">29.90</text>
+<text x="490" y="210.2" font-size="10.2" fill="#ffffff" class="mono" textLength="130" lengthAdjust="spacingAndGlyphs">Monitor 1084S</text>
+<text x="700" y="210.2" font-size="10.2" fill="#ffffff" class="mono" textLength="10" lengthAdjust="spacingAndGlyphs">3</text>
+<text x="760" y="210.2" font-size="10.2" fill="#ffffff" class="mono" textLength="60" lengthAdjust="spacingAndGlyphs">499.00</text>
+<text x="490" y="220.2" font-size="10.2" fill="#ffffff" class="mono" textLength="100" lengthAdjust="spacingAndGlyphs">Mouse 1351</text>
+<text x="700" y="220.2" font-size="10.2" fill="#ffffff" class="mono" textLength="10" lengthAdjust="spacingAndGlyphs">6</text>
+<text x="760" y="220.2" font-size="10.2" fill="#ffffff" class="mono" textLength="50" lengthAdjust="spacingAndGlyphs">69.00</text>
+<text x="490" y="230.2" font-size="10.2" fill="#ffffff" class="mono" textLength="180" lengthAdjust="spacingAndGlyphs">Programmer's guide</text>
+<text x="700" y="230.2" font-size="10.2" fill="#ffffff" class="mono" textLength="10" lengthAdjust="spacingAndGlyphs">6</text>
+<text x="760" y="230.2" font-size="10.2" fill="#ffffff" class="mono" textLength="50" lengthAdjust="spacingAndGlyphs">29.90</text>
+<text x="480" y="350.2" font-size="10.2" fill="#70a4b2" class="mono" textLength="120" lengthAdjust="spacingAndGlyphs">Command ===&gt;</text>
+<rect x="610" y="342" width="10" height="10" fill="#9a6759"/>
+<line x1="620" y1="351" x2="880" y2="351" stroke="#9a6759" stroke-width="1"/>
+<text x="480" y="360.2" font-size="10.2" fill="#6c5eb5" class="mono" textLength="190" lengthAdjust="spacingAndGlyphs">F3=Customers F7=End</text>
+<rect x="480" y="152" width="400" height="10" fill="#ffffff"/>
+<text x="490" y="160.2" font-size="10.2" fill="#000000" class="mono" textLength="120" lengthAdjust="spacingAndGlyphs">Commodore 64</text>
+<text x="700" y="160.2" font-size="10.2" fill="#000000" class="mono" textLength="20" lengthAdjust="spacingAndGlyphs">11</text>
+<text x="760" y="160.2" font-size="10.2" fill="#000000" class="mono" textLength="60" lengthAdjust="spacingAndGlyphs">599.00</text>
+<rect x="40" y="396" width="820" height="118.4" rx="6" fill="#14131b" stroke="#3b3850"/>
+<text x="50" y="416" font-size="12" class="mono"><tspan fill="#569cd6">fn</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#dcdcaa">start</tspan><tspan fill="#d4d4d4">() {</tspan></text>
+<text x="50" y="433.4" font-size="12" class="mono"><tspan fill="#d4d4d4">    </tspan><tspan fill="#569cd6">if</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">TERMINAL</tspan><tspan fill="#d4d4d4"> { </tspan><tspan fill="#dcdcaa">shop</tspan><tspan fill="#d4d4d4">(&amp;</tspan><tspan fill="#569cd6">mut</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">Terminal</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#dcdcaa">open</tspan><tspan fill="#d4d4d4">(</tspan><tspan fill="#ce9178">&quot;Shop&quot;</tspan><tspan fill="#d4d4d4">)) } </tspan><tspan fill="#569cd6">else</tspan><tspan fill="#d4d4d4"> { </tspan><tspan fill="#dcdcaa">shop</tspan><tspan fill="#d4d4d4">(&amp;</tspan><tspan fill="#569cd6">mut</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#4ec9b0">Desk</tspan><tspan fill="#d4d4d4">::</tspan><tspan fill="#dcdcaa">open</tspan><tspan fill="#d4d4d4">(</tspan><tspan fill="#ce9178">&quot;Shop&quot;</tspan><tspan fill="#d4d4d4">)) }</tspan></text>
+<text x="50" y="450.8" font-size="12" class="mono"><tspan fill="#d4d4d4">}</tspan></text>
+<text x="50" y="468.2" font-size="12" class="mono"></text>
+<text x="50" y="485.6" font-size="12" class="mono"><tspan fill="#569cd6">fn</tspan><tspan fill="#d4d4d4"> </tspan><tspan fill="#dcdcaa">shop</tspan><tspan fill="#d4d4d4">(ui: &amp;</tspan><tspan fill="#569cd6">mut</tspan><tspan fill="#d4d4d4"> impl </tspan><tspan fill="#4ec9b0">Screen</tspan><tspan fill="#d4d4d4">) {</tspan></text>
+<text x="50" y="503" font-size="12" class="mono"><tspan fill="#d4d4d4">    </tspan><tspan fill="#6a9955">// ui.browse, ui.form, ui.confirm, ui.message: the same calls for both looks</tspan></text>
+<text x="40" y="542" font-size="12" fill="#a9a5c0"></text>
+<text x="220" y="542" font-size="12" fill="#9d90ee" font-weight="600">Schreibtisch</text>
+<text x="540" y="542" font-size="12" fill="#4fd063" font-weight="600">Terminal</text>
+<line x1="40" y1="550" x2="860" y2="550" stroke="#3b3850" stroke-width="1"/>
+<text x="40" y="566" font-size="12" fill="#a9a5c0" class="mono">ui.memory()</text>
+<text x="220" y="566" font-size="12" fill="#e8e6f2" font-weight="400">der Textbildschirm, den niemand sieht: frei</text>
+<text x="540" y="566" font-size="12" fill="#e8e6f2" font-weight="400">1 KB vom Speicher des Programms</text>
+<line x1="40" y1="574" x2="860" y2="574" stroke="#3b3850" stroke-width="1"/>
+<text x="40" y="590" font-size="12" fill="#a9a5c0">Sell one: Taste S</text>
+<text x="220" y="590" font-size="12" fill="#e8e6f2" font-weight="400">S wählt es sofort</text>
+<text x="540" y="590" font-size="12" fill="#e8e6f2" font-weight="400"><tspan x="540" dy="0">sell tippen und RETURN: Buchstaben</tspan><tspan x="540" dy="15.6">gehören der Befehlszeile</tspan></text>
+<line x1="40" y1="612" x2="860" y2="612" stroke="#3b3850" stroke-width="1"/>
+<text x="40" y="628" font-size="12" fill="#a9a5c0">Tastenleiste</text>
+<text x="220" y="628" font-size="12" fill="#e8e6f2" font-weight="400">keine</text>
+<text x="540" y="628" font-size="12" fill="#e8e6f2" font-weight="400">die Einträge mit Funktionstaste</text>
+<line x1="40" y1="636" x2="860" y2="636" stroke="#3b3850" stroke-width="1"/>
+<text x="40" y="652" font-size="12" fill="#a9a5c0">Im Programm</text>
+<text x="220" y="652" font-size="12" fill="#e8e6f2" font-weight="400">nur der Code des Schreibtischs</text>
+<text x="540" y="652" font-size="12" fill="#e8e6f2" font-weight="400">nur der Code des Terminals</text>
+</svg>
