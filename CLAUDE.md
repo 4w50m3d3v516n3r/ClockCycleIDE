@@ -289,4 +289,4 @@ the compiler and the tool host's cache into the scratchpad (`VICEBOOT_CACHE`, `C
   `RamDisk` and its KERNAL drive came with the SDK's v0.2.0; the IDE doesn't show them yet
 - M23 installing everything (the SDK in the installer, Setup installs the C++ build tools and downloads VICE): done, approved
   2026-12-21. Released with M19 to M22 as v0.5.0 (unsigned), 2026-12-21. The build tools' install through winget hasn't run on a PC without them
-- M24 the SDK's documentation in the IDE (Help > SDK Guide, SDK Reference from the SDK's website): done, approved 2026-12-21
+- M24 the SDK's documentation in the IDE (Help > SDK Guide, SDK Reference from the SDK's website): done, approved 2026-12-21. Released as v0.5.1 (unsigned), 2026-12-21
