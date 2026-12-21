@@ -37,6 +37,14 @@ pub fn release_of(sdk: &Path) -> Option<String> {
     Some(text.trim().to_string()).filter(|t| !t.is_empty())
 }
 
+/// The SDK's documentation as a website: the guide, the API, the effects and the tools, in English (`en/`) and German
+/// (`de/`). It is `doc` beside `c64-rs`, where the SDK's own releases put it and the IDE's installer, too; a clone of the
+/// SDK's repository has none (`cargo xtask c64 --site` builds it there).
+pub fn site(sdk: &Path) -> Option<PathBuf> {
+    let doc = sdk.parent()?.join("doc");
+    doc.join("en").join("index.html").is_file().then_some(doc)
+}
+
 /// The path of the dependency `c64` as `Cargo.toml` writes it, or `None` if it has no such path.
 pub fn path_in(dir: &Path) -> Result<Option<String>> {
     let file = dir.join(CARGO);
@@ -125,6 +133,11 @@ mod tests {
         assert_eq!(release_of(&sdk), None);
         std::fs::write(d.path().join("sdk").join("version.txt"), "v0.2.0-4-gf600fc9\n").unwrap();
         assert_eq!(release_of(&sdk).as_deref(), Some("v0.2.0-4-gf600fc9"));
+        assert_eq!(site(&sdk), None);
+        let doc = d.path().join("sdk").join("doc");
+        std::fs::create_dir_all(doc.join("en")).unwrap();
+        std::fs::write(doc.join("en").join("index.html"), "<!DOCTYPE html>").unwrap();
+        assert_eq!(site(&sdk), Some(doc));
     }
 
     const MADE: &str =

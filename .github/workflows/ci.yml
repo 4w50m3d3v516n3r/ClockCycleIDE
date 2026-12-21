@@ -62,8 +62,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { path: ide }
+      # With its tags: release.ps1 takes the website of the SDK's release that its last commit is based on.
       - uses: actions/checkout@v7
-        with: { repository: 4w50m3d3v516n3r/VICEBOOT, path: c64power }
+        with: { repository: 4w50m3d3v516n3r/VICEBOOT, path: c64power, fetch-depth: 0 }
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm, cache-dependency-path: ide/app/package-lock.json }
       - name: Tool host, tests

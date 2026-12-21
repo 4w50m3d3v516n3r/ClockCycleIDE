@@ -243,11 +243,8 @@ pub fn reveal(s: S, path: String) -> R<()> {
     if !full.exists() {
         return Err(cc_lang::t!("{} isn't there", full.display()));
     }
-    // Tests mustn't open windows on somebody's screen: they read what would have been opened.
-    if let Some(log) = std::env::var_os("CLOCKCYCLE_EXPLORER_LOG") {
-        use std::io::Write;
-        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&log).map_err(|e| e.to_string())?;
-        return writeln!(f, "{}", full.display()).map_err(|e| e.to_string());
+    if let Some(logged) = crate::help::logged(&full) {
+        return logged;
     }
     show_in_explorer(&full).map_err(|e| cc_lang::t!("cannot open {}: {e}", full.display()))
 }
@@ -346,14 +343,37 @@ pub fn project_state_save(s: S, name: String, value: serde_json::Value) -> R<()>
     write_safely(&state_file(&s, &name)?, value.to_string().as_bytes()).map_err(text)
 }
 
-/// Help > SDK Reference: rustdoc's pages, built by the tool host, in the browser. Its words go to Output.
+/// Help > SDK Reference: the API of the SDK's website, if the SDK has one; else rustdoc's pages, built by the tool
+/// host, in the browser. Its words go to Output.
 #[tauri::command(async)]
 pub fn sdk_reference(s: S, on: Channel<Event>) -> R<()> {
+    if let Some(site) = s.config.get().sdk_in_use().and_then(|sdk| cc_project::sdk::site(&sdk)) {
+        return crate::help::show(&site_page(&site, "api/index.html"));
+    }
     let host = host(&s)?;
     let job = begin(&s)?;
     let _end = Ends(&s);
     let page = host.doc(&job, &|e| _ = on.send(e)).map_err(text)?;
     crate::help::show(&page)
+}
+
+/// Help > SDK Guide: the SDK's website in the browser. A clone of the SDK has none: then the one that came with the IDE.
+#[tauri::command(async)]
+pub fn sdk_guide(s: S) -> R<()> {
+    let site = |sdk: PathBuf| cc_project::sdk::site(&sdk);
+    let site = s.config.get().sdk_in_use().and_then(site).or_else(|| cc_project::sdk::own().and_then(site)).ok_or_else(|| {
+        cc_lang::t!(
+            "the SDK's guide is the folder doc beside c64-rs, which the IDE's installer and the SDK's releases bring. This SDK has none: choose the IDE's own in Tools > Setup, or build it in the SDK with cargo xtask c64 --site"
+        )
+    })?;
+    crate::help::show(&site_page(&site, "index.html"))
+}
+
+/// A page of the SDK's website in the IDE's language, if the site has it there. `page` is written with `/`.
+fn site_page(site: &Path, page: &str) -> PathBuf {
+    let at = |language: &str| page.split('/').fold(site.join(language), |p, part| p.join(part));
+    let german = at("de");
+    if cc_lang::german() && german.is_file() { german } else { at("en") }
 }
 
 #[tauri::command]

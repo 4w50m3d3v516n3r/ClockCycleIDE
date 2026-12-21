@@ -31,3 +31,4 @@
 "The C64's hardware" = "Die Hardware des C64"
 "{} isn't there" = "{} ist nicht da"
 "VICE starts programs and disks ({}), not {path}" = "VICE startet Programme und Disketten ({}), nicht {path}"
+"the SDK's guide is the folder doc beside c64-rs, which the IDE's installer and the SDK's releases bring. This SDK has none: choose the IDE's own in Tools > Setup, or build it in the SDK with cargo xtask c64 --site" = "die Anleitung des SDK ist der Ordner doc neben c64-rs, den der Installer der IDE und die Releases des SDK mitbringen. Dieses SDK hat keinen: Wähle unter Extras > Einrichtung das der IDE, oder erstelle sie im SDK mit cargo xtask c64 --site"

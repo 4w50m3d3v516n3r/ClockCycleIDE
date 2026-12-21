@@ -87,6 +87,7 @@ fn main() {
             commands::project_state_load,
             commands::project_state_save,
             commands::sdk_reference,
+            commands::sdk_guide,
             commands::project_create,
             commands::project_create_example,
             commands::examples_list,

@@ -7,9 +7,10 @@ and what Claude can do with the IDE.
 ## Installing
 
 `ClockCycleIDE_<version>_x64-setup.exe` installs the IDE for you alone, without administrator rights, in
-`%LOCALAPPDATA%\ClockCycleIDE`, with an entry in the Start menu. With it come the C64 SDK, the manual, the C64's hardware
-reference, the courses and `cc-mcp.exe`, the server for [Claude](#claude). Windows 11 has the WebView2 that the window needs; on
-Windows 10 the installer downloads it if it is missing. **Settings > Apps** removes the IDE again; your projects and settings stay.
+`%LOCALAPPDATA%\ClockCycleIDE`, with an entry in the Start menu. With it come the C64 SDK with its guide and reference, the
+manual, the C64's hardware reference, the courses and `cc-mcp.exe`, the server for [Claude](#claude). Windows 11 has the WebView2
+that the window needs; on Windows 10 the installer downloads it if it is missing. **Settings > Apps** removes the IDE again; your
+projects and settings stay.
 
 What the installer can't bring along, [Setup](#setup) gets with a click each: the compiler, Microsoft's C++ build tools and VICE.
 The IDE needs no WSL and no Linux.
@@ -1098,12 +1099,18 @@ As in Visual Studio, help opens in the browser, in the IDE's language.
 - **Help > View Help** (Ctrl+F1): this manual.
 - **Help > C64 Hardware Reference**: memory, the processor, the VIC, the SID, the CIAs, interrupts and their times; what the
   examples use.
-- **Help > Courses**: the [lessons](#lessons), on the right.
-- **Help > SDK Reference**: every function of the SDK, with its explanation and a sample, as rustdoc makes it from the SDK you
-  have chosen. The first time it is built, which takes some seconds; Output shows what happens. The compiler for the C64 has no
+- **Help > SDK Guide**: the SDK's own documentation, a website in English and German: your first program, the machine,
+  graphics, joystick and keyboard, sound, interrupts, memory, disks, demo effects and finding mistakes; the examples with their
+  pictures, and tools to try things out (a sprite editor, the 16 colours, the SID's envelope). It came with the IDE, from the
+  SDK's release that its SDK is based on (Setup names it).
+- **Help > SDK Reference**: every function, type and constant of the SDK, with its explanation and a sample: the API part of the
+  same website, at once. An SDK you chose in Setup brings its own website if it came from the SDK's installer (its folder `doc`
+  beside `c64-rs`). A clone of the SDK's repository has none: there **SDK Guide** shows the IDE's own, and **SDK Reference** is
+  built with rustdoc from that SDK. The first time takes some seconds; Output shows what happens. The compiler for the C64 has no
   rustdoc, so this needs Rust for the PC as well, with the version the SDK names in its `rust-toolchain.toml`: install `rustup`
   (rustup.rs) and then `rustup toolchain install` with that version. The IDE only reads the SDK; what it builds goes into
   `%LOCALAPPDATA%\clockcycle\reference`.
+- **Help > Courses**: the [lessons](#lessons), on the right.
 
 ## Menus, toolbar and windows
 

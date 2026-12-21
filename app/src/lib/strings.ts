@@ -404,6 +404,7 @@ const en = {
     helpMenu: "&Help",
     viewHelp: "View &Help",
     hardware: "C64 Hard&ware Reference",
+    sdkGuide: "SDK &Guide",
     sdkReference: "&SDK Reference",
     courses: "&Courses",
     about: "&About ClockCycleIDE",

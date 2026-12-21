@@ -169,16 +169,38 @@ try {
       cpSync(join(dirname(SDK), part), join(ownSdk, part), { recursive: true, filter: (f) => !/[\\/](target|\.git)$/.test(f) });
     }
     writeFileSync(join(ownSdk, "version.txt"), "v0.2.0-test\n");
+    // The SDK's website, as its releases bring it: a page for each language, and its API.
+    for (const part of ["en/index.html", "en/api/index.html", "de/index.html", "de/api/index.html"]) {
+      mkdirSync(dirname(join(ownSdk, "doc", part)), { recursive: true });
+      writeFileSync(join(ownSdk, "doc", part), "<!DOCTYPE html>");
+    }
     await crash();
     writeFileSync(join(config, "settings.json"), JSON.stringify({ sdk: SDK, language: LANGUAGE }));
     now = await start();
     page = now.page;
     // Setup comes by itself only when something is missing; with VICE 3.10 in the PATH nothing is.
     await page.getByRole("heading", { name: tr("Setup") }).waitFor({ timeout: 5000 }).catch(() => menu(page, tr("Tools"), tr("Setup")));
+    // What the browser would show: the IDE writes it into the log instead.
+    const log = join(dir, "explorer.log");
+    const opened = async (...names) => {
+      const before = existsSync(log) ? readFileSync(log, "utf8") : "";
+      await menu(page, ...names);
+      for (let i = 0; i < 100; i++, await page.waitForTimeout(100)) {
+        const text = existsSync(log) ? readFileSync(log, "utf8") : "";
+        if (text !== before) return text.slice(before.length).trim();
+      }
+      throw new Error(`${names.join(" > ")} opened nothing`);
+    };
+    const site = join(ownSdk, "doc", GERMAN ? "de" : "en");
+    // A clone of the SDK has no website: the guide is the one that came with the IDE.
+    assert.equal(await opened(tr("Help"), tr("SDK Guide")), join(site, "index.html"));
     await page.getByRole("button", { name: S.sdkOwnButton }).click();
     await page.getByText(S.sdkOwn("v0.2.0-test", join(ownSdk, "c64-rs"))).waitFor();
     assert.equal(JSON.parse(readFileSync(join(config, "settings.json"), "utf8")).sdk, null, "None in the settings: the IDE's own");
     await page.getByRole("button", { name: S.sdkOwnButton }).waitFor({ state: "detached" });
+    // Its reference is ready: nothing is built, rustup isn't needed.
+    assert.equal(await opened(tr("Help"), tr("SDK Reference")), join(site, "api", "index.html"));
+    assert.match(await opened(tr("Help"), tr("View Help")), new RegExp(`manual\\.${GERMAN ? "de" : "en"}\\.html$`));
   } finally {
     rmSync(ownSdk, { recursive: true, force: true });
   }

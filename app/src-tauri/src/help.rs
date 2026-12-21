@@ -159,6 +159,15 @@ fn html_of(markdown: &str, raw: bool, picture: &dyn Fn(&str) -> Option<String>) 
     body
 }
 
+/// Tests mustn't open windows on somebody's screen: with `CLOCKCYCLE_EXPLORER_LOG` set, what File Explorer or the
+/// browser would show goes into that file, one line each, and nothing opens.
+pub fn logged(what: &Path) -> Option<Result<(), String>> {
+    use std::io::Write;
+    let log = std::env::var_os("CLOCKCYCLE_EXPLORER_LOG")?;
+    let file = std::fs::OpenOptions::new().create(true).append(true).open(&log);
+    Some(file.and_then(|mut f| writeln!(f, "{}", what.display())).map_err(|e| e.to_string()))
+}
+
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;")
 }
@@ -192,6 +201,9 @@ pub fn write_book(book: &str, resources: &Path, cache: &Path, german: bool) -> R
 
 /// Opens a page in the browser that Windows uses for it.
 pub fn show(file: &Path) -> Result<(), String> {
+    if let Some(logged) = logged(file) {
+        return logged;
+    }
     // explorer.exe answers 1 also when all went well.
     std::process::Command::new("explorer.exe").arg(file).spawn().map(drop).map_err(|e| cc_lang::t!("cannot open {}: {e}", file.display()))
 }

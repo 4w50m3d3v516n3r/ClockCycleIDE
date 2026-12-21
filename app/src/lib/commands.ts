@@ -589,6 +589,7 @@ const c = {
 
   viewHelp: { label: m.viewHelp, keys: ["ctrl+f1"], run: () => help("manual") },
   hardware: { label: m.hardware, run: () => help("hardware") },
+  sdkGuide: { label: m.sdkGuide, run: () => api.sdkGuide().catch((e) => dialogs.tell(m.sdkGuide.replace("&", ""), e)) },
   sdkReference: { label: m.sdkReference, enabled: () => !ide.busy, run: () => ide.reference() },
   courses: { label: m.courses, run: () => learn.showCourses() },
   about: { label: m.about, run: async () => dialogs.tell(t.app, t.aboutText(await getVersion())) },
@@ -668,7 +669,7 @@ const always: Submenu[] = [
   },
   { label: m.toolsMenu, items: () => [c.setup, c.restartRust, "-", c.connectClaude, "-", c.options] },
   { label: m.windowMenu, items: () => [c.nextTab, c.previousTab, c.closeAll, ...openFiles()] },
-  { label: m.helpMenu, items: () => [c.viewHelp, c.hardware, c.sdkReference, c.courses, "-", c.about] },
+  { label: m.helpMenu, items: () => [c.viewHelp, c.hardware, c.sdkGuide, c.sdkReference, c.courses, "-", c.about] },
 ];
 
 const mapTools: Submenu = { label: m.spriteTool, items: () => [w.pencil, w.line, w.box, w.fill, w.random, w.objects] };

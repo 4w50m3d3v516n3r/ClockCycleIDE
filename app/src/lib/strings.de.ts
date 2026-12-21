@@ -401,6 +401,7 @@ export const de: Strings = {
     helpMenu: "&Hilfe",
     viewHelp: "&Hilfe anzeigen",
     hardware: "C64-Hard&ware-Referenz",
+    sdkGuide: "SDK-&Anleitung",
     sdkReference: "&SDK-Referenz",
     courses: "&Kurse",
     about: "&Info über ClockCycleIDE",

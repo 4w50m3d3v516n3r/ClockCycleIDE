@@ -14,7 +14,10 @@ scripts\release.ps1 -Thumbprint <sha1>     # the token asks for its PIN
 `release.ps1` builds `cc-mcp`, puts it and the tool host beside the IDE as sidecars (`app\src-tauri\tauri.release.json`), puts the
 SDK in, and makes `target\release\bundle\nsis\ClockCycleIDE_<version>_x64-setup.exe`. The SDK is the last commit of `..\c64power`,
 the one the tool host was built from: `c64-rs`, the templates' pictures and `rust-toolchain.toml`, from Git, with `version.txt`
-naming it (`git describe`, as Setup shows it). The script stops while those parts have changes that aren't committed. With `-Thumbprint` Tauri signs the IDE, `cc-mcp.exe`,
+naming it (`git describe`, as Setup shows it). The script stops while those parts have changes that aren't committed. The
+SDK's website (guide and API, English and German) comes from the SDK's release before that commit: the script downloads its
+`c64-sdk-<tag>-windows-setup.exe` from github.com/4w50m3d3v516n3r/VICEBOOT, checks it against the release's `SHA256SUMS` and takes
+`doc` from the SDK appended to it (kept in `target\sdk-release`). CI checks the SDK out with its tags for this. With `-Thumbprint` Tauri signs the IDE, `cc-mcp.exe`,
 `cc-toolhost.exe`, the uninstaller and the installer with `signtool` from the Windows SDK, SHA-256 with an RFC 3161 time stamp (`-TimestampUrl`, by
 default DigiCert's). `-SignCommand "tool … %1"` takes another tool instead. At its end the script names the installer, its size,
 its SHA-256, the SDK's version and the signature of each file: `Valid` is signed, `NotSigned` isn't.
@@ -25,8 +28,8 @@ Only the tool host needs the SDK's source to be built. CI builds it on every pus
 `cc-toolhost`. `scripts\prepare-signing-pc.ps1` prepares such a PC and brings it up to date, as often as it is run: Git, the GitHub
 CLI, Node.js 22, Rust with the WebAssembly target, Visual Studio's C++ build tools and the Windows SDK with `signtool`, all through
 winget; then the GitHub sign-in, the repository (`%USERPROFILE%\src\ClockCycleIDE`, or `-Folder`), the tool host of the same
-commit from CI with the SDK of that run (the artifact `sdk`, into `target\sdk`, where `release.ps1` takes it) and the window's
-packages. At its end it lists the code-signing certificates with their thumbprints. The repository
+commit from CI with the SDK of that run and its website (the artifact `sdk`, into `target\sdk`, where `release.ps1` takes it) and
+the window's packages. At its end it lists the code-signing certificates with their thumbprints. The repository
 is private: copy the script to the PC, then
 
 ```powershell
@@ -69,8 +72,8 @@ that was unclear, wrong or slow.
    picture and music (the tracker plays on the PC's sound device: is it heard?).
 8. **Lessons.** **Help > Courses**, **Continue**: a quiz, then **Open the exercise**, **Build > Check Exercise**: it fails and
    says why; after the change the lesson asks for it passes.
-9. **Help.** **Help > View Help** opens the manual in the browser, **C64 Hardware Reference** too, **SDK Reference** builds and
-   opens the SDK's.
+9. **Help.** **Help > View Help** opens the manual in the browser, **C64 Hardware Reference** too. **SDK Guide** opens the SDK's
+   website, **SDK Reference** its API at once, without rustup; its search and its tools (the sprite editor) work from the disk.
 10. **German.** **Tools > Setup**, **Language: Deutsch**, start the IDE again: menus, dialogs and the lessons are German.
 11. **Claude.** **Tools > Connect Claude**, **Copy for Claude Code**, run it in a terminal where Claude Code is installed;
     `claude mcp list` shows `clockcycle` connected. Ask Claude to build and run the project.

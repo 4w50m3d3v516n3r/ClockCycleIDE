@@ -43,9 +43,18 @@ The rule that the SDK stays unchanged moves work to us in M4, M9 and M10, so exp
 | M21 | Finding and going back: Find and Replace in Files, Find Results with F8, bookmarks and their window, Navigate Backward and Forward, Tools > Options ([manual](manual/README.md#finding-and-going-back)) | done, approved 2026-12-20 | – | Replace All without "Keep modified files open" saves at once, without Undo; Monaco's sticky scroll can keep a line of the file shown before |
 | M22 | The SDK's new examples: menus, forms and lists on the desk and in the terminal, a database on two drives, REU and GeoRAM ([manual](manual/README.md#examples)) | done, approved 2026-12-21 | – | a database begins anew with each build |
 | M23 | Installing everything: the SDK in the installer, Setup installs Microsoft's C++ build tools and downloads VICE 3.10 ([manual](manual/README.md#setup)) | done, approved 2026-12-21, released with M19 to M22 as v0.5.0 (unsigned) | – | the build tools' install untested on a PC without them |
+| M24 | The SDK's documentation in the IDE: Help > SDK Guide, and SDK Reference without rustup, from the SDK's own website ([manual](manual/README.md#help)) | done, approved 2026-12-21 | – | the website is the release's, not the commit's |
 | | **Total** | **61–82** | | |
 
 ## What each milestone delivers
+
+**M24 The SDK's documentation in the IDE.** Asked for 2026-12-21, when Help > SDK Reference turned out to need rustup and a
+nightly on a PC that only has the installer, and the SDK's guide wasn't reachable at all. The SDK builds its documentation as a
+website (its ADR 0080: guide, API, effects, examples and tools, in English and German) and ships it in its own releases, checked;
+building it needs the SDK's whole xtask. So `release.ps1` takes that website from the SDK's release before the commit it bundles
+(the release's installer, checked against its `SHA256SUMS`) and puts it beside the SDK as `doc`, where the SDK's installer puts it
+too. **Help > SDK Guide** opens it in the IDE's language, **Help > SDK Reference** its API at once; a clone of the SDK still gets
+its reference built with rustdoc. *Done when* both open on a PC without rustup, and the manual says so in both languages.
 
 **M23 Installing everything.** Asked for 2026-12-21 with "a complete install and run solution": the installer brings the C64
 SDK (`c64-rs`, the templates' pictures, `rust-toolchain.toml`, from the SDK's commit that the tool host was built from), and

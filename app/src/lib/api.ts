@@ -584,6 +584,7 @@ export const api = {
   linkOpen: (url: string) => invoke<void>("link_open", { url }),
   /** rustdoc's pages of the SDK, built by the tool host, in the browser. */
   sdkReference: (on: (e: BuildEvent) => void) => invoke<void>("sdk_reference", { on: channel(on) }),
+  sdkGuide: () => invoke<void>("sdk_guide"),
   createProject: (parent: string, name: string, template: string) => invoke<string>("project_create", { parent, name, template }),
   examples: () => invoke<ExampleInfo[]>("examples_list"),
   createExample: (parent: string, name: string, example: string) => invoke<string>("project_create_example", { parent, name, example }),

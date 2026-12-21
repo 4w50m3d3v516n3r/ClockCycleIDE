@@ -63,7 +63,8 @@ Das [Handbuch](docs/manual/README.de.md) beschreibt alles.
 ## Installieren
 
 1. Lade `ClockCycleIDE_<version>_x64-setup.exe` aus den Releases herunter und starte es. Es installiert die IDE nur für dich, ohne
-   Administratorrechte. Das C64-SDK kommt mit, ebenso das Handbuch, die Kurse und der MCP-Server für Claude.
+   Administratorrechte. Das C64-SDK kommt mit, mit seiner Anleitung und Referenz (**Hilfe > SDK-Anleitung**), ebenso das
+   Handbuch, die Kurse und der MCP-Server für Claude.
 2. Die IDE öffnet sich mit ihrer Seite Einrichtung. Je ein Klick holt, was sie nicht mitbringen kann:
    - **den Compiler** für den C64, etwa 750 MB, einmal;
    - **die C++-Buildtools von Microsoft**, die Rust unter Windows braucht: Windows fragt einmal nach Administratorrechten;

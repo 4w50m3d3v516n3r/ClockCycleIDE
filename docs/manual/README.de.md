@@ -7,10 +7,10 @@ Musik, die Beispiele, die Lektionen und was Claude mit der IDE tun kann.
 ## Installieren
 
 `ClockCycleIDE_<version>_x64-setup.exe` installiert die IDE nur für dich, ohne Administratorrechte, in
-`%LOCALAPPDATA%\ClockCycleIDE`, mit einem Eintrag im Startmenü. Mit ihr kommen das C64-SDK, das Handbuch, die Referenz zur Hardware
-des C64, die Kurse und `cc-mcp.exe`, der Server für [Claude](#claude). Windows 11 hat das WebView2, das das Fenster braucht; unter
-Windows 10 lädt der Installer es herunter, wenn es fehlt. **Einstellungen > Apps** entfernt die IDE wieder; deine Projekte und
-Einstellungen bleiben.
+`%LOCALAPPDATA%\ClockCycleIDE`, mit einem Eintrag im Startmenü. Mit ihr kommen das C64-SDK mit seiner Anleitung und Referenz, das
+Handbuch, die Referenz zur Hardware des C64, die Kurse und `cc-mcp.exe`, der Server für [Claude](#claude). Windows 11 hat das
+WebView2, das das Fenster braucht; unter Windows 10 lädt der Installer es herunter, wenn es fehlt. **Einstellungen > Apps** entfernt
+die IDE wieder; deine Projekte und Einstellungen bleiben.
 
 Was der Installer nicht mitbringen kann, holt die [Einrichtung](#einrichtung) mit je einem Klick: den Compiler, die C++-Buildtools
 von Microsoft und VICE. Die IDE braucht kein WSL und kein Linux.
@@ -1155,12 +1155,18 @@ Wie in Visual Studio öffnet sich die Hilfe im Browser, in der Sprache der IDE.
 - **Hilfe > Hilfe anzeigen** (Strg+F1): dieses Handbuch.
 - **Hilfe > C64-Hardware-Referenz**: Speicher, der Prozessor, der VIC, der SID, die CIAs, Interrupts und ihre Zeiten; was die
   Beispiele benutzen.
+- **Hilfe > SDK-Anleitung**: die eigene Dokumentation des SDK, eine Website auf Deutsch und Englisch: dein erstes Programm, die
+  Maschine, Grafik, Joystick und Tastatur, Klang, Interrupts, Speicher, Disketten, Demo-Effekte und Fehler finden; die Beispiele mit
+  ihren Bildern und Werkzeuge zum Ausprobieren (ein Sprite-Editor, die 16 Farben, die Hüllkurve des SID). Sie kam mit der IDE, aus
+  dem Release des SDK, auf dem ihr SDK beruht (die Einrichtung nennt es).
+- **Hilfe > SDK-Referenz**: jede Funktion, jeder Typ und jede Konstante des SDK, mit Erklärung und einem Beispiel: der API-Teil
+  derselben Website, sofort. Ein SDK, das du in der Einrichtung gewählt hast, bringt seine eigene Website mit, wenn es aus dem
+  Installer des SDK kam (sein Ordner `doc` neben `c64-rs`). Ein Klon des Repositorys des SDK hat keine: Dort zeigt **SDK-Anleitung**
+  die der IDE, und **SDK-Referenz** wird mit rustdoc aus diesem SDK erstellt, auf Englisch. Beim ersten Mal dauert das einige
+  Sekunden; Ausgabe zeigt, was geschieht. Der Compiler für den C64 hat kein rustdoc, also braucht das außerdem Rust für den PC, mit
+  der Version, die das SDK in seiner `rust-toolchain.toml` nennt: Installier `rustup` (rustup.rs) und dann `rustup toolchain
+  install` mit dieser Version. Die IDE liest das SDK nur; was sie erstellt, kommt nach `%LOCALAPPDATA%\clockcycle\reference`.
 - **Hilfe > Kurse**: die [Lektionen](#lektionen), rechts.
-- **Hilfe > SDK-Referenz**: jede Funktion des SDK, mit ihrer Erklärung und einem Beispiel, wie rustdoc sie aus dem SDK macht, das du
-  gewählt hast. Sie ist auf Englisch. Beim ersten Mal wird sie erstellt, was einige Sekunden dauert; Ausgabe zeigt, was geschieht. Der
-  Compiler für den C64 hat kein rustdoc, also braucht das außerdem Rust für den PC, mit der Version, die das SDK in seiner
-  `rust-toolchain.toml` nennt: Installier `rustup` (rustup.rs) und dann `rustup toolchain install` mit dieser Version. Die IDE liest
-  das SDK nur; was sie erstellt, kommt nach `%LOCALAPPDATA%\clockcycle\reference`.
 
 ## Menüs, Symbolleiste und Fenster
 

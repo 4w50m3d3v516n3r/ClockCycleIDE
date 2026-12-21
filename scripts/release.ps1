@@ -7,7 +7,7 @@
 #   scripts\release.ps1 -Thumbprint 0123abcd...  signed; the token asks for its PIN
 #
 # Before: scripts\build-toolhost.ps1 (the tool host) and scripts\check.ps1 -All. The SDK in ..\c64power goes in as its
-# last commit, the one the tool host was built from.
+# last commit, the one the tool host was built from, with the website of the SDK's release before it.
 param([string]$Thumbprint, [string]$TimestampUrl = "http://timestamp.digicert.com", [string]$SignCommand)
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot
@@ -26,6 +26,50 @@ if (Get-ChildItem "$root\courses\.proposals" -ErrorAction SilentlyContinue) {
 # The SDK as the IDE uses it: c64-rs, the templates' pictures for File > New Project, and rust-toolchain.toml for the
 # SDK's reference. From Git, so that nothing built or changed there comes along; the SDK is only read. The tool host was
 # built from the same commit: its templates and its builds fit this c64-rs.
+#
+# Its website (the guide, the API, the effects and the tools, in English and German) comes from the SDK's release that
+# this commit is based on: building it takes the SDK's whole xtask, and the release checked every page and picture.
+# The release's installer carries it: the SDK is appended to the program as a tar archive, its checksum (8 bytes), its
+# length (8 bytes) and C64SDK\0\1 (the SDK's c64-sdk-setup/src/main.rs). Its SHA-256 is checked against SHA256SUMS.
+function Get-SdkSite([string]$Tag, [string]$To) {
+    $dir = "$root\target\sdk-release\$Tag"
+    New-Item -ItemType Directory -Force $dir | Out-Null
+    $name = "c64-sdk-$Tag-windows-setup.exe"
+    $url = "https://github.com/4w50m3d3v516n3r/VICEBOOT/releases/download/$Tag"
+    $curl = "$env:SystemRoot\System32\curl.exe"
+    & $curl -fsSL --retry 3 -o "$dir\SHA256SUMS" "$url/SHA256SUMS"
+    if ($LASTEXITCODE -ne 0) { Write-Host "Cannot download $url/SHA256SUMS"; exit 1 }
+    $line = Get-Content "$dir\SHA256SUMS" | Where-Object { ($_ -split '\s+\*?')[1] -eq $name } | Select-Object -First 1
+    if (-not $line) { Write-Host "The SDK's release $Tag names no $name in its SHA256SUMS"; exit 1 }
+    $want = ($line -split '\s+')[0]
+    $exe = Join-Path $dir $name
+    if (-not ((Test-Path $exe) -and ((Get-FileHash $exe -Algorithm SHA256).Hash -eq $want))) {
+        & $curl -fL --retry 3 -o "$exe.part" "$url/$name"
+        if ($LASTEXITCODE -ne 0) { Write-Host "Cannot download $url/$name"; exit 1 }
+        Move-Item -Force "$exe.part" $exe
+    }
+    $got = (Get-FileHash $exe -Algorithm SHA256).Hash
+    if ($got -ne $want) { Remove-Item $exe; Write-Host "${name}: its SHA-256 is $got, SHA256SUMS says $want"; exit 1 }
+    $bytes = [IO.File]::ReadAllBytes($exe)
+    $n = [long]$bytes.Length
+    if ($n -lt 24 -or [Text.Encoding]::ASCII.GetString($bytes, $n - 8, 6) -ne "C64SDK" -or $bytes[$n - 2] -ne 0 -or $bytes[$n - 1] -ne 1) {
+        Write-Host "$name carries no SDK"; exit 1
+    }
+    $length = [BitConverter]::ToInt64($bytes, $n - 16)
+    $tar = "$dir\sdk.tar"
+    $file = [IO.File]::Create($tar)
+    try { $file.Write($bytes, [int]($n - 24 - $length), [int]$length) } finally { $file.Close() }
+    $unpacked = "$dir\unpacked"
+    if (Test-Path $unpacked) { Remove-Item -Recurse -Force $unpacked }
+    New-Item -ItemType Directory $unpacked | Out-Null
+    & "$env:SystemRoot\System32\tar.exe" -xf $tar -C $unpacked doc
+    if ($LASTEXITCODE -ne 0) { Write-Host "Cannot unpack the SDK's website from $name"; exit 1 }
+    Remove-Item $tar
+    if (-not (Test-Path "$unpacked\doc\en\api\index.html")) { Write-Host "$name has no website for the SDK"; exit 1 }
+    Move-Item "$unpacked\doc" $To
+    Remove-Item -Recurse -Force $unpacked
+}
+
 Write-Host "== The SDK"
 $sdkRepo = Join-Path (Split-Path $root) "c64power"
 $staged = "$root\target\sdk"
@@ -49,7 +93,10 @@ if (Test-Path (Join-Path $sdkRepo ".git")) {
     Remove-Item "$root\target\sdk.zip"
     # What Setup shows: the release the SDK came from, and how far after it.
     [IO.File]::WriteAllText("$staged\version.txt", "$sdkVersion`n")
-} elseif ((Test-Path "$staged\version.txt") -and (Test-Path "$staged\c64-rs\.cargo\config.toml")) {
+    $sdkTag = git -C $sdkRepo --no-optional-locks describe --tags --abbrev=0 HEAD
+    if ($LASTEXITCODE -ne 0) { Write-Host "No release of the SDK before its last commit: git describe finds no tag (CI: fetch-depth 0)"; exit 1 }
+    Get-SdkSite $sdkTag "$staged\doc"
+} elseif ((Test-Path "$staged\version.txt") -and (Test-Path "$staged\c64-rs\.cargo\config.toml") -and (Test-Path "$staged\doc\en\api\index.html")) {
     # The PC that signs has no SDK: scripts\prepare-signing-pc.ps1 brought CI's copy, from the run of the tool host.
     $sdkVersion = (Get-Content "$staged\version.txt" -Raw).Trim()
 } else {
@@ -97,7 +144,8 @@ Write-Host ""
 # Tauri copies the resources beside the IDE in target\release too. That copy shows that .cargo came along; then it goes,
 # or the tests, which start the IDE there, would find an SDK beside it.
 $beside = "$root\target\release\sdk"
-$complete = (Test-Path "$beside\c64-rs\.cargo\config.toml") -and (Test-Path "$beside\c64-rs\c64\Cargo.toml") -and (Test-Path "$beside\version.txt")
+$complete = (Test-Path "$beside\c64-rs\.cargo\config.toml") -and (Test-Path "$beside\c64-rs\c64\Cargo.toml") -and (Test-Path "$beside\version.txt") -and
+    (Test-Path "$beside\doc\en\api\index.html") -and (Test-Path "$beside\doc\de\index.html")
 if (Test-Path $beside) { Remove-Item -Recurse -Force $beside }
 if (-not $complete) { Write-Host "The SDK beside the IDE is incomplete: the installer lacks it"; exit 1 }
 
@@ -105,6 +153,7 @@ Write-Host "Installer: $($installer.FullName)"
 Write-Host "Size:      $([math]::Round($installer.Length / 1MB, 1)) MB"
 Write-Host "SHA-256:   $((Get-FileHash $installer.FullName -Algorithm SHA256).Hash)"
 Write-Host "SDK:       $sdkVersion"
+if ($sdkTag) { Write-Host "Its site:  the release $sdkTag" }
 # Tauri signs cc-mcp and cc-toolhost where it takes them from, in binaries.
 $sidecars = @("cc-mcp", "cc-toolhost") | ForEach-Object { "$root\app\src-tauri\binaries\$_-$triple.exe" }
 foreach ($f in @($installer.FullName, "$root\target\release\clockcycle-ide.exe") + $sidecars) {
