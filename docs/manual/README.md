@@ -208,8 +208,9 @@ and the status bar adds them up: the fewest and the most. **View > Cycle Counts*
 ![Cycles in the margin of a .s file, and their sum in the status bar](pictures/cycles.png)
 
 The count of a line comes from the line alone. An address is in the zero page if it is a number below 256, one of llvm-mos'
-registers, declared with `.zeropage`, a label in a `.zp` section, or a constant that is one of those. An address from a macro's
-argument could be either: such a line shows nothing.
+registers, declared with `.zeropage`, a label in a `.zp` section, or a constant that is one of those, also one from a file that
+`.include` takes from beside it (`.set status, $90` in `drive.inc`). An address from a macro's argument could be either: such a
+line shows nothing.
 
 **Markdown.** A `.md` file opens as a page: headings, tables, pictures, code in the editor's colours, and boxes for notes and
 warnings (`> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`). A link to another `.md` file opens it, a link to a heading jumps there, a

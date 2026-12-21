@@ -28,6 +28,22 @@ fn written(line: &str) -> Option<&str> {
     (plain && alone && first.starts_with(|ch: char| ch.is_ascii_digit()) && first.len() <= 5).then_some(first)
 }
 
+/// The lines of jump tables, whose comments number their entries: `jmp open15 ; 0`, `jmp close15 ; 1`, ...
+fn tables(lines: &[&str]) -> Vec<bool> {
+    let jump = |l: &str| l.trim_start().to_ascii_lowercase().starts_with("jmp");
+    let mut marked = vec![false; lines.len()];
+    let mut i = 0;
+    while i < lines.len() {
+        let run = lines[i..].iter().take_while(|l| jump(l)).count();
+        let numbered = (0..run).all(|k| written(lines[i + k]) == Some(&k.to_string()));
+        if run >= 2 && numbered {
+            marked[i..i + run].fill(true);
+        }
+        i += run.max(1);
+    }
+    marked
+}
+
 /// Comments in the SDK that count otherwise, and why.
 const KNOWN: [(&str, &str); 1] = [
     // CPX of the zero page takes 3 cycles; its comment says 2, as for an immediate value.
@@ -43,8 +59,12 @@ fn as_the_sdk_counts() {
     let (mut checked, mut wrong) = (0, Vec::new());
     for f in found {
         let text = std::fs::read_to_string(&f).unwrap();
-        for (line, c) in text.lines().zip(timing::of_lines(&text)) {
-            let (Some(w), Some(c)) = (written(line), c) else { continue };
+        // The assembler finds an `.include` beside the file (the SDK's build scripts give it that folder).
+        let beside = |name: &str| std::fs::read_to_string(f.parent().unwrap().join(name)).ok();
+        let lines: Vec<&str> = text.lines().collect();
+        let table = tables(&lines);
+        for ((line, c), table) in lines.iter().zip(timing::of_lines_with(&text, &beside)).zip(table) {
+            let (Some(w), Some(c), false) = (written(line), c, table) else { continue };
             let is_call = line.trim_start().to_ascii_lowercase().starts_with("jsr")
                 || line.split_once(':').is_some_and(|(_, r)| r.trim_start().to_ascii_lowercase().starts_with("jsr"));
             // Above 7 and no call: it counts something else (`beq 1f ; 256` times).

@@ -4,11 +4,11 @@
 //!
 //! What a line can't say is decided as the assembler does: an address is in the zero page if it is a
 //! number below 256, one of llvm-mos' registers (`__rc0` ...), `mos8(...)`, a name declared with
-//! `.zeropage`, a label in a section whose name begins with `.zp`, or a constant of this file that is one
-//! of those, also plus or minus a number (`LEN = __rc8`, `sta LEN+1`). Everything else is an absolute
-//! address. An address from a macro's argument (`lda \from`) can be either: such a line shows nothing.
+//! `.zeropage`, a label in a section whose name begins with `.zp`, or a constant of this file or of a file it
+//! includes that is one of those, also plus or minus a number (`LEN = __rc8`, `sta LEN+1`). Everything else is
+//! an absolute address. An address from a macro's argument (`lda \from`) can be either: such a line shows nothing.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::cpu::{CYCLES, reads_only};
 use crate::{Mode, NAMES, mode};
@@ -57,8 +57,38 @@ const BRANCHES: [&str; 8] = ["bpl", "bmi", "bvc", "bvs", "bcc", "bcs", "bne", "b
 
 /// The cycles of each line; None where there is no instruction.
 pub fn of_lines(text: &str) -> Vec<Option<Cycles>> {
-    let constants = constants(text);
-    text.lines().map(|l| of_line(l, &constants)).collect()
+    of_lines_with(text, &|_| None)
+}
+
+/// As [`of_lines`], with the constants of the files that the text includes. `included` gives a file's text
+/// by the name in its `.include` line, also for the files those include, or None (a file the build makes,
+/// say: its names stay unknown). The file's own constants come last and win.
+pub fn of_lines_with(text: &str, included: &dyn Fn(&str) -> Option<String>) -> Vec<Option<Cycles>> {
+    let mut found = Constants::new();
+    gather(text, included, &mut found, &mut HashSet::new(), 0);
+    text.lines().map(|l| of_line(l, &found)).collect()
+}
+
+/// The names in a text's `.include "…"` lines, as written.
+pub fn includes(text: &str) -> Vec<String> {
+    let name = |l: &str| {
+        let rest = l.split(';').next()?.trim().strip_prefix(".include")?.trim_start();
+        Some(rest.strip_prefix('"')?.split_once('"')?.0.to_string())
+    };
+    text.lines().filter_map(name).collect()
+}
+
+fn gather(text: &str, included: &dyn Fn(&str) -> Option<String>, found: &mut Constants, seen: &mut HashSet<String>, depth: u8) {
+    if depth < 8 {
+        for name in includes(text) {
+            if seen.insert(name.clone())
+                && let Some(t) = included(&name)
+            {
+                gather(&t, included, found, seen, depth + 1);
+            }
+        }
+    }
+    found.extend(constants(text));
 }
 
 /// The values of `name = value`, `.set name, value` and `.equ name, value`, as written; names in the
@@ -335,6 +365,25 @@ here:   .zero 2
                 "", "2"
             ]
         );
+    }
+
+    #[test]
+    fn names_from_an_included_file() {
+        // As the SDK's RAM disk drive: the KERNAL's variables in drive.inc beside it, a file the build makes
+        // (imag.inc) that isn't there, and a name of the file's own that wins.
+        let text = "        .include \"imag.inc\"
+        .include \"drive.inc\"   ; the names
+        .set    fa, $1234
+        lda     la
+        lda     fa
+        sta     status";
+        let included = |name: &str| (name == "drive.inc").then(|| ".set la, $b8\n.include \"more.inc\"\n.set fa, $ba".to_string());
+        let more = |name: &str| if name == "more.inc" { Some("status = $90".to_string()) } else { included(name) };
+        assert_eq!(includes(text), ["imag.inc", "drive.inc"]);
+        let got: Vec<String> = of_lines_with(text, &more).iter().map(|c| c.map(|c| c.to_string()).unwrap_or_default()).collect();
+        assert_eq!(got[3..], ["3", "4", "3"]);
+        // Without them, absolute.
+        assert_eq!(shown(text)[3..], ["4", "4", "4"]);
     }
 
     #[test]

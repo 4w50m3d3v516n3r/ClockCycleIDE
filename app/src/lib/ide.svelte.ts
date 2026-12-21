@@ -387,6 +387,23 @@ class Ide {
     return doc;
   }
 
+  /** The editor's text of a file that is open; `file` is a host path. */
+  openText(file: string): string | undefined {
+    return this.#docs.get(file)?.model.getValue();
+  }
+
+  /** A file's text as the editor has it, else as it is on disk, without opening it; null if it can't be read. */
+  async textOf(file: string): Promise<string | null> {
+    const open = this.openText(file);
+    if (open !== undefined) return open;
+    const path = this.inProject(file);
+    try {
+      return (path === null ? await api.readOutside(file) : await api.read(path)).text;
+    } catch {
+      return null;
+    }
+  }
+
   async #load(uri: string): Promise<Doc> {
     const file = pathOf(uri);
     const known = this.#docs.get(file);

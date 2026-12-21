@@ -6,8 +6,25 @@ import { ask } from "./engine";
 /** Fewest, most, and as the margin shows it; null where a line has no instruction. */
 export type LineCycles = [number, number, string] | null;
 
-export function countCycles(text: string): LineCycles[] {
-  return ask<LineCycles[]>({ ask: "cycles", text });
+/** `includes`: the texts of the files that `text` includes, by the names in its `.include` lines. Their
+ *  constants count too: `.set status, $90` in `drive.inc` makes `lda status` a zero page access. */
+export function countCycles(text: string, includes: Record<string, string> = {}): LineCycles[] {
+  return ask<LineCycles[]>({ ask: "cycles", text, includes });
+}
+
+/** The names in a text's `.include "…"` lines. */
+export function includedNames(text: string): string[] {
+  return [...text.matchAll(/^[ \t]*\.include[ \t]+"([^"]+)"/gm)].map((m) => m[1] ?? "");
+}
+
+/** A name of an `.include` as a path beside the file in `dir`, with `..` resolved. */
+export function beside(dir: string, name: string): string {
+  const out: string[] = [];
+  for (const part of `${dir}/${name}`.split("/")) {
+    if (part === "..") out.pop();
+    else if (part !== ".") out.push(part);
+  }
+  return out.join("/");
 }
 
 /** The selected lines' sum, for the status bar; null without a `.s` file. */

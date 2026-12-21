@@ -104,8 +104,11 @@ enum Question {
         palette: cc_assets::picture::PaletteName,
     },
     /// The cycles of each line of a `.s` file, for the editor's margin: `[least, most, "text"]` or null.
+    /// `includes`: the texts of the files it includes, by the names in its `.include` lines.
     Cycles {
         text: String,
+        #[serde(default)]
+        includes: std::collections::HashMap<String, String>,
     },
     /// What a tool would do to a map's cells, while the mouse moves.
     Paint {
@@ -381,8 +384,13 @@ fn answer(q: Question) -> Result<Value, Value> {
             Value::Null
         }
         Question::Name { text } => json!(cc_assets::to_name(&text)),
-        Question::Cycles { text } => {
-            json!(cc_6502::timing::of_lines(&text).iter().map(|c| c.map(|c| json!([c.least, c.most(), c.to_string()]))).collect::<Vec<_>>())
+        Question::Cycles { text, includes } => {
+            json!(
+                cc_6502::timing::of_lines_with(&text, &|name| includes.get(name).cloned())
+                    .iter()
+                    .map(|c| c.map(|c| json!([c.least, c.most(), c.to_string()])))
+                    .collect::<Vec<_>>()
+            )
         }
         Question::ReadWorld { text } => {
             let w = read_world(&text)?;

@@ -3,7 +3,7 @@
   import type { EditorSettings } from "../lib/api";
   import { bookmarks } from "../lib/bookmarks.svelte";
   import { editorMenu, marginMenu } from "../lib/commands";
-  import { countCycles, selected, styleFor, sum, type LineCycles } from "../lib/cycles.svelte";
+  import { beside, countCycles, includedNames, selected, styleFor, sum, type LineCycles } from "../lib/cycles.svelte";
   import { debug } from "../lib/debug.svelte";
   import { hostPath } from "../lib/format";
   import { ide, type Doc } from "../lib/ide.svelte";
@@ -72,7 +72,10 @@
       clearTimeout(countLater);
       countLater = window.setTimeout(count, 150);
     });
-    const other = editor.onDidChangeModel(() => count());
+    const other = editor.onDidChangeModel(() => {
+      included.clear();
+      count();
+    });
     const selection = editor.onDidChangeCursorSelection(() => showSum());
     const click = editor.onMouseDown((e) => {
       const line = e.target.position?.lineNumber;
@@ -243,12 +246,42 @@
     untrack(() => bookmarkMarks?.set(all));
   });
 
+  /** The texts of the files that the shown `.s` file includes, by host path: read once for each file shown. Null
+   *  while it is read, or when it isn't there (the build makes some). */
+  const included = new Map<string, string | null>();
+
+  /** What the file includes, as far as it has been read: beside it, and what those include. */
+  function includes(model: NonNullable<ReturnType<NonNullable<typeof ide.editor>["getModel"]>>): Record<string, string> {
+    const dir = hostPath(model.uri).replace(/\/[^/]*$/, "");
+    const texts: Record<string, string> = {};
+    const names = includedNames(model.getValue());
+    let seen = 0;
+    // The array grows while it is gone through: what the included files include.
+    for (const name of names) {
+      if (++seen > 32) break;
+      if (name in texts) continue;
+      const file = beside(dir, name);
+      const text = ide.openText(file) ?? included.get(file);
+      if (text === undefined) {
+        included.set(file, null);
+        void ide.textOf(file).then((t) => {
+          included.set(file, t);
+          if (t !== null) count();
+        });
+      } else if (text !== null) {
+        texts[name] = text;
+        names.push(...includedNames(text));
+      }
+    }
+    return texts;
+  }
+
   function count() {
     const editor = ide.editor;
     const model = editor?.getModel();
     const on = !!model && model.getLanguageId() === "mos-asm" && ide.view.cycles;
     try {
-      counted = on ? countCycles(model.getValue()) : [];
+      counted = on ? countCycles(model.getValue(), includes(model)) : [];
     } catch {
       counted = [];
     }

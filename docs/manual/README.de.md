@@ -212,8 +212,9 @@ schaltet den Rand aus und ein.
 ![Takte am Rand einer .s-Datei und ihre Summe in der Statusleiste](pictures/de/cycles.png)
 
 Die Zahl einer Zeile kommt nur aus der Zeile. Eine Adresse liegt in der Zeropage, wenn sie eine Zahl unter 256 ist, eines der
-Register von llvm-mos, mit `.zeropage` deklariert, ein Label in einem Abschnitt `.zp` oder eine Konstante, die eines davon ist. Eine
-Adresse aus dem Argument eines Makros könnte beides sein: Eine solche Zeile zeigt nichts.
+Register von llvm-mos, mit `.zeropage` deklariert, ein Label in einem Abschnitt `.zp` oder eine Konstante, die eines davon ist, auch
+eine aus einer Datei, die `.include` von daneben holt (`.set status, $90` in `drive.inc`). Eine Adresse aus dem Argument eines
+Makros könnte beides sein: Eine solche Zeile zeigt nichts.
 
 **Markdown.** Eine `.md`-Datei öffnet sich als Seite: Überschriften, Tabellen, Bilder, Code in den Farben des Editors und Kästen
 für Hinweise und Warnungen (`> [!NOTE]`, `> [!TIP]`, `> [!WARNING]`). Ein Link auf eine andere `.md`-Datei öffnet sie, ein Link auf

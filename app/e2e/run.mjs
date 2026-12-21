@@ -924,6 +924,12 @@ try {
   await page.keyboard.press("Enter");
   await page.getByRole("option", { name: "SPACE_SHIP" }).waitFor();
   const paper = page.locator("canvas.main");
+  // The editor lays itself out once more after the new sprite: a drag before it stays draws a staircase.
+  for (let last = null, same = 0; same < 3; await page.waitForTimeout(100)) {
+    const r = await paper.boundingBox();
+    same = r && last && ["x", "y", "width", "height"].every((k) => r[k] === last[k]) ? same + 1 : 0;
+    last = r;
+  }
   /** Where a dot is in the window. */
   const dot = async (x, y, columns = 24) => {
     const r = await paper.boundingBox();
