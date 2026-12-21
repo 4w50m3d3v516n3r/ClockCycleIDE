@@ -155,11 +155,9 @@ A form for the fields of a record: the same for new and changed articles, and fo
 
 ## Memory: what makes it fit
 
-Two tables, two lists, forms and a look are a big program. Three things make it fit:
+Two tables, two lists, forms and a look are a big program. Two things make it fit:
 
 - `small = true` in `project.toml`: about a third smaller. An error then stops the program without a message.
-- `debug = false` in `Cargo.toml`: without debug information the small build finds more to shrink. The debugger
-  shows no lines of this program.
 - `c64::main!(start, stack_reserve = 768)`: the SDK keeps 768 bytes for the stack instead of 1 KB. The build measures
   that the stack gets at most about 500 bytes deep, and refuses a reserve that is too small. The memory map shows the
   stack with 768 bytes.

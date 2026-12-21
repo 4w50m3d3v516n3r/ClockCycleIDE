@@ -1128,9 +1128,9 @@ model = "pal"
 mit Erklärungen. Projekte lassen sich auch ohne die IDE erstellen, mit `cargo c64 build` (`--small` für `small = true`).
 
 `small` lässt die Texte von Fehlermeldungen weg und legt Code, der sich wiederholt, in Unterprogramme: Das Beispiel *game* braucht es,
-um unter seine Musik bei `$A000` zu passen. Dafür hält ein Fehler das Programm an, ohne zu sagen, warum. Mit Debug-Informationen
-(`debug = 2` in `Cargo.toml`, für den Debugger) findet es etwas weniger zum Schrumpfen: Ein Programm, dem ein paar hundert Bytes
-fehlen, passt vielleicht mit `debug = false`, wie *Ein Laden auf zwei Laufwerken*. Der Debugger zeigt dann keine seiner Zeilen.
+um unter seine Musik bei `$A000` zu passen. Dafür hält ein Fehler das Programm an, ohne zu sagen, warum. Debug-Informationen
+(`debug = 2` in `Cargo.toml`, für den Debugger) machen es nicht größer: Das kleine Erstellen schrumpft ein Programm mit ihnen so
+weit wie eines ohne.
 
 `expansion` gibt dem VICE, den Starten und Debuggen starten, eine Speichererweiterung: `"reu"`, die RAM Expansion Unit von Commodore,
 die selbst kopiert, ein Byte in jedem Takt, oder `"georam"`, die eine Seite von 256 Bytes bei `$DE00` zeigt. `expansion-size` ist ihre

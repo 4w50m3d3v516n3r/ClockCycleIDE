@@ -26,8 +26,6 @@ pub enum Error {
     Io(String, std::io::Error),
     #[error("{}", cc_lang::t!("the SDK's Cargo.toml has no line disk-name = \"...\" any more"))]
     NoDiskName,
-    #[error("{}", cc_lang::t!("the new project's Cargo.toml has no line debug = 2"))]
-    NoDebugLine,
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -116,9 +114,6 @@ struct Settings {
     /// A RAM expansion in VICE, as `project.toml` gets it.
     #[serde(default)]
     expansion: Expansion,
-    /// `false`: `debug = false` in `Cargo.toml`. Debug information leaves the SDK's small build less to shrink.
-    #[serde(default = "yes")]
-    debug: bool,
     test: Test,
     /// The title and the line about it in German.
     de: German,
@@ -151,8 +146,6 @@ pub struct Example {
     pub small: bool,
     /// The RAM expansion that VICE gets: `expansion` in `project.toml`.
     pub expansion: Expansion,
-    /// Built with debug information, as every new project is.
-    pub debug: bool,
     pub test: Test,
     /// Path in the example, bytes.
     files: Vec<(String, &'static [u8])>,
@@ -180,7 +173,6 @@ pub fn all() -> Result<Vec<Example>> {
                 disk_layout: s.disk,
                 small: s.small,
                 expansion: s.expansion,
-                debug: s.debug,
                 test: s.test,
                 files: Vec::new(),
             });
@@ -192,10 +184,6 @@ pub fn all() -> Result<Vec<Example>> {
     }
     found.sort_by_key(|e| (e.group, e.order));
     Ok(found)
-}
-
-fn yes() -> bool {
-    true
 }
 
 pub fn find(name: &str) -> Result<Example> {
@@ -279,27 +267,9 @@ impl Example {
         if let Some(disk) = &self.disk_layout {
             text = with_disk(&text, disk)?;
         }
-        if !self.debug {
-            text = without_debug(&text)?;
-        }
         std::fs::write(&manifest, text).map_err(io(&manifest))?;
         Ok(())
     }
-}
-
-/// The project's `Cargo.toml` with `debug = false`: with `small = true`, the SDK finds less to shrink in a program with
-/// debug information, and the program may not fit.
-fn without_debug(manifest: &str) -> Result<String> {
-    const LINE: &str = "\ndebug = 2\n";
-    if !manifest.contains(LINE) {
-        return Err(Error::NoDebugLine);
-    }
-    Ok(manifest.replacen(
-        LINE,
-        "\n# Off: with debug information the SDK's small build finds less to shrink, and this program\n\
-         # doesn't fit any more. The debugger shows no lines of it.\ndebug = false\n",
-        1,
-    ))
 }
 
 /// The SDK's `Cargo.toml` with the disk's name in its line, and the files behind everything.

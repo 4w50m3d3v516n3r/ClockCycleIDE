@@ -1085,9 +1085,8 @@ instance, is gone at the next start. Typing `RUN` in VICE starts the program aga
 `cargo c64 build` (`--small` for `small = true`).
 
 `small` leaves the texts of error messages out and puts code that repeats into subroutines: the example *game* needs it to fit
-below its music at `$A000`. With debug information (`debug = 2` in `Cargo.toml`, for the debugger) it finds a little less to
-shrink: a program that misses by a few hundred bytes may fit with `debug = false`, as *A shop on two drives* does. The debugger
-then shows none of its lines.
+below its music at `$A000`. Debug information (`debug = 2` in `Cargo.toml`, for the debugger) doesn't make it bigger: the
+small build shrinks a program with it as far as one without.
 
 ## Help
 

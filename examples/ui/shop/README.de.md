@@ -164,11 +164,9 @@ Ein Formular für die Felder eines Datensatzes: dasselbe für neue und geändert
 
 ## Speicher: was es passend macht
 
-Zwei Tabellen, zwei Listen, Formulare und ein Aussehen sind ein großes Programm. Drei Dinge lassen es passen:
+Zwei Tabellen, zwei Listen, Formulare und ein Aussehen sind ein großes Programm. Zwei Dinge lassen es passen:
 
 - `small = true` in `project.toml`: etwa ein Drittel kleiner. Ein Fehler hält das Programm dann ohne Meldung an.
-- `debug = false` in `Cargo.toml`: Ohne Debug-Informationen findet das kleine Erstellen mehr zum Schrumpfen. Der
-  Debugger zeigt keine Zeilen dieses Programms.
 - `c64::main!(start, stack_reserve = 768)`: Das SDK hält 768 Bytes für den Stack frei statt 1 KB. Das Erstellen misst,
   dass der Stack höchstens etwa 500 Bytes tief wird, und lehnt eine zu kleine Reserve ab. Die Speicherkarte zeigt den
   Stack mit 768 Bytes.

@@ -1,3 +1,2 @@
 "there is no example \"{0}\"" = "es gibt kein Beispiel „{0}“"
 "the SDK's Cargo.toml has no line disk-name = \"...\" any more" = "die Cargo.toml des SDK hat keine Zeile disk-name = \"...\" mehr"
-"the new project's Cargo.toml has no line debug = 2" = "die Cargo.toml des neuen Projekts hat keine Zeile debug = 2"

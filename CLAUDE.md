@@ -222,9 +222,9 @@ started, and nothing else.
   the IDE starts a new VICE each time. Each build copies the disks into `build/` anew: a database on them begins again.
 - A database (`c64-data`) is a relative file on the program's own disk: named like the project, it finds the program and says
   `NoDatabase`. The gallery's names have a space. The SDK's own test never sees it: its drive 8 disk is empty.
-- `--small` shrinks less with debug information (the SDK's `shrink` ends a block at each `.loc`): the shop fits only with
-  `debug = false`, which an example gets with `debug = false` in `example.toml`. `stack_reserve` moves the limit: the tool host
-  takes `Report::kept()`.
+- `--small` shrinks with the tool host's own copy of the SDK's `shrink` (`toolhost/src/small.rs`), not with the project's SDK:
+  a fix there reaches the IDE only with a new tool host. Since the SDK's f600fc9 it shrinks as far with debug information as
+  without. `stack_reserve` moves the limit: the tool host takes `Report::kept()`.
 - The gallery's drawings of the C64's screens are checked by rendering them: the IDE's window (`CLOCKCYCLE_TEST`, WebView2 with
   `--remote-debugging-port`) and Playwright's `connectOverCDP`, a script in the scratchpad. A lone `msedgewebview2.exe` doesn't run.
 - A worktree that builds into this `target` leaves test binaries with its own path in `env!("CARGO_MANIFEST_DIR")`, and `cargo test -p`

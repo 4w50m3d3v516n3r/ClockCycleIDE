@@ -4,8 +4,6 @@ order = 7
 level = 3
 # The database and the desk together: a third smaller, or it doesn't fit.
 small = true
-# And without debug information, which leaves the small build less to shrink.
-debug = false
 
 [disk]
 name = "shop"
