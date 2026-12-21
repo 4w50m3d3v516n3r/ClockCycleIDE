@@ -24,7 +24,7 @@ Buchstaben passen hinein. Nur Großbuchstaben lassen Platz für eine lange Nachr
 brauchen jedes einen eigenen Platz.
 
 > [!NOTE]
-> Mit zu vielen Buchstaben hält das Programm an. Das SDK nach seiner v0.1.1 sagt, warum: "fx::SineScroller: the work
+> Mit zu vielen Buchstaben hält das Programm an. Ab seiner v0.2.0 sagt das SDK, warum: "fx::SineScroller: the work
 > area is too small for the letters (about 200 bytes each)". Seine v0.1.1 hält stattdessen mit "attempt to subtract
 > with overflow" in `sine_scroll.rs` an.
 

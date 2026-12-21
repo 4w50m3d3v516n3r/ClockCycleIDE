@@ -24,7 +24,7 @@ letters fit. Capitals only leave room for a long message; lower case, digits and
 their own.
 
 > [!NOTE]
-> With too many letters the program stops. The SDK after its v0.1.1 says why: "fx::SineScroller: the work area
+> With too many letters the program stops. From its v0.2.0 on, the SDK says why: "fx::SineScroller: the work area
 > is too small for the letters (about 200 bytes each)". Its v0.1.1 stops with "attempt to subtract with
 > overflow" in `sine_scroll.rs` instead.
 

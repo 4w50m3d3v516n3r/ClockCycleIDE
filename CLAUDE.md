@@ -270,7 +270,7 @@ the compiler and the tool host's cache into the scratchpad (`VICEBOOT_CACHE`, `C
   approved 2026-12-20
 - M21 Find and Replace in Files, bookmarks, Navigate Backward and Forward, Tools > Options: done,
   approved 2026-12-20
-- M22 the SDK's new examples (`ui`, `expansion`, its 4d4f495): done, approved 2026-12-21. Tested up to the SDK's 743efd5 (R2e: every program's start puts the KERNAL's vectors back;
-  five moving examples have new pictures);
-  ae90a74 changes no program code.
-  The SDK's `RamDisk` and its KERNAL drive wait until the SDK calls them stable
+- M22 the SDK's new examples (`ui`, `expansion`, its 4d4f495): done, approved 2026-12-21. Tested in full against the SDK's 743efd5 (R2e: every program's start puts the KERNAL's vectors back;
+  five moving examples have new pictures). Up to its v0.2.0 (93c170c) only the RAM disk and the database changed:
+  screens, stock and shop still fit and show their pictures.
+  `RamDisk` and its KERNAL drive came with the SDK's v0.2.0; the IDE doesn't show them yet
